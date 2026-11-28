@@ -4,6 +4,63 @@
         <title>Floe</title>
         <language>en</language>
         <item>
+            <title>0.5.0</title>
+            <pubDate>Sat, 28 Nov 2026 12:24:14 +0000</pubDate>
+            <link>https://github.com/thaw-app/Floe/releases/tag/0.5.0</link>
+            <sparkle:version>13</sparkle:version>
+            <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p><strong>macOS 26 and later · Build 13</strong></p>
+<h3>New</h3>
+<ul>
+<li><strong>Show or hide Punkto's apps from the launcher.</strong> Type “punkto” to show the menu bar apps it hides or hide them again. With Thaw installed too, choose Punkto in Settings › Commands.</li>
+<li><strong>Apps answer to a typo or two</strong>: <code class="notranslate">slakc</code> finds Slack and <code class="notranslate">chorme</code> finds Chrome, ranked below results with no typo (<a href="https://github.com/thaw-app/Floe/issues/112" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/112/hovercard">#112</a>).</li>
+<li><strong>Apps answer to their names in your Mac's language</strong>, to Spotlight's other names such as Settings for System Settings, and to a Latin spelling such as <code class="notranslate">weixin</code> for 微信 (<a href="https://github.com/thaw-app/Floe/issues/109" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/109/hovercard">#109</a>).</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>A shorter welcome</strong>: one list of permissions, each with its own Grant Access button, then a last page with your shortcut, Launch at Login and the Raycast import.</li>
+<li><strong>Esc takes you back to the view you came from</strong>, such as your file search after you open Clipboard History over it by its shortcut.</li>
+</ul>
+<h3>Fixed</h3>
+<h4>Launcher and search</h4>
+<ul>
+<li><strong>Clicking outside the launcher closes it</strong>, also when you click the app you were using (<a href="https://github.com/thaw-app/Floe/issues/108" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/108/hovercard">#108</a>).</li>
+<li><strong>Control-Option-Space no longer opens Floe</strong> when its shortcut is Control-Space or Option-Space (<a href="https://github.com/thaw-app/Floe/issues/100" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/100/hovercard">#100</a>).</li>
+<li><strong>A web address with a slash in it</strong>, such as <code class="notranslate">https://youtube.com</code>, offers to open it again instead of showing a calculator result. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/unsecretised/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/unsecretised">@unsecretised</a> in <a href="https://github.com/thaw-app/Floe/pull/110" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/110/hovercard">#110</a>.</li>
+<li><strong>Emptying the file search shows your recent files</strong>, not what you searched for before.</li>
+<li><strong>File search asks Spotlight when Floe's index can't follow changes on disk</strong>, instead of showing files as they were.</li>
+<li><strong>Searches no longer stall while a folder with thousands of files changes.</strong></li>
+<li><strong>The file search opens by its shortcut</strong> even while the menu bar search or Clipboard History is on screen.</li>
+</ul>
+<h4>Extensions and passwords</h4>
+<ul>
+<li><strong>Remove Passwords from iCloud Keychain no longer deletes a password this Mac has no copy of</strong>, and with sync off it keeps the passwords as you changed or deleted them on this Mac.</li>
+<li><strong>A password you type as a command's argument no longer shows in the list of running processes.</strong></li>
+<li><strong>Two commands of one extension running at once no longer erase each other's cached data.</strong></li>
+<li><strong>Extensions open their stored data faster.</strong></li>
+</ul>
+<h4>Everywhere else</h4>
+<ul>
+<li><strong>Clipboard history keeps two different images that start alike</strong>, each with its own pin.</li>
+<li><strong>A permission in the welcome no longer stays on “Waiting…” when you decline its prompt after a few minutes.</strong></li>
+</ul>
+<h3>Contributors</h3>
+<ul>
+<li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/unsecretised/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/unsecretised">@unsecretised</a> fixed web addresses with a slash in them (<a href="https://github.com/thaw-app/Floe/pull/110" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/110/hovercard">#110</a>).</li>
+<li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/gamedevCloudy/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/gamedevCloudy">@gamedevCloudy</a> asked for finding apps despite a typo (<a href="https://github.com/thaw-app/Floe/issues/112" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/112/hovercard">#112</a>).</li>
+<li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/nightsu/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/nightsu">@nightsu</a> asked for finding apps by their names in the Mac's language and by Pinyin (<a href="https://github.com/thaw-app/Floe/issues/109" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/109/hovercard">#109</a>).</li>
+<li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/naiyerasif/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/naiyerasif">@naiyerasif</a> reported that clicking outside the launcher didn't close it (<a href="https://github.com/thaw-app/Floe/issues/108" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/108/hovercard">#108</a>).</li>
+<li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/lucein1774/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/lucein1774">@lucein1774</a> reported that Control-Option-Space opened Floe (<a href="https://github.com/thaw-app/Floe/issues/100" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/100/hovercard">#100</a>).</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.5.0/Floe_0.5.0.zip" length="81561540" type="application/octet-stream" sparkle:edSignature="9FnewJ5GmErxDZT7iyS+8tpiGFfzhN1z2CzNy5QlHHlLy5GZ+rdru4g+tx78kRRh4N64dF3V2te+foDREWgaCA=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.5.0/Floe13-12.delta" sparkle:deltaFrom="12" length="2549214" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="OW2pVEbGwfMZwmOVgqmNnef3e4V/fWs156nUtTgnG+qJw7crgXt/c0+Quda5bpIdnzO9fxkN3HNVe6HzmE5DBA=="/>
+                <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.5.0/Floe13-5.delta" sparkle:deltaFrom="5" length="4233638" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="tinP9vSkl15Q8YKoQl5yxMc0u6qz7tyxRZv4ANtWCbCfEYqaxqM9GWwueuD5Q04Udaeoi/7bt+q9jZQQ7elRCg=="/>
+                <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.5.0/Floe13-4.delta" sparkle:deltaFrom="4" length="4987606" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Sg5BgFN9GyhitkE6E5RJKIxBYRgEmbhUmv2YgfNDsF6HdHo9eGkOCfB0m4YglKjJsmlMDNU+H5XQebUwGYLiBw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.4.0</title>
             <pubDate>Mon, 23 Nov 2026 11:30:47 +0000</pubDate>
             <link>https://github.com/thaw-app/Floe/releases/tag/0.4.0</link>
@@ -121,7 +178,8 @@
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/raumzeit77/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/raumzeit77">@raumzeit77</a> asked for window management (<a href="https://github.com/thaw-app/Floe/issues/52" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/52/hovercard">#52</a>).</li>
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/Evolinox/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/Evolinox">@Evolinox</a> asked for hiding the menu bar icon (<a href="https://github.com/thaw-app/Floe/issues/71" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/71/hovercard">#71</a>).</li>
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/dotvhs/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/dotvhs">@dotvhs</a> asked for a better dictionary (<a href="https://github.com/thaw-app/Floe/issues/57" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/57/hovercard">#57</a>).</li>
-</ul>]]></description>
+</ul>
+]]></description>
             <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.4.0/Floe_0.4.0.zip" length="81571582" type="application/octet-stream" sparkle:edSignature="OrHPgw8YDDCwSK3xPJIFmcEnc8XxNm2qojbH7HUOhj00T3nIfSgEfkeagMAiFWFiIyFl319hDQDe9C0WSeS/DA=="/>
             <sparkle:deltas>
                 <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.4.0/Floe12-5.delta" sparkle:deltaFrom="5" length="3936882" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="kEsi69An7m0D05r7OSc6yu+NSvsuNlKNwf7ZzcKWyoxUQdntPpgDOSdxyZrQPh9bGmhW7PsgRbioewsw4XDeCw=="/>
@@ -245,18 +303,6 @@
             <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.3.0/Floe_0.3.0.zip" length="80616398" type="application/octet-stream" sparkle:edSignature="aD98aJW6WYQ2V1tG8Kj26t0x1J/Efg92ZltOL0KAsBnMAu3+Mwg23Jirnrx+yrzL6kvvMWH1EZJOIsMMH92oBA=="/>
             <sparkle:deltas>
                 <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.3.0/Floe5-4.delta" sparkle:deltaFrom="4" length="3190930" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="9FpuaF2qE5nnCN9l5S16NxRU+/j9fy9anmiqECYjMZ5jEZsDbDVP6/xM8oSanXeto0RKblDr3p2ehR+dwwyzCQ=="/>
-            </sparkle:deltas>
-        </item>
-        <item>
-            <title>0.2.1</title>
-            <pubDate>Fri, 30 Oct 2026 05:12:26 +0000</pubDate>
-            <link>https://github.com/thaw-app/Floe/releases/tag/0.2.1</link>
-            <sparkle:version>4</sparkle:version>
-            <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.2.1/Floe_0.2.1.zip" length="80042072" type="application/octet-stream" sparkle:edSignature="SA/q4oSyIWIr2gd8PO+bzeGwO9dV9HT9rLNnmSQ0LmIbjHDkAgm6fP5y0/r66TF4SDo/fMD66cTY7QegM5chAQ=="/>
-            <sparkle:deltas>
-                <enclosure url="https://github.com/thaw-app/Floe/releases/download/0.2.1/Floe4-3.delta" sparkle:deltaFrom="3" length="1905290" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="aphIs+TqFbA7EeOb2u3f++t+Z73fot8OYSMdZ7XLA4rp7CgEM+bEQeD9f+5tkzIjM1RuXQvH6sVhiZr3+i6cBg=="/>
             </sparkle:deltas>
         </item>
     </channel>
