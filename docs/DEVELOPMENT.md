@@ -245,7 +245,11 @@ in `CREDITS.md`, which Thaw's `scripts/generate-credits.py` writes from a Crowdi
 Floe updates itself with [Sparkle](https://sparkle-project.org), the same way Thaw does. The pieces:
 
 - `SUFeedURL` and `SUPublicEDKey` in `project.yml` (the Info.plist source). The feed is
-  `https://thaw-app.github.io/Floe/appcast.xml`, served from this repository's `gh-pages` branch.
+  `https://updates.thaw.run/floe/appcast.xml`, which redirects to the `gh-pages` branch of
+  [`thaw-app/floe-updates`](https://github.com/thaw-app/floe-updates). The redirect rules are in
+  [`thaw-app/backend`](https://github.com/thaw-app/backend/tree/main/updates). Builds up to 0.5.0 read
+  `https://thaw-app.github.io/Floe/appcast.xml`, so each release also copies the appcast to this
+  repository's `gh-pages` branch.
 - `Sources/Floe/Thaw/Updates.swift` wraps Sparkle. While `SUPublicEDKey` is empty the app builds no
   updater: "Check for Updates…" is absent from the status menu, the About page has no updates card, and
   General has no "Automatically check for updates" switch. The rules are in `App/UpdateLogic.swift`.
@@ -253,11 +257,13 @@ Floe updates itself with [Sparkle](https://sparkle-project.org), the same way Th
   nothing before that answer except a check the user starts.
 - `.github/workflows/release.yml` builds an existing tag and notarizes it in org-ci's
   `build-macos-app.yml`, which attests the result (SLSA v1.0 Build L3), zips the app, signs an appcast
-  item for it with the `SPARKLE_ED25519_PRIVATE_KEY` secret (`prod` environment), attaches the ZIP to the
-  GitHub Release beside the DMG, and pushes `appcast.xml` to `gh-pages` after the release is published.
+  item for it with the `SPARKLE_ED25519_PRIVATE_KEY` secret (`prod` environment), puts the ZIP and its deltas
+  on a release of the same tag in `thaw-app/floe-updates`, and pushes `appcast.xml` there after both
+  releases are published. Writing to that repository takes the `UPDATES_GITHUB_TOKEN` secret (`prod`
+  environment), a token with contents write access to `thaw-app/floe-updates`.
   A tag whose Info.plist has no key skips the Sparkle steps and ships the DMG alone.
 - Deltas: the release downloads the last three ZIPs of its channel, keeps each only if it matches the signature
-  the live appcast gives it, and attaches a delta from each to the release.
+  the live appcast gives it, and puts a delta from each on the `floe-updates` release.
 - Once the release is published, its last job comments on each issue that the tag's New, Changed or Fixed
   entries name, saying which release shipped it, and closes the open issues a Fixed entry names (org-ci's
   `shipped-comments`). A dry run, or a release left as a draft, only logs the comments and closes in that job.

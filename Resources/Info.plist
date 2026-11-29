@@ -125,7 +125,7 @@
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Floe adds a reminder to Reminders when you type remind and a sentence in the search, and an extension you installed reads and changes your reminders when you use it.</string>
 	<key>SUFeedURL</key>
-	<string>https://thaw-app.github.io/Floe/appcast.xml</string>
+	<string>https://updates.thaw.run/floe/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>hEUA26fN0uTXfnilG4w6FP1zhtaEHVbS7TsUqGW8VsU=</string>
 </dict>

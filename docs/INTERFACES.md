@@ -108,7 +108,7 @@ An app found by Search Files, or by its path, is an app. The choices made for a 
 
 | Address | Why |
 | --- | --- |
-| `thaw-app.github.io/Floe/appcast.xml`, GitHub Releases | Updates, checked with Sparkle's EdDSA key |
+| `updates.thaw.run/floe/appcast.xml`, which redirects to `thaw-app.github.io/floe-updates`, and GitHub Releases | Updates, checked with Sparkle's EdDSA key |
 | `raw.githubusercontent.com/thaw-app/Floe` | The changelog in Settings |
 | `api.github.com/repos/raycast/extensions`, `raw.githubusercontent.com/raycast/extensions`, `github.com` | The extension store and installs |
 | Bun's package registry | An installed extension's dependencies, with install scripts off |

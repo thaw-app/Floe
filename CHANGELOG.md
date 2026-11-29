@@ -21,6 +21,12 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [Unreleased]
+
+### Changed
+
+- **Updates come from a new address.** Floe now asks updates.thaw.run, an address the Thaw project runs, whether a newer version exists. That address sends Floe on to the same signed files on GitHub. Settings › Privacy names it.
+
 ## [0.5.0] - 2026-11-28
 
 **macOS 26 and later · Build 13**
