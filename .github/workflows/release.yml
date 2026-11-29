@@ -426,6 +426,18 @@ jobs:
           app-path: build/Export/${{ env.APP_NAME }}
           selftest: "true"
 
+      # The thaw-release GitHub App writes to floe-updates. Its token lasts an
+      # hour and is revoked when this job ends.
+      - name: Updates token
+        id: updates-token
+        if: needs.meta.outputs.updates == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: thaw-app
+          repositories: floe-updates
+
       # Zips the stapled app from build/Export and writes a signed appcast that
       # adds this build to the one on floe-updates. Nothing is pushed here.
       - name: Sparkle ZIP and appcast
@@ -445,7 +457,7 @@ jobs:
           release-html-url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
           release-notes: ${{ steps.notes.outputs.body }}
           updates-repository: ${{ env.UPDATES_REPOSITORY }}
-          updates-token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          updates-token: ${{ steps.updates-token.outputs.token }}
 
       - name: Collect update assets
         id: update-assets
@@ -519,7 +531,7 @@ jobs:
         if: ${{ needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.updates-token.outputs.token }}
           repository: ${{ env.UPDATES_REPOSITORY }}
           tag_name: ${{ needs.meta.outputs.tag }}
           target_commitish: main
@@ -547,7 +559,7 @@ jobs:
       - name: Publish updates release
         if: ${{ inputs.publish_release && needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
         env:
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.updates-token.outputs.token }}
           GH_REPO: ${{ env.UPDATES_REPOSITORY }}
           TAG: ${{ needs.meta.outputs.tag }}
         run: |
@@ -563,7 +575,7 @@ jobs:
           branch: gh-pages
           source-path: ${{ steps.sparkle.outputs.appcast-path }}
           destination-path: appcast.xml
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.updates-token.outputs.token }}
           commit-message: "chore(sparkle): publish appcast for ${{ needs.meta.outputs.tag }} (${{ needs.meta.outputs.channel }})"
           create-branch-if-missing: "true"
           gitignore-allowlist: |

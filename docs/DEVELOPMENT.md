@@ -259,8 +259,10 @@ Floe updates itself with [Sparkle](https://sparkle-project.org), the same way Th
   `build-macos-app.yml`, which attests the result (SLSA v1.0 Build L3), zips the app, signs an appcast
   item for it with the `SPARKLE_ED25519_PRIVATE_KEY` secret (`prod` environment), puts the ZIP and its deltas
   on a release of the same tag in `thaw-app/floe-updates`, and pushes `appcast.xml` there after both
-  releases are published. Writing to that repository takes the `UPDATES_GITHUB_TOKEN` secret (`prod`
-  environment), a token with contents write access to `thaw-app/floe-updates`.
+  releases are published. The workflow writes to that repository as the `thaw-release` GitHub App,
+  which is installed on it: each run asks for a token that lasts an hour, with the app's key in the
+  `RELEASE_APP_PRIVATE_KEY` secret and its Client ID in the `RELEASE_APP_CLIENT_ID` variable (`prod`
+  environment). The key does not expire.
   A tag whose Info.plist has no key skips the Sparkle steps and ships the DMG alone.
 - Deltas: the release downloads the last three ZIPs of its channel, keeps each only if it matches the signature
   the live appcast gives it, and puts a delta from each on the `floe-updates` release.
