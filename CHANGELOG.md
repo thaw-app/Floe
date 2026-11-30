@@ -21,7 +21,9 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
-## [Unreleased]
+## [0.6.0] - 2026-11-29
+
+**macOS 26 and later · Build 14**
 
 ### New
 
