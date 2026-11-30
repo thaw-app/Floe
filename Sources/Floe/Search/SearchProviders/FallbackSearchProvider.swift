@@ -27,7 +27,7 @@ struct FallbackSearchProvider: SearchProvider {
         case .shell:
             return shell.guess(for: context)
         case .searchFiles:
-            return .searchFiles(text)
+            return context.isOff(.fileSearch) ? nil : .searchFiles(text)
         case .askAI:
             return context.canAskAI && AskAI.question(in: context) == nil ? .askAI(text) : nil
         case let .quicklink(id):

@@ -47,6 +47,8 @@ struct SearchContext {
     var preferredApps: [RoleApp] = []
     /// Where the Clipboard History command goes: Floe's own history, or the app chosen for the role.
     var clipboardDestination = ClipboardDestination.floe
+    /// The built-in commands switched off, by settings key, as AppSettings keeps them.
+    var disabledBuiltIns: Set<String> = []
     var settingsPanes: [SystemSettingsPane] = []
     /// The hosts of the SSH configuration; empty when there is none.
     var sshHosts: [SSHHost] = []

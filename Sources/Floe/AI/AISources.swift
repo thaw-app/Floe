@@ -29,7 +29,9 @@ nonisolated struct AISources: Sendable {
         tools: { conversation, model, emit in
             // A request right after launch waits for the shell, so a tool under nvm or mise is found.
             await LoginEnvironment.load()
-            let setup = await MainActor.run { AIEngine.Setup(AppSettings.shared) }
+            // Read again after the wait, which can be long: AI switched off meanwhile starts no tool.
+            let (setup, isOn) = await MainActor.run { (AIEngine.Setup(AppSettings.shared), AppSettings.shared.aiEnabled) }
+            try AIAnswer.requireOn(isOn)
             return try await answerWithTool(model: model, setup: setup, which: { LoginEnvironment.which($0) }, run: { engine in
                 Log.ai.info("The command line tool is \(engine.toolName)")
                 return try await TextGeneration.run(conversation.replayedPrompt, engine: engine, onText: emit)
@@ -58,6 +60,17 @@ nonisolated extension AIAnswer {
         localized: "“Only use AI that runs on this Mac” is on, and the AI source you chose sends questions elsewhere, so nothing was asked. Turn the switch off under Settings › Privacy, or choose Apple Intelligence or a server on this Mac under Settings › AI.",
         bundle: .floe
     )
+
+    static let offMessage = String(
+        localized: "AI is off in Floe, so nothing was asked. Turn it on at the top of Settings › AI.",
+        bundle: .floe,
+        comment: "The answer an extension or Ask AI gets while AI is switched off."
+    )
+
+    /// Stops a request while AI is switched off, before anything is asked of any source.
+    static func requireOn(_ isOn: Bool) throws {
+        guard isOn else { throw ProviderError.failed(offMessage) }
+    }
 
     /// Why the chosen source will not be asked, as one message for the person who asked; nil when it may be.
     static func refusal(for choice: Choice, localOnly: Bool) -> String? {

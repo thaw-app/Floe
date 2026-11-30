@@ -84,8 +84,27 @@ final class ExtensionStore: ObservableObject {
 
     @Published private(set) var catalog: [StoreListing] = []
     @Published private(set) var isLoading = false
-    @Published private(set) var error: String?
+    /// The last failure, for the page to show. Update All puts together the failures of its whole run.
+    @Published var error: String?
     @Published private(set) var busy: Set<String> = []
+    /// The installed extensions found to have a newer version, by name.
+    @Published var updates: Set<String> = []
+    @Published var isCheckingUpdates = false
+    /// The installed extensions GitHub didn't answer for, so whether they have a newer version is not known.
+    @Published var unchecked: Set<String> = []
+    @Published var isUpdatingAll = false
+    /// The store's extensions Raycast has installed, which Floe runs too, by name. Raycast updates them, not Floe.
+    @Published var inRaycast: Set<String> = []
+    /// Answers whether an installed extension has a newer version, or nil when it can't be asked. Tests answer for themselves.
+    var updateCheck: ((String) async -> Bool?)?
+    /// Fetches and swaps in a fresh copy of an extension. Tests install for themselves, without git or Bun.
+    var freshCopy: ((String) async throws -> Void)?
+    /// How many times each extension was installed, updated or removed, so a check that began before one is not kept.
+    @Published private(set) var installChanges: [String: Int] = [:]
+    /// The names a check of the installed extensions was asked for while one was under way.
+    var queuedChecks: Set<String> = []
+    /// The check of each extension started last: only its answer is kept.
+    var latestChecks: [String: Int] = [:]
     var onInstalled: () -> Void = { /* set by the settings process */ }
     /// Asked on the store's page once an install brings menu-bar commands. Nil again when it is answered.
     @Published var menuBarOffer: MenuBarOffer?
@@ -163,7 +182,7 @@ final class ExtensionStore: ObservableObject {
 
     func install(_ name: String) async {
         await perform(name) {
-            try await installFreshCopy(of: name)
+            try await (freshCopy ?? installFreshCopy(of:))(name)
             onInstalled()
             // Only an install asks about menu-bar commands; an update leaves the user's answer alone.
             menuBarOffer = Self.menuBarOffer(for: name)
@@ -178,11 +197,16 @@ final class ExtensionStore: ObservableObject {
         return MenuBarOffer(commands: commands, inMenuBar: settings.menuBarCommands) { !PreferenceStore.missingRequired(for: $0).isEmpty }
     }
 
-    func update(_ name: String) async {
-        await perform(name) {
-            try await installFreshCopy(of: name)
+    /// Answers the failure, if there was one.
+    @discardableResult
+    func update(_ name: String) async -> String? {
+        let failure = await perform(name) {
+            try await (freshCopy ?? installFreshCopy(of:))(name)
             onInstalled()
         }
+        // Asks nothing new of GitHub: the install just learned the newest commit. A failed update keeps its place.
+        await checkForUpdate(name)
+        return failure
     }
 
     /// What an install and an update share: a copy fetched with git, installed with Bun, and swapped in
@@ -195,23 +219,34 @@ final class ExtensionStore: ObservableObject {
         try Self.swapIn(name: name, staged: fetched.extensionDir, commit: Self.revisionToRecord(folderCommit: folderCommit, repositoryCommit: fetched.commit))
     }
 
-    /// One extension's work at a time, and the failure's text kept for the page to show.
-    private func perform(_ name: String, _ work: () async throws -> Void) async {
-        guard !busy.contains(name) else { return }
+    /// One extension's work at a time, and the failure's text kept for the page to show and answered.
+    @discardableResult
+    private func perform(_ name: String, _ work: () async throws -> Void) async -> String? {
+        guard !busy.contains(name) else { return nil }
         busy.insert(name)
         error = nil
-        defer { busy.remove(name) }
+        defer {
+            busy.remove(name)
+            installChanges[name, default: 0] += 1
+        }
         do {
             try await work()
+            return nil
         } catch let failure as StoreFailure {
             self.error = failure.message
         } catch {
             self.error = error.localizedDescription
         }
+        return self.error
     }
 
     func remove(_ name: String) {
         remove(folder: Paths.extensions.appendingPathComponent(name, isDirectory: true), named: name)
+        installChanges[name, default: 0] += 1
+        // A folder that could not go to the Trash keeps its update.
+        if !isInstalled(name) {
+            updates.remove(name)
+        }
     }
 
     /// Whether an extension's folder is one Floe moves to the Trash: its own or Raycast's, never a checkout's samples.
@@ -243,14 +278,19 @@ final class ExtensionStore: ObservableObject {
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent("package.json").path)
     }
 
-    func hasUpdate(_ name: String) async -> Bool {
+    /// Whether a newer version is out, or nil when GitHub can't be asked. Refreshing asks GitHub again instead of
+    /// going by what it said earlier in this session.
+    func hasUpdate(_ name: String, refreshing: Bool = false) async -> Bool? {
         guard isInstalled(name), let recorded = Self.recordedCommit(for: name) else { return false }
-        guard let latest = await latestCommit(touching: name) else { return false }
+        guard let latest = await latestCommit(touching: name, askingAgain: refreshing) else { return nil }
         guard latest != recorded else { return false }
         // An install from before the folder's commit was what is recorded holds the repository's commit of that
-        // day. When that one already has the folder's newest change in it, nothing is new: the record is put right.
+        // day. When that one already has the folder's newest change in it, nothing is new: the record is put right,
+        // unless an update wrote a newer one while GitHub was asked.
         if await holds(recorded, the: latest) {
-            Self.record(commit: latest, for: name)
+            if Self.recordedCommit(for: name) == recorded {
+                Self.record(commit: latest, for: name)
+            }
             return false
         }
         return true

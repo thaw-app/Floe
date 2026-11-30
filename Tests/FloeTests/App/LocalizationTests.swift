@@ -89,7 +89,9 @@ struct LocalizationCatalogTests {
 
     @Test func thePluralKeysAreTheOnesTheCodeCounts() {
         #expect(Catalog.keys.filter { Catalog.english($0)?.variations != nil } == [
-            "%lld apps", "%lld characters", "%lld commands", "%lld files", "%lld items", "%lld names, %@", "%lld results", "%lld tabs", "From Raycast · %lld commands", "Imported %lld quicklinks",
+            "%lld apps", "%lld characters", "%lld commands", "%lld files", "%lld items", "%lld names, %@", "%lld results", "%lld tabs", "From Raycast · %lld commands",
+            "GitHub didn't answer for %lld extensions, so they may have updates too.",
+            "GitHub didn't answer for %lld extensions. It may be offline, or limiting how often Floe asks.", "Imported %lld quicklinks",
         ])
     }
 }

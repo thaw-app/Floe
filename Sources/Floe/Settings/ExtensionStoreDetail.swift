@@ -14,7 +14,6 @@ struct StoreDetail: View {
     @ObservedObject var store: ExtensionStore
     let name: String
     @State private var details: StoreDetails?
-    @State private var updateAvailable = false
     @State private var screenshots: [StoreScreenshot] = []
     @State private var enlarged: StoreScreenshot?
 
@@ -24,7 +23,7 @@ struct StoreDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                StoreDetailHeader(store: store, name: name, details: details, updateAvailable: $updateAvailable)
+                StoreDetailHeader(store: store, name: name, details: details)
                 if let description = details?.description, !description.isEmpty {
                     Text(description)
                         .textSelection(.enabled)
@@ -57,7 +56,9 @@ struct StoreDetail: View {
         }
         .task(id: name) {
             details = await store.details(for: name)
-            updateAvailable = store.isInstalled(name) ? await store.hasUpdate(name) : false
+            if store.isInstalled(name), !store.isCheckingUpdates {
+                await store.checkForUpdate(name)
+            }
         }
         .task(id: name) {
             // Only the pane that is open asks: the list's rows never fetch screenshots.
@@ -76,8 +77,12 @@ private struct StoreDetailHeader: View {
     @ObservedObject var store: ExtensionStore
     let name: String
     let details: StoreDetails?
-    @Binding var updateAvailable: Bool
     @Environment(\.openURL) private var openURL
+
+    /// Read from the store, so an update made from the list or by Update All clears it here too.
+    private var updateAvailable: Bool {
+        store.updates.contains(name)
+    }
 
     private var githubURL: URL? {
         URL(string: "https://github.com/raycast/extensions/tree/main/extensions/\(name)")
@@ -85,6 +90,7 @@ private struct StoreDetailHeader: View {
 
     var body: some View {
         let installed = store.isInstalled(name)
+        let inRaycast = !installed && store.inRaycast.contains(name)
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             HStack(alignment: .top, spacing: 14) {
                 StoreIcon(store: store, url: details?.iconURL, size: 64)
@@ -102,6 +108,8 @@ private struct StoreDetailHeader: View {
                         StoreTag(text: String(localized: "Update available", bundle: .floe, comment: "A tag on an installed extension that has a newer version."), tint: .accentColor)
                     } else if installed {
                         StoreTag(text: String(localized: "Installed", bundle: .floe, comment: "Said of an extension that is already installed."))
+                    } else if inRaycast {
+                        StoreTag(text: String(localized: "In Raycast", bundle: .floe, comment: "Said in the Extension Store of an extension installed in Raycast, which Floe runs too."))
                     }
                 }
                 .padding(.top, ThawSpacing.tight)
@@ -123,19 +131,18 @@ private struct StoreDetailHeader: View {
             if store.busy.contains(name) {
                 ProgressView()
                     .controlSize(.small)
-            } else if !installed {
+            } else if !installed, !store.inRaycast.contains(name) {
+                // One Raycast installed already runs in Floe: a second copy would only stand beside it.
                 Button("Install") {
                     Task { await store.install(name) }
                 }
                 .buttonStyle(.thawProminent)
             } else if updateAvailable {
                 Button("Update") {
-                    Task {
-                        await store.update(name)
-                        updateAvailable = await store.hasUpdate(name)
-                    }
+                    Task { await store.update(name) }
                 }
                 .buttonStyle(.thawProminent)
+                .disabled(store.isUpdatingAll)
             }
             Menu {
                 if installed {

@@ -29,7 +29,7 @@ nonisolated extension AIAnswer {
     /// Whether one extension should be told AI is there, with the source it is pinned to.
     @MainActor
     static func isAvailable(for extensionName: String?) -> Bool {
-        isAvailable(
+        AppSettings.shared.aiEnabled && isAvailable(
             choice: configured(for: extensionName),
             localOnly: AppSettings.shared.aiOnThisMacOnly,
             toolInstalled: { AIEngine.isAvailable },

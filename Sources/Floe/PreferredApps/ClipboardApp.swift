@@ -140,9 +140,10 @@ enum ClipboardApps {
 }
 
 extension AppSettings {
-    /// Whether copies are saved now: Floe keeps the history, and it is not set to Off.
+    /// Whether copies are saved now: Floe keeps the history, and neither Off nor Clipboard History's switch stops it.
+    /// The switch counts on its own, as an imported settings file can turn it off without touching Off.
     var recordsClipboardHistory: Bool {
-        ClipboardApps.records(handler: clipboardHandler, historyEnabled: clipboardHistoryEnabled, parked: clipboardHistoryIsParked)
+        ClipboardApps.records(handler: clipboardHandler, historyEnabled: clipboardHistoryEnabled && isOn(.clipboardHistory), parked: clipboardHistoryIsParked)
     }
 
     func clipboardDestination(installed: AppLookup) -> ClipboardDestination {

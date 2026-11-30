@@ -68,17 +68,25 @@ struct PrivacySettingsPane: View {
             }
         }
         ThawSection("Search Sources") {
+            let fileSearchIsOn = settings.isOn(.fileSearch)
             ForEach(SearchSourceInfo.switches) { source in
                 Toggle(isOn: isOn(source)) {
                     Text(source.title)
                     Text(source.detail)
                 }
+                .disabled(source == .files && !fileSearchIsOn)
             }
             Toggle(isOn: $settings.indexesFileNames) {
                 Text("Fast file search")
                 Text("Floe keeps the names of your files, in memory and in a file on this Mac, so file search answers as you type. Switching this off deletes the file. macOS will ask about Desktop, Documents, Downloads and iCloud Drive.")
             }
-            if settings.indexesFileNames, let line = fileIndex.state?.line {
+            .disabled(!fileSearchIsOn)
+            if !fileSearchIsOn {
+                Text("File Search is off in Settings › Commands, so no files are searched and the list of file names is deleted.", comment: "Under the Files and Fast file search switches in Privacy, while File Search is switched off.")
+                    .font(ThawType.detail)
+                    .foregroundStyle(ThawInk.supporting)
+            }
+            if settings.keepsFileIndex, let line = fileIndex.state?.line {
                 LabeledContent("File names held") { Text(line) }
             }
             row("SSH Hosts", String(localized: "Floe reads the host names in your SSH configuration to find them in the search, and connects by handing the name to your terminal.", bundle: .floe))

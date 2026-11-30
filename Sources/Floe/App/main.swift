@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$toggleHotkey.removeDuplicates().combineLatest(settings.$commandHotkeys.removeDuplicates(), model.catalog.$allCommands, model.catalog.$apps)
             .sink { [weak self] _, _, _, _ in DispatchQueue.main.async { self?.registerHotkeys() } }
             .store(in: &cancellables)
-        model.catalog.$allScripts
+        model.catalog.$allScripts.map { _ in () }.merge(with: settings.$disabledBuiltIns.removeDuplicates().dropFirst().map { _ in () })
             .sink { [weak self] _ in DispatchQueue.main.async { self?.registerHotkeys() } }
             .store(in: &cancellables)
         // The switch is in the settings process, which stays in front: the launcher only changes its own policy.
@@ -123,7 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.launcher.perform(.script(script.id))
             }
         }
-        for (item, keyCombination) in LauncherModel.assigned(settings.commandHotkeys) {
+        // A built-in that is off lets go of its keys, so other apps can have them.
+        for (item, keyCombination) in LauncherModel.assigned(settings.commandHotkeys) where settings.isOn(item) {
             _ = hotkeys.register(keyCombination) { [weak self] in self?.model.runFromHotkey(item) }
         }
         for app in model.catalog.apps {

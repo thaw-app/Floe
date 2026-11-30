@@ -16,6 +16,10 @@ struct ExtensionStoreSettingsPage: View {
     /// changes, not on every pass of the view, where a row's own state would ask for it again.
     @State private var matched: [StoreListing] = []
     @State private var selection: String?
+    @AppStorage(ExtensionStoreLayout.storageKey) private var layout = ExtensionStoreLayout.icons
+    @State private var filter = ExtensionStoreFilter.all
+    /// The extensions installed from the store, read again as one is installed, updated or removed.
+    @State private var installed: Set<String> = []
     /// How wide the grid is, for how many tiles a row of it holds: the arrows move by rows.
     @State private var gridWidth: CGFloat = 0
     /// The field and the grid line up; a row's text, inside its highlight, then lines up with the page's title.
@@ -33,6 +37,8 @@ struct ExtensionStoreSettingsPage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(ThawSpacing.inset)
         }
+        // Not a form, so nothing scrolls under the toolbar, which would show the system's grey.
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .task {
             // The catalog may be here already, and when a load brings it, the change asks again below.
             search()
@@ -40,6 +46,18 @@ struct ExtensionStoreSettingsPage: View {
         }
         .onChange(of: query) { _, _ in search() }
         .onChange(of: store.catalog) { _, _ in search() }
+        .task(id: InstallScan(changes: store.installChanges, raycast: settings.includeRaycastExtensions)) {
+            if let names = await store.installedNamesUnlessChanged() { installed = names }
+            await store.readRaycastInstalls(including: settings.includeRaycastExtensions)
+        }
+        // Again once the catalog is in: the installed extensions are checked against it.
+        .task(id: "\(filter.rawValue) \(store.catalog.count)") {
+            if let names = await store.installedNamesUnlessChanged() { installed = names }
+            // Checked only when asked for: each extension is a request to GitHub.
+            if filter == .updates {
+                await store.checkForUpdates(of: installed.intersection(store.catalog.map(\.name)))
+            }
+        }
         .alert(store.menuBarOffer?.title ?? "", isPresented: offerIsShown, presenting: store.menuBarOffer) { offer in
             if offer.ready.isEmpty {
                 Button("OK", role: .cancel) { store.menuBarOffer = nil }
@@ -52,6 +70,27 @@ struct ExtensionStoreSettingsPage: View {
         } message: { offer in
             Text(offer.message)
         }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ControlGroup {
+                    layoutToggle(.list, systemImage: "list.bullet") {
+                        Text("List", comment: "A toolbar button in the Extension Store that shows the extensions one a line.")
+                    }
+                    layoutToggle(.icons, systemImage: "square.grid.2x2") {
+                        Text("Icons", comment: "A toolbar button in the Extension Store that shows the extensions as tiles in a grid.")
+                    }
+                }
+                .help(Text("Show extensions as a list or as icons", comment: "The tooltip of the Extension Store's List and Icons buttons."))
+            }
+        }
+    }
+
+    private func layoutToggle(_ value: ExtensionStoreLayout, systemImage: String, title: () -> Text) -> some View {
+        Toggle(isOn: Binding(get: { layout == value }, set: { if $0 { layout = value } })) {
+            Label { title() } icon: { Image(systemName: systemImage) }
+        }
+        .toggleStyle(.button)
+        .labelStyle(.iconOnly)
     }
 
     private var offerIsShown: Binding<Bool> {
@@ -68,7 +107,7 @@ struct ExtensionStoreSettingsPage: View {
 
     /// Left and right step a tile, up and down a row of them. With none selected, any arrow selects the first.
     private func move(_ direction: MoveCommandDirection, in listings: [StoreListing]) {
-        let perRow = max(1, Int((gridWidth + ThawSpacing.inset) / (Self.tileWidth + ThawSpacing.inset)))
+        let perRow = layout.perRow(width: gridWidth, tileWidth: Self.tileWidth, spacing: ThawSpacing.inset)
         let offset = switch direction {
         case .left: -1
         case .right: 1
@@ -83,6 +122,60 @@ struct ExtensionStoreSettingsPage: View {
 
     private func search() {
         matched = StoreSearch.results(store.catalog, query: query)
+    }
+
+    private var filterPicker: some View {
+        ThawPillPicker(selection: $filter, values: ExtensionStoreFilter.allCases, title: \.title)
+            .fixedSize()
+    }
+
+    /// The installed extensions GitHub didn't answer for.
+    private var unchecked: Set<String> {
+        store.unchecked.intersection(installed)
+    }
+
+    private func checkAgain() {
+        Task { await store.checkForUpdates(of: unchecked) }
+    }
+
+    /// What the page says when the filter leaves nothing to list.
+    @ViewBuilder
+    private var emptyFilter: some View {
+        switch filter {
+        case .all:
+            EmptyView()
+        case .installed:
+            ThawEmptyState(systemImage: "puzzlepiece.extension", title: "No extensions installed from the store yet.")
+        case .updates:
+            if store.isCheckingUpdates {
+                ThawEmptyState(systemImage: "arrow.triangle.2.circlepath", title: "Checking for updates…", isLoading: true)
+            } else if !unchecked.isEmpty {
+                ThawEmptyState(
+                    systemImage: "exclamationmark.triangle",
+                    title: "Couldn't check for updates.",
+                    caption: LocalizedStringResource(
+                        "GitHub didn't answer for \(unchecked.count) extensions. It may be offline, or limiting how often Floe asks.",
+                        comment: "Under Couldn't check for updates in the Extension Store. The placeholder is how many extensions."
+                    ),
+                    actionTitle: "Try Again",
+                    action: checkAgain
+                )
+            } else {
+                ThawEmptyState(systemImage: "checkmark.circle", title: "Your extensions are up to date.")
+            }
+        }
+    }
+
+    private func rows(_ listings: [StoreListing]) -> some View {
+        ForEach(listings, id: \.name) { listing in
+            // A tap and not a Button: the row holds the Install button of its own.
+            StoreRow(store: store, name: listing.name, layout: layout)
+                .padding(.horizontal, ThawSpacing.base)
+                .selectedRowBackground(selection == listing.name)
+                .onTapGesture { toggle(listing.name) }
+                .accessibilityAction { toggle(listing.name) }
+                .id(listing.name)
+        }
     }
 
     @ViewBuilder
@@ -102,24 +195,56 @@ struct ExtensionStoreSettingsPage: View {
             // A plain list beside the details: a split view inside Settings' own split view collapses
             // its list and pushes the window wider.
             // Matched once for each pass: the list and its empty state read the same rows.
-            let filtered = matched
+            let filtered = filter.apply(to: matched, installed: installed.union(store.inRaycast), updates: store.updates)
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    // Named for the store, so it is not taken for the settings search in the sidebar.
-                    SettingsFilterField(prompt: "Search Raycast extensions", text: $query)
+                    HStack(spacing: ThawSpacing.base) {
+                        // Named for the store, so it is not taken for the settings search in the sidebar.
+                        SettingsFilterField(prompt: "Search Raycast extensions", text: $query)
+                        filterPicker
+                        if filter == .updates, !filtered.isEmpty {
+                            Button("Update All") {
+                                Task { await store.updateAll() }
+                            }
+                            .buttonStyle(.settingsGlass)
+                            .disabled(store.isUpdatingAll || !store.busy.isEmpty || store.isCheckingUpdates)
+                        }
+                    }
+                    .padding(.horizontal, Self.inset)
+                    .padding(.vertical, ThawSpacing.row)
+                    if filter == .updates, !filtered.isEmpty, !store.isCheckingUpdates, !unchecked.isEmpty {
+                        HStack(spacing: ThawSpacing.base) {
+                            Text(
+                                "GitHub didn't answer for \(unchecked.count) extensions, so they may have updates too.",
+                                comment: "Above the Extension Store's list of updates. The placeholder is how many extensions."
+                            )
+                            .font(ThawType.footnote)
+                            .foregroundStyle(ThawInk.supporting)
+                            Button("Try Again", action: checkAgain)
+                                .buttonStyle(.settingsGlass)
+                                .controlSize(.small)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, Self.inset)
-                        .padding(.vertical, ThawSpacing.row)
+                        .padding(.bottom, ThawSpacing.base)
+                    }
+                    if filter == .updates, store.busy.isEmpty, let error = store.error {
+                        Text(error)
+                            .font(ThawType.footnote)
+                            .foregroundStyle(.red)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Self.inset)
+                            .padding(.bottom, ThawSpacing.base)
+                    }
                     ScrollViewReader { proxy in
                         ScrollView {
-                            LazyVGrid(columns: columns, spacing: ThawSpacing.inset) {
-                                ForEach(filtered, id: \.name) { listing in
-                                    // A tap and not a Button: the tile holds the Install button of its own.
-                                    StoreRow(store: store, name: listing.name)
-                                        .padding(.horizontal, ThawSpacing.base)
-                                        .selectedRowBackground(selection == listing.name)
-                                        .onTapGesture { toggle(listing.name) }
-                                        .accessibilityAction { toggle(listing.name) }
-                                        .id(listing.name)
+                            Group {
+                                switch layout {
+                                case .icons:
+                                    LazyVGrid(columns: columns, spacing: ThawSpacing.inset) { rows(filtered) }
+                                case .list:
+                                    LazyVStack(spacing: 0) { rows(filtered) }
                                 }
                             }
                             .padding(.horizontal, Self.inset)
@@ -139,6 +264,8 @@ struct ExtensionStoreSettingsPage: View {
                     .overlay {
                         if filtered.isEmpty, !query.isEmpty {
                             NoMatchesState(query: query)
+                        } else if filtered.isEmpty {
+                            emptyFilter
                         }
                     }
                 }
@@ -161,99 +288,8 @@ struct ExtensionStoreSettingsPage: View {
     }
 }
 
-private struct StoreRow: View {
-    @ObservedObject var store: ExtensionStore
-    let name: String
-    @State private var loaded: StoreDetails?
-    @State private var updateAvailable = false
-
-    var body: some View {
-        // What an earlier row already learned shows at once, so typing does not blank the rows it keeps.
-        let details = store.cachedDetails(for: name) ?? loaded
-        VStack(spacing: ThawSpacing.base) {
-            StoreIcon(store: store, url: details?.iconURL, size: 40)
-            VStack(spacing: ThawSpacing.hairline) {
-                Text(details?.title ?? name)
-                    .lineLimit(1)
-                Text(details?.description ?? " ")
-                    .font(ThawType.footnote)
-                    .foregroundStyle(ThawInk.supporting)
-                    .lineLimit(2, reservesSpace: true)
-            }
-            .multilineTextAlignment(.center)
-            StoreActionButton(store: store, name: name, details: details, updateAvailable: updateAvailable)
-        }
-        .padding(ThawSpacing.row)
-        .frame(maxWidth: .infinity)
-        .task(id: name) {
-            loaded = await store.details(for: name, after: ExtensionStore.settleDelay)
-            guard !Task.isCancelled else { return }
-            if store.isInstalled(name) {
-                updateAvailable = await store.hasUpdate(name)
-            }
-        }
-    }
-}
-
-private struct StoreActionButton: View {
-    @ObservedObject var store: ExtensionStore
-    let name: String
-    var details: StoreDetails?
-    var updateAvailable: Bool
-
-    var body: some View {
-        Group {
-            if store.busy.contains(name) {
-                ProgressView()
-                    .controlSize(.small)
-            } else if !store.isInstalled(name) {
-                Button("Install") {
-                    Task { await store.install(name) }
-                }
-                .buttonStyle(.settingsGlass)
-            } else if updateAvailable {
-                Button("Update") {
-                    Task { await store.update(name) }
-                }
-                .buttonStyle(.settingsGlass)
-            } else {
-                Text("Installed")
-                    .foregroundStyle(ThawInk.supporting)
-            }
-        }
-        .font(ThawType.footnote)
-        .controlSize(.small)
-    }
-}
-
-/// An extension's icon, or a puzzle piece until it is here.
-struct StoreIcon: View {
-    let store: ExtensionStore
-    let url: URL?
-    let size: CGFloat
-    @State private var file: String?
-
-    private var placeholder: some View {
-        RoundedRectangle(cornerRadius: size / 5, style: .continuous)
-            .fill(Color.secondary.opacity(0.15))
-            .overlay(Image(systemName: "puzzlepiece.extension").font(.system(size: size * 0.45)).foregroundStyle(.secondary))
-    }
-
-    var body: some View {
-        Group {
-            if let file = url.flatMap(store.knownIconFile(for:)) ?? file {
-                IconThumbnailView(source: .file(path: file), size: size) { $0.resizable().scaledToFit() }
-            } else {
-                placeholder
-            }
-        }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size / 5, style: .continuous))
-        .task(id: url) {
-            file = nil
-            if let url {
-                file = await store.iconFile(for: url)
-            }
-        }
-    }
+/// What the installed extensions are read again for: an install, update or removal, or Raycast's switch.
+private struct InstallScan: Equatable {
+    let changes: [String: Int]
+    let raycast: Bool
 }

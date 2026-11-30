@@ -158,8 +158,8 @@ final class ClipboardHistoryStore: ObservableObject {
         // The pasteboard is looked at only while copies are kept. Copies still waiting when recording stops, or when
         // another app takes the clipboard, are not kept; when it starts again, only what is copied from then on is read.
         let settings = AppSettings.shared
-        recordingObserver = settings.$clipboardHandler.combineLatest(settings.$clipboardHistoryEnabled)
-            .map { ClipboardApps.records(handler: $0, historyEnabled: $1) }
+        recordingObserver = settings.$clipboardHandler.combineLatest(settings.$clipboardHistoryEnabled, settings.$disabledBuiltIns)
+            .map { ClipboardApps.records(handler: $0, historyEnabled: $1 && !$2.contains(RootItem.clipboardHistoryKey)) }
             .removeDuplicates()
             .sink { [weak self] records in
                 if records {

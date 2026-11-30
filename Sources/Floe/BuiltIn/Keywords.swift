@@ -24,6 +24,8 @@ nonisolated struct KeywordHint: Hashable, Sendable {
     var need = Need.nothing
     /// Whether text follows the word after a space. Emoji are named straight after the colon.
     var takesASpace = true
+    /// The settings key of the built-in command the word belongs to, which takes it along when it is switched off.
+    var builtIn: String?
 
     /// What Return puts into the search field, to go on typing from.
     var typed: String {
@@ -50,12 +52,12 @@ extension KeywordHint {
         KeywordHint(keyword: ContactSearchScope.word, example: "contact ana", detail: String(localized: "Find a person in Contacts", bundle: .floe, comment: "Contacts is the name of Apple's app.")),
         KeywordHint(keyword: Checkpoint.keyword, example: "pause website redesign: fix the nav next", detail: String(localized: "Save a checkpoint of your files and tabs", bundle: .floe)),
         KeywordHint(keyword: ReceiptsSearchScope.word, example: "receipts", detail: String(localized: "See what Floe did, and undo it", bundle: .floe)),
-        KeywordHint(keyword: FileSearchScope.word, example: "files invoice", detail: String(localized: "Find files by name", bundle: .floe), need: .source(SearchSourceInfo.files.id)),
-        KeywordHint(keyword: ClipboardSearchScope.word, example: "clipboard meeting", detail: String(localized: "Search what you copied", bundle: .floe), need: .ownClipboard),
-        KeywordHint(keyword: MenuBarSearchScope.word, example: "menu wifi", detail: String(localized: "Click a menu bar item", bundle: .floe)),
+        KeywordHint(keyword: FileSearchScope.word, example: "files invoice", detail: String(localized: "Find files by name", bundle: .floe), need: .source(SearchSourceInfo.files.id), builtIn: RootItem.fileSearchKey),
+        KeywordHint(keyword: ClipboardSearchScope.word, example: "clipboard meeting", detail: String(localized: "Search what you copied", bundle: .floe), need: .ownClipboard, builtIn: RootItem.clipboardHistoryKey),
+        KeywordHint(keyword: MenuBarSearchScope.word, example: "menu wifi", detail: String(localized: "Click a menu bar item", bundle: .floe), builtIn: RootItem.menuBarSearchKey),
         KeywordHint(keyword: TabSearchSource.word, example: "tabs invoice", detail: String(localized: "Switch to an open browser tab", bundle: .floe), need: .source(SearchSourceInfo.tabs.id)),
         KeywordHint(keyword: OpenWindows.keyword, example: "windows invoice", detail: String(localized: "Switch to an open window", bundle: .floe)),
-        KeywordHint(keyword: MenuItems.keyword, example: "menus export", detail: String(localized: "Choose a command from the menus of the app in front", bundle: .floe)),
+        KeywordHint(keyword: MenuItems.keyword, example: "menus export", detail: String(localized: "Choose a command from the menus of the app in front", bundle: .floe), builtIn: RootItem.menuItemSearchKey),
         KeywordHint(keyword: Bookmarks.keyword, example: "bookmarks invoice", detail: String(localized: "Open a bookmark of Chrome, Brave, Edge, Arc, Vivaldi, Dia or Helium", bundle: .floe, comment: "The names are browsers.")),
         KeywordHint(keyword: Homebrew.keyword, example: "brew ripgrep", detail: String(localized: "Install or upgrade a Homebrew package in your terminal", bundle: .floe, comment: "Homebrew is the name of a package manager.")),
         KeywordHint(keyword: RecentDocuments.keyword, example: "recent preview", detail: String(localized: "List the recently used files an application opens", bundle: .floe)),
@@ -76,12 +78,13 @@ extension KeywordHint {
         KeywordHint(keyword: Generators.loremKeyword, example: "lorem 2", detail: String(localized: "Make paragraphs of placeholder text", bundle: .floe)),
         KeywordHint(keyword: TextChange.base64.rawValue, example: "base64 hello", detail: String(localized: "Encode or change the case of a text. Also unbase64, urlencode, urldecode, uppercase, lowercase, titlecase, sha256", bundle: .floe, comment: "The words after Also are typed as they are and stay in English.")),
         KeywordHint(keyword: AskAI.keyword, example: "ask how do tides work", detail: String(localized: "Ask AI a question", bundle: .floe), need: .ai),
-        KeywordHint(keyword: EmojiSearchProvider.prefix, example: ":smile", detail: String(localized: "Find an emoji or a symbol", bundle: .floe), takesASpace: false),
+        KeywordHint(keyword: EmojiSearchProvider.prefix, example: ":smile", detail: String(localized: "Find an emoji or a symbol", bundle: .floe), takesASpace: false, builtIn: RootItem.emojiSearchKey),
     ]
 
     /// Whether the word does anything as things stand: its switch on, its source there.
     func isOffered(in context: SearchContext) -> Bool {
-        switch need {
+        guard !(builtIn.map(context.disabledBuiltIns.contains) ?? false) else { return false }
+        return switch need {
         case .nothing: true
         case .shell: context.shell.runs
         case .sshHosts: !context.sshHosts.isEmpty

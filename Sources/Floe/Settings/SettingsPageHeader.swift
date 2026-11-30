@@ -15,26 +15,18 @@ enum SettingsPageHeading {
     static let topMargin: CGFloat = 20
 }
 
-/// A page's own controls, at the top right. In a grouped form it is a section header with no rows,
-/// so the form draws no card behind it.
-struct SettingsPageHeader<Accessory: View>: View {
-    private let accessory: Accessory
-
-    init(@ViewBuilder accessory: () -> Accessory) {
-        self.accessory = accessory()
-    }
-
-    var body: some View {
-        Section {
-            EmptyView()
-        } header: {
-            HStack(alignment: .center, spacing: ThawSpacing.inset) {
-                Spacer(minLength: 0)
-                accessory
+extension View {
+    /// A page's own controls, such as its switch, in the window's toolbar beside the page's name. Small and
+    /// without the toolbar's glass, so a switch stands no taller than the name.
+    func settingsPageControls(@ViewBuilder _ controls: () -> some View) -> some View {
+        toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                HStack(spacing: ThawSpacing.inset) {
+                    controls()
+                }
+                .controlSize(.small)
             }
-            .lineLimit(1)
-            .textCase(nil)
-            .padding(.bottom, ThawSpacing.base)
+            .sharedBackgroundVisibility(.hidden)
         }
     }
 }
