@@ -171,7 +171,7 @@ struct ExtensionStoreTests {
         let store = ExtensionStore()
         let name = "floe-tests-\(UUID().uuidString)"
         #expect(!store.isInstalled(name))
-        #expect(await !store.hasUpdate(name), "nothing is asked of GitHub about an extension that is not installed")
+        #expect(await store.hasUpdate(name) == false, "nothing is asked of GitHub about an extension that is not installed")
         #expect(store.cachedDetails(for: name) == nil)
     }
 
@@ -375,5 +375,129 @@ struct StoreScreenshotTests {
         let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, image, nil)
         #expect(CGImageDestinationFinalize(destination))
+    }
+
+    @MainActor @Test func checkingForUpdatesKeepsTheExtensionsThatHaveOne() async {
+        let store = ExtensionStore()
+        var asked: [String] = []
+        store.updateCheck = { name in
+            asked.append(name)
+            return name != "beta"
+        }
+        store.updates = ["beta"]
+        await store.checkForUpdates(of: ["gamma", "beta", "alpha"], atOnce: 2)
+        #expect(store.updates == ["alpha", "gamma"], "beta is up to date now")
+        #expect(Set(asked) == ["alpha", "beta", "gamma"] && asked.count == 3, "each asked once")
+        #expect(!store.isCheckingUpdates)
+    }
+
+    @MainActor @Test func aCheckAlreadyUnderWayIsNotStartedAgain() async {
+        let store = ExtensionStore()
+        var asked = 0
+        store.updateCheck = { _ in
+            asked += 1
+            return true
+        }
+        store.isCheckingUpdates = true
+        await store.checkForUpdates(of: ["alpha"])
+        #expect(asked == 0)
+        #expect(store.updates.isEmpty)
+    }
+
+    @Test func theInstalledExtensionsAreTheFoldersWithAManifest() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("floe-installed-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in ["weather", "notes", "half-installed"] {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+        }
+        for name in ["weather", "notes"] {
+            try Data("{}".utf8).write(to: root.appendingPathComponent(name).appendingPathComponent("package.json"))
+        }
+        #expect(await ExtensionStore.installedNames(in: root) == ["weather", "notes"])
+        #expect(await ExtensionStore.installedNames(in: root.appendingPathComponent("missing")).isEmpty)
+    }
+
+    @MainActor @Test func anAnswerThatComesBackAfterTheExtensionWasRemovedIsDropped() async {
+        let store = ExtensionStore()
+        let name = "floe-test-never-installed-\(UUID().uuidString)"
+        store.updateCheck = { asked in
+            // Removed while GitHub was being asked.
+            store.remove(asked)
+            return true
+        }
+        await store.checkForUpdate(name)
+        #expect(!store.updates.contains(name))
+    }
+
+    @MainActor @Test func updateAllLeavesOutAnExtensionNoLongerInstalled() async {
+        let store = ExtensionStore()
+        let name = "floe-test-never-installed-\(UUID().uuidString)"
+        store.updates = [name]
+        await store.updateAll()
+        #expect(store.updates.isEmpty)
+        #expect(store.error == nil, "nothing was updated, so nothing failed")
+        #expect(store.busy.isEmpty)
+    }
+
+    @MainActor @Test func onlyTheCheckStartedLastIsKept() async {
+        let store = ExtensionStore()
+        // Taken in the order the checks answer: the second check first, then the first one, which a failed request makes false.
+        var answers = [true, false]
+        var started = 0
+        store.updateCheck = { _ in
+            started += 1
+            if started == 1 {
+                // The first check is overtaken by a second one, which finds the update.
+                await store.checkForUpdate("alpha")
+            }
+            return answers.removeFirst()
+        }
+        await store.checkForUpdate("alpha")
+        #expect(store.updates == ["alpha"], "the first check, answered last, is stale")
+    }
+
+    @MainActor @Test func anExtensionGitHubDidNotAnswerForKeepsWhatWasKnown() async {
+        let store = ExtensionStore()
+        var answer: Bool?
+        store.updateCheck = { _ in answer }
+        store.updates = ["alpha"]
+        await store.checkForUpdate("alpha")
+        #expect(store.updates == ["alpha"], "an update found before is not taken back")
+        #expect(store.unchecked == ["alpha"])
+
+        answer = false
+        await store.checkForUpdate("alpha")
+        #expect(store.updates.isEmpty)
+        #expect(store.unchecked.isEmpty, "answered this time")
+    }
+
+    @MainActor @Test func updateAllDoesNotStartWhileARunIsUnderWay() async {
+        let store = ExtensionStore()
+        let name = "floe-test-never-installed-\(UUID().uuidString)"
+        store.updates = [name]
+        store.isUpdatingAll = true
+        await store.updateAll()
+        #expect(store.updates == [name], "the run under way handles it")
+    }
+
+    @Test func raycastsExtensionsAreKnownByTheirManifestsNames() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("floe-raycast-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folders = ["0e53a65e-aa2c-420c-b440-7e5f1911152b": #"{"name": "thaw"}"#, "thaw": #"{"name": "thaw"}"#, "broken": "not json", "node_modules": nil]
+        for (folder, manifest) in folders {
+            let url = root.appendingPathComponent(folder)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            if let manifest {
+                try Data(manifest.utf8).write(to: url.appendingPathComponent("package.json"))
+            }
+        }
+        #expect(await ExtensionStore.raycastNames(in: root) == ["thaw"], "named by an ID or by its name, it is one extension")
+    }
+
+    @MainActor @Test func raycastsExtensionsAreForgottenWhileFloeLeavesThemAlone() async {
+        let store = ExtensionStore()
+        store.inRaycast = ["thaw"]
+        await store.readRaycastInstalls(including: false)
+        #expect(store.inRaycast.isEmpty)
     }
 }

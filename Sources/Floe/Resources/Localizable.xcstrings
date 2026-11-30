@@ -800,6 +800,9 @@
     "Aliases, hotkeys, favorites, hidden results, appearance, snippets, quicklinks and extension settings are kept in your iCloud account." : {
 
     },
+    "All" : {
+      "comment" : "A choice in the Extension Store that lists every extension."
+    },
     "All day · %@" : {
       "comment" : "The placeholder is the name of a calendar."
     },
@@ -1176,6 +1179,9 @@
     "Checking asks %@ whether a newer version exists. Floe asked before it started. The switch is in General." : {
       "comment" : "The placeholder is the address of a server."
     },
+    "Checking for updates…" : {
+
+    },
     "Checkout failed" : {
       "comment" : "What went wrong while installing an extension. Checkout is the git operation."
     },
@@ -1503,6 +1509,9 @@
 
     },
     "Couldn't change the sound" : {
+
+    },
+    "Couldn't check for updates." : {
 
     },
     "Couldn't eject %@" : {
@@ -2237,6 +2246,52 @@
     "GitHub and GitLab sign-in" : {
 
     },
+    "GitHub didn't answer for %lld extensions, so they may have updates too." : {
+      "comment" : "Above the Extension Store's list of updates. The placeholder is how many extensions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub didn't answer for %lld extension, so it may have an update too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub didn't answer for %lld extensions, so they may have updates too."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "GitHub didn't answer for %lld extensions. It may be offline, or limiting how often Floe asks." : {
+      "comment" : "Under Couldn't check for updates in the Extension Store. The placeholder is how many extensions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub didn't answer for %lld extension. It may be offline, or limiting how often Floe asks."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "GitHub didn't answer for %lld extensions. It may be offline, or limiting how often Floe asks."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Glass" : {
       "comment" : "The heading over the settings for the launcher's glass material."
     },
@@ -2300,6 +2355,9 @@
     "How long a closed launcher keeps the command you had open." : {
 
     },
+    "Icons" : {
+      "comment" : "A toolbar button in the Extension Store that shows the extensions as tiles in a grid."
+    },
     "Image" : {
       "comment" : "A copied picture."
     },
@@ -2343,6 +2401,9 @@
     },
     "Import…" : {
 
+    },
+    "In Raycast" : {
+      "comment" : "Said in the Extension Store of an extension installed in Raycast, which Floe runs too."
     },
     "In Use" : {
       "comment" : "Beside the sound device that sound goes through now."
@@ -2560,6 +2621,9 @@
     },
     "Liquid Glass" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
+    },
+    "List" : {
+      "comment" : "A toolbar button in the Extension Store that shows the extensions one a line."
     },
     "List the recently used files an application opens" : {
 
@@ -2880,6 +2944,9 @@
 
     },
     "No enabled extension has a menu bar command." : {
+
+    },
+    "No extensions installed from the store yet." : {
 
     },
     "No fallbacks. Searches end with what they found." : {
@@ -4098,6 +4165,9 @@
     "Show Welcome" : {
 
     },
+    "Show extensions as a list or as icons" : {
+      "comment" : "The tooltip of the Extension Store's List and Icons buttons."
+    },
     "Show in Dock" : {
 
     },
@@ -4935,6 +5005,9 @@
     "Update" : {
       "comment" : "A button that updates an extension to its newest version."
     },
+    "Update All" : {
+
+    },
     "Update available" : {
       "comment" : "A tag on an installed extension that has a newer version."
     },
@@ -4945,7 +5018,7 @@
       "comment" : "A menu item. The placeholder is a version number such as 1.2.0."
     },
     "Updates" : {
-      "comment" : "A noun: the label of the line about checking for new versions of Floe."
+      "comment" : "A noun. In Privacy, the label of the line about checking for new versions of Floe. In the Extension Store, a choice that lists only the installed extensions with a newer version."
     },
     "Upgrade in Terminal" : {
       "comment" : "A button that runs the command upgrading a Homebrew package in the terminal."
@@ -5129,6 +5202,9 @@
 
     },
     "Your Settings" : {
+
+    },
+    "Your extensions are up to date." : {
 
     },
     "Your iCloud storage is full. Changes made on this Mac are not uploaded." : {

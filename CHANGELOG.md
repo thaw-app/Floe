@@ -21,6 +21,13 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [Unreleased]
+
+### New
+
+- **The Extension Store shows extensions as a list or as icons.** Choose with the buttons in its toolbar. The list also shows each extension's author, how many commands it has, and whether it needs setup.
+- **The Extension Store can show only your installed extensions, or only those with an update**, and Update All updates them in one go.
+
 ## [0.5.0] - 2026-11-28
 
 **macOS 26 and later · Build 13**
