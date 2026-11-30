@@ -173,7 +173,7 @@ nonisolated enum AIAnswer {
     /// model is ready, and the source is not one the "only on this Mac" switch refuses.
     @MainActor
     static var isAvailable: Bool {
-        isAvailable(
+        AppSettings.shared.aiEnabled && isAvailable(
             choice: configured(),
             localOnly: AppSettings.shared.aiOnThisMacOnly,
             toolInstalled: { AIEngine.isAvailable },

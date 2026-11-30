@@ -118,6 +118,10 @@ final class AppSettings: ObservableObject {
     @Published var aiToolModels: [String: String] = [:]
     /// Only use AI that runs on this Mac: a source that sends questions elsewhere refuses.
     @Published var aiOnThisMacOnly = false
+    /// Whether Floe asks AI anything: Ask AI in the search, and AI for extensions.
+    @Published var aiEnabled = true
+    /// The built-in commands switched off, by settings key: gone from the search, with their keywords and shortcuts.
+    @Published var disabledBuiltIns: Set<String> = []
     /// Whether a search that ended in something being opened is kept for the Up arrow to bring back.
     @Published var remembersSearches = true
     /// Whether a receipt is kept of what Floe did: commands run, files moved to the Trash, processes quit.
@@ -258,6 +262,8 @@ final class AppSettings: ObservableObject {
         aiTool = stored.aiTool
         aiToolModels = stored.aiToolModels ?? [:]
         aiOnThisMacOnly = stored.aiOnThisMacOnly ?? aiOnThisMacOnly
+        aiEnabled = stored.aiEnabled ?? true
+        disabledBuiltIns = stored.disabledBuiltIns ?? []
         remembersSearches = stored.remembersSearches ?? true
         keepsReceipts = stored.keepsReceipts ?? true
         recordsExtensionAccess = stored.recordsExtensionAccess ?? true
@@ -366,6 +372,8 @@ final class AppSettings: ObservableObject {
             aiTool: aiTool,
             aiToolModels: aiToolModels,
             aiOnThisMacOnly: aiOnThisMacOnly,
+            aiEnabled: aiEnabled,
+            disabledBuiltIns: disabledBuiltIns,
             remembersSearches: remembersSearches,
             keepsReceipts: keepsReceipts,
             recordsExtensionAccess: recordsExtensionAccess,
@@ -382,24 +390,6 @@ final class AppSettings: ObservableObject {
         if let data = try? JSONEncoder().encode(stored) {
             write(data)
         }
-    }
-}
-
-/// A command's switch, worked out from its extension's and its own.
-extension AppSettings {
-    /// Whether a command may be found and run: its extension is on, and so is the command.
-    func isEnabled(_ command: ExtensionCommand) -> Bool {
-        !disabledExtensions.contains(command.extensionName) && CommandLookup.isOn(command, disabled: disabledCommands, enabled: enabledCommands)
-    }
-
-    /// The switch on one command. It reads as off while its extension is off, and keeps its own value underneath.
-    func enabledBinding(for command: ExtensionCommand) -> Binding<Bool> {
-        Binding(
-            get: { self.isEnabled(command) },
-            set: { isOn in
-                self.setEnabled(isOn, for: command)
-            }
-        )
     }
 }
 

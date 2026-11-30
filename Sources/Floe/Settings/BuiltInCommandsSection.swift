@@ -51,6 +51,7 @@ struct BuiltInCommandsSection: View {
         if let key = item.settingsKey {
             HStack(spacing: ThawSpacing.compact) {
                 Text(item.title)
+                    .foregroundStyle(settings.isOn(item) ? Color.primary : Color.secondary)
                     .lineLimit(1)
                 Spacer()
                 TextField(
@@ -68,7 +69,20 @@ struct BuiltInCommandsSection: View {
                 )
                 .labelsHidden()
                 .fixedSize()
+                Toggle("Enabled", isOn: settings.builtInBinding(for: item))
+                    .toggleStyle(.thawCheckbox)
+                    .labelsHidden()
+                    .help(Self.switchHelp(for: item))
             }
+        }
+    }
+
+    /// What switching the command off does. Clipboard History's also stops recording.
+    static func switchHelp(for item: RootItem) -> String {
+        if item.builtInKey == RootItem.clipboardHistoryKey {
+            String(localized: "Off, Clipboard History is left out of the launcher with its keyword and hotkey, and Floe stops recording what you copy.", bundle: .floe, comment: "The tooltip of Clipboard History's switch in Settings › Commands.")
+        } else {
+            String(localized: "A command that is off is left out of the launcher with its keyword and hotkey.", bundle: .floe, comment: "The tooltip of a built-in command's switch in Settings › Commands.")
         }
     }
 }

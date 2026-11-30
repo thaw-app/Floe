@@ -67,6 +67,8 @@ extension AppSettings {
         var aiTool: AITool?
         var aiToolModels: [String: String]?
         var aiOnThisMacOnly: Bool?
+        var aiEnabled: Bool?
+        var disabledBuiltIns: Set<String>?
         var remembersSearches: Bool?
         var keepsReceipts: Bool?
         var recordsExtensionAccess: Bool?

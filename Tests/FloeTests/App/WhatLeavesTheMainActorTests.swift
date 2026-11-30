@@ -294,6 +294,12 @@ struct WhatLeavesTheMainActorTests {
 
     // MARK: Documents and pictures
 
+    @Test func theInstalledExtensionsAreListedOffTheMainActor() async {
+        let left = await CountingExecutor.departures { _ = await ExtensionStore.installedNames(in: FileManager.default.temporaryDirectory) }
+        #expect(left > 0)
+        #expect(await CountingExecutor.departures { _ = await ExtensionStore.raycastNames(in: FileManager.default.temporaryDirectory) } > 0)
+    }
+
     @Test func theChangelogIsReadAndParsedOffTheMainActor() async {
         // With fetching off there is no request: the last copy, if any, is read from Caches and parsed.
         let left = await CountingExecutor.departures { _ = await ChangelogDocument.load(allowFetch: false, info: .floe) }

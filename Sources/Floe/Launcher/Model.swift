@@ -176,7 +176,7 @@ final class LauncherModel: ObservableObject {
         }
         var context = searchContext()
         // A source that is switched on also answers to its keyword, after the scopes that are always there.
-        let enabled = RootSearch.enabled(sources, in: settings.searchSources)
+        let enabled = RootSearch.enabled(sources, in: settings.searchSources).filter { !context.isOff($0.builtIn) }
         guard let match = RootSearch.scope(in: context, scopes: ClipboardApps.scopes(scopes, handler: settings.clipboardHandler, parked: settings.clipboardHistoryIsParked) + enabled) else {
             activeScope = nil
             scopeUpdates.cancel()
@@ -193,8 +193,9 @@ final class LauncherModel: ObservableObject {
             results = answer.results(sources: sourceSearch.rows)
             return
         }
-        // A refresh that is not a new query, such as a rescan or a favorite, leaves a running scope alone.
-        guard match.query != activeScope?.query else { return }
+        // A refresh that is not a new query, such as a rescan or a favorite, leaves a running scope alone, unless a
+        // built-in command was switched on or off.
+        guard match.query != activeScope?.query || match.off != activeScope?.off else { return }
         sourceSearch.cancel()
         lateAnswers.forEach { $0.cancel() }
         rootAnswer = nil

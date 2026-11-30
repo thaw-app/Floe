@@ -21,9 +21,15 @@ protocol SearchScope {
     func results(for text: String, context: SearchContext) -> [RootItem]
     /// Rows that take time to find. Each batch replaces the rows shown; nil when `results` is all there is.
     func updates(for text: String, context: SearchContext) -> AsyncStream<[RootItem]>?
+    /// The built-in command the scope belongs to, which takes it along when it is switched off.
+    var builtIn: RootItem? { get }
 }
 
 extension SearchScope {
+    var builtIn: RootItem? {
+        nil
+    }
+
     func text(in context: SearchContext) -> String? {
         context.text(after: keyword)
     }
@@ -42,6 +48,8 @@ extension SearchScope {
 struct ScopeMatch {
     let scope: any SearchScope
     let text: String
+    /// The built-in commands switched off when it matched: a change asks the scope again, as Keywords lists theirs.
+    var off: Set<String> = []
 
     /// The same for two queries that ask a scope the same thing.
     var query: String {
@@ -64,10 +72,10 @@ extension RootSearch {
     static func scope(in context: SearchContext, scopes: [any SearchScope]) -> ScopeMatch? {
         // The space is added back, so a scope that lists everything for its keyword alone is asked too.
         let query = context.trimmed.lowercased() + " "
-        guard let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") }),
+        guard let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }),
               let text = scope.text(in: context)
         else { return nil }
-        return ScopeMatch(scope: scope, text: text)
+        return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
     }
 }
 

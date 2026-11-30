@@ -21,7 +21,16 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
-## [Unreleased]
+## [0.6.0] - 2026-11-29
+
+**macOS 26 and later · Build 14**
+
+### New
+
+- **The Extension Store shows extensions as a list or as icons.** The list also shows each extension's author, how many commands it has, and whether it needs setup.
+- **The Extension Store can show only installed extensions, or only those with an update**, and Update All updates them in one go.
+- **Switch AI off** in Settings › AI. Ask AI leaves the search, and extensions that ask AI are told it's off.
+- **Switch off any built-in command** in Settings › Commands, such as File Search or Clipboard History, and it leaves the search with its keyword and hotkey. Clipboard History off also stops recording what you copy, and File Search off stops the file index and deletes its list of file names.
 
 ### Changed
 

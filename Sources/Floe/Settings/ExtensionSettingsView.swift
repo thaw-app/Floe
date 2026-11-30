@@ -24,7 +24,6 @@ struct ExtensionSettingsView: View {
     var body: some View {
         if let first = commands.first {
             Form {
-                SettingsPageHeader { controls(for: first) }
                 ExtensionHeader(command: first)
                 if !first.extensionPreferences.isEmpty {
                     ThawSection("Preferences") {
@@ -64,6 +63,7 @@ struct ExtensionSettingsView: View {
                 ExtensionAccessSection(extensionName: first.extensionName, records: settings.recordsExtensionAccess, store: access)
             }
             .formStyle(.grouped)
+            .settingsPageControls { controls(for: first) }
             .settingsSearchAnchorScroll()
             // The importer and what it does with a picture follow Thaw's picker for its menu bar icon.
             .fileImporter(isPresented: $choosingIcon, allowedContentTypes: [.image]) { result in
@@ -134,7 +134,7 @@ extension ExtensionSettingsView {
         )
     }
 
-    /// The extension's switch and what else is done to it as a whole, beside the page's name.
+    /// The extension's switch and what else is done to it as a whole, in the toolbar beside the page's name.
     private func controls(for first: ExtensionCommand) -> some View {
         HStack(spacing: ThawSpacing.inset) {
             Menu {

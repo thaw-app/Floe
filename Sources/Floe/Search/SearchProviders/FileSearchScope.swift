@@ -11,6 +11,10 @@ import Foundation
 /// `files invoice`: the files Spotlight or Floe's own index finds, listed as they come in.
 /// Only the main thread touches it; the end of a stream hops back there before it does.
 final class FileSearchScope: SearchScope {
+    var builtIn: RootItem? {
+        .fileSearch
+    }
+
     nonisolated static let word = "files"
 
     let keyword = FileSearchScope.word

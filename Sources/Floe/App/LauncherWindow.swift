@@ -100,7 +100,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
     /// Spotlight's recency and the exchange rates are the search's, and follow their switches.
     private func followSearchSettings() {
         model.followClipboardRole().store(in: &cancellables)
-        settings.$indexesFileNames.removeDuplicates()
+        settings.keepsFileIndexChanges
             .sink { RecentFileUse.shared.follow($0) }
             .store(in: &cancellables)
         settings.$fetchesExchangeRates.removeDuplicates()

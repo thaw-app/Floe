@@ -24,6 +24,7 @@ extension LauncherModel {
 
     /// A view opens the panel on itself, whatever the panel was showing. A system command runs with the panel closed.
     func runFromHotkey(_ item: RootItem) {
+        guard settings.isOn(item) else { return }
         switch item {
         case .menuBarSearch:
             openMenuBarSearch()

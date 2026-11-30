@@ -102,7 +102,8 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
             self?.catalog.reloadCommands()
             link.send(.rescan(.commands))
         }
-        stores.extensions.$busy
+        // Settings stays open through Update All, which has no extension busy between two updates.
+        stores.extensions.$busy.map { _ in () }.merge(with: stores.extensions.$isUpdatingAll.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.endIfDue() }
             .store(in: &cancellables)
@@ -163,7 +164,7 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
     /// the release notes, the acknowledgements) is still up or an install it started is still going.
     private func endIfDue() {
         let otherWindowOpen = onboarding.isOpen || ReadingWindow.isAnyOpen
-        let installing = !stores.extensions.busy.isEmpty
+        let installing = !stores.extensions.busy.isEmpty || stores.extensions.isUpdatingAll
         if SettingsExit.isDue(windowOpen: window.isOpen, otherWindowOpen: otherWindowOpen, installing: installing) {
             end()
         }

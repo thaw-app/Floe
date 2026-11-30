@@ -45,6 +45,7 @@ extension LauncherModel {
         context.punktoActions = menuBarApp == .punkto ? Punkto.actions() : []
         context.preferredApps = resolvedApps.apps
         context.clipboardDestination = clipboardDestination
+        context.disabledBuiltIns = settings.disabledBuiltIns
         context.settingsPanes = catalog.settingsPanes
         context.sshHosts = catalog.sshHosts
         context.shortcuts = features.shortcuts.forSearch
