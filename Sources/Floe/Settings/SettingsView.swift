@@ -86,17 +86,17 @@ struct SettingsView: View {
             ApplicationSettingsView(catalog: catalog, settings: settings)
         case .ai:
             Form {
-                // The page's switch beside its name, as an extension's page has.
-                SettingsPageHeader {
-                    Toggle("Use AI", isOn: $settings.aiEnabled)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                        .help(Text("Off, Ask AI leaves the search and extensions that ask AI are told it's off. Nothing is asked of any AI.", comment: "The tooltip of the switch beside the AI page's name."))
-                }
                 AISettingsSection(settings: settings)
                     .disabled(!settings.aiEnabled)
             }
             .formStyle(.grouped)
+            // The page's switch beside its name, as an extension's page has.
+            .settingsPageControls {
+                Toggle("Use AI", isOn: $settings.aiEnabled)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .help(Text("Off, Ask AI leaves the search and extensions that ask AI are told it's off. Nothing is asked of any AI.", comment: "The tooltip of the switch beside the AI page's name."))
+            }
         case .sync:
             SyncSettingsView(catalog: catalog, settings: settings, sync: stores.sync)
         case .quicklinks, .raycastImport:
