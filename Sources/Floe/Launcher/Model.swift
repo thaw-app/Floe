@@ -193,8 +193,9 @@ final class LauncherModel: ObservableObject {
             results = answer.results(sources: sourceSearch.rows)
             return
         }
-        // A refresh that is not a new query, such as a rescan or a favorite, leaves a running scope alone.
-        guard match.query != activeScope?.query else { return }
+        // A refresh that is not a new query, such as a rescan or a favorite, leaves a running scope alone, unless a
+        // built-in command was switched on or off.
+        guard match.query != activeScope?.query || match.off != activeScope?.off else { return }
         sourceSearch.cancel()
         lateAnswers.forEach { $0.cancel() }
         rootAnswer = nil

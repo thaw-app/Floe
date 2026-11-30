@@ -98,5 +98,6 @@ struct ClipboardAppPicker: View {
         guard let path = ModalGuard.chooseApp() else { return }
         settings.clipboardApp = PreferredApps.choice(forAppAt: URL(fileURLWithPath: path), installed: installed)
         settings.clipboardHandler = .app
+        settings.setOn(true, .clipboardHistory)
     }
 }

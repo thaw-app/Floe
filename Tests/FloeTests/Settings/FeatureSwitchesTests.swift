@@ -83,7 +83,7 @@ struct FeatureSwitchesTests {
         #expect(AIAnswer.offMessage.contains("Settings › AI"))
     }
 
-    @Test func bothSwitchesAreKeptAndSynced() throws {
+    @Test func bothSwitchesAreKeptAndStayOnThisMac() throws {
         let defaults = MemoryDefaults()
         let first = AppSettings(defaults: defaults)
         first.aiEnabled = false
@@ -93,6 +93,33 @@ struct FeatureSwitchesTests {
         #expect(!second.aiEnabled)
         #expect(!second.isOn(.noteDesk))
         #expect(AppSettings.storedFields.contains("aiEnabled") && AppSettings.storedFields.contains("disabledBuiltIns"))
+        for name in ["aiEnabled", "disabledBuiltIns"] {
+            #expect(SettingsSync.thisMacOnly[name] != nil, "decided on each Mac")
+            #expect(!SettingsSync.synced.map(\.name).contains(name))
+        }
+    }
+
+    @Test func clipboardHistorysSwitchStopsTheRecordingWhateverOffSays() {
+        settings.clipboardHandler = .floe
+        settings.clipboardHistoryEnabled = true
+        #expect(settings.recordsClipboardHistory)
+        // As an imported settings file leaves it: the command off, and Off in the clipboard picker not chosen.
+        settings.disabledBuiltIns = [RootItem.clipboardHistoryKey]
+        #expect(!settings.recordsClipboardHistory)
+    }
+
+    @Test func theMenuScopesGoWithTheirCommands() {
+        #expect(MenuBarSearchScope().builtIn?.id == RootItem.menuBarSearch.id)
+        #expect(MenuItemSearchScope().builtIn?.id == RootItem.menuItemSearch.id)
+    }
+
+    @Test func aSwitchChangeAsksAnOpenScopeAgain() throws {
+        let scopes: [any SearchScope] = [KeywordSearchScope()]
+        let word = KeywordSearchScope().keyword
+        let before = try #require(RootSearch.scope(in: context(word, off: []), scopes: scopes))
+        let after = try #require(RootSearch.scope(in: context(word, off: [RootItem.emojiSearchKey]), scopes: scopes))
+        #expect(before.query == after.query)
+        #expect(before.off != after.off, "the Keywords list drops the emoji hint")
     }
 
     @Test func fileSearchSwitchedOffTakesTheIndexAndTheFallbackAlong() {

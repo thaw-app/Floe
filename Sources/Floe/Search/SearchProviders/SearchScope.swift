@@ -48,6 +48,8 @@ extension SearchScope {
 struct ScopeMatch {
     let scope: any SearchScope
     let text: String
+    /// The built-in commands switched off when it matched: a change asks the scope again, as Keywords lists theirs.
+    var off: Set<String> = []
 
     /// The same for two queries that ask a scope the same thing.
     var query: String {
@@ -73,7 +75,7 @@ extension RootSearch {
         guard let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }),
               let text = scope.text(in: context)
         else { return nil }
-        return ScopeMatch(scope: scope, text: text)
+        return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
     }
 }
 

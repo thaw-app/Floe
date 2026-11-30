@@ -46,13 +46,13 @@ struct ExtensionStoreSettingsPage: View {
         }
         .onChange(of: query) { _, _ in search() }
         .onChange(of: store.catalog) { _, _ in search() }
-        .task(id: store.installChanges) {
-            installed = await ExtensionStore.installedNames()
+        .task(id: InstallScan(changes: store.installChanges, raycast: settings.includeRaycastExtensions)) {
+            if let names = await store.installedNamesUnlessChanged() { installed = names }
             await store.readRaycastInstalls(including: settings.includeRaycastExtensions)
         }
         // Again once the catalog is in: the installed extensions are checked against it.
         .task(id: "\(filter.rawValue) \(store.catalog.count)") {
-            installed = await ExtensionStore.installedNames()
+            if let names = await store.installedNamesUnlessChanged() { installed = names }
             // Checked only when asked for: each extension is a request to GitHub.
             if filter == .updates {
                 await store.checkForUpdates(of: installed.intersection(store.catalog.map(\.name)))
@@ -286,4 +286,10 @@ struct ExtensionStoreSettingsPage: View {
             }
         }
     }
+}
+
+/// What the installed extensions are read again for: an install, update or removal, or Raycast's switch.
+private struct InstallScan: Equatable {
+    let changes: [String: Int]
+    let raycast: Bool
 }

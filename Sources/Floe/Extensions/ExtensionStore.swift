@@ -97,6 +97,8 @@ final class ExtensionStore: ObservableObject {
     @Published var inRaycast: Set<String> = []
     /// Answers whether an installed extension has a newer version, or nil when it can't be asked. Tests answer for themselves.
     var updateCheck: ((String) async -> Bool?)?
+    /// Fetches and swaps in a fresh copy of an extension. Tests install for themselves, without git or Bun.
+    var freshCopy: ((String) async throws -> Void)?
     /// How many times each extension was installed, updated or removed, so a check that began before one is not kept.
     @Published private(set) var installChanges: [String: Int] = [:]
     /// The check of each extension started last: only its answer is kept.
@@ -178,7 +180,7 @@ final class ExtensionStore: ObservableObject {
 
     func install(_ name: String) async {
         await perform(name) {
-            try await installFreshCopy(of: name)
+            try await (freshCopy ?? installFreshCopy(of:))(name)
             onInstalled()
             // Only an install asks about menu-bar commands; an update leaves the user's answer alone.
             menuBarOffer = Self.menuBarOffer(for: name)
@@ -197,7 +199,7 @@ final class ExtensionStore: ObservableObject {
     @discardableResult
     func update(_ name: String) async -> String? {
         let failure = await perform(name) {
-            try await installFreshCopy(of: name)
+            try await (freshCopy ?? installFreshCopy(of:))(name)
             onInstalled()
         }
         // Asks nothing new of GitHub: the install just learned the newest commit. A failed update keeps its place.

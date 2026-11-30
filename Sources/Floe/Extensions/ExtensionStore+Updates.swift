@@ -17,6 +17,14 @@ extension ExtensionStore {
         return Set(folders.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("package.json").path) }.map(\.lastPathComponent))
     }
 
+    /// The installed extensions, or nil when one was installed, updated or removed during the read, whose answer
+    /// may be from before.
+    func installedNamesUnlessChanged(in root: URL = Paths.extensions) async -> Set<String>? {
+        let changes = installChanges
+        let names = await Self.installedNames(in: root)
+        return installChanges == changes ? names : nil
+    }
+
     /// The extensions Raycast has installed, by the names in their manifests: Raycast names its folders by an ID.
     @concurrent
     nonisolated static func raycastNames(in root: URL = Paths.raycastExtensions) async -> Set<String> {
