@@ -136,6 +136,8 @@ enum SettingsSync {
         "aiToolModels": Local(.takesFile, "goes with the tools installed on this Mac"),
         "aiSourceByExtension": Local(.takesFile, "goes with the AI source of this Mac"),
         "aiOnThisMacOnly": Local(.mayOnlyAdd, "a promise about this Mac, never loosened from elsewhere"),
+        "aiEnabled": Local(.mayOnlyRemove, "whether this Mac asks AI anything, and only switched on here"),
+        "disabledBuiltIns": Local(.mayOnlyAdd, "switching Clipboard History back on records what is copied, which is decided on each Mac"),
         "remembersSearches": Local(.mayOnlyRemove, "whether this Mac keeps a history, and off forgets it here"),
         "keepsReceipts": Local(.mayOnlyRemove, "whether this Mac keeps receipts, and off forgets them here"),
         "recordsExtensionAccess": Local(.keepsThisMac, "whether this Mac keeps the access record, and off forgets it here"),

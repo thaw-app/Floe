@@ -30,57 +30,63 @@ struct AISettingsSection: View {
 
     var body: some View {
         ThawSection("AI") {
-            ThawPicker(selection: $settings.aiSource) {
-                Text("A command line tool you are signed in to").tag(AISource.tools)
-                Text("An OpenAI-compatible API").tag(AISource.api)
-                Text("Apple Intelligence, on this Mac").tag(AISource.appleIntelligence)
-            } label: {
-                Text("Answer AI requests with")
-                Text("Extensions that ask AI a question get their answer from here.")
+            sourceRows
+        }
+    }
+
+    /// Where questions go. AI's own switch is beside the page's name.
+    @ViewBuilder
+    private var sourceRows: some View {
+        ThawPicker(selection: $settings.aiSource) {
+            Text("A command line tool you are signed in to").tag(AISource.tools)
+            Text("An OpenAI-compatible API").tag(AISource.api)
+            Text("Apple Intelligence, on this Mac").tag(AISource.appleIntelligence)
+        } label: {
+            Text("Answer AI requests with")
+            Text("Extensions that ask AI a question get their answer from here.")
+        }
+        if choice != .api(nil), AIAnswer.refusal(for: choice, localOnly: settings.aiOnThisMacOnly) != nil {
+            warning(String(localized: "This source is not on this Mac, and Privacy allows only AI that runs on this Mac. Nothing is asked until one of them changes.", bundle: .floe))
+        }
+        switch settings.aiSource {
+        case .tools:
+            toolRows
+        case .appleIntelligence:
+            if let problem = AppleIntelligence.problem {
+                warning(problem)
+            } else {
+                LabeledContent("Model") {
+                    Text("Runs on this Mac. Nothing is sent anywhere.").foregroundStyle(ThawInk.supporting)
+                }
             }
-            if choice != .api(nil), AIAnswer.refusal(for: choice, localOnly: settings.aiOnThisMacOnly) != nil {
-                warning(String(localized: "This source is not on this Mac, and Privacy allows only AI that runs on this Mac. Nothing is asked until one of them changes.", bundle: .floe))
+        case .api:
+            ThawPicker("Service", selection: $service) {
+                ForEach(AIService.allCases) { service in
+                    Text(service.title).tag(service)
+                }
             }
-            switch settings.aiSource {
-            case .tools:
-                toolRows
-            case .appleIntelligence:
-                if let problem = AppleIntelligence.problem {
-                    warning(problem)
-                } else {
-                    LabeledContent("Model") {
-                        Text("Runs on this Mac. Nothing is sent anywhere.").foregroundStyle(ThawInk.supporting)
+            .onChange(of: service) { _, service in
+                if let address = service.baseURL {
+                    settings.aiBaseURL = address
+                }
+            }
+            // Each address has its own key, so another address shows its own or none.
+            .onChange(of: settings.aiBaseURL) { _, address in
+                draft.show(address: address)
+            }
+            if service == .other {
+                TextField("Address", text: $settings.aiBaseURL, prompt: Text(AIEndpoint.defaultBaseURL))
+            }
+            TextField("Model", text: $settings.aiModel, prompt: Text("The model's name, as the API lists it"))
+            // A server on this Mac takes no key, so the field would only invite a wrong one.
+            if AIEndpoint.needsKey(AIEndpoint.chatURL(baseURL: settings.aiBaseURL)) {
+                SecureField("API key", text: $draft.text, prompt: Text("Kept in the Keychain"))
+                    .onChange(of: draft.text) { _, _ in
+                        draft.save(for: settings.aiBaseURL)
                     }
-                }
-            case .api:
-                ThawPicker("Service", selection: $service) {
-                    ForEach(AIService.allCases) { service in
-                        Text(service.title).tag(service)
-                    }
-                }
-                .onChange(of: service) { _, service in
-                    if let address = service.baseURL {
-                        settings.aiBaseURL = address
-                    }
-                }
-                // Each address has its own key, so another address shows its own or none.
-                .onChange(of: settings.aiBaseURL) { _, address in
-                    draft.show(address: address)
-                }
-                if service == .other {
-                    TextField("Address", text: $settings.aiBaseURL, prompt: Text(AIEndpoint.defaultBaseURL))
-                }
-                TextField("Model", text: $settings.aiModel, prompt: Text("The model's name, as the API lists it"))
-                // A server on this Mac takes no key, so the field would only invite a wrong one.
-                if AIEndpoint.needsKey(AIEndpoint.chatURL(baseURL: settings.aiBaseURL)) {
-                    SecureField("API key", text: $draft.text, prompt: Text("Kept in the Keychain"))
-                        .onChange(of: draft.text) { _, _ in
-                            draft.save(for: settings.aiBaseURL)
-                        }
-                }
-                if let problem = AIEndpoint.problem(baseURL: settings.aiBaseURL, model: settings.aiModel, apiKey: draft.text) {
-                    warning(problem)
-                }
+            }
+            if let problem = AIEndpoint.problem(baseURL: settings.aiBaseURL, model: settings.aiModel, apiKey: draft.text) {
+                warning(problem)
             }
         }
     }
@@ -129,6 +135,18 @@ struct AISettingsSection: View {
 extension SearchIndex {
     /// The AI page's controls, for the settings search.
     static let aiEntries: [SearchEntry] = [
+        .on(
+            .ai,
+            "aiEnabled",
+            String(localized: "Use AI", bundle: .floe),
+            description: String(localized: "Ask AI in the search, and AI for extensions. Off, nothing is asked of any AI.", bundle: .floe),
+            section: String(localized: "AI", bundle: .floe, comment: "The heading over the settings for artificial intelligence."),
+            keywords: String(
+                localized: "ai, ask, off, turn off, disable, switch, assistant, llm",
+                bundle: .floe,
+                comment: "Words that find the Use AI setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
         .on(
             .ai,
             "aiSource",

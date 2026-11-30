@@ -9,6 +9,10 @@ import Foundation
 
 /// `clipboard meeting`: the saved copies that match, as the clipboard history lists them.
 struct ClipboardSearchScope: SearchScope {
+    var builtIn: RootItem? {
+        .clipboardHistory
+    }
+
     /// The history is long; the scope shows the first screens of it.
     static let limit = 50
 

@@ -10,6 +10,10 @@ import Foundation
 /// `menus export`: the commands in the front app's menus that match. The word alone lists them all.
 /// Reading them needs Accessibility; without it the scope is one row that says so.
 final class MenuItemSearchScope: SearchScope {
+    var builtIn: RootItem? {
+        .menuItemSearch
+    }
+
     /// Typing a query reads the menus again at most this often, unless another app came to the front.
     static let scanLifetime: TimeInterval = 10
 

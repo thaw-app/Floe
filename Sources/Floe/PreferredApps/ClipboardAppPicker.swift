@@ -38,18 +38,21 @@ struct ClipboardAppPicker: View {
                 case Self.chooseID:
                     // The menu has to close before the panel can open.
                     DispatchQueue.main.async(execute: chooseApp)
+                // Off is Clipboard History's switch in Commands, and any other choice switches it back on.
                 case Self.linkID:
                     settings.clipboardHandler = .link
+                    settings.setOn(true, .clipboardHistory)
                 case Self.offID:
                     settings.clipboardHandler = .floe
-                    settings.clipboardHistoryEnabled = false
+                    settings.setOn(false, .clipboardHistory)
                 case AppOption.defaultID:
                     settings.clipboardHandler = .floe
-                    settings.clipboardHistoryEnabled = true
+                    settings.setOn(true, .clipboardHistory)
                 default:
                     guard let choice = options.first(where: { $0.id == id })?.choice else { return }
                     settings.clipboardApp = choice
                     settings.clipboardHandler = .app
+                    settings.setOn(true, .clipboardHistory)
                 }
             }
         )

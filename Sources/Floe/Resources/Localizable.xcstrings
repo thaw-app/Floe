@@ -557,6 +557,9 @@
     "A command that is off is left out of the launcher and is not run by its hotkey, the menu bar or Shortcuts." : {
 
     },
+    "A command that is off is left out of the launcher with its keyword and hotkey." : {
+      "comment" : "The tooltip of a built-in command's switch in Settings › Commands."
+    },
     "A follow-up in Ask AI sends that conversation’s earlier questions and answers again. Floe saves none of it." : {
       "comment" : "Ask AI is the name of the feature that answers a question in the launcher."
     },
@@ -613,6 +616,9 @@
     },
     "AI can't answer yet. Its address needs to start with https://, since only a server on this Mac may use http://." : {
 
+    },
+    "AI is off in Floe, so nothing was asked. Turn it on at the top of Settings › AI." : {
+      "comment" : "The answer an extension or Ask AI gets while AI is switched off."
     },
     "AI is set to answer with %@, which is not installed. Install it and sign in, or choose another tool under Settings › AI." : {
       "comment" : "The placeholder is the name of a command line tool such as claude."
@@ -964,6 +970,9 @@
     },
     "Ask AI can translate it, when an AI source is set." : {
       "comment" : "Ask AI is the name of a command of Floe."
+    },
+    "Ask AI in the search, and AI for extensions. Off, nothing is asked of any AI." : {
+
     },
     "Ask AI “%@”" : {
       "comment" : "The placeholder is the question the user typed."
@@ -1941,6 +1950,9 @@
     },
     "File" : {
       "comment" : "A kind of copied thing.\nThe kind of a result, shown beside its title."
+    },
+    "File Search is off in Settings › Commands, so no files are searched and the list of file names is deleted." : {
+      "comment" : "Under the Files and Fast file search switches in Privacy, while File Search is switched off."
     },
     "File names held" : {
 
@@ -3184,6 +3196,12 @@
     },
     "Off" : {
       "comment" : "Automatic updates: never check.\nNo beam around the search field.\nWhat VoiceOver says for a checkbox that is off."
+    },
+    "Off, Ask AI leaves the search and extensions that ask AI are told it's off. Nothing is asked of any AI." : {
+      "comment" : "The tooltip of the switch beside the AI page's name."
+    },
+    "Off, Clipboard History is left out of the launcher with its keyword and hotkey, and Floe stops recording what you copy." : {
+      "comment" : "The tooltip of Clipboard History's switch in Settings › Commands."
     },
     "Offered under your results, in this order, with what you typed. Return opens the first when nothing else matches." : {
 
@@ -5026,6 +5044,9 @@
     "Uppercase" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "Use AI" : {
+
+    },
     "Use Default" : {
 
     },
@@ -5251,6 +5272,9 @@
     },
     "ai, ask, claude, codex, opencode, pi, openai, openrouter, z.ai, apple intelligence, ollama, lm studio, local, model, llm, assistant, provider" : {
       "comment" : "Words that find the Answer AI requests with setting in the settings search, separated by commas."
+    },
+    "ai, ask, off, turn off, disable, switch, assistant, llm" : {
+      "comment" : "Words that find the Use AI setting in the settings search, separated by commas."
     },
     "ai, command line, cli, terminal, agent, claude, codex, opencode, pi, automatic" : {
       "comment" : "Words that find the Tool setting in the settings search, separated by commas."

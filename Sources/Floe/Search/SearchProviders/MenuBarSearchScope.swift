@@ -10,6 +10,10 @@ import Foundation
 /// `menu wifi`: the menu bar items that match. Reading them needs Accessibility; without it the
 /// scope is one row that says so.
 final class MenuBarSearchScope: SearchScope {
+    var builtIn: RootItem? {
+        .menuBarSearch
+    }
+
     /// Typing a query rescans at most this often; the scan is one Accessibility round trip per app.
     static let scanLifetime: TimeInterval = 10
 

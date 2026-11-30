@@ -25,8 +25,10 @@ these four.
 
 ### New
 
-- **The Extension Store shows extensions as a list or as icons.** Choose with the buttons in its toolbar. The list also shows each extension's author, how many commands it has, and whether it needs setup.
-- **The Extension Store can show only your installed extensions, or only those with an update**, and Update All updates them in one go.
+- **The Extension Store shows extensions as a list or as icons.** The list also shows each extension's author, how many commands it has, and whether it needs setup.
+- **The Extension Store can show only installed extensions, or only those with an update**, and Update All updates them in one go.
+- **Switch AI off** in Settings › AI. Ask AI leaves the search, and extensions that ask AI are told it's off.
+- **Switch off any built-in command** in Settings › Commands, such as File Search or Clipboard History, and it leaves the search with its keyword and hotkey. Clipboard History off also stops recording what you copy, and File Search off stops the file index and deletes its list of file names.
 
 ## [0.5.0] - 2026-11-28
 
