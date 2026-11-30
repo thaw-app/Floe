@@ -93,8 +93,8 @@ Floe checks every update against this public key, which is `SUPublicEDKey` in [`
 
     hEUA26fN0uTXfnilG4w6FP1zhtaEHVbS7TsUqGW8VsU=
 
-The app reads updates from `https://thaw-app.github.io/Floe/appcast.xml`. The feed itself is served over HTTPS and isn't
-signed; the updates it lists are.
+The app reads updates from `https://updates.thaw.run/floe/appcast.xml`, which redirects to the feed on GitHub. The feed
+itself is served over HTTPS and isn't signed; the updates it lists are.
 
 ## Report a problem
 

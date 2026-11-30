@@ -32,6 +32,10 @@ these four.
 - **Switch AI off** in Settings › AI. Ask AI leaves the search, and extensions that ask AI are told it's off.
 - **Switch off any built-in command** in Settings › Commands, such as File Search or Clipboard History, and it leaves the search with its keyword and hotkey. Clipboard History off also stops recording what you copy, and File Search off stops the file index and deletes its list of file names.
 
+### Changed
+
+- **Updates come from a new address.** Floe now asks updates.thaw.run, an address the Thaw project runs, whether a newer version exists. That address sends Floe on to the same signed files on GitHub. Settings › Privacy names it.
+
 ## [0.5.0] - 2026-11-28
 
 **macOS 26 and later · Build 13**
