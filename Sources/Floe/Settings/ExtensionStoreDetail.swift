@@ -56,7 +56,7 @@ struct StoreDetail: View {
         }
         .task(id: name) {
             details = await store.details(for: name)
-            if store.isInstalled(name) {
+            if store.isInstalled(name), !store.isCheckingUpdates {
                 await store.checkForUpdate(name)
             }
         }
@@ -142,6 +142,7 @@ private struct StoreDetailHeader: View {
                     Task { await store.update(name) }
                 }
                 .buttonStyle(.thawProminent)
+                .disabled(store.isUpdatingAll)
             }
             Menu {
                 if installed {

@@ -38,7 +38,10 @@ extension ExtensionStore {
 
     /// Reads Raycast's installed extensions again, or forgets them while Floe leaves Raycast's folder alone.
     func readRaycastInstalls(including: Bool) async {
-        inRaycast = including ? await Self.raycastNames() : []
+        let names = including ? await Self.raycastNames() : []
+        // A read the switch overtook leaves the write to the one that replaced it.
+        guard !Task.isCancelled else { return }
+        inRaycast = names
     }
 
     /// Asks whether one extension has a newer version, and keeps the answer in updates. An answer about an older
@@ -65,14 +68,23 @@ extension ExtensionStore {
 
     /// Checks each of these extensions, a few at a time: without a token GitHub answers 60 requests an hour. Asked
     /// for, so GitHub is asked again rather than trusted from earlier in the session.
+    /// Names asked for while a run is under way join it, and one the run already checked is not asked again.
     func checkForUpdates(of names: some Collection<String>, atOnce: Int = 4) async {
+        queuedChecks.formUnion(names)
         guard !isCheckingUpdates else { return }
         isCheckingUpdates = true
-        defer { isCheckingUpdates = false }
-        for batch in names.sorted().chunks(ofCount: atOnce) {
-            await withTaskGroup { group in
-                for name in batch {
-                    group.addTask { await self.checkForUpdate(name, refreshing: true) }
+        defer {
+            isCheckingUpdates = false
+            queuedChecks = []
+        }
+        var checked: Set<String> = []
+        while case let next = queuedChecks.subtracting(checked), !next.isEmpty {
+            checked.formUnion(next)
+            for batch in next.sorted().chunks(ofCount: atOnce) {
+                await withTaskGroup { group in
+                    for name in batch {
+                        group.addTask { await self.checkForUpdate(name, refreshing: true) }
+                    }
                 }
             }
         }
@@ -90,6 +102,8 @@ extension ExtensionStore {
                 updates.remove(name)
                 continue
             }
+            // Being updated already, from its own button, which reports its own failure.
+            guard !busy.contains(name) else { continue }
             if let failure = await update(name) {
                 failures.append("\(name): \(failure)")
             }

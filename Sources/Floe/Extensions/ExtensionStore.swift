@@ -101,6 +101,8 @@ final class ExtensionStore: ObservableObject {
     var freshCopy: ((String) async throws -> Void)?
     /// How many times each extension was installed, updated or removed, so a check that began before one is not kept.
     @Published private(set) var installChanges: [String: Int] = [:]
+    /// The names a check of the installed extensions was asked for while one was under way.
+    var queuedChecks: Set<String> = []
     /// The check of each extension started last: only its answer is kept.
     var latestChecks: [String: Int] = [:]
     var onInstalled: () -> Void = { /* set by the settings process */ }

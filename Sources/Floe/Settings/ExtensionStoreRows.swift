@@ -31,7 +31,9 @@ struct StoreRow: View {
         .task(id: name) {
             loaded = await store.details(for: name, after: ExtensionStore.settleDelay)
             guard !Task.isCancelled else { return }
-            if store.isInstalled(name) {
+            // A fresh check of every installed extension under way covers this one, and an answer from earlier
+            // in the session must not overtake it.
+            if store.isInstalled(name), !store.isCheckingUpdates {
                 await store.checkForUpdate(name)
             }
         }
@@ -117,6 +119,8 @@ struct StoreActionButton: View {
                     Task { await store.update(name) }
                 }
                 .buttonStyle(.settingsGlass)
+                // Update All takes them one at a time.
+                .disabled(store.isUpdatingAll)
             } else {
                 Text("Installed")
                     .foregroundStyle(ThawInk.supporting)

@@ -60,6 +60,22 @@ struct ExtensionStoreUpdateTests {
         #expect(store.menuBarOffer == nil, "nothing is in the extensions folder under that name")
     }
 
+    @Test func extensionsAskedForDuringARunJoinIt() async {
+        var asked: [String] = []
+        store.updateCheck = { [store] name in
+            asked.append(name)
+            if asked.count == 1 {
+                // As Try Again leaves it: alpha is being checked when the page asks for alpha and beta.
+                await store.checkForUpdates(of: ["alpha", "beta"])
+            }
+            return true
+        }
+        await store.checkForUpdates(of: ["alpha"])
+        #expect(asked == ["alpha", "beta"], "beta joins the run, and alpha is not asked twice")
+        #expect(store.updates == ["alpha", "beta"])
+        #expect(store.queuedChecks.isEmpty && !store.isCheckingUpdates)
+    }
+
     @Test func theInstalledExtensionsAreReadUnlessOneChangedMeanwhile() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("floe-installed-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
