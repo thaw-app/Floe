@@ -22,10 +22,32 @@ nonisolated enum OpencodeTextStream {
     /// The agent Floe defines for the run. opencode's own default agent may edit files and run commands.
     static let agent = "floe-answer"
 
+    /// The major version Floe runs when opencode does not say which it is: the one Homebrew installs.
+    static let currentVersion = 2
+
     /// One message from standard input, as JSON lines. The folder is an empty one, so there is no project to read.
-    static func arguments(model: String?, directory: URL) -> [String] {
-        ["run", "--pure", "--agent", agent, "--format", "json", "--title", "Floe", "--dir", directory.path]
-            + (model.map { ["--model", $0] } ?? [])
+    /// opencode 2 no longer takes --pure and --dir, and sends a run to a background server it keeps, which never reads
+    /// the configuration Floe passes; the run gets a server of its own, and takes its folder from PWD.
+    static func arguments(model: String?, directory: URL, version: Int = currentVersion) -> [String] {
+        let run = if version < 2 {
+            ["run", "--pure", "--agent", agent, "--format", "json", "--title", "Floe", "--dir", directory.path]
+        } else {
+            ["run", "--standalone", "--agent", agent, "--format", "json", "--title", "Floe"]
+        }
+        return run + (model.map { ["--model", $0] } ?? [])
+    }
+
+    /// The major version in what opencode --version prints, as "opencode v2.4.2" or "1.18.34". Nil for what does not read.
+    static func majorVersion(in output: String) -> Int? {
+        guard let last = output.split(whereSeparator: \.isWhitespace).last else { return nil }
+        let number = last.hasPrefix("v") ? last.dropFirst() : last
+        return number.split(separator: ".").first.flatMap { Int($0) }
+    }
+
+    /// The major version of the opencode at executable, or currentVersion when it does not answer.
+    static func majorVersion(of executable: URL, in directory: URL, environment: [String: String]) async -> Int {
+        let result = try? await Shell.run(executable, ["--version"], in: directory, environment: environment, timeout: 30)
+        return result.flatMap { $0.succeeded ? majorVersion(in: $0.trimmedOutput) : nil } ?? currentVersion
     }
 
     /// The agent, as opencode's configuration: a short prompt in place of its coding one, and every permission denied.
@@ -43,10 +65,13 @@ nonisolated enum OpencodeTextStream {
     }
 
     /// The tool's environment for the run, on top of the login shell's.
-    static func environment(_ base: [String: String]) -> [String: String] {
+    static func environment(_ base: [String: String], in directory: URL) -> [String: String] {
         var environment = base
         environment["OPENCODE_CONFIG_CONTENT"] = configuration
-        // Denied for every agent too: opencode falls back to its default agent when it cannot find the one named.
+        // opencode 2 runs in the folder PWD names, not the one it is started in.
+        environment["PWD"] = directory.path
+        // Denied for every agent too: opencode 1 falls back to its default agent when it cannot find the one named.
+        // opencode 2 stops with an error instead, and does not read this.
         environment["OPENCODE_PERMISSION"] = #"{"*":"deny"}"#
         // opencode run has no option to leave a session unsaved; a database in memory is gone when it exits.
         environment["OPENCODE_DB"] = ":memory:"
@@ -71,7 +96,8 @@ nonisolated enum OpencodeTextStream {
             return .text(text)
         case "error":
             let error = message["error"] as? [String: Any]
-            let text = (error?["data"] as? [String: Any])?["message"] as? String ?? error?["name"] as? String
+            // opencode 1 puts the message under data, opencode 2 beside the error's type.
+            let text = (error?["data"] as? [String: Any])?["message"] as? String ?? error?["message"] as? String ?? error?["name"] as? String
             return .failure(text.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "opencode stopped before finishing.", bundle: .floe, comment: "The word opencode is the name of a command and stays as written."))
         default:
             return nil

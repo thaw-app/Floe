@@ -47,7 +47,12 @@ nonisolated enum TextGeneration {
 
     /// The arguments for one run. Codex writes its last message to `output`, since its standard
     /// output carries the whole session. For opencode, `output` is the empty folder it runs in.
-    static func arguments(for engine: Engine, output: URL, mcpServers: [String] = []) -> [String] {
+    static func arguments(
+        for engine: Engine,
+        output: URL,
+        mcpServers: [String] = [],
+        opencodeVersion: Int = OpencodeTextStream.currentVersion
+    ) -> [String] {
         switch engine {
         case let .claude(_, model):
             [
@@ -62,7 +67,7 @@ nonisolated enum TextGeneration {
                 + mcpServers.flatMap { ["--config", "mcp_servers.\($0).enabled=false"] }
                 + ["--output-last-message", output.path, "-"]
         case let .opencode(_, model):
-            OpencodeTextStream.arguments(model: model, directory: output)
+            OpencodeTextStream.arguments(model: model, directory: output, version: opencodeVersion)
         case let .pi(_, model):
             PiTextStream.arguments(model: model)
         }
@@ -131,7 +136,12 @@ nonisolated enum TextGeneration {
             return try await run(prompt, engine: engine, environment: environment)
         case .opencode, .pi:
             return try await inAnswerFolder { folder in
-                let launch = launch(engine, in: folder, environment: environment)
+                let version = if case .opencode = engine {
+                    await OpencodeTextStream.majorVersion(of: engine.executable, in: folder, environment: environment)
+                } else {
+                    OpencodeTextStream.currentVersion
+                }
+                let launch = launch(engine, in: folder, environment: environment, opencodeVersion: version)
                 let read = if case .pi = engine {
                     PiTextStream.event(in:)
                 } else {
@@ -151,15 +161,20 @@ nonisolated enum TextGeneration {
     }
 
     /// How opencode or pi is started in `folder`. Claude and codex have runs of their own.
-    static func launch(_ engine: Engine, in folder: URL, environment: [String: String]) -> ToolTextStream.Launch {
+    static func launch(
+        _ engine: Engine,
+        in folder: URL,
+        environment: [String: String],
+        opencodeVersion: Int = OpencodeTextStream.currentVersion
+    ) -> ToolTextStream.Launch {
         let environment: [String: String] = switch engine {
-        case .opencode: OpencodeTextStream.environment(environment)
+        case .opencode: OpencodeTextStream.environment(environment, in: folder)
         case .pi: PiTextStream.environment(environment)
         case .claude, .codex: environment
         }
         return ToolTextStream.Launch(
             executable: engine.executable,
-            arguments: arguments(for: engine, output: folder),
+            arguments: arguments(for: engine, output: folder, opencodeVersion: opencodeVersion),
             directory: folder,
             environment: environment,
             timeout: engine.timeout
