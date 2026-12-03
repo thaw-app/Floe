@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 @testable import Floe
+@testable import FloeSync
 import Foundation
 import SwiftUI
 import Testing

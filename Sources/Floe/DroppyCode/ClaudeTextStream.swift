@@ -20,7 +20,22 @@ import Foundation
 nonisolated enum ClaudeTextStream {
     typealias Event = ToolTextStream.Event
 
-    /// TextGeneration's arguments for claude, with the answer as stream-json lines and partial messages.
+    static let timeout: TimeInterval = 120
+
+    /// The one-shot run's arguments: the answer whole, as text, with no tools, commands, MCP servers or session.
+    static func oneShotArguments(model: String?) -> [String] {
+        [
+            "-p", "--output-format", "text", "--model", model ?? "haiku", "--tools", "",
+            "--disable-slash-commands", "--strict-mcp-config", "--permission-mode", "dontAsk",
+            "--no-session-persistence",
+        ]
+    }
+
+    static func oneShotLaunch(executable: URL, model: String?, in folder: URL, environment: [String: String]) -> ToolTextStream.Launch {
+        ToolTextStream.Launch(executable: executable, arguments: oneShotArguments(model: model), directory: folder, environment: environment, timeout: timeout)
+    }
+
+    /// The streamed run's arguments: the one-shot run's limits, with the answer as stream-json lines and partial messages.
     static func arguments(model: String?) -> [String] {
         [
             "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
@@ -65,7 +80,7 @@ nonisolated enum ClaudeTextStream {
             arguments: arguments(model: model),
             directory: FileManager.default.temporaryDirectory,
             environment: environment,
-            timeout: 120
+            timeout: timeout
         )
         return try await ToolTextStream.run(prompt, launch: launch, read: event(in:), onText: onText)
     }

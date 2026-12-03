@@ -66,7 +66,7 @@ struct ClaudeTextStreamTests {
         #expect(arguments.contains("haiku"))
         #expect(ClaudeTextStream.arguments(model: "sonnet").contains("sonnet"))
         // What keeps the one-shot run from touching anything is kept for the streamed one.
-        let oneShot = TextGeneration.arguments(for: .claude(executable: URL(fileURLWithPath: "/claude"), model: nil), output: URL(fileURLWithPath: "/out"))
+        let oneShot = ClaudeTextStream.oneShotArguments(model: nil)
         for flag in ["--tools", "--disable-slash-commands", "--strict-mcp-config", "--permission-mode", "dontAsk", "--no-session-persistence"] {
             #expect(oneShot.contains(flag))
             #expect(arguments.contains(flag))

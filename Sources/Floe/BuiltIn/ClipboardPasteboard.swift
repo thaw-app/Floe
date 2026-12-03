@@ -7,6 +7,7 @@
 
 import AppKit
 import ApplicationServices
+import Synchronization
 
 extension ClipboardHistoryStore {
     /// Writes an entry back to a pasteboard, with its formatting when it has any and with the mark that
@@ -34,7 +35,7 @@ extension ClipboardHistoryStore {
         case .image:
             guard let name = entry.imageFile, let data = storedFile(name, in: directory), let image = NSImage(data: data)
             else { return false }
-            written = board.writeObjects([image]) && mark(board, as: entry)
+            written = board.writeObjects([picture(image, png: data, of: entry)]) && mark(board, as: entry)
         }
         // The count moves when the pasteboard takes the entry: pasting before it has gives the copy before this one.
         return written && board.changeCount != before
@@ -54,6 +55,33 @@ extension ClipboardHistoryStore {
         var status = stat()
         guard fstat(file, &status) == 0, status.st_mode & S_IFMT == S_IFREG else { return nil }
         return (try? handle.readToEnd() ?? Data()).flatMap { seal.open($0, name: name) }
+    }
+
+    /// The picture, with the file it was copied as while that file is there unchanged, as a screenshot app puts both.
+    private static func picture(_ image: NSImage, png: Data, of entry: ClipboardEntry) -> any NSPasteboardWriting {
+        guard let file = unchangedFile(of: entry) else { return image }
+        let item = NSPasteboardItem()
+        item.setString(URL(fileURLWithPath: file).absoluteString, forType: .fileURL)
+        item.setData(png, forType: .png)
+        if let tiff = image.tiffRepresentation {
+            item.setData(tiff, forType: .tiff)
+        }
+        return item
+    }
+
+    /// The file an image entry was copied as, while it is the same file. Looked at off the main thread, and nil
+    /// past wait, so a network share that does not answer holds up a paste for that long at most.
+    static func unchangedFile(
+        of entry: ClipboardEntry, wait: TimeInterval = 0.25, stamp look: @escaping @Sendable (String) -> String? = ClipboardEntry.fileStamp(of:)
+    ) -> String? {
+        guard let file = entry.filePaths?.first, let stamp = entry.fileStamp else { return nil }
+        let answer = LookAnswer()
+        DispatchQueue.global(qos: .userInitiated).async {
+            answer.isSame.withLock { $0 = look(file) == stamp }
+            answer.done.signal()
+        }
+        guard answer.done.wait(timeout: .now() + wait) == .success else { return nil }
+        return answer.isSame.withLock { $0 } ? file : nil
     }
 
     private static func mark(_ board: NSPasteboard, as entry: ClipboardEntry) -> Bool {
@@ -93,4 +121,10 @@ extension ClipboardHistoryStore {
             press()
         }
     }
+}
+
+/// What a look at a file found, kept for the paste that may have stopped waiting for it.
+private final nonisolated class LookAnswer: Sendable {
+    let isSame = Mutex(false)
+    let done = DispatchSemaphore(value: 0)
 }

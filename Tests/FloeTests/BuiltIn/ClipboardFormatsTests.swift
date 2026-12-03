@@ -257,6 +257,55 @@ final class ClipboardFormatsTests {
         #expect(board.data(forType: .tiff) == nil)
     }
 
+    @Test func anImageCopiedAsAFileGoesBackAsTheFileAndThePicture() async throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.deletingLastPathComponent().appendingPathComponent("floe-screenshot-\(UUID().uuidString).png")
+        let image = NSImage(size: NSSize(width: 2, height: 2), flipped: false) { _ in true }
+        let rep = try #require(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+        try #require(rep.representation(using: .png, properties: [:])).write(to: file)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -60)], ofItemAtPath: file.path)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let store = await makeStore()
+        store.record(ClipboardCapture(content: .files([file.path]), date: Date(), sourceApp: "Tests"))
+        store.flush()
+        let entry = try #require(store.entries.first)
+        #expect(entry.kind == .image)
+
+        #expect(ClipboardHistoryStore.writeToPasteboard(entry, board: board, directory: directory))
+        #expect((board.readObjects(forClasses: [NSURL.self]) as? [URL])?.map(\.path) == [file.path])
+        #expect(board.data(forType: .png) != nil)
+        guard case let .own(id) = ClipboardCapture.reading(board) else {
+            Issue.record("Floe's own write was not recognised")
+            return
+        }
+        #expect(id == entry.id)
+
+        store.take(.own(id))
+        let pasted = try #require(store.entries.first)
+        #expect(pasted.id == entry.id)
+        try Data("another picture".utf8).write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -120)], ofItemAtPath: file.path)
+        #expect(ClipboardHistoryStore.writeToPasteboard(pasted, board: board, directory: directory))
+        #expect(board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])?.isEmpty != false, "another file at the path is not offered")
+        #expect(NSImage(pasteboard: board) != nil)
+
+        try FileManager.default.removeItem(at: file)
+        #expect(ClipboardHistoryStore.writeToPasteboard(entry, board: board, directory: directory))
+        #expect(board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])?.isEmpty != false, "a file that is gone is not offered")
+        #expect(NSImage(pasteboard: board) != nil)
+    }
+
+    @Test func aFileThatDoesNotAnswerInTimeIsLeftOut() {
+        var entry = ClipboardEntry(id: UUID(), kind: .image, imageFile: "shot.png", date: Date(), pinned: false)
+        entry.filePaths = ["/Volumes/Share/shot.png"]
+        entry.fileStamp = "1:2:3.4"
+        let started = Date()
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 0.05) { _ in Thread.sleep(forTimeInterval: 1); return "1:2:3.4" } == nil)
+        #expect(Date().timeIntervalSince(started) < 0.5, "the paste does not wait for the share")
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 1) { _ in "1:2:3.4" } == "/Volumes/Share/shot.png")
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 1) { _ in "1:2:9.9" } == nil)
+    }
+
     @Test func anImageFileThatIsALinkIsNotRead() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let outside = directory.deletingLastPathComponent().appendingPathComponent("floe-outside-\(UUID().uuidString).png")

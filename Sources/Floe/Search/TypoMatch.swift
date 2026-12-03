@@ -48,7 +48,9 @@ nonisolated struct TypoMatch {
 
     /// Three rows of the table, kept for every start of one name: the two before the one being filled.
     private struct Rows {
-        var beforeLast, last, current: [Int]
+        var beforeLast: [Int]
+        var last: [Int]
+        var current: [Int]
 
         init(columns: Int) {
             beforeLast = [Int](repeating: 0, count: columns)

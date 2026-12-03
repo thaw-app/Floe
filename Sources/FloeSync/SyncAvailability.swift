@@ -9,14 +9,14 @@ import Foundation
 import Security
 
 /// Which of iCloud's stores this build is signed for.
-nonisolated enum SyncBackend: Equatable, Sendable {
+public nonisolated enum SyncBackend: Equatable, Sendable {
     case cloudKit(container: String)
     case keyValueStore
     case none
 }
 
 /// Whether sync can work in this process at all. Both answers are closures so a test decides them.
-struct SyncAvailability {
+public struct SyncAvailability {
     /// Whether this build is signed with an entitlement for one of iCloud's stores.
     var isEntitled: () -> Bool
     /// Whether an iCloud account is signed in on this Mac.
@@ -27,7 +27,7 @@ struct SyncAvailability {
     static let servicesEntitlement = "com.apple.developer.icloud-services"
 
     /// Asked of the running process, so no store is ever touched by a build that may not use it.
-    static func systemBackend() -> SyncBackend {
+    public static func systemBackend() -> SyncBackend {
         guard let task = SecTaskCreateFromSelf(nil) else { return .none }
         let value = { (name: String) -> Any? in SecTaskCopyValueForEntitlement(task, name as CFString, nil) }
         return backend(containers: value(containerEntitlement), services: value(servicesEntitlement), keyValueStore: value(keyValueEntitlement))
@@ -53,12 +53,12 @@ final class CloudSyncAccount {
 }
 
 /// The store a build uses, with the two checks that go with it.
-struct SyncSetup {
+public struct SyncSetup {
     var availability: SyncAvailability
     var makeStore: () -> any SyncStore
 
     /// `folder` is where a store that keeps files puts them.
-    static func system(folder: URL, backend: SyncBackend = SyncAvailability.systemBackend()) -> SyncSetup {
+    public static func system(folder: URL, backend: SyncBackend = SyncAvailability.systemBackend()) -> SyncSetup {
         let hasIdentity = { FileManager.default.ubiquityIdentityToken != nil }
         switch backend {
         case let .cloudKit(container):

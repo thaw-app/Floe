@@ -57,6 +57,13 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "26.0"
 
 targets:
+  # Settings sync through iCloud, linked into the app. Keep in step with its target in Package.swift.
+  FloeSync:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/FloeSync
+
   Floe:
     type: application
     platform: macOS
@@ -74,6 +81,7 @@ targets:
       - path: project.yml
         buildPhase: none
     dependencies:
+      - target: FloeSync
       - package: ThawUI
       - package: Sparkle
       - package: swift-subprocess
@@ -161,8 +169,8 @@ targets:
           rayon: https://github.com/rayon-rs/rayon
         # Filled in from git by the Embed Runtime step.
         GitCommitSHA: unknown
-        CFBundleShortVersionString: "0.6.0"
-        CFBundleVersion: "14"
+        CFBundleShortVersionString: "0.6.1"
+        CFBundleVersion: "15"
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSUIElement: true
         # Thaw answers Floe's appearance request by opening floe://thaw-appearance. IncomingURLRouter takes every floe:// link.

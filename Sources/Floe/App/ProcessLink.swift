@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import CryptoKit
+import FloeSync
 import Foundation
 
 /// Everything the launcher and its settings process tell each other. Each kind is one distributed

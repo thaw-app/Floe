@@ -106,7 +106,7 @@ nonisolated enum Shell {
         // The input goes through a pipe of Floe's own, whose write end is made quiet, so a program
         // that ends without reading it fails the write instead of ending Floe. Without input: the null device.
         let stdin = try StandardInput(for: input)
-        let deadline = timeout.map { seconds in
+        let deadline: Task<Void, Never>? = if let seconds = timeout {
             Task {
                 // Cancelled because the process has ended: only a real deadline tears a living process
                 // down, however its streams ended before it did.
@@ -114,6 +114,8 @@ nonisolated enum Shell {
                 timedOut.withLock { $0 = true }
                 await execution.teardown(using: teardown)
             }
+        } else {
+            nil
         }
         // The process has ended, one way or another: its deadline is of no more use.
         defer { deadline?.cancel() }

@@ -5,7 +5,7 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
-@testable import Floe
+@testable import FloeSync
 import Foundation
 import Testing
 

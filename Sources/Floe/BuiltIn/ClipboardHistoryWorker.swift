@@ -365,6 +365,16 @@ final nonisolated class ClipboardHistoryWorker: Sendable {
 
     /// Turns a capture into an entry and writes its files, converting its image. Nil when there is nothing to keep.
     private static func entry(for capture: ClipboardCapture, files: ClipboardFiles, storedPNG: (Data) -> Data?) -> (ClipboardEntry, sizes: [String: Int])? {
+        // One copied file that is an image is kept as the image; read here, so a slow disk never holds up the main thread.
+        if case let .files(paths) = capture.content, paths.count == 1 {
+            let before = ClipboardEntry.fileStamp(of: paths[0])
+            if let png = ClipboardHistoryStore.storedPNG(ofFile: URL(fileURLWithPath: paths[0])),
+               // A file that changed while it was read is not the picture's, so it is not offered with it.
+               let image = imageEntry(png, for: capture, files: files, file: paths[0], fileStamp: before == ClipboardEntry.fileStamp(of: paths[0]) ? before : nil)
+            {
+                return image
+            }
+        }
         guard case let .image(data, fallbackText) = capture.content else {
             guard var made = ClipboardEntry.made(from: capture) else { return nil }
             made.files = made.files.filter { (try? files.write($0.value, $0.key, false)) != nil }
@@ -374,12 +384,17 @@ final nonisolated class ClipboardHistoryWorker: Sendable {
         guard let png = storedPNG(data) else {
             return fallbackText.flatMap { ClipboardEntry.text($0, date: capture.date, sourceApp: capture.sourceApp) }.map { ($0, [:]) }
         }
+        return imageEntry(png, for: capture, files: files)
+    }
+
+    /// The entry for a converted image, once its PNG is written. Nil when it cannot be.
+    private static func imageEntry(_ png: Data, for capture: ClipboardCapture, files: ClipboardFiles, file: String? = nil, fileStamp: String? = nil) -> (ClipboardEntry, sizes: [String: Int])? {
         let name = "\(UUID().uuidString).png"
         do {
             try files.write(png, name, false)
         } catch {
             return nil
         }
-        return (.image(named: name, png: png, date: capture.date, sourceApp: capture.sourceApp), [name: png.count])
+        return (.image(named: name, png: png, date: capture.date, sourceApp: capture.sourceApp, file: file, fileStamp: fileStamp), [name: png.count])
     }
 }

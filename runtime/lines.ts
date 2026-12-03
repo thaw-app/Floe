@@ -32,6 +32,6 @@ const unprintable = /[\\\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
 // Text for one line of output, with each of those written as an escape and a backslash doubled.
 export function oneLine(text: string): string {
   return text.replace(unprintable, (character) =>
-    character === "\\" ? "\\\\" : `\\u${character.codePointAt(0)!.toString(16).padStart(4, "0")}`,
+    character === "\\" ? String.raw`\\` : `\\u${character.codePointAt(0)!.toString(16).padStart(4, "0")}`,
   );
 }

@@ -41,6 +41,15 @@ nonisolated struct ClipboardCapture: Sendable {
     var formats: [String: Data] = [:]
 
     /// The original image data this copy holds until it is converted; text and files are not counted.
+    /// One copied file, which may be a picture: only the worker reads it to tell.
+    var isOneFile: Bool {
+        if case let .files(paths) = content {
+            paths.count == 1
+        } else {
+            false
+        }
+    }
+
     var imageBytes: Int {
         if case let .image(data, _) = content {
             data.count
@@ -158,8 +167,27 @@ nonisolated extension ClipboardEntry {
     }
 
     /// The entry for a stored image; duplicates are told apart by a hash of the whole PNG.
-    static func image(named name: String, png: Data, date: Date, sourceApp: String?) -> ClipboardEntry {
-        ClipboardEntry(id: UUID(), kind: .image, text: imageIdentity(of: png), imageFile: name, date: date, pinned: false, sourceApp: sourceApp)
+    /// file is the image file it was copied as, if it was, and fileStamp that file as the PNG was read from it.
+    static func image(named name: String, png: Data, date: Date, sourceApp: String?, file: String? = nil, fileStamp: String? = nil) -> ClipboardEntry {
+        ClipboardEntry(
+            id: UUID(),
+            kind: .image,
+            text: imageIdentity(of: png),
+            filePaths: file.map { [$0] },
+            imageFile: name,
+            fileStamp: fileStamp,
+            date: date,
+            pinned: false,
+            sourceApp: sourceApp
+        )
+    }
+
+    /// Which file is at path, and when its contents or attributes last changed, which a write cannot set back.
+    /// Nil when nothing is there.
+    static func fileStamp(of path: String) -> String? {
+        var status = stat()
+        guard stat(path, &status) == 0 else { return nil }
+        return "\(status.st_dev):\(status.st_ino):\(status.st_ctimespec.tv_sec).\(status.st_ctimespec.tv_nsec)"
     }
 
     /// What an image entry keeps as its text. Two images that start alike are two images: the whole PNG is hashed.

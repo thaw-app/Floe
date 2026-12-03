@@ -21,6 +21,15 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [0.6.1] - 2026-12-03
+
+**macOS 26 and later · Build 15**
+
+### Fixed
+
+- **Screenshots copied from CleanShot show as images in Clipboard History**, with their preview, instead of as a file.
+- **Ask AI works with opencode 2**, which stopped with "Unrecognized flag: --dir".
+
 ## [0.6.0] - 2026-11-29
 
 **macOS 26 and later · Build 14**

@@ -24,7 +24,7 @@ struct ExtensionRunnerTests {
         runner.host = ExtensionRunner.Host(
             showPanel: { asked.calls.append("show") },
             hidePanel: { asked.calls.append("hide") },
-            popToRootOnHide: { asked.calls.append("pop to root \($0)") },
+            popToRootOnHide: { asked.calls.append("pop to root \($0.rawValue)") },
             showHUD: { asked.calls.append("hud \($0)") },
             refocus: { asked.calls.append("refocus") },
             isPanelShown: { panelShown },

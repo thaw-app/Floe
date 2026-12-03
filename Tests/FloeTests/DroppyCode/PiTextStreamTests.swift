@@ -44,7 +44,7 @@ struct PiTextStreamTests {
     // MARK: Arguments and environment
 
     @Test func itRunsOnePromptWithNoToolsNoSessionAndNothingOfTheProjects() {
-        let arguments = TextGeneration.arguments(for: .pi(executable: tool, model: nil), output: URL(fileURLWithPath: "/tmp/floe-answer-1"))
+        let arguments = PiTextStream.arguments(model: nil)
         #expect(arguments.starts(with: ["-p", "--mode", "json"]))
         for flag in ["--no-session", "--no-tools", "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-themes", "--no-context-files", "--no-approve"] {
             #expect(arguments.contains(flag))
@@ -54,12 +54,12 @@ struct PiTextStreamTests {
     }
 
     @Test func theModelIsPassedAsWritten() {
-        let arguments = TextGeneration.arguments(for: .pi(executable: tool, model: "opencode/deepseek-v4-flash"), output: URL(fileURLWithPath: "/tmp"))
+        let arguments = PiTextStream.arguments(model: "opencode/deepseek-v4-flash")
         #expect(Array(arguments.suffix(2)) == ["--model", "opencode/deepseek-v4-flash"])
     }
 
     @Test func nothingApprovesAProjectsFilesOrTurnsAToolOn() {
-        let arguments = TextGeneration.arguments(for: .pi(executable: tool, model: "a/b"), output: URL(fileURLWithPath: "/tmp"))
+        let arguments = PiTextStream.arguments(model: "a/b")
         for flag in ["--approve", "-a", "--tools", "-t", "--extension", "-e", "--continue", "-c", "--resume", "-r", "--session", "--api-key"] {
             #expect(!arguments.contains(flag))
         }
@@ -67,7 +67,7 @@ struct PiTextStreamTests {
 
     @Test func theEnvironmentIsTheLoginShellsWithoutTheVersionCheck() {
         let folder = URL(fileURLWithPath: "/tmp/floe-answer-1")
-        let launch = TextGeneration.launch(.pi(executable: tool, model: nil), in: folder, environment: ["PATH": "/usr/bin", "PI_CODING_AGENT_DIR": "/elsewhere"])
+        let launch = PiTextStream.launch(executable: tool, model: nil, in: folder, environment: ["PATH": "/usr/bin", "PI_CODING_AGENT_DIR": "/elsewhere"])
         #expect(launch.environment == ["PATH": "/usr/bin", "PI_CODING_AGENT_DIR": "/elsewhere", "PI_SKIP_VERSION_CHECK": "1"])
         #expect(launch.directory == folder)
         #expect(launch.timeout == 180)

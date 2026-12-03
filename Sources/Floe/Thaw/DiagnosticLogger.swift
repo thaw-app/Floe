@@ -295,8 +295,9 @@ final nonisolated class DiagnosticLogger: Sendable {
 
         writeQueue.async { [weak self] in
             guard let self else { return }
-            let failed = fileHandleLock.withLock { handle in
-                handle.flatMap { Self.append(data, to: $0) ? nil : $0 }
+            let failed = fileHandleLock.withLock { handle -> FileHandle? in
+                guard let handle, !Self.append(data, to: handle) else { return nil }
+                return handle
             }
             if let failed {
                 stopAfterFailedWrite(failed)
