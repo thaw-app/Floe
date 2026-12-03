@@ -20,9 +20,8 @@ extension ClipboardHistoryStore {
         CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap(downsampledPNG)
     }
 
-    /// The PNG stored for a copied file that is an image, and nil for any other file. A screenshot app such as
-    /// CleanShot puts its picture on the pasteboard beside a file it may delete later, and Finder puts the file's
-    /// icon beside the file, so the picture is read from the file itself.
+    /// The PNG for a copied file that is an image, nil for any other file. It is read from the file, because the picture
+    /// beside it on the pasteboard can be a copy CleanShot deletes later or, from Finder, the file's icon.
     static nonisolated func storedPNG(ofFile url: URL) -> Data? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),

@@ -9,9 +9,8 @@
 import Foundation
 import Testing
 
-/// The named lines are what `opencode run --format json` printed on a Mac with opencode 1.18.34, but for
-/// errorVersion2, printed by opencode 2.4.2. The reasoning and tool lines are written by hand, from the part
-/// types in opencode's own source.
+/// The named lines are what opencode run --format json printed with opencode 1.18.34, and errorVersion2 with 2.4.2.
+/// The reasoning and tool lines are written by hand, from the part types in opencode's own source.
 struct OpencodeTextStreamTests {
     private static nonisolated let stepStart = #"{"type":"step_start","timestamp":1791159870759,"sessionID":"ses_ef68d63a2ffe07CTQ1Eyelrlap","part":{"id":"prt_10972a50c001ttJev75CFQvkdF","messageID":"msg_109729f33001Zdl7HmG0BmMIG4","sessionID":"ses_ef68d63a2ffe07CTQ1Eyelrlap","type":"step-start"}}"#
     private static nonisolated let text = #"{"type":"text","timestamp":1791159870759,"sessionID":"ses_ef68d63a2ffe07CTQ1Eyelrlap","part":{"id":"prt_10972a511001cYh0lV2SKkRsPl","messageID":"msg_109729f33001Zdl7HmG0BmMIG4","sessionID":"ses_ef68d63a2ffe07CTQ1Eyelrlap","type":"text","text":"ok","time":{"start":1791159870738,"end":1791159870745}}}"#

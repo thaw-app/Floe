@@ -137,10 +137,11 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     and `Shell.swift` runs a tool with a timeout. An extension gets only the part of it that
     `Extensions/ExtensionEnvironment.swift` lists, unless its page in Settings passes it everything.
   - `AI.ask` is answered by a one-shot run of a command line tool (`TextGeneration.swift`: `claude`, `codex`,
-    `opencode` or `pi`, each with no tools of its own and each building its own run in its own file:
-    `ClaudeTextStream.swift`, `CodexTextRun.swift`, `OpencodeTextStream.swift` and `PiTextStream.swift`) or by a
-    streamed request to an OpenAI-compatible API (`ChatCompletionStream.swift`). Settings › AI picks between them; the choice is in `AI/AIEndpoint.swift`, the
-    request an extension makes in `Extensions/HostRequest.swift`, and which tool answers in `AI/AITool.swift`.
+    `opencode` or `pi`, each with no tools of its own) or by a streamed request to an OpenAI-compatible API
+    (`ChatCompletionStream.swift`). Each tool's file sets up its run: `ClaudeTextStream.swift`, `CodexTextRun.swift`,
+    `OpencodeTextStream.swift` and `PiTextStream.swift`. Settings › AI picks between them; the choice is in
+    `AI/AIEndpoint.swift`, the request an extension makes in `Extensions/HostRequest.swift`, and which tool answers in
+    `AI/AITool.swift`.
   - `ToolTextStream.swift` reads a tool's JSON lines as they are printed. What a line means is in
     `ClaudeTextStream.swift`, `OpencodeTextStream.swift` and `PiTextStream.swift`, beside each tool's arguments.
   - `HangWatchdog.swift` samples the app when its main thread stops answering for four seconds and writes the stacks

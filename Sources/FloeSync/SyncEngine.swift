@@ -161,7 +161,7 @@ public final class SyncEngine {
         status.state = availability.isEntitled() ? .off : .notSigned
     }
 
-    /// The engine on the store and account check setup makes, as the app runs it.
+    /// The engine with the store and the account check that setup chose for this build.
     public convenience init(client: SyncClient, storage: SyncJournalStorage, setup: SyncSetup, now: @escaping () -> Date = Date.init) {
         self.init(client: client, storage: storage, availability: setup.availability, makeStore: setup.makeStore, now: now)
     }

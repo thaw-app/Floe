@@ -571,7 +571,7 @@ final class ClipboardHistoryTests {
 
     // MARK: Copied files
 
-    /// Files in a folder of the test's own, apart from the history's, which they would make inconsistent.
+    /// Files in a folder of their own: the history seals and counts every file in its folder.
     private func copiedFiles(_ contents: [String: Data]) throws -> (folder: URL, paths: [String]) {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-copied-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
