@@ -34,7 +34,7 @@ extension ClipboardHistoryStore {
         case .image:
             guard let name = entry.imageFile, let data = storedFile(name, in: directory), let image = NSImage(data: data)
             else { return false }
-            written = board.writeObjects([image]) && mark(board, as: entry)
+            written = board.writeObjects([picture(image, png: data, of: entry)]) && mark(board, as: entry)
         }
         // The count moves when the pasteboard takes the entry: pasting before it has gives the copy before this one.
         return written && board.changeCount != before
@@ -54,6 +54,19 @@ extension ClipboardHistoryStore {
         var status = stat()
         guard fstat(file, &status) == 0, status.st_mode & S_IFMT == S_IFREG else { return nil }
         return (try? handle.readToEnd() ?? Data()).flatMap { seal.open($0, name: name) }
+    }
+
+    /// The picture, with the file it was copied as while that file is there unchanged, as a screenshot app puts both.
+    private static func picture(_ image: NSImage, png: Data, of entry: ClipboardEntry) -> any NSPasteboardWriting {
+        guard let file = entry.filePaths?.first, let stamp = entry.fileStamp, ClipboardEntry.fileStamp(of: file) == stamp
+        else { return image }
+        let item = NSPasteboardItem()
+        item.setString(URL(fileURLWithPath: file).absoluteString, forType: .fileURL)
+        item.setData(png, forType: .png)
+        if let tiff = image.tiffRepresentation {
+            item.setData(tiff, forType: .tiff)
+        }
+        return item
     }
 
     private static func mark(_ board: NSPasteboard, as entry: ClipboardEntry) -> Bool {

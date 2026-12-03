@@ -600,6 +600,19 @@ final class ClipboardHistoryTests {
         let name = try #require(entry.imageFile)
         let stored = try #require(NSBitmapImageRep(data: Data(contentsOf: directory.appendingPathComponent(name))))
         #expect(stored.pixelsHigh == 12)
+        #expect(entry.filePaths == copied.paths, "pasted, it goes back as the file too")
+        try expectConsistent(store)
+    }
+
+    @Test func aScreenshotCopiedOnceTheListIsLoadedIsKeptAsTheImage() throws {
+        let copied = try copiedFiles(["Screenshot.png": png(height: 12)])
+        defer { try? FileManager.default.removeItem(at: copied.folder) }
+        let store = makeStore()
+        store.flush()
+        #expect(store.isLoaded)
+        store.record(files(copied.paths, at: 1))
+        store.flush()
+        #expect(store.entries.map(\.kind) == [.image])
         try expectConsistent(store)
     }
 

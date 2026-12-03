@@ -21,6 +21,8 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
     var text: String?
     var filePaths: [String]?
     var imageFile: String?
+    /// For an image copied as a file: the file as it was then, so a paste offers it only while it is the same file.
+    var fileStamp: String?
     var date: Date
     var pinned: Bool
     var sourceApp: String?
@@ -181,10 +183,10 @@ final class ClipboardHistoryStore: ObservableObject {
         }
     }
 
-    /// Text and files join the list at once, and the worker only writes their formatted copies. An image is
-    /// the worker's to convert, and so is anything copied before the saved list is read: it joins after that.
+    /// Text and files join the list at once, and the worker only writes their formatted copies. An image, or one
+    /// file that may be one, is the worker's, and so is anything copied before the saved list is read.
     func record(_ capture: ClipboardCapture) {
-        guard isLoaded, capture.imageBytes == 0 else {
+        guard isLoaded, capture.imageBytes == 0, !capture.isOneFile else {
             worker.prepare(capture, epoch: epoch)
             return
         }
