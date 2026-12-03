@@ -29,9 +29,15 @@ let package = Package(
         .package(path: "Vendor/FloeRust"),
     ],
     targets: [
+        // Settings sync through iCloud. It knows records, not Floe's settings, so it can move to Thaw as it is.
+        .target(
+            name: "FloeSync",
+            swiftSettings: concurrency
+        ),
         .executableTarget(
             name: "Floe",
             dependencies: [
+                "FloeSync",
                 "ThawUI",
                 .product(name: "Sparkle", package: "Sparkle"),
                 .product(name: "Subprocess", package: "swift-subprocess"),
@@ -46,12 +52,19 @@ let package = Package(
             resources: [.process("Resources")],
             swiftSettings: concurrency
         ),
+        // Sync's tests build without the app, which keeps the module apart from it.
+        .testTarget(
+            name: "FloeSyncTests",
+            dependencies: ["FloeSync"],
+            swiftSettings: concurrency
+        ),
         // The test bundle links the app's code, so it loads Sparkle.framework too. SwiftPM puts the
         // framework beside the bundle, three levels above the bundle's binary, and adds no rpath for it.
         .testTarget(
             name: "FloeTests",
             dependencies: [
                 "Floe",
+                "FloeSync",
                 "ThawUI",
                 .product(name: "FloeRust", package: "FloeRust"),
             ],

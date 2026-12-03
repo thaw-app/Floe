@@ -48,8 +48,8 @@ struct CloudSyncFiles {
         let mirror = folder.appendingPathComponent("SyncMirror.json")
         let state = folder.appendingPathComponent("SyncState.json")
         return CloudSyncFiles(
-            loadMirror: { JSONFile.read(SyncMirror.self, from: mirror) },
-            saveMirror: { JSONFile.write($0, to: mirror) },
+            loadMirror: { SyncFile.read(SyncMirror.self, from: mirror) },
+            saveMirror: { SyncFile.write($0, to: mirror) },
             loadState: { try? Data(contentsOf: state) },
             saveState: { data in
                 guard let data else {

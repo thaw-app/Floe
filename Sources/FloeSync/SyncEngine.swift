@@ -8,8 +8,8 @@
 import Foundation
 
 /// What sync is doing, for the app to show.
-nonisolated struct SyncStatus: Equatable, Sendable {
-    enum State: Equatable, Sendable {
+public nonisolated struct SyncStatus: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
         case off
         /// This build carries no entitlement for iCloud, so the store is never touched.
         case notSigned
@@ -20,12 +20,12 @@ nonisolated struct SyncStatus: Equatable, Sendable {
         case full
     }
 
-    var state = State.off
+    public var state = State.off
     /// Values in the store, or records the app refused, that were left alone because they could not be read.
-    var skipped = 0
+    public var skipped = 0
 
     /// The status as one string, for a process that shows it without holding the engine.
-    var text: String {
+    public var text: String {
         let name = switch state {
         case .off: "off"
         case .notSigned: "notSigned"
@@ -37,12 +37,12 @@ nonisolated struct SyncStatus: Equatable, Sendable {
         return "\(name);\(skipped)"
     }
 
-    init(state: State = .off, skipped: Int = 0) {
+    public init(state: State = .off, skipped: Int = 0) {
         self.state = state
         self.skipped = skipped
     }
 
-    init?(text: String) {
+    public init?(text: String) {
         let parts = text.split(separator: ";", omittingEmptySubsequences: false)
         guard parts.count == 2, let skipped = Int(parts[1]), skipped >= 0 else { return nil }
         let name = parts[0]
@@ -75,36 +75,50 @@ nonisolated struct SyncJournal: Codable, Equatable {
 }
 
 /// Where the journal is kept.
-struct SyncJournalStorage {
+public struct SyncJournalStorage {
     var load: () -> SyncJournal?
     var save: (SyncJournal) -> Void
 
-    static func file(_ url: URL) -> SyncJournalStorage {
+    public static func file(_ url: URL) -> SyncJournalStorage {
         SyncJournalStorage(
-            load: { JSONFile.read(SyncJournal.self, from: url) },
-            save: { JSONFile.write($0, to: url) }
+            load: { SyncFile.read(SyncJournal.self, from: url) },
+            save: { SyncFile.write($0, to: url) }
         )
     }
 }
 
 /// The app's side of sync: what it holds, and how it takes what another Mac changed.
-struct SyncClient {
+public struct SyncClient {
     /// Every value that syncs, as JSON text by key. The same content must give the same text each time.
     var snapshot: () -> [String: String]
     /// What a fresh install holds. A value still at its default counts as never changed, so it loses to any change.
-    var defaults: [String: String] = [:]
+    var defaults: [String: String]
     /// Takes in the values another Mac changed and removed. Answers with the keys it refused.
     var apply: (_ changed: [String: String], _ removed: Set<String>) -> Set<String>
     /// Switches sync off in the app, when another Mac removed the settings from iCloud.
-    var turnOff: () -> Void = { /* an app without a switch has nothing to turn */ }
+    var turnOff: () -> Void
     /// A value taken in without what must not stay in the store, such as a credential an older version sent, or nil
     /// to keep it. The engine sends the cleaned value back.
-    var cleaned: (_ key: String, _ value: String) -> String? = { _, _ in nil }
+    var cleaned: (_ key: String, _ value: String) -> String?
+
+    public init(
+        snapshot: @escaping () -> [String: String],
+        defaults: [String: String] = [:],
+        apply: @escaping (_ changed: [String: String], _ removed: Set<String>) -> Set<String>,
+        turnOff: @escaping () -> Void = { /* an app without a switch has nothing to turn */ },
+        cleaned: @escaping (_ key: String, _ value: String) -> String? = { _, _ in nil }
+    ) {
+        self.snapshot = snapshot
+        self.defaults = defaults
+        self.apply = apply
+        self.turnOff = turnOff
+        self.cleaned = cleaned
+    }
 }
 
 /// Keeps the app's values and a store in step, one record per key, newest change winning.
 /// It notes when each value changed even while sync is off, so switching it on later can merge by age.
-final class SyncEngine {
+public final class SyncEngine {
     /// The key of the note that everything was removed from the store. No record uses a key that starts like this.
     static let clearedKey = "~cleared"
 
@@ -119,7 +133,7 @@ final class SyncEngine {
     private var isFull = false
     /// A deliberate join accepts the clear marker in the first download, not a later removal.
     private var acceptsInitialClear = false
-    private(set) var status = SyncStatus() {
+    public private(set) var status = SyncStatus() {
         didSet {
             if status != oldValue {
                 onStatusChange?(status)
@@ -127,7 +141,7 @@ final class SyncEngine {
         }
     }
 
-    var onStatusChange: ((SyncStatus) -> Void)?
+    public var onStatusChange: ((SyncStatus) -> Void)?
 
     /// `makeStore` runs once, and only after `availability` said the build is entitled.
     init(
@@ -147,8 +161,13 @@ final class SyncEngine {
         status.state = availability.isEntitled() ? .off : .notSigned
     }
 
+    /// The engine on the store and account check setup makes, as the app runs it.
+    public convenience init(client: SyncClient, storage: SyncJournalStorage, setup: SyncSetup, now: @escaping () -> Date = Date.init) {
+        self.init(client: client, storage: storage, availability: setup.availability, makeStore: setup.makeStore, now: now)
+    }
+
     /// Follows the app's switch. Off stops the exchange and leaves the app's values and the store's as they are.
-    func setOn(_ isOn: Bool) {
+    public func setOn(_ isOn: Bool) {
         self.isOn = isOn
         if isOn, !journal.wasOn {
             acceptsInitialClear = true
@@ -164,7 +183,7 @@ final class SyncEngine {
     }
 
     /// Call when the app's values may have changed. Notes what did, and sends it when sync is on.
-    func localChanged() {
+    public func localChanged() {
         if isActive {
             refresh()
         } else if track() {
@@ -204,13 +223,13 @@ final class SyncEngine {
     }
 
     /// Asks the store to exchange with its server now, when the app has reason to look: its window just opened.
-    func exchange() {
+    public func exchange() {
         guard isActive, let store = openStore() else { return }
         store.synchronize()
     }
 
     /// Deletes every record from the store and leaves a note there, so each Mac that syncs switches itself off.
-    func removeFromCloud() {
+    public func removeFromCloud() {
         guard availability.isEntitled(), availability.hasAccount(), let store = openStore() else { return }
         store.removeAll()
         let note = SyncRecord(value: nil, time: stamp(after: journal.clearedAt), device: journal.device)

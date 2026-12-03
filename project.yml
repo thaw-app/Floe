@@ -57,6 +57,13 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "26.0"
 
 targets:
+  # Settings sync through iCloud, linked into the app. Keep in step with its target in Package.swift.
+  FloeSync:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/FloeSync
+
   Floe:
     type: application
     platform: macOS
@@ -74,6 +81,7 @@ targets:
       - path: project.yml
         buildPhase: none
     dependencies:
+      - target: FloeSync
       - package: ThawUI
       - package: Sparkle
       - package: swift-subprocess

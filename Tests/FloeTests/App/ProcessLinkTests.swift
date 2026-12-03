@@ -7,6 +7,7 @@
 
 import CryptoKit
 @testable import Floe
+import FloeSync
 import Foundation
 import Testing
 

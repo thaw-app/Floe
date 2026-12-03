@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import CryptoKit
+import FloeSync
 
 /// `Floe --settings`: the settings window in a process of its own, which ends when the window closes.
 /// It is the same executable, so the defaults, the Keychain items and the permissions are the app's own.

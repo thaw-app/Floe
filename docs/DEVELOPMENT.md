@@ -304,11 +304,12 @@ ignore that key, and without it a Debug build refuses to check.
 
 ## Settings sync
 
-Off by default; the switch is in Settings › Sync. `Sources/Floe/Sync` is the engine and names no type of Floe's:
-`SyncRecord.swift` (a record and the merge, with no store or clock in it), `SyncStore.swift` (the store's protocol,
-its limits and how a record is written into it), `SyncAvailability.swift` (which store the build is signed for),
-`UbiquitousSyncStore.swift` (iCloud's key-value store), the CloudKit store described below, `MemorySyncStore.swift`
-(a store and a pretend cloud for tests) and `SyncEngine.swift`.
+Off by default; the switch is in Settings › Sync. The `FloeSync` module, in `Sources/FloeSync`, is the engine and
+names no type of Floe's: `SyncRecord.swift` (a record and the merge, with no store or clock in it),
+`SyncStore.swift` (the store's protocol, its limits and how a record is written into it), `SyncAvailability.swift`
+(which store the build is signed for), `UbiquitousSyncStore.swift` (iCloud's key-value store), the CloudKit store
+described below, `MemorySyncStore.swift` (a store and a pretend cloud for tests), `SyncFile.swift` (the journal's
+and the mirror's JSON files) and `SyncEngine.swift`.
 Floe's part is `Settings/SettingsSync.swift`, the table of what syncs and what stays on one Mac, and
 `App/SettingsSyncService.swift`, which runs in the launcher. A stored setting in neither list of the table fails
 `SettingsSyncTests` and is not synced.

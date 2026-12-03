@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import Combine
+import FloeSync
 import Foundation
 import Security
 
@@ -49,7 +50,7 @@ final class SettingsSyncService {
             turnOff: { settings.syncsWithICloud = false },
             cleaned: { key, value in extensions?.withoutCredentials(key, value) }
         )
-        engine = SyncEngine(client: client, storage: storage, availability: setup.availability, makeStore: setup.makeStore, now: now)
+        engine = SyncEngine(client: client, storage: storage, setup: setup, now: now)
         self.now = now
     }
 

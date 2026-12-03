@@ -84,10 +84,11 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     its `.rayconfig` backup (`RaycastExport.swift`, with the scrypt key derivation the backup's passphrase needs in
     `Scrypt.swift` and gzip through the system's zlib), turns Raycast's links into Floe's and says what it left out
     (`QuicklinkImport.swift`), and asks for the file and passphrase (`RaycastImportFlow.swift`).
-  - `Sync`: settings sync through iCloud, by CloudKit or the key-value store, written to be moved to Thaw as it is.
-    It knows records, not Floe's settings (see [Settings sync](DEVELOPMENT.md#settings-sync)).
   - `Picker`: `Floe --pick`.
   - `PreferredApps`, `Thaw` and `DroppyCode` are described below. `Tests/FloeTests` has the same folders.
+- `Sources/FloeSync`: settings sync through iCloud, by CloudKit or the key-value store, a module of its own that the
+  app links. It knows records, not Floe's settings, and imports nothing of the app's, so it can move to Thaw as it is
+  (see [Settings sync](DEVELOPMENT.md#settings-sync)). Its tests, in `Tests/FloeSyncTests`, build without the app.
 - `runtime/host.ts`: bundles a command, renders it with a custom React reconciler, speaks NDJSON on stdio.
 - `runtime/api/index.ts`: the `@raycast/api` stand-in.
 - `extensions/`: one folder per extension (`hello` is a sample, `diagnostics` fails on purpose to exercise the error screen).
@@ -136,8 +137,9 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     and `Shell.swift` runs a tool with a timeout. An extension gets only the part of it that
     `Extensions/ExtensionEnvironment.swift` lists, unless its page in Settings passes it everything.
   - `AI.ask` is answered by a one-shot run of a command line tool (`TextGeneration.swift`: `claude`, `codex`,
-    `opencode` or `pi`, each with no tools of its own) or by a streamed request to an OpenAI-compatible API
-    (`ChatCompletionStream.swift`). Settings › AI picks between them; the choice is in `AI/AIEndpoint.swift`, the
+    `opencode` or `pi`, each with no tools of its own and each building its own run in its own file:
+    `ClaudeTextStream.swift`, `CodexTextRun.swift`, `OpencodeTextStream.swift` and `PiTextStream.swift`) or by a
+    streamed request to an OpenAI-compatible API (`ChatCompletionStream.swift`). Settings › AI picks between them; the choice is in `AI/AIEndpoint.swift`, the
     request an extension makes in `Extensions/HostRequest.swift`, and which tool answers in `AI/AITool.swift`.
   - `ToolTextStream.swift` reads a tool's JSON lines as they are printed. What a line means is in
     `ClaudeTextStream.swift`, `OpencodeTextStream.swift` and `PiTextStream.swift`, beside each tool's arguments.

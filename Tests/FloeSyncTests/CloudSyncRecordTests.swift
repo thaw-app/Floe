@@ -6,7 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import CloudKit
-@testable import Floe
+@testable import FloeSync
 import Foundation
 import Testing
 
