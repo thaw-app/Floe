@@ -35,7 +35,7 @@ final nonisolated class TimedCache<Key: Hashable & Sendable, Value: Sendable>: S
         guard !Task.isCancelled else { return value }
         forgotten.withLock { forgotten in
             kept.withLock { kept in
-                if forgotten == round, kept[key].map({ $0.taken <= now }) ?? true {
+                if forgotten == round, (kept[key]?.taken ?? .distantPast) <= now {
                     kept[key] = (now, value)
                 }
             }

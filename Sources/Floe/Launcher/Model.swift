@@ -125,7 +125,7 @@ final class LauncherModel: ObservableObject {
     private var didAutorun = false
     private var pendingReset: DispatchWorkItem?
     /// What the command that closed the panel asked for the open command; read by the hide that follows.
-    private var closingPopToRoot = PopToRoot.default
+    private var closingPopToRoot = PopToRoot.followsSetting
     /// The reset is held for a suspended command, with no timer to end it.
     private var isHeldUntilShown = false
     private(set) var isPanelShown = false
@@ -259,7 +259,7 @@ final class LauncherModel: ObservableObject {
         actionPanel.close()
         pendingReset?.cancel()
         let asked = closingPopToRoot
-        closingPopToRoot = .default
+        closingPopToRoot = .followsSetting
         let delay = asked == .immediate ? 0 : settings.popToRootDelay
         guard delay > 0 || asked == .suspended, runner.session != nil || setup != nil else {
             reset()
@@ -281,7 +281,7 @@ final class LauncherModel: ObservableObject {
             return
         }
         switch asked {
-        case .default:
+        case .followsSetting:
             break
         case .immediate:
             reset()

@@ -99,10 +99,21 @@ extension KeywordHint {
     /// The keywords that work now. The shell's and the dictionary's rows are written with the word the user chose.
     static func offered(in context: SearchContext) -> [KeywordHint] {
         all.filter { $0.isOffered(in: context) }.map { hint in
-            let chosen = hint.need == .shell ? context.shell.prefix.rawValue : hint.keyword == WordDefinition.keyword ? context.definitionKeyword : hint.keyword
+            let chosen = chosenWord(for: hint, in: context)
             guard chosen != hint.keyword else { return hint }
             return KeywordHint(keyword: chosen, example: chosen + hint.example.dropFirst(hint.keyword.count), detail: hint.detail, need: hint.need, takesASpace: hint.takesASpace)
         }
+    }
+
+    /// The word the user chose in place of the hint's own: the shell's prefix, or the dictionary's keyword.
+    private static func chosenWord(for hint: KeywordHint, in context: SearchContext) -> String {
+        if hint.need == .shell {
+            return context.shell.prefix.rawValue
+        }
+        if hint.keyword == WordDefinition.keyword {
+            return context.definitionKeyword
+        }
+        return hint.keyword
     }
 
     /// The hints that hold every word typed, in the keyword, the example or what it does.

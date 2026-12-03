@@ -11,7 +11,7 @@ import Combine
 
 /// Raycast's PopToRootType: default follows the setting, immediate ends the command, suspended keeps it until the launcher shows.
 enum PopToRoot: String {
-    case `default`, immediate, suspended
+    case followsSetting = "default", immediate, suspended
 }
 
 /// The extension command the panel runs: starting it, what it asks the app to do, running it again and ending it.
@@ -261,7 +261,7 @@ final class ExtensionRunner: ObservableObject {
     }
 
     private func close(_ message: [String: Any]) {
-        host.popToRootOnHide(PopToRoot(rawValue: message["popToRootType"] as? String ?? "") ?? .default)
+        host.popToRootOnHide(PopToRoot(rawValue: message["popToRootType"] as? String ?? "") ?? .followsSetting)
         host.hidePanel()
     }
 
