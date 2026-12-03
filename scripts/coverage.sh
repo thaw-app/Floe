@@ -27,9 +27,13 @@ fi
 say "Swift tests…"
 swift test --enable-code-coverage
 BIN=$(swift build --show-bin-path)
-BUNDLE=$(find "$BIN" -maxdepth 1 -name '*.xctest' | head -1)
+# One bundle per test target, each with the code it tests linked in: every one is read, or a module goes unmeasured.
+OBJECTS=()
+while IFS= read -r bundle; do
+    OBJECTS+=(-object "$bundle/Contents/MacOS/$(basename "$bundle" .xctest)")
+done < <(find "$BIN" -maxdepth 1 -name '*.xctest' | sort)
 xcrun llvm-cov export -format=lcov \
-    "$BUNDLE/Contents/MacOS/$(basename "$BUNDLE" .xctest)" \
+    "${OBJECTS[@]}" \
     -instr-profile "$BIN/codecov/default.profdata" \
     -ignore-filename-regex='(\.build|Tests|Vendor)/' >coverage/swift.lcov
 python3 scripts/lcov-to-sonar.py
