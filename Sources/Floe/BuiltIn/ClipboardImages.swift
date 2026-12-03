@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import UniformTypeIdentifiers
 
 extension ClipboardHistoryStore {
     /// The PNG stored for a copied image, or nil when the data is not an image.
@@ -16,9 +17,23 @@ extension ClipboardHistoryStore {
     /// ImageIO scales while it decodes, so the copied image never exists at full size. Drawn through
     /// AppKit, each one left a full-size bitmap in the system's caches. Nil for what ImageIO cannot read.
     static nonisolated func downsampledPNG(_ data: Data) -> Data? {
+        CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary).flatMap(downsampledPNG)
+    }
+
+    /// The PNG stored for a copied file that is an image, and nil for any other file. A screenshot app such as
+    /// CleanShot puts its picture on the pasteboard beside a file it may delete later, and Finder puts the file's
+    /// icon beside the file, so the picture is read from the file itself.
+    static nonisolated func storedPNG(ofFile url: URL) -> Data? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
+              type.conforms(to: .image)
+        else { return nil }
+        return downsampledPNG(source)
+    }
+
+    private static nonisolated func downsampledPNG(_ source: CGImageSource) -> Data? {
         let png = NSMutableData()
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-              let image = source.thumbnail(at: 0, maxPixelSize: Int(imageMaxDimension)),
+        guard let image = source.thumbnail(at: 0, maxPixelSize: Int(imageMaxDimension)),
               let destination = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
         else { return nil }
         CGImageDestinationAddImage(destination, image, nil)

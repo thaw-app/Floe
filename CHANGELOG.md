@@ -25,6 +25,7 @@ these four.
 
 ### Fixed
 
+- **Screenshots copied from CleanShot show as images in Clipboard History**, with their preview, instead of as a file.
 - **Ask AI works with opencode 2**, which stopped with "Unrecognized flag: --dir".
 
 ## [0.6.0] - 2026-11-29

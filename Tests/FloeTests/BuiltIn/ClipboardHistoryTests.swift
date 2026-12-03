@@ -569,6 +569,60 @@ final class ClipboardHistoryTests {
         try expectConsistent(store)
     }
 
+    // MARK: Copied files
+
+    /// Files in a folder of the test's own, apart from the history's, which they would make inconsistent.
+    private func copiedFiles(_ contents: [String: Data]) throws -> (folder: URL, paths: [String]) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-copied-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let paths = try contents.keys.sorted().map { name in
+            let file = folder.appendingPathComponent(name)
+            try contents[name]?.write(to: file)
+            return file.path
+        }
+        return (folder, paths)
+    }
+
+    private func files(_ paths: [String], at seconds: TimeInterval) -> ClipboardCapture {
+        ClipboardCapture(content: .files(paths), date: Date(timeIntervalSince1970: seconds), sourceApp: "Tests")
+    }
+
+    /// CleanShot's default puts its picture beside the file it saved; the picture is read from the file.
+    @Test func oneCopiedImageFileIsKeptAsTheImage() throws {
+        let picture = try png(height: 12)
+        let copied = try copiedFiles(["Screenshot.png": picture])
+        defer { try? FileManager.default.removeItem(at: copied.folder) }
+        let store = makeStore()
+        store.record(files(copied.paths, at: 1))
+        store.flush()
+        let entry = try #require(store.entries.first)
+        #expect(entry.kind == .image)
+        let name = try #require(entry.imageFile)
+        let stored = try #require(NSBitmapImageRep(data: Data(contentsOf: directory.appendingPathComponent(name))))
+        #expect(stored.pixelsHigh == 12)
+        try expectConsistent(store)
+    }
+
+    @Test func aCopiedFileThatIsNoImageStaysAFile() throws {
+        let copied = try copiedFiles(["notes.png": Data("not a picture".utf8)])
+        defer { try? FileManager.default.removeItem(at: copied.folder) }
+        let store = makeStore()
+        store.record(files(copied.paths, at: 1))
+        store.flush()
+        #expect(store.entries.map(\.kind) == [.file])
+        #expect(store.entries.first?.filePaths == copied.paths)
+    }
+
+    @Test func imagesCopiedTogetherStayFiles() throws {
+        let copied = try copiedFiles(["one.png": png(height: 4), "two.png": png(height: 6)])
+        defer { try? FileManager.default.removeItem(at: copied.folder) }
+        let store = makeStore()
+        store.record(files(copied.paths, at: 1))
+        store.flush()
+        #expect(store.entries.map(\.kind) == [.file])
+        #expect(store.entries.first?.filePaths == copied.paths)
+    }
+
     // MARK: The history file
 
     @Test func aHistoryFileWrittenBeforeStillLoadsAndRoundTrips() throws {
