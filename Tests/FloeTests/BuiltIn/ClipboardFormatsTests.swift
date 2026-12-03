@@ -295,6 +295,17 @@ final class ClipboardFormatsTests {
         #expect(NSImage(pasteboard: board) != nil)
     }
 
+    @Test func aFileThatDoesNotAnswerInTimeIsLeftOut() {
+        var entry = ClipboardEntry(id: UUID(), kind: .image, imageFile: "shot.png", date: Date(), pinned: false)
+        entry.filePaths = ["/Volumes/Share/shot.png"]
+        entry.fileStamp = "1:2:3.4"
+        let started = Date()
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 0.05) { _ in Thread.sleep(forTimeInterval: 1); return "1:2:3.4" } == nil)
+        #expect(Date().timeIntervalSince(started) < 0.5, "the paste does not wait for the share")
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 1) { _ in "1:2:3.4" } == "/Volumes/Share/shot.png")
+        #expect(ClipboardHistoryStore.unchangedFile(of: entry, wait: 1) { _ in "1:2:9.9" } == nil)
+    }
+
     @Test func anImageFileThatIsALinkIsNotRead() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let outside = directory.deletingLastPathComponent().appendingPathComponent("floe-outside-\(UUID().uuidString).png")
