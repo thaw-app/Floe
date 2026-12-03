@@ -146,6 +146,7 @@
 		49931F177BD73946A127B1BF /* SoundRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15E4F3937E9C1C96CC430238 /* SoundRows.swift */; };
 		4A198B56D23C732C3A2F6798 /* Subprocess in Frameworks */ = {isa = PBXBuildFile; productRef = A5734F6D7F1BB261482C7608 /* Subprocess */; };
 		4A519750DEA69DB19A1ADCF0 /* NoteDeskModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C0CECF01978DB7DDA0FB1A1 /* NoteDeskModel.swift */; };
+		4CA11B304CBAC0578E2A5B02 /* CodexTextRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F01BA0F2F15D5F79B40F4A9 /* CodexTextRun.swift */; };
 		4D4FB99AD6D0D2F60B8AF7C5 /* Fuzzy.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC14F1E0566FC342201715D0 /* Fuzzy.swift */; };
 		4D95EC861E8E6C4733C74391 /* ActionsSearchEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12965E7AD7D62014CFBE87DA /* ActionsSearchEntries.swift */; };
 		4D97246D3977B8B852742EE9 /* HotReload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78E2DD9407CEA946488F4FC2 /* HotReload.swift */; };
@@ -721,6 +722,7 @@
 		8C16AEB8E37C797A4AA78F46 /* Translate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translate.swift; sourceTree = "<group>"; };
 		8CA12F659351BFD56E7C8AAD /* TypingSettle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingSettle.swift; sourceTree = "<group>"; };
 		8EAF1A1ABE57A2E066C84365 /* LentSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LentSignIn.swift; sourceTree = "<group>"; };
+		8F01BA0F2F15D5F79B40F4A9 /* CodexTextRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexTextRun.swift; sourceTree = "<group>"; };
 		8F0DDB0E6EB4223C3D039FD7 /* AppSettings+Switches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettings+Switches.swift"; sourceTree = "<group>"; };
 		8FCE3DBAFB8E26EA8755425B /* MenuBarSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSearchView.swift; sourceTree = "<group>"; };
 		8FD2C9E681123818C940E794 /* Model+AskAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model+AskAI.swift"; sourceTree = "<group>"; };
@@ -1358,6 +1360,7 @@
 			children = (
 				3403F2FFC4C6AC53013ACA55 /* ChatCompletionStream.swift */,
 				51D72E96AACE0D8FF8122F69 /* ClaudeTextStream.swift */,
+				8F01BA0F2F15D5F79B40F4A9 /* CodexTextRun.swift */,
 				A2443DAEFA2A54768C09AA21 /* DirectoryWatcher.swift */,
 				9A4B4D2BFD7E89034E454C8A /* HangWatchdog.swift */,
 				D54900730524DDEA357356AE /* LoginEnvironment.swift */,
@@ -1844,6 +1847,7 @@
 				3CE88794EBC28CE1D07768F3 /* CloudSyncEvents.swift in Sources */,
 				405E1D08FF1A978391E412C2 /* CloudSyncMirror.swift in Sources */,
 				EA815C3636FA09BACDC4C6FD /* CloudSyncRecords.swift in Sources */,
+				4CA11B304CBAC0578E2A5B02 /* CodexTextRun.swift in Sources */,
 				8DDEE32F1BB3409B390D13FD /* CommandLauncher.swift in Sources */,
 				17A8AE401EEDE0AD68A2D7D2 /* CommandLookup.swift in Sources */,
 				C26E4D5010174CC6C89EFDD2 /* CommandSubtitles.swift in Sources */,

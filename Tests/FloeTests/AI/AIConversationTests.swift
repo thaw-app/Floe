@@ -109,7 +109,7 @@ struct AIConversationTests {
         #expect(OpencodeTextStream.environment([:], in: chatURL)["OPENCODE_DB"] == ":memory:", "no session is stored to carry a conversation")
         #expect(PiTextStream.arguments(model: nil).contains("--no-session"))
         #expect(ClaudeTextStream.arguments(model: nil).contains("--no-session-persistence"))
-        #expect(TextGeneration.arguments(for: .codex(executable: chatURL, model: nil), output: chatURL).contains("--ephemeral"))
+        #expect(CodexTextRun.arguments(model: nil, output: chatURL).contains("--ephemeral"))
     }
 
     /// Text that looks like a marker, in a question or an answer, makes the marker longer than it.

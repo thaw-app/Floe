@@ -24,27 +24,27 @@ struct TextGenerationTests {
 
     @Test func claudeRunsWithoutToolsOnTheModelAsked() {
         let output = URL(fileURLWithPath: "/tmp/out.txt")
-        let fast = TextGeneration.arguments(for: .claude(executable: output, model: nil), output: output)
+        let fast = ClaudeTextStream.oneShotArguments(model: nil)
         #expect(Array(fast.prefix(7)) == ["-p", "--output-format", "text", "--model", "haiku", "--tools", ""])
         #expect(fast.contains("--no-session-persistence"))
-        let asked = TextGeneration.arguments(for: .claude(executable: output, model: "sonnet"), output: output)
+        let asked = ClaudeTextStream.oneShotArguments(model: "sonnet")
         #expect(asked[4] == "sonnet")
     }
 
     @Test func codexRunsReadOnlyAndWritesItsAnswerToAFile() {
         let output = URL(fileURLWithPath: "/tmp/out.txt")
-        let configured = TextGeneration.arguments(for: .codex(executable: output, model: nil), output: output)
+        let configured = CodexTextRun.arguments(model: nil, output: output)
         #expect(Array(configured.prefix(5)) == ["exec", "--ephemeral", "--skip-git-repo-check", "-s", "read-only"])
         #expect(!configured.contains("--model"))
         #expect(Array(configured.suffix(3)) == ["--output-last-message", "/tmp/out.txt", "-"])
-        let asked = TextGeneration.arguments(for: .codex(executable: output, model: "gpt-5"), output: output)
+        let asked = CodexTextRun.arguments(model: "gpt-5", output: output)
         #expect(asked.contains("--model"))
         #expect(asked.contains("gpt-5"))
     }
 
     @Test func codexRunsWithoutItsCommands() {
         let output = URL(fileURLWithPath: "/tmp/out.txt")
-        let arguments = TextGeneration.arguments(for: .codex(executable: output, model: nil), output: output)
+        let arguments = CodexTextRun.arguments(model: nil, output: output)
         let settings = zip(arguments, arguments.dropFirst()).filter { $0.0 == "--config" }.map(\.1)
         #expect(settings.contains("features.shell_tool=false"))
         #expect(settings.contains("features.unified_exec=false"))
@@ -57,20 +57,20 @@ struct TextGenerationTests {
         ] {
             #expect(settings.contains(setting), "\(setting)")
         }
-        let withServers = TextGeneration.arguments(for: .codex(executable: output, model: nil), output: output, mcpServers: ["GitKraken", "node_repl"])
+        let withServers = CodexTextRun.arguments(model: nil, output: output, mcpServers: ["GitKraken", "node_repl"])
         let serverSettings = zip(withServers, withServers.dropFirst()).filter { $0.0 == "--config" }.map(\.1)
         #expect(serverSettings.contains("mcp_servers.GitKraken.enabled=false"))
         #expect(serverSettings.contains("mcp_servers.node_repl.enabled=false"))
     }
 
     @Test func aCodexTooOldToKeepServersOffIsRefused() async throws {
-        #expect(TextGeneration.codexKeepsServersOff(version: "codex-cli 0.157.1"))
-        #expect(TextGeneration.codexKeepsServersOff(version: "codex-cli 0.160.0"))
-        #expect(TextGeneration.codexKeepsServersOff(version: "codex-cli 1.0.0"))
-        #expect(!TextGeneration.codexKeepsServersOff(version: "codex-cli 0.149.1"))
-        #expect(!TextGeneration.codexKeepsServersOff(version: "codex-cli 0.157.0"))
-        #expect(!TextGeneration.codexKeepsServersOff(version: "codex-cli 0.157.1-alpha"))
-        #expect(!TextGeneration.codexKeepsServersOff(version: ""))
+        #expect(CodexTextRun.keepsServersOff(version: "codex-cli 0.157.1"))
+        #expect(CodexTextRun.keepsServersOff(version: "codex-cli 0.160.0"))
+        #expect(CodexTextRun.keepsServersOff(version: "codex-cli 1.0.0"))
+        #expect(!CodexTextRun.keepsServersOff(version: "codex-cli 0.149.1"))
+        #expect(!CodexTextRun.keepsServersOff(version: "codex-cli 0.157.0"))
+        #expect(!CodexTextRun.keepsServersOff(version: "codex-cli 0.157.1-alpha"))
+        #expect(!CodexTextRun.keepsServersOff(version: ""))
 
         let old = try TextGeneration.Engine.codex(executable: script("[ \"$1\" = --version ] && { echo 'codex-cli 0.149.1'; exit 0; }\necho '[]'"), model: nil)
         await #expect(throws: ShellError.self) {
@@ -79,10 +79,10 @@ struct TextGenerationTests {
     }
 
     @Test func codexsServersAreReadOrTheRunIsRefused() async throws {
-        #expect(TextGeneration.codexServers(in: Data(#"[{"name":"GitKraken"},{"name":"computer-use"}]"#.utf8)) == ["GitKraken", "computer-use"])
-        #expect(TextGeneration.codexServers(in: Data("[]".utf8)) == [])
-        #expect(TextGeneration.codexServers(in: Data(#"[{"name":"a.b"}]"#.utf8)) == nil, "a name --config would read as a path")
-        #expect(TextGeneration.codexServers(in: Data("not json".utf8)) == nil)
+        #expect(CodexTextRun.servers(in: Data(#"[{"name":"GitKraken"},{"name":"computer-use"}]"#.utf8)) == ["GitKraken", "computer-use"])
+        #expect(CodexTextRun.servers(in: Data("[]".utf8)) == [])
+        #expect(CodexTextRun.servers(in: Data(#"[{"name":"a.b"}]"#.utf8)) == nil, "a name --config would read as a path")
+        #expect(CodexTextRun.servers(in: Data("not json".utf8)) == nil)
 
         // A Codex that cannot list its servers gives no answer rather than one with its tools on.
         let engine = try TextGeneration.Engine.codex(executable: script("[ \"$1\" = --version ] && { echo 'codex-cli 0.157.1'; exit 0; }\n[ \"$1\" = mcp ] && exit 1; echo ran > /dev/null"), model: nil)

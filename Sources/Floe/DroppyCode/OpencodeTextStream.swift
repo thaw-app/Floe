@@ -22,8 +22,20 @@ nonisolated enum OpencodeTextStream {
     /// The agent Floe defines for the run. opencode's own default agent may edit files and run commands.
     static let agent = "floe-answer"
 
+    static let timeout: TimeInterval = 180
+
     /// The major version Floe runs when opencode does not say which it is: the one Homebrew installs.
     static let currentVersion = 2
+
+    static func launch(executable: URL, model: String?, in folder: URL, environment base: [String: String], version: Int) -> ToolTextStream.Launch {
+        ToolTextStream.Launch(
+            executable: executable,
+            arguments: arguments(model: model, directory: folder, version: version),
+            directory: folder,
+            environment: environment(base, in: folder),
+            timeout: timeout
+        )
+    }
 
     /// One message from standard input, as JSON lines. The folder is an empty one, so there is no project to read.
     /// opencode 2 no longer takes --pure and --dir, and sends a run to a background server it keeps, which never reads

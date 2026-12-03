@@ -19,6 +19,12 @@ import Foundation
 nonisolated enum PiTextStream {
     typealias Event = ToolTextStream.Event
 
+    static let timeout: TimeInterval = 180
+
+    static func launch(executable: URL, model: String?, in folder: URL, environment base: [String: String]) -> ToolTextStream.Launch {
+        ToolTextStream.Launch(executable: executable, arguments: arguments(model: model), directory: folder, environment: environment(base), timeout: timeout)
+    }
+
     /// One prompt from standard input, answered as JSON lines. `--no-approve` ignores a project's own files.
     static func arguments(model: String?) -> [String] {
         [

@@ -29,13 +29,13 @@ struct OpencodeTextStreamTests {
     // MARK: Arguments and environment
 
     @Test func itRunsOneMessageAsFloesAgentOnAServerOfItsOwn() {
-        let arguments = TextGeneration.arguments(for: .opencode(executable: tool, model: nil), output: folder)
+        let arguments = OpencodeTextStream.arguments(model: nil, directory: folder)
         #expect(arguments == ["run", "--standalone", "--agent", "floe-answer", "--format", "json", "--title", "Floe"])
         #expect(!arguments.contains("--model"), "with no model typed, opencode's own default stands")
     }
 
     @Test func opencode1IsGivenTheFolderAndRunsWithoutPlugins() {
-        let arguments = TextGeneration.arguments(for: .opencode(executable: tool, model: nil), output: folder, opencodeVersion: 1)
+        let arguments = OpencodeTextStream.arguments(model: nil, directory: folder, version: 1)
         #expect(arguments == ["run", "--pure", "--agent", "floe-answer", "--format", "json", "--title", "Floe", "--dir", "/tmp/floe-answer-1"])
     }
 
@@ -63,13 +63,23 @@ struct OpencodeTextStreamTests {
         #expect(await OpencodeTextStream.majorVersion(of: old, in: FileManager.default.temporaryDirectory, environment: ["PATH": "/usr/bin:/bin"]) == 1)
     }
 
+    @Test func theLaunchFollowsTheVersionTheToolReports() async throws {
+        let old = try script("echo 1.18.34")
+        defer { try? FileManager.default.removeItem(at: old) }
+        // The version is asked in the folder the run gets, so it has to be there.
+        let here = FileManager.default.temporaryDirectory
+        let launch = try await TextGeneration.launch(.opencode(executable: old, model: nil), in: here, environment: ["PATH": "/usr/bin:/bin"])
+        #expect(launch.arguments.contains("--pure"))
+        #expect(launch.environment["PWD"] == here.path)
+    }
+
     @Test func theModelIsPassedAsWritten() {
-        let arguments = TextGeneration.arguments(for: .opencode(executable: tool, model: "anthropic/claude-sonnet-4-5"), output: folder)
+        let arguments = OpencodeTextStream.arguments(model: "anthropic/claude-sonnet-4-5", directory: folder)
         #expect(Array(arguments.suffix(2)) == ["--model", "anthropic/claude-sonnet-4-5"])
     }
 
     @Test func nothingApprovesPermissionsOrContinuesASession() {
-        let arguments = TextGeneration.arguments(for: .opencode(executable: tool, model: "a/b"), output: folder)
+        let arguments = OpencodeTextStream.arguments(model: "a/b", directory: folder)
         for flag in ["--auto", "-c", "--continue", "-s", "--session", "--fork", "--share", "-i", "--interactive", "-f", "--file"] {
             #expect(!arguments.contains(flag))
         }
@@ -88,7 +98,7 @@ struct OpencodeTextStreamTests {
     }
 
     @Test func theEnvironmentDeniesToolsForEveryAgentAndKeepsNoSession() {
-        let launch = TextGeneration.launch(.opencode(executable: tool, model: nil), in: folder, environment: ["PATH": "/usr/bin", "OPENCODE_PERMISSION": #"{"*":"allow"}"#])
+        let launch = OpencodeTextStream.launch(executable: tool, model: nil, in: folder, environment: ["PATH": "/usr/bin", "OPENCODE_PERMISSION": #"{"*":"allow"}"#], version: 2)
         #expect(launch.environment["PATH"] == "/usr/bin", "the login shell's environment is kept, for the tool's own keys")
         #expect(launch.environment["OPENCODE_CONFIG_CONTENT"] == OpencodeTextStream.configuration)
         #expect(launch.environment["OPENCODE_PERMISSION"] == #"{"*":"deny"}"#, "whatever the shell had set")
@@ -97,7 +107,7 @@ struct OpencodeTextStreamTests {
         #expect(launch.environment["OPENCODE_DISABLE_EXTERNAL_SKILLS"] == "1")
         #expect(launch.environment["PWD"] == folder.path, "opencode 2 takes its folder from PWD")
         #expect(launch.directory == folder)
-        let version1 = TextGeneration.launch(.opencode(executable: tool, model: nil), in: folder, environment: [:], opencodeVersion: 1)
+        let version1 = OpencodeTextStream.launch(executable: tool, model: nil, in: folder, environment: [:], version: 1)
         #expect(version1.arguments.contains(folder.path))
         #expect(launch.timeout == 180)
     }
