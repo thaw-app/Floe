@@ -35,6 +35,7 @@ extension AppSettings {
         var notesApp: NotesApp?
         var notesURLTemplate: String?
         var notesFolder: String?
+        var appSearchFolders: [String]?
         var terminalApp: AppChoice?
         var editorApp: AppChoice?
         var browserApp: AppChoice?
@@ -83,5 +84,46 @@ extension AppSettings {
         var aiSourceByExtension: [String: AISource]?
         var syncsWithICloud: Bool?
         var syncsExtensionSettings: Bool?
+    }
+}
+
+/// Pure rules for the extra folders searched for applications: standardized paths, no duplicates, and no defaults.
+nonisolated enum AppSearchFolders {
+    static func standardize(_ path: String) -> String {
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let expanded = (trimmed as NSString).expandingTildeInPath
+        return URL(fileURLWithPath: expanded).standardizedFileURL.path
+    }
+
+    static func normalized(_ folders: [String], defaults: [String] = AppEntry.roots + AppEntry.systemFolders) -> [String] {
+        let excluded = Set(defaults.map(standardize))
+        var seen = Set<String>()
+        var result: [String] = []
+        for folder in folders {
+            let clean = standardize(folder)
+            guard !clean.isEmpty, !excluded.contains(clean), seen.insert(clean).inserted else { continue }
+            result.append(clean)
+        }
+        return result
+    }
+
+    static func adding(_ path: String, to folders: [String], defaults: [String] = AppEntry.roots + AppEntry.systemFolders) -> [String] {
+        normalized(folders + [path], defaults: defaults)
+    }
+
+    static func removing(_ path: String, from folders: [String]) -> [String] {
+        let target = standardize(path)
+        return folders.filter { standardize($0) != target }
+    }
+}
+
+extension AppSettings {
+    func addAppSearchFolder(_ path: String) {
+        appSearchFolders = AppSearchFolders.adding(path, to: appSearchFolders)
+    }
+
+    func removeAppSearchFolder(_ path: String) {
+        appSearchFolders = AppSearchFolders.removing(path, from: appSearchFolders)
     }
 }

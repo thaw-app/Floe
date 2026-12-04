@@ -47,6 +47,7 @@ struct ApplicationSettingsView: View {
     private func form(_ apps: [AppEntry]) -> some View {
         Form {
             PreferredAppsSettingsSection(settings: settings)
+            ApplicationFoldersSettingsSection(settings: settings)
             ThawSection {
                 // In the pane: the sidebar's field searches the settings.
                 HStack(spacing: ThawSpacing.compact) {
@@ -149,5 +150,58 @@ private struct ApplicationSettingsRow: View {
         Text(app.name)
             .lineLimit(1)
         Spacer()
+    }
+}
+
+/// Extra folders on this Mac whose `.app` bundles are indexed alongside the standard Applications folders.
+private struct ApplicationFoldersSettingsSection: View {
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        ThawSection(
+            header: { Text("Application Folders") },
+            content: {
+                ForEach(settings.appSearchFolders, id: \.self) { folder in
+                    HStack(spacing: ThawSpacing.compact) {
+                        Image(nsImage: NSWorkspace.shared.smallIcon(forFile: folder))
+                        Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath)
+                            .font(.body.monospaced())
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if !FileManager.default.fileExists(atPath: folder) {
+                            Text("Not found")
+                                .font(.caption)
+                                .foregroundStyle(ThawInk.supporting)
+                        }
+                        Spacer()
+                        Button {
+                            settings.removeAppSearchFolder(folder)
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Remove folder")
+                    }
+                }
+                Button("Add Folder…") { chooseFolders() }
+                    .buttonStyle(.settingsGlass)
+            },
+            footer: {
+                Text("Floe always indexes the standard Applications folders and their immediate subfolders. Add other folders here to include their apps in search.")
+            }
+        )
+    }
+
+    private func chooseFolders() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = String(localized: "Add", bundle: .floe, comment: "The confirm button of the folder picker for application search folders.")
+        if panel.runModal() == .OK {
+            for url in panel.urls {
+                settings.addAppSearchFolder(url.path)
+            }
+        }
     }
 }

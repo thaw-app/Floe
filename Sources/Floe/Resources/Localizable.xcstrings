@@ -693,7 +693,7 @@
 
     },
     "Add" : {
-
+      "comment" : "The confirm button of the folder picker for application search folders."
     },
     "Add %@ to the menu bar?" : {
       "comment" : "The title of a question asked after installing an extension. The placeholder is the extension's name."
@@ -949,6 +949,9 @@
     },
     "Application" : {
       "comment" : "The kind of a result, shown beside its title."
+    },
+    "Application Folders" : {
+
     },
     "Applications" : {
       "comment" : "The name of a settings page."
@@ -1924,6 +1927,9 @@
     "Extensions that ask AI a question get their answer from here." : {
 
     },
+    "Extra folders searched for apps alongside the standard Applications folders." : {
+
+    },
     "Fallbacks" : {
       "comment" : "A section title above the searches offered when nothing else matches.\nThe name of a settings page: the rows offered under the results of every search."
     },
@@ -2024,6 +2030,9 @@
       "comment" : "Floe is the name of this app."
     },
     "Floe Settings" : {
+
+    },
+    "Floe always indexes the standard Applications folders and their immediate subfolders. Add other folders here to include their apps in search." : {
 
     },
     "Floe can lend this extension the sign-in of the %@ on this Mac. The extension can then do everything that sign-in may, which is often more than the extension asks for. You can take this back on the extension’s page in Settings." : {
@@ -3144,6 +3153,9 @@
     "Not connected. Floe only passes on host names made of letters, digits, dots, hyphens and underscores." : {
 
     },
+    "Not found" : {
+
+    },
     "Not imported:" : {
       "comment" : "Above a list of quicklinks that were left out of an import."
     },
@@ -3740,6 +3752,9 @@
 
     },
     "Remove Settings from iCloud…" : {
+
+    },
+    "Remove folder" : {
 
     },
     "Remove from Favorites" : {
@@ -5386,6 +5401,9 @@
     },
     "applecare, coverage" : {
       "comment" : "Words that find the AppleCare & Warranty pane of System Settings, separated by commas."
+    },
+    "application folders, app folders, search scope, index, indexing, custom folders, applications, directory, path" : {
+      "comment" : "Words that find the Application Folders setting in the settings search, separated by commas."
     },
     "apps, alias, hotkey, shortcut, keyboard, filter" : {
       "comment" : "Words that find the Applications page in the settings search, separated by commas."

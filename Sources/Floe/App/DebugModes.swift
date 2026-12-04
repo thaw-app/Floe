@@ -26,7 +26,7 @@ extension NSView {
 /// `Floe --bench-settings`: times laying out each Settings page off screen, which catches slow page switches.
 func runSettingsPageBench() -> Never {
     _ = NSApplication.shared
-    let catalog = CatalogStore(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions))
+    let catalog = CatalogStore(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions, extraAppFolders: AppSettings.shared.appSearchFolders))
     let selection = SettingsSelection()
     let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 820, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
     let search = SearchModel()

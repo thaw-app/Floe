@@ -64,6 +64,8 @@ final class AppSettings: ObservableObject {
     @Published var notesURLTemplate = ""
     /// The folder notes are written into when the notes app is a folder of notes.
     @Published var notesFolder = ""
+    /// Extra folders searched for applications alongside the standard Applications folders. Not synced.
+    @Published var appSearchFolders: [String] = []
     /// The apps folders and files are opened in; nil is the role's default (see AppRole).
     @Published var terminalApp: AppChoice?
     @Published var editorApp: AppChoice?
@@ -286,6 +288,7 @@ final class AppSettings: ObservableObject {
 
     /// The other apps Floe hands things to or asks things of.
     private func applyApps(_ stored: Stored) {
+        appSearchFolders = AppSearchFolders.normalized(stored.appSearchFolders ?? [])
         terminalApp = stored.terminalApp
         editorApp = stored.editorApp
         browserApp = stored.browserApp
@@ -346,6 +349,7 @@ final class AppSettings: ObservableObject {
             notesApp: notesApp,
             notesURLTemplate: notesURLTemplate,
             notesFolder: notesFolder,
+            appSearchFolders: appSearchFolders,
             terminalApp: terminalApp,
             editorApp: editorApp,
             browserApp: browserApp,

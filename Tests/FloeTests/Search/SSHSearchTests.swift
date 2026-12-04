@@ -17,7 +17,7 @@ private actor HostScanner: CatalogScanning {
         self.hosts = hosts
     }
 
-    func scanApps() async -> [AppEntry] {
+    func scanApps(extraFolders _: [String]) async -> [AppEntry] {
         []
     }
 
