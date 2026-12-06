@@ -29,6 +29,8 @@ final class AppSettings: ObservableObject {
     @Published var hiddenResults: [String: String] = [:]
     /// What Return, the Actions menu and keys do on each kind of result, by `SubjectKind` raw value.
     @Published var actionChoices: [String: KindActions] = [:]
+    /// The keys affecting the panel, such as navigation.
+    @Published var panelKeys = PanelKeyChoices()
     @Published var emojiSkinTone = EmojiSkinTone.none
     /// Whose actions the search lists; nil until the user chooses, which follows what is installed.
     @Published var menuBarApp: MenuBarApp?
@@ -245,6 +247,7 @@ final class AppSettings: ObservableObject {
         fallbacks = stored.fallbacks
         hiddenResults = stored.hiddenResults ?? [:]
         actionChoices = stored.actionChoices ?? [:]
+        panelKeys = stored.panelKeys ?? PanelKeyChoices()
         emojiSkinTone = stored.emojiSkinTone ?? .none
         rememberMenuBarQuery = stored.rememberMenuBarQuery ?? false
         clipboardHistoryEnabled = stored.clipboardHistoryEnabled ?? true
@@ -335,6 +338,7 @@ final class AppSettings: ObservableObject {
             fallbacks: fallbacks,
             hiddenResults: hiddenResults,
             actionChoices: actionChoices,
+            panelKeys: panelKeys,
             emojiSkinTone: emojiSkinTone,
             menuBarApp: menuBarApp,
             rememberMenuBarQuery: rememberMenuBarQuery,

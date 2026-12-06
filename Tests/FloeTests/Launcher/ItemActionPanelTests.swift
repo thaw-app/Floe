@@ -154,6 +154,25 @@ struct ItemActionPanelTests {
         #expect(model.actionPanel.panel == nil, "⌘K closes it")
     }
 
+    @Test func aRecordedNavigationKeyMovesInTheActionsMenu() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        let panel = try #require(model.actionPanel.panel)
+        let before = panel.panelSelection
+        #expect(try model.handlePanelKey(key(38, .control, "\n"), layout: .extended))
+        #expect(model.actionPanel.panel != nil, "the menu stays open")
+        #expect(panel.panelSelection == before + 1)
+    }
+
+    @Test func withTheArrowsOffAnArrowTypesNothingIntoTheMenusSearch() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
+        model.settings.panelKeys.arrowsOff = true
+        _ = try model.handlePanelKey(key(125, [], "\u{F701}"), layout: .extended)
+        #expect(model.actionPanel.panel?.panelQuery ?? "" == "")
+    }
+
     @Test func aRowsKeysCloseThePanelAndRunTheRow() throws {
         let model = try openPanel()
         #expect(try model.handlePanelKey(key(FloeKeys.code(typing: "f"), [.command, .shift], "f"), layout: .extended))

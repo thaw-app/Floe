@@ -10,6 +10,7 @@ import CryptoKit
 @testable import Floe
 import Foundation
 import Testing
+import ThawUI
 import UniformTypeIdentifiers
 
 private nonisolated func shot(_ name: String, at seconds: TimeInterval, in folder: String = "/Users/me/Desktop") -> Screenshot {
@@ -67,6 +68,27 @@ struct ScreenshotsTests {
         #expect(Screenshots.moved(5, .last, count: 10, perRow: 4) == 9)
         #expect(Screenshots.moved(1, .pageDown, count: 30, perRow: 4) == 17)
         #expect(Screenshots.moved(17, .pageUp, count: 30, perRow: 4) == 1)
+    }
+
+    /// Select Next and Select Previous act as ↓ and ↑, as in an extension's grid, and arrows switched off on the
+    /// Keyboard page no longer move up or down.
+    @MainActor
+    @Test func theKeysFromSettingsMoveUpAndDown() {
+        var choices = PanelKeyChoices()
+        choices.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        choices.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
+        var keys = PanelKeyMap(choices: choices)
+        #expect(Screenshots.move(38, .control, keys: keys) == .down)
+        #expect(Screenshots.move(40, .control, keys: keys) == .up)
+        #expect(Screenshots.move(125, [], keys: keys) == .down)
+        #expect(Screenshots.move(125, .command, keys: keys) == nil, "⌘↓ is left to the field")
+        #expect(Screenshots.move(38, [], keys: keys) == nil, "a plain J types")
+        choices.setUsesArrows(false)
+        keys = PanelKeyMap(choices: choices)
+        #expect(Screenshots.move(125, [], keys: keys) == nil)
+        #expect(Screenshots.move(126, [], keys: keys) == nil)
+        #expect(Screenshots.move(124, [], keys: keys) == .right, "← and → step through the grid, as in an extension's")
+        #expect(Screenshots.move(121, [], keys: keys) == .pageDown)
     }
 
     @Test func inAListOnlyUpAndDownMove() {

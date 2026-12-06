@@ -9,6 +9,7 @@ import AppKit
 @testable import Floe
 import Foundation
 import Testing
+import ThawUI
 
 /// Drives a session with the messages a host would send, without starting a process.
 @MainActor
@@ -924,6 +925,57 @@ struct ExtensionSessionTests {
                 Fixture.action("Fill Password", id: 13, shortcut: ["modifiers": ["shift"], "key": "enter"]),
             ])),
         ]))
+    }
+
+    /// An extension's own shortcut comes before a key recorded to move the selection.
+    @Test func anExtensionsOwnShortcutBeatsARecordedNavigationKey() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+        render(Fixture.node("List", id: 60, children: [
+            Fixture.item("Mercury", id: 1, actions: [Fixture.action("Jump", id: 11, shortcut: ["modifiers": ["ctrl"], "key": "j"])]),
+            Fixture.item("Venus", id: 2),
+        ]))
+        session.selection = 0
+        let controlJ = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\n", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38
+        ))
+        #expect(model.handleSessionKey(controlJ, .control, session))
+        #expect(recorder.sentEvents("onAction").map { $0["id"] as? Int } == [11])
+        #expect(session.selection == 0)
+    }
+
+    /// Without an action of its own on the key, the recorded key moves the extension's selection.
+    @Test func aRecordedNavigationKeyMovesAnExtensionsList() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+        render(planets)
+        session.selection = 0
+        let controlJ = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\n", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38
+        ))
+        #expect(model.handleSessionKey(controlJ, .control, session))
+        #expect(session.selection == 1)
+    }
+
+    /// An extension can take a recorded key for one of its actions, so its lists keep the arrows.
+    @Test func theArrowsMoveAnExtensionsListWhenSwitchedOff() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
+        settings.panelKeys.arrowsOff = true
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+        render(planets)
+        session.selection = 0
+        let down = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\u{F701}", charactersIgnoringModifiers: "\u{F701}", isARepeat: false, keyCode: 125
+        ))
+        #expect(model.handleSessionKey(down, [], session))
+        #expect(session.selection == 1)
     }
 
     @Test func returnWithAModifierRunsTheActionThatDeclaredIt() throws {

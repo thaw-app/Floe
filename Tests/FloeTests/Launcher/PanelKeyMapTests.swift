@@ -1,0 +1,60 @@
+//
+//  PanelKeyMapTests.swift
+//  Project: Floe
+//
+//  Copyright (Floe) © 2026 René Jiménez
+//  Licensed under the GNU AGPLv3
+
+@testable import Floe
+import Testing
+import ThawUI
+
+@MainActor
+struct PanelKeyMapTests {
+    private let controlJ = KeyCombination(key: .j, modifiers: .control)
+    private let controlK = KeyCombination(key: .k, modifiers: .control)
+    private let down = KeyCombination(key: .downArrow, modifiers: [])
+
+    private func choices(next: KeyCombination? = nil, previous: KeyCombination? = nil) -> PanelKeyChoices {
+        var choices = PanelKeyChoices()
+        choices.set(next, for: .selectNext)
+        choices.set(previous, for: .selectPrevious)
+        return choices
+    }
+
+    @Test func recordedKeysMoveTheSelection() {
+        let map = PanelKeyMap(choices: choices(next: controlJ, previous: controlK))
+        #expect(map.navigationDelta(for: controlJ) == 1)
+        #expect(map.navigationDelta(for: controlK) == -1)
+        #expect(map.command(for: controlJ) == .selectNext)
+        #expect(map.keys(for: .selectPrevious) == controlK)
+    }
+
+    @Test func aRecordedKeyNeedsExactlyItsModifiers() {
+        let map = PanelKeyMap(choices: choices(next: controlJ))
+        #expect(map.navigationDelta(for: KeyCombination(key: .j, modifiers: [.control, .shift])) == nil)
+    }
+
+    @Test func arrowsWorkUntilTurnedOff() {
+        var keys = choices(next: controlJ, previous: controlK)
+        #expect(PanelKeyMap(choices: keys).navigationDelta(for: down) == 1)
+        keys.arrowsOff = true
+        let map = PanelKeyMap(choices: keys)
+        #expect(map.navigationDelta(for: down) == nil)
+        #expect(map.navigationDelta(for: KeyCombination(key: .upArrow, modifiers: [])) == nil)
+        #expect(map.navigationDelta(for: KeyCombination(key: .pageDown, modifiers: [])) == 9, "Page Down isn't an arrow")
+    }
+
+    @Test func anArrowMovesWhateverIsHeld() {
+        // As before there were recorded keys: views that give ⌘↓ a meaning of their own ask for it first.
+        #expect(PanelKeyMap(choices: PanelKeyChoices()).navigationDelta(for: KeyCombination(key: .downArrow, modifiers: .shift)) == 1)
+    }
+
+    @Test func extensionViewsAlwaysMoveWithTheArrows() {
+        var keys = choices(next: controlJ, previous: controlK)
+        keys.arrowsOff = true
+        let map = PanelKeyMap(choices: keys)
+        #expect(map.navigationDelta(for: down) == nil)
+        #expect(map.navigationDelta(for: down, arrowsAlways: true) == 1)
+    }
+}

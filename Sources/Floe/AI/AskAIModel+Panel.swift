@@ -65,7 +65,7 @@ extension AskAIModel {
 
     /// Returns true when the key was consumed. Escape goes back; the arrows scroll the conversation.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let lines = Shortcuts.navigationDelta(event.keyCode) {
+        if let lines = PanelKeyMap.current.navigationDelta(for: event) {
             scroll(by: lines)
             return true
         }

@@ -59,8 +59,8 @@ protocol ActionPanelDriver: AnyObject {
 extension ActionPanelDriver {
     /// While the panel is open, typing searches it, ↵ runs or opens a submenu, → opens one, ← and Esc step back.
     /// False for a key the panel leaves alone, such as one with ⌘, ⌃ or ⌥ held.
-    func handleActionPanelKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+    func handleActionPanelKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, keys: PanelKeyMap = .current, arrowsAlways: Bool = false) -> Bool {
+        if let delta = keys.navigationDelta(for: event, arrowsAlways: arrowsAlways) {
             panelSelection = ViewState.clamp(panelSelection + delta, count: panelEntries.count)
             return true
         }
@@ -75,7 +75,7 @@ extension ActionPanelDriver {
         default:
             // Plain typing (Shift allowed) filters; anything with ⌘, ⌃ or ⌥ falls through to shortcuts.
             guard flags.subtracting(.shift).isEmpty, let characters = event.characters,
-                  !characters.isEmpty, characters.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) })
+                  !characters.isEmpty, characters.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && !isFunctionKey($0) })
             else {
                 return false
             }
@@ -265,4 +265,9 @@ struct TakesTheSearchFieldsFocus: ViewModifier {
 extension AnyTransition {
     /// How an Actions menu comes and goes: on screen at once, as Mac menus are, with only its closing faded.
     static let actionMenu = AnyTransition.asymmetric(insertion: .identity, removal: .opacity)
+}
+
+/// The characters AppKit gives the arrows, Page Up and the other keys that type nothing.
+private func isFunctionKey(_ scalar: Unicode.Scalar) -> Bool {
+    (0xF700 ... 0xF8FF).contains(scalar.value)
 }

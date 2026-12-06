@@ -1,0 +1,87 @@
+//
+//  KeyboardSettingsView.swift
+//  Project: Floe
+//
+//  Copyright (Floe) © 2026 René Jiménez
+//  Licensed under the GNU AGPLv3
+
+import SwiftUI
+import ThawUI
+
+/// Keyboard settings pane, allows users to select keyboard shortcuts for certain actions.
+struct KeyboardSettingsView: View {
+    @ObservedObject var settings: AppSettings
+    var scripts: [ScriptCommand] = []
+    var installed = AppLookup.system
+    /// Keys with a collision, shown under the row they were recorded for.
+    @State private var collision: (command: PanelCommand, text: String)?
+
+    private static let directions: [PanelCommand] = [.selectNext, .selectPrevious]
+
+    var body: some View {
+        Form {
+            ThawSection("Navigation") {
+                Text("Keys that move the selection up or down.")
+                    .foregroundStyle(ThawInk.supporting)
+                ForEach(Self.directions, id: \.self) { row($0) }
+                Toggle(isOn: usesArrows) {
+                    Text("Also use arrow keys")
+                    Text("To switch them off, give both directions keys of their own.")
+                }
+                .disabled(!settings.panelKeys.canTurnOffArrows && settings.panelKeys.usesArrows)
+                restore(Self.directions)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func row(_ command: PanelCommand) -> some View {
+        LabeledContent {
+            HotkeyRecorder(
+                keyCombination: keys(for: command),
+                onRecordingChange: { settings.isRecordingHotkey = $0 },
+                label: { Text(command.title) }
+            )
+            .labelsHidden()
+            .fixedSize()
+        } label: {
+            Text(command.title)
+            if let collision, collision.command == command {
+                Text(collision.text)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private func restore(_ commands: [PanelCommand]) -> some View {
+        Button("Restore Defaults") {
+            settings.panelKeys.restoreDefaults(commands)
+            collision = nil
+        }
+        .buttonStyle(.settingsGlass)
+        .disabled(settings.panelKeys.isDefault(commands))
+    }
+
+    private var usesArrows: Binding<Bool> {
+        Binding { settings.panelKeys.usesArrows } set: { settings.panelKeys.setUsesArrows($0) }
+    }
+
+    /// The keys in force for the command. Keys with a collision are not saved, and the row shows
+    /// what the recorded hotkey collides with under the row.
+    private func keys(for command: PanelCommand) -> Binding<KeyCombination?> {
+        Binding {
+            settings.panelKeys.key(for: command)
+        } set: { keys in
+            var choices = settings.panelKeys
+            let actionKeys = settings.actionKeysInForce { kind in
+                ActionOption.rows(for: kind, roleApps: PreferredApps.apps(choice: settings.appChoice, installed: installed), scripts: scripts)
+            }
+            if let refused = choices.trySet(keys, for: command, actionKeys: actionKeys, hotkeys: settings.floeHotkeys) {
+                collision = (command, refused.message)
+            } else {
+                collision = nil
+                settings.panelKeys = choices
+            }
+        }
+    }
+}

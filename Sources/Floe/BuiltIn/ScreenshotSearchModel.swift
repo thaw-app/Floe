@@ -327,7 +327,7 @@ final class ScreenshotSearchModel: ObservableObject {
 extension ScreenshotSearchModel {
     /// The panel's keys while the screenshots are on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if flags.isDisjoint(with: [.command, .option, .control]), let move = Screenshots.move(event.keyCode) {
+        if let move = Screenshots.move(event.keyCode, flags, keys: PanelKeyMap.current) {
             return moveSelection(move)
         }
         let pressed = ActionKeys.pressed(event.keyCode, flags)

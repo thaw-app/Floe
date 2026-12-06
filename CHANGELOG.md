@@ -31,6 +31,7 @@ these four.
 - **Snippets can use `{cursor}`**, as in Raycast, to put the cursor there once the snippet is pasted ([#124](https://github.com/thaw-app/Floe/issues/124)).
 - **Clipboard History finds an image by the text in it**, shows that text under the preview, and copies it with Copy Text.
 - **Quick Look in Clipboard History**: press ⌘Y, or Space after moving with the arrow keys, to preview copied files.
+- **Move the selection with keys of your own**, such as ⌃J and ⌃K, as well as the arrow keys or instead of them. Set them on the new Keyboard page in Settings.
 
 ### Changed
 

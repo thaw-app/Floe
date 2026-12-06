@@ -77,13 +77,14 @@ struct LauncherPanelState: Equatable {
         return NSPoint(x: visibleFrame.midX - panelSize.width / 2, y: top - panelSize.height)
     }
 
-    /// Return, the arrows and their kin, and Command-K act on the selected row. The keys of its actions are held back
-    /// where they are looked up (ActionKeys.handle).
-    static func isRowKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
-        switch keyCode {
+    /// Return, the keys that move the selection, and Command-K act on the rows. The keys of the selected
+    /// row's actions are held back where they are looked up (ActionKeys.handle).
+    static func isRowKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap = .current) -> Bool {
+        let pressed = ActionKeys.pressed(keyCode, flags)
+        return switch keyCode {
         case 36: true
-        case 40: flags.contains(.command)
-        default: Shortcuts.navigationDelta(keyCode) != nil
+        case 40 where flags.contains(.command): true
+        default: keys.navigationDelta(for: pressed) != nil || keys.command(for: pressed) != nil
         }
     }
 }
@@ -116,8 +117,10 @@ extension LauncherModel {
         if let panel = actionPanel.panel {
             // Typing, the arrows, Return, Esc and ⌘K are the panel's, and a row's keys run that row. Other keys close
             // it and do what they do with it closed.
-            let isPanelKey = flags.subtracting(.shift).isEmpty || (event.keyCode == 40 && flags == .command)
-            if isPanelKey, panel.handleActionPanelKey(event, flags) {
+            let keys = settings.panelKeyMap
+            let moves = keys.navigationDelta(for: ActionKeys.pressed(event.keyCode, flags)) != nil
+            let isPanelKey = flags.subtracting(.shift).isEmpty || (event.keyCode == 40 && flags == .command) || moves
+            if isPanelKey, panel.handleActionPanelKey(event, flags, keys: keys) {
                 return true
             }
             if panel.runRow(withKeys: ActionKeys.pressed(event.keyCode, flags)) {
@@ -125,7 +128,7 @@ extension LauncherModel {
             }
             panel.closePanel()
         }
-        if panelState.isCollapsed(in: layout), LauncherPanelState.isRowKey(event.keyCode, flags: flags) {
+        if panelState.isCollapsed(in: layout), LauncherPanelState.isRowKey(event.keyCode, flags: flags, keys: settings.panelKeyMap) {
             return true
         }
         return handleKey(event)

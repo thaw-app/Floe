@@ -87,6 +87,7 @@ nonisolated enum SettingsPage: Hashable {
     case snippets
     case extensionStore
     case appearance
+    case keyboard
     case privacy
     case about
     case extensionPage(String)
@@ -106,6 +107,7 @@ nonisolated enum SettingsPage: Hashable {
         "snippets": .snippets,
         "store": .extensionStore,
         "appearance": .appearance,
+        "keyboard": .keyboard,
         "privacy": .privacy,
         "about": .about,
         "import-raycast": .raycastImport,

@@ -54,6 +54,7 @@ struct SettingsView: View {
         case .snippets: SearchPaneLabel.snippets.title
         case .extensionStore: SearchPaneLabel.extensionStore.title
         case .appearance: SearchPaneLabel.appearance.title
+        case .keyboard: SearchPaneLabel.keyboard.title
         case .privacy: SearchPaneLabel.privacy.title
         case .about: SearchPaneLabel.about.title
         case let .extensionPage(name): catalog.allCommands.first { $0.extensionName == name }?.extensionTitle ?? name
@@ -109,6 +110,8 @@ struct SettingsView: View {
             ExtensionStoreSettingsPage(store: stores.extensions, settings: settings)
         case .appearance:
             AppearanceSettingsPane(settings: settings, follower: stores.appearance)
+        case .keyboard:
+            KeyboardSettingsView(settings: settings, scripts: catalog.allScripts)
         case .privacy:
             PrivacySettingsPane(settings: settings, stores: stores)
         case .about:

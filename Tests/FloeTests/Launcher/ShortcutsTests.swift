@@ -12,12 +12,12 @@ import Testing
 struct ShortcutsTests {
     @Test(arguments: [(125, 1), (126, -1), (121, 9), (116, -9)] as [(UInt16, Int)])
     func arrowAndPageKeysMoveTheSelection(keyCode: UInt16, delta: Int) {
-        #expect(Shortcuts.navigationDelta(keyCode) == delta)
+        #expect(Shortcuts.fixedNavigationDelta(keyCode) == delta)
     }
 
     @Test func homeAndEndJumpFarEnoughToReachEitherEndWithoutOverflowing() throws {
-        let end = try #require(Shortcuts.navigationDelta(119))
-        let home = try #require(Shortcuts.navigationDelta(115))
+        let end = try #require(Shortcuts.fixedNavigationDelta(119))
+        let home = try #require(Shortcuts.fixedNavigationDelta(115))
         #expect(end > 1_000_000)
         #expect(home < -1_000_000)
         #expect(ViewState.clamp(5 + end, count: 10) == 9)
@@ -26,7 +26,7 @@ struct ShortcutsTests {
 
     @Test(arguments: [36, 53, 40, 0] as [UInt16])
     func otherKeysAreNotNavigation(keyCode: UInt16) {
-        #expect(Shortcuts.navigationDelta(keyCode) == nil)
+        #expect(Shortcuts.fixedNavigationDelta(keyCode) == nil)
     }
 
     @Test func modifierNamesMapToFlags() {

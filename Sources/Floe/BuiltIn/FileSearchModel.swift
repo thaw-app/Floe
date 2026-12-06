@@ -96,7 +96,7 @@ final class FileSearchModel: ObservableObject {
 
     /// The panel's keys while this search is on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = PanelKeyMap.current.navigationDelta(for: event) {
             selection = max(0, min(selection + delta, spotlight.results.count - 1))
             isBrowsing = true
             return true

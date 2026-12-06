@@ -123,7 +123,7 @@ final class ClipboardHistoryModel: ObservableObject {
 
     /// The panel's keys while the history is on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = PanelKeyMap.current.navigationDelta(for: event) {
             let count = filteredEntries().count
             selection = max(0, min(selection + delta, count - 1))
             isBrowsing = true

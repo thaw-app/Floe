@@ -10,7 +10,7 @@ import AppKit
 /// Keyboard handling that doesn't need a window: list navigation steps and Raycast shortcut matching.
 enum Shortcuts {
     /// ↑↓ move by one, Page Up/Down by a screenful, Home/End to the ends.
-    static func navigationDelta(_ keyCode: UInt16) -> Int? {
+    static func fixedNavigationDelta(_ keyCode: UInt16) -> Int? {
         switch keyCode {
         case 125: 1
         case 126: -1

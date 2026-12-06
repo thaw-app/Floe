@@ -141,7 +141,7 @@ final class PickPanelController: NSObject, NSWindowDelegate {
         case 53:
             session.finish(nil)
         default:
-            guard let delta = Shortcuts.navigationDelta(event.keyCode) else { return false }
+            guard let delta = PanelKeyMap.current.navigationDelta(for: event) else { return false }
             session.move(by: delta)
         }
         return true

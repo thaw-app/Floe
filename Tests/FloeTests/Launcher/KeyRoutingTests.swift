@@ -8,6 +8,7 @@
 import AppKit
 @testable import Floe
 import Testing
+import ThawUI
 
 /// The view the panel draws is the one that takes the keys, whatever was open when a command started.
 @MainActor
@@ -55,9 +56,9 @@ struct KeyRoutingTests {
         return session
     }
 
-    private func key(_ code: UInt16, _ characters: String) throws -> NSEvent {
+    private func key(_ code: UInt16, _ characters: String, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
             context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
         ))
     }
@@ -133,5 +134,23 @@ struct KeyRoutingTests {
         #expect(isRootSearch(model.onScreen))
         model.enter(.askAI(AskAIModel(question: "q", source: nil, request: { _, _ in "" })))
         #expect(isAskAI(model.onScreen))
+    }
+
+    @Test func controlJMovesTheRootSelectionOnceRecorded() throws {
+        #expect(model.results.count > 2)
+        model.selection = 0
+        #expect(!model.handleKey(try key(38, "j", .control)), "⌃J is nothing until it is recorded")
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        #expect(model.handleKey(try key(38, "j", .control)))
+        #expect(model.selection == 1)
+    }
+
+    @Test func theArrowsCanBeSwitchedOff() throws {
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
+        model.settings.panelKeys.arrowsOff = true
+        model.selection = 0
+        _ = model.handleKey(try key(125, "\u{F701}"))
+        #expect(model.selection == 0)
     }
 }

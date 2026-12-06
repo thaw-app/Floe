@@ -357,7 +357,7 @@ extension NoteDeskModel {
             toggleEditing()
             return true
         }
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = PanelKeyMap.current.navigationDelta(for: event) {
             select(selection + delta)
             return true
         }

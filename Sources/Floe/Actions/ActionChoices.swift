@@ -61,6 +61,22 @@ extension AppSettings {
         Set(commandHotkeys.values).union(toggleHotkey.map { [$0] } ?? [])
     }
 
+    /// The keys in force on the rows of every kind of result, by the title of the row that has them.
+    @MainActor
+    func actionKeysInForce(rows: (SubjectKind) -> [ActionOption]) -> [KeyCombination: String] {
+        var titles: [KeyCombination: String] = [:]
+        for kind in SubjectKind.allCases {
+            let options = rows(kind)
+            let keys = ActionKeys.inForce(for: kind, choices: actionChoices[kind: kind], hotkeys: floeHotkeys, scripts: Set(options.map(\.id)))
+            for option in options {
+                if let key = keys.key(for: option.id), titles[key] == nil {
+                    titles[key] = option.title
+                }
+            }
+        }
+        return titles
+    }
+
     /// Takes the hotkeys off scripts that act on results. Such a script runs on the result selected, which a hotkey
     /// pressed anywhere has none of, and a hotkey left on it would still keep its keys from every row.
     func dropHotkeys(of actionScripts: [ScriptCommand]) {
