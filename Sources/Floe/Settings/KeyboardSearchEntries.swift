@@ -19,7 +19,7 @@ extension SearchIndex {
         SearchEntry(
             id: "pane.keyboard",
             title: String(localized: "Keyboard", bundle: .floe, comment: "The name of a settings page."),
-            descriptionText: String(localized: "Keys that move the selection.", bundle: .floe),
+            descriptionText: String(localized: "Keys that move the selection and run a result by its place.", bundle: .floe),
             pane: .keyboard,
             keywords: String(
                 localized: "keyboard, keys, shortcuts, navigation, vim, emacs",
@@ -44,6 +44,17 @@ extension SearchIndex {
             String(localized: "Also use arrow keys", bundle: .floe),
             section: String(localized: "Navigation", bundle: .floe),
             keywords: String(localized: "arrows, up, down", bundle: .floe, comment: "Words that find the arrow keys setting in the settings search, separated by commas.").searchTerms
+        ),
+        .keyboard(
+            "quickPick",
+            String(localized: "Quick Pick", bundle: .floe),
+            keywords: String(localized: "quick pick, command 1, number, digit, run result", bundle: .floe, comment: "Words that find the quick-pick keys in the settings search, separated by commas.").searchTerms
+        ),
+        .keyboard(
+            "quickPickHints",
+            String(localized: "Show keys beside results", bundle: .floe),
+            section: String(localized: "Quick Pick", bundle: .floe),
+            keywords: String(localized: "hints, labels, show, hide, hold", bundle: .floe, comment: "Words that find the setting that shows quick-pick keys in the settings search, separated by commas.").searchTerms
         ),
     ]
 }

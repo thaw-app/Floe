@@ -62,6 +62,106 @@ struct PanelKeyMapTests {
         #expect(PanelKeyMap(choices: PanelKeyChoices()).navigationDelta(for: KeyCombination(key: .downArrow, modifiers: .shift)) == 1)
     }
 
+    @Test func quickPickKeysResolveToSlots() {
+        let map = PanelKeyMap(choices: PanelKeyChoices())
+        #expect(map.command(for: KeyCombination(key: .three, modifiers: .command)) == .quickPick(2))
+        #expect(map.command(for: KeyCombination(key: .zero, modifiers: .command)) == nil)
+        #expect(map.navigationDelta(for: KeyCombination(key: .three, modifiers: .command)) == nil)
+    }
+
+    @Test func aClearedSlotResolvesToNothing() {
+        var keys = PanelKeyChoices()
+        keys.set(nil, for: .quickPick(2))
+        #expect(PanelKeyMap(choices: keys).command(for: KeyCombination(key: .three, modifiers: .command)) == nil)
+        #expect(PanelKeyMap(choices: keys).keys(for: .quickPick(2)) == nil)
+    }
+
+    @Test func recordedLetterMatchesOnAnotherLayout() {
+        let us = Dictionary(uniqueKeysWithValues: KeyLayout.us.map { ($0.value, String($0.key)) })
+        // AZERTY swaps A and Q.
+        let azerty = KeyLayout { key in key == .q ? "a" : key == .a ? "q" : us[key] ?? "" }
+        let optionA = KeyCombination(key: azerty.key(typing: "a"), modifiers: .option)
+        var keys = PanelKeyChoices()
+        keys.set(optionA, for: .quickPick(0))
+        let map = PanelKeyMap(choices: keys, layout: azerty)
+        #expect(map.command(for: ActionKeys.pressed(UInt16(KeyCode.q.rawValue), .option)) == .quickPick(0))
+        #expect(map.command(for: ActionKeys.pressed(UInt16(KeyCode.a.rawValue), .option)) == nil)
+    }
+
+    /// Counts how often the layout is asked what a key types, which reads the Mac's input source each time.
+    private final class Asked {
+        var count = 0
+    }
+
+    private func counting(_ asked: Asked, digitsNeedShift: Bool = false) -> KeyLayout {
+        let us = Dictionary(uniqueKeysWithValues: KeyLayout.us.map { ($0.value, String($0.key)) })
+        return KeyLayout { key in
+            asked.count += 1
+            let text = us[key] ?? ""
+            return digitsNeedShift && Int(text) != nil ? "&" : text
+        }
+    }
+
+    @Test func buildingAMapAsksTheLayoutOncePerDigit() {
+        let asked = Asked()
+        _ = PanelKeyMap(choices: PanelKeyChoices(), layout: counting(asked))
+        #expect(asked.count <= 9)
+    }
+
+    @Test func onAZERTYAMapIsStillCheap() {
+        let asked = Asked()
+        _ = PanelKeyMap(choices: PanelKeyChoices(), layout: counting(asked, digitsNeedShift: true))
+        #expect(asked.count <= 9 * 48, "each digit is looked for once among the keys")
+    }
+
+    @Test func theSettingsMapIsBuiltAgainOnlyWhenSomethingChanged() {
+        let asked = Asked()
+        let cache = PanelKeyMapCache()
+        let layout = counting(asked)
+        _ = cache.map(choices: PanelKeyChoices(), taken: [], layout: layout)
+        let first = asked.count
+        #expect(first > 0)
+        _ = cache.map(choices: PanelKeyChoices(), taken: [], layout: layout)
+        #expect(asked.count == first, "the same keys reuse the map")
+        _ = cache.map(choices: choices(next: controlJ), taken: [], layout: layout)
+        #expect(asked.count > first, "new keys build it again")
+        let second = asked.count
+        cache.layoutChanged()
+        _ = cache.map(choices: choices(next: controlJ), taken: [], layout: layout)
+        #expect(asked.count > second, "another keyboard layout builds it again")
+    }
+
+    /// Before quick picks, an action could have ⌘1. It keeps it, and the quick pick Floe gave ⌘1 has none.
+    @Test func aDefaultAnActionAlreadyHasIsLeftOut() {
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        let map = PanelKeyMap(choices: PanelKeyChoices(), taken: [commandOne])
+        #expect(map.keys(for: .quickPick(0)) == nil)
+        #expect(map.command(for: commandOne) == nil)
+        #expect(map.keys(for: .quickPick(1)) == KeyCombination(key: .two, modifiers: .command))
+    }
+
+    /// Before quick picks, ⌘1 could be recorded to move the selection. It keeps moving it, and the quick pick Floe gave
+    /// ⌘1 has none, so the key does one thing and shows on one row.
+    @Test func aDefaultTheUserRecordedForAnotherCommandIsLeftOut() {
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        var choices = PanelKeyChoices()
+        choices.set(commandOne, for: .selectNext)
+        let map = PanelKeyMap(choices: choices)
+        #expect(map.command(for: commandOne) == .selectNext)
+        #expect(map.keys(for: .quickPick(0)) == nil)
+        #expect(choices.key(for: .quickPick(0)) == nil, "the Keyboard page shows it without keys")
+        #expect(QuickPickHint.keys(forRow: 0, map: map, mode: .always, held: []) == nil, "and the first result no hint")
+        #expect(map.keys(for: .quickPick(1)) == KeyCombination(key: .two, modifiers: .command))
+    }
+
+    @Test func theSettingsMapLeavesOutQuickPicksActionsHave() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        var file = KindActions()
+        file.shortcuts[.copyName] = KeyCombination(key: .one, modifiers: .command)
+        settings.actionChoices[kind: .file] = file
+        #expect(settings.panelKeyMap.keys(for: .quickPick(0)) == nil)
+    }
+
     @Test func extensionViewsAlwaysMoveWithTheArrows() {
         var keys = choices(next: controlJ, previous: controlK)
         keys.arrowsOff = true

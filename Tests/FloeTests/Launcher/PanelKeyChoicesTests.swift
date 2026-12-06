@@ -15,18 +15,33 @@ struct PanelKeyChoicesTests {
     private let controlJ = KeyCombination(key: .j, modifiers: .control)
     private let controlK = KeyCombination(key: .k, modifiers: .control)
 
-    @Test func nothingIsChosenAtFirst() {
+    @Test func defaultsAreCommandDigits() {
         let choices = PanelKeyChoices()
+        #expect(choices.key(for: .quickPick(0)) == KeyCombination(key: .one, modifiers: .command))
+        #expect(choices.key(for: .quickPick(8)) == KeyCombination(key: .nine, modifiers: .command))
         #expect(choices.key(for: .selectNext) == nil)
         #expect(choices.key(for: .selectPrevious) == nil)
-        #expect(choices.usesArrows)
     }
 
-    @Test func keysAreGivenAndTakenAway() {
+    @Test func settingTheDefaultStoresNothing() {
         var choices = PanelKeyChoices()
-        choices.set(controlJ, for: .selectNext)
-        #expect(choices.key(for: .selectNext) == controlJ)
-        choices.set(nil, for: .selectNext)
+        choices.set(KeyCombination(key: .one, modifiers: .command), for: .quickPick(0))
+        #expect(choices == PanelKeyChoices())
+    }
+
+    @Test func clearingADefaultIsRemembered() {
+        var choices = PanelKeyChoices()
+        choices.set(nil, for: .quickPick(2))
+        #expect(choices.key(for: .quickPick(2)) == nil)
+        #expect(choices.cleared == [.quickPick(2)])
+    }
+
+    @Test func aKeyOfYourOwnReplacesTheDefault() {
+        var choices = PanelKeyChoices()
+        let optionA = KeyCombination(key: .a, modifiers: .option)
+        choices.set(optionA, for: .quickPick(0))
+        #expect(choices.key(for: .quickPick(0)) == optionA)
+        choices.set(KeyCombination(key: .one, modifiers: .command), for: .quickPick(0))
         #expect(choices == PanelKeyChoices())
     }
 
@@ -51,6 +66,7 @@ struct PanelKeyChoicesTests {
         var choices = PanelKeyChoices()
         choices.set(controlJ, for: .selectNext)
         choices.set(controlK, for: .selectPrevious)
+        choices.set(nil, for: .quickPick(4))
         choices.arrowsOff = true
         let data = try JSONEncoder().encode(choices)
         #expect(try JSONDecoder().decode(PanelKeyChoices.self, from: data) == choices)
@@ -60,12 +76,20 @@ struct PanelKeyChoicesTests {
         #expect(try JSONDecoder().decode(PanelKeyChoices.self, from: Data("{}".utf8)) == PanelKeyChoices())
     }
 
+    @Test func defaultsFollowTheLayout() {
+        let us = Dictionary(uniqueKeysWithValues: KeyLayout.us.map { ($0.value, String($0.key)) })
+        // On AZERTY the digit row types marks without Shift, so the digits stay on the keys they have on US keyboards.
+        let azerty = KeyLayout { key in key == .one ? "&" : us[key] ?? "" }
+        let choices = PanelKeyChoices()
+        #expect(choices.key(for: .quickPick(0), on: azerty) == KeyCombination(key: azerty.key(typing: "1"), modifiers: .command))
+    }
+
     @Test func everyCommandHasAName() {
-        #expect(Set(PanelCommand.all.map(\.rawValue)).count == 2)
+        #expect(Set(PanelCommand.all.map(\.rawValue)).count == 11)
         for command in PanelCommand.all {
             #expect(PanelCommand(rawValue: command.rawValue) == command)
         }
-        #expect(PanelCommand(rawValue: "quickPick1") == nil)
+        #expect(PanelCommand(rawValue: "quickPick10") == nil)
     }
 
     @Test func arrowsOffWithoutKeysForBothDirectionsReadsAsOn() throws {
@@ -75,5 +99,20 @@ struct PanelKeyChoicesTests {
         let synced = try JSONDecoder().decode(PanelKeyChoices.self, from: Data(json.replacingOccurrences(of: #""arrowsOff":false"#, with: #""arrowsOff":true"#).utf8))
         #expect(synced.arrowsOff, "the record says off")
         #expect(synced.usesArrows, "a record from elsewhere can't leave the selection without a way to move")
+    }
+
+    @Test func nothingIsChosenAtFirst() {
+        let choices = PanelKeyChoices()
+        #expect(choices.key(for: .selectNext) == nil)
+        #expect(choices.key(for: .selectPrevious) == nil)
+        #expect(choices.usesArrows)
+    }
+
+    @Test func keysAreGivenAndTakenAway() {
+        var choices = PanelKeyChoices()
+        choices.set(controlJ, for: .selectNext)
+        #expect(choices.key(for: .selectNext) == controlJ)
+        choices.set(nil, for: .selectNext)
+        #expect(choices == PanelKeyChoices())
     }
 }

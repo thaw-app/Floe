@@ -115,9 +115,9 @@ struct RowSelectionTests {
 
     @Test func aRecordedKeyWithOnlyOptionActsAtOnce() {
         var choices = PanelKeyChoices()
-        choices.set(KeyCombination(key: .j, modifiers: .option), for: .selectNext)
+        choices.set(KeyCombination(key: .a, modifiers: .option), for: .quickPick(0))
         let keys = PanelKeyMap(choices: choices)
-        #expect(LauncherModel.actsOnResults(38, flags: .option, keys: keys))
+        #expect(LauncherModel.actsOnResults(0, flags: .option, keys: keys))
         #expect(!LauncherModel.actsOnResults(1, flags: .option, keys: keys), "⌥S types ß")
     }
 

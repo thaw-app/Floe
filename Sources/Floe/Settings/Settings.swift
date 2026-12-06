@@ -31,6 +31,9 @@ final class AppSettings: ObservableObject {
     @Published var actionChoices: [String: KindActions] = [:]
     /// The keys affecting the panel, such as navigation.
     @Published var panelKeys = PanelKeyChoices()
+    /// When the quick-pick keys are shown beside the rows.
+    @Published var quickPickHints = QuickPickHints.always
+    let panelKeyCache = PanelKeyMapCache()
     @Published var emojiSkinTone = EmojiSkinTone.none
     /// Whose actions the search lists; nil until the user chooses, which follows what is installed.
     @Published var menuBarApp: MenuBarApp?
@@ -248,8 +251,7 @@ final class AppSettings: ObservableObject {
         favorites = stored.favorites ?? []
         fallbacks = stored.fallbacks
         hiddenResults = stored.hiddenResults ?? [:]
-        actionChoices = stored.actionChoices ?? [:]
-        panelKeys = stored.panelKeys ?? PanelKeyChoices()
+        applyKeys(stored)
         emojiSkinTone = stored.emojiSkinTone ?? .none
         rememberMenuBarQuery = stored.rememberMenuBarQuery ?? false
         clipboardHistoryEnabled = stored.clipboardHistoryEnabled ?? true
@@ -287,6 +289,13 @@ final class AppSettings: ObservableObject {
         aiSourceByExtension = stored.aiSourceByExtension ?? aiSourceByExtension
         syncsWithICloud = stored.syncsWithICloud ?? false
         syncsExtensionSettings = stored.syncsExtensionSettings ?? true
+    }
+
+    /// The keys of the rows and the panel, and how the quick-pick keys are shown.
+    private func applyKeys(_ stored: Stored) {
+        actionChoices = stored.actionChoices ?? [:]
+        panelKeys = stored.panelKeys ?? PanelKeyChoices()
+        quickPickHints = stored.quickPickHints ?? .always
     }
 
     /// The other apps Floe hands things to or asks things of.

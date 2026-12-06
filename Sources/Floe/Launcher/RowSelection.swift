@@ -51,6 +51,7 @@ struct SelectableRootRow: View {
     @ObservedObject var flag: RowSelection.Flag
     let model: LauncherModel
     let item: RootItem
+    var hint: KeyCombination?
 
     var body: some View {
         if case let .calculator(expression, resultText, errorText, attributedResult) = item {
@@ -59,10 +60,11 @@ struct SelectableRootRow: View {
                 result: resultText,
                 attributedResult: attributedResult,
                 error: errorText,
-                selected: flag.isOn
+                selected: flag.isOn,
+                hint: hint
             )
         } else {
-            RootRow(model: model, item: item, selected: flag.isOn)
+            RootRow(model: model, item: item, selected: flag.isOn, hint: hint)
                 .equatable()
         }
     }
@@ -77,6 +79,8 @@ struct RootResultList: View, Equatable {
     let favorites: [String]
     let aliases: [String: String]
     let menuBarCommands: Set<String>
+    /// The quick-pick keys of the first nine rows, which change while modifiers are held.
+    let hints: [KeyCombination?]
 
     init(model: LauncherModel, results: [RootResult]) {
         self.model = model
@@ -86,11 +90,12 @@ struct RootResultList: View, Equatable {
         favorites = model.settings.favorites
         aliases = model.settings.aliases
         menuBarCommands = model.settings.menuBarCommands
+        hints = model.quickPickHints()
     }
 
     static func == (lhs: RootResultList, rhs: RootResultList) -> Bool {
         lhs.version == rhs.version && lhs.query == rhs.query && lhs.favorites == rhs.favorites
-            && lhs.aliases == rhs.aliases && lhs.menuBarCommands == rhs.menuBarCommands
+            && lhs.aliases == rhs.aliases && lhs.menuBarCommands == rhs.menuBarCommands && lhs.hints == rhs.hints
     }
 
     var body: some View {
@@ -103,7 +108,7 @@ struct RootResultList: View, Equatable {
                             if let section = result.section, index == 0 || results[index - 1].section != section {
                                 ListSectionHeading(title: section, isFirst: index == 0)
                             }
-                            SelectableRootRow(flag: model.rowSelection.flag(for: result.id), model: model, item: result.item)
+                            SelectableRootRow(flag: model.rowSelection.flag(for: result.id), model: model, item: result.item, hint: hints.hint(at: index))
                                 .onTapGesture { model.activate(result.item) }
                         }
                         .id(result.id)

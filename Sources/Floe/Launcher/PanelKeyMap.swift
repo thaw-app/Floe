@@ -8,8 +8,8 @@
 import AppKit
 import ThawUI
 
-/// What the pressed keys do in the panel: the keys the user chose and the keys every list has. Every view that moves
-/// a selection asks here, so a key recorded in Settings works in all of them.
+/// What the pressed keys do in the panel: the keys the user chose, Floe's where they chose none, and the keys every
+/// list has. Every view that moves a selection asks here, so a key recorded in Settings works in all of them.
 @MainActor
 struct PanelKeyMap {
     private let commands: [KeyCombination: PanelCommand]
@@ -17,12 +17,15 @@ struct PanelKeyMap {
     /// Whether the arrows move the selection: as the user chose, or on again while a direction has no key that works.
     let usesArrows: Bool
 
-    /// Keys that are now one of Floe's `hotkeys` are left out: the Mac takes those before the panel sees them. The
-    /// arrows come back while a direction has no key left, so the selection can always move.
-    init(choices: PanelKeyChoices, hotkeys: Set<KeyCombination> = []) {
+    /// `taken` are keys the user gave actions. Before quick picks, an action could have ⌘1: it keeps it, and the
+    /// quick pick Floe gave the same keys has none, in every list alike. Keys that are now one of Floe's `hotkeys`
+    /// are left out: the Mac takes those before the panel sees them. The arrows come back while a direction has no
+    /// key left, so the selection can always move.
+    init(choices: PanelKeyChoices, layout: KeyLayout = .current, taken: Set<KeyCombination> = [], hotkeys: Set<KeyCombination> = []) {
+        let defaults = PanelKeyChoices.defaults(on: layout).filter { !taken.contains($0.value) }
         var keysByCommand: [PanelCommand: KeyCombination] = [:]
         for command in PanelCommand.all {
-            if let key = choices.key(for: command), !hotkeys.contains(key) {
+            if let key = choices.key(for: command, defaults: defaults), !hotkeys.contains(key) {
                 keysByCommand[command] = key
             }
         }
@@ -32,10 +35,12 @@ struct PanelKeyMap {
         usesArrows = choices.usesArrows || !bothDirections
     }
 
-    /// No keys of the user's, and the arrows on: the map before anything is recorded.
-    static let standard = PanelKeyMap(choices: PanelKeyChoices())
+    /// Floe's own keys and the arrows, before anything is recorded. Built on each use, as Floe's keys follow the layout.
+    static var standard: PanelKeyMap {
+        PanelKeyMap(choices: PanelKeyChoices())
+    }
 
-    /// The command the keys were recorded for, or nil when they are none.
+    /// The command the keys were recorded for, or Floe's for them; nil when they are none.
     func command(for pressed: KeyCombination) -> PanelCommand? {
         commands[pressed]
     }
@@ -74,10 +79,37 @@ extension PanelKeyMap {
     }
 }
 
+/// The settings' map, built again only when the keys, the actions' keys, Floe's hotkeys or the keyboard layout change. Building one
+/// reads the layout for every digit, which on some layouts means looking through every key.
+@MainActor
+final class PanelKeyMapCache {
+    private var built: (choices: PanelKeyChoices, taken: Set<KeyCombination>, hotkeys: Set<KeyCombination>, map: PanelKeyMap)?
+    private var observer: (any NSObjectProtocol)?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: NSTextInputContext.keyboardSelectionDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.layoutChanged() }
+        }
+    }
+
+    func map(choices: PanelKeyChoices, taken: Set<KeyCombination>, hotkeys: Set<KeyCombination> = [], layout: @autoclosure () -> KeyLayout = .current) -> PanelKeyMap {
+        if let built, built.choices == choices, built.taken == taken, built.hotkeys == hotkeys {
+            return built.map
+        }
+        let map = PanelKeyMap(choices: choices, layout: layout(), taken: taken, hotkeys: hotkeys)
+        built = (choices, taken, hotkeys, map)
+        return map
+    }
+
+    func layoutChanged() {
+        built = nil
+    }
+}
+
 extension AppSettings {
     @MainActor
     var panelKeyMap: PanelKeyMap {
-        PanelKeyMap(choices: panelKeys, hotkeys: floeHotkeys)
+        panelKeyCache.map(choices: panelKeys, taken: Set(actionChoices.values.flatMap(\.shortcuts.values)), hotkeys: floeHotkeys)
     }
 
     /// Why the command's keys no longer work, when one of Floe's hotkeys took them after they were recorded.

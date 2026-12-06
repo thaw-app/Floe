@@ -38,7 +38,7 @@ enum PanelKeyCollisionCheck: Equatable {
             self = .reserved(keys)
         } else if Self.types(keys) {
             self = .typing(keys)
-        } else if let other = PanelCommand.all.first(where: { $0 != command && choices.key(for: $0) == keys }) {
+        } else if let other = PanelCommand.all.first(where: { $0 != command && choices.key(for: $0, on: layout) == keys }) {
             self = .takenByCommand(keys, other)
         } else if let title = actionKeys[keys] {
             self = .takenByAction(keys, title: title)

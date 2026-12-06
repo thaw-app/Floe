@@ -31,6 +31,8 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
     private lazy var floatingNote = FloatingNoteWindowController(settings: settings) { [weak self] in self?.model.record($0) }
     private var panel: LauncherPanel?
     private var keyMonitor: Any?
+    /// Follows the modifiers held, for quick-pick keys shown only while theirs are down.
+    private var modifierMonitor: Any?
     private let outsideClicks: OutsideClickWatch
     /// Puts the panel on screen and makes it key. Tests keep it off screen instead.
     private let present: @MainActor (NSPanel) -> Void
@@ -88,6 +90,12 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.panel?.isKeyWindow == true else { return event }
             return self.model.handlePanelKey(event, layout: self.settings.launcherLayout) ? nil : event
+        }
+        modifierMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            if let self, self.panel?.isKeyWindow == true {
+                self.model.hold(event.modifierFlags)
+            }
+            return event
         }
         onboarding.openLauncher = { [weak self] in self?.show() }
         onboarding.importFromRaycast = { [weak self] in self?.openSettings(.raycastImport) }
@@ -174,7 +182,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         if let frame = screen?.visibleFrame {
             panel.setFrameOrigin(model.panelState.origin(in: frame, panelSize: panel.frame.size))
         }
-        model.panelWillShow()
+        model.panelWillShow(held: NSEvent.modifierFlags)
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] != nil {
             panel.setFrameOrigin(NSPoint(x: -4000, y: -4000))
             panel.orderFrontRegardless()

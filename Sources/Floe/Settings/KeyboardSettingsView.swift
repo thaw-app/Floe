@@ -17,6 +17,7 @@ struct KeyboardSettingsView: View {
     @State private var collision: (command: PanelCommand, text: String)?
 
     private static let directions: [PanelCommand] = [.selectNext, .selectPrevious]
+    private static let picks: [PanelCommand] = PanelCommand.quickPickSlots.map { .quickPick($0) }
 
     var body: some View {
         Form {
@@ -30,6 +31,19 @@ struct KeyboardSettingsView: View {
                 }
                 .disabled(!settings.panelKeyMap.canTurnOffArrows)
                 restore(Self.directions)
+            }
+            ThawSection("Quick Pick") {
+                Text("Keys that run one of the first nine results in the search, Clipboard History, Search Files and the menu bar search.")
+                    .foregroundStyle(ThawInk.supporting)
+                ForEach(Self.picks, id: \.self) { row($0) }
+                LabeledContent {
+                    ThawPillPicker(selection: $settings.quickPickHints, values: QuickPickHints.allCases, title: \.title)
+                        .accessibilityLabel(Text("Show keys beside results"))
+                } label: {
+                    Text("Show keys beside results")
+                    Text("While Held shows them while their modifier keys are down.")
+                }
+                restore(Self.picks)
             }
         }
         .formStyle(.grouped)
@@ -75,7 +89,7 @@ struct KeyboardSettingsView: View {
     /// what the recorded hotkey collides with under the row.
     private func keys(for command: PanelCommand) -> Binding<KeyCombination?> {
         Binding {
-            settings.panelKeys.key(for: command)
+            settings.panelKeyMap.keys(for: command)
         } set: { keys in
             var choices = settings.panelKeys
             let actionKeys = settings.actionKeysInForce { kind in

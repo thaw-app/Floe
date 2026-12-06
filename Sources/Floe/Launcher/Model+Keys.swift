@@ -9,7 +9,7 @@ import AppKit
 
 /// The panel's keys, for whichever view is on screen.
 extension LauncherModel {
-    /// Return, Tab, the keys that move the selection, and anything held with Command or Control.
+    /// Return, Tab, the keys that move the selection or pick a row, and anything held with Command or Control.
     static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
         LauncherPanelState.isRowKey(keyCode, flags: flags, keys: keys) || [48, 76].contains(keyCode) || !flags.isDisjoint(with: [.command, .control])
     }
@@ -27,7 +27,7 @@ extension LauncherModel {
         settleTyping(before: event.keyCode, flags: flags)
         pointerRest.rest()
         let screen = onScreen
-        if openSettings(event, flags, over: screen) {
+        if openSettings(event, flags, over: screen) || quickPickInAList(event, flags, on: screen) {
             return true
         }
         switch screen {
@@ -54,6 +54,11 @@ extension LauncherModel {
         case let .askAI(asking): asking.handleKey(event, flags)
         case .setup, .command, .rootSearch: false
         }
+    }
+
+    /// A quick pick in one of Floe's lists. The root search asks its selected row first, so it picks in handleRootKey.
+    private func quickPickInAList(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, on screen: OnScreen) -> Bool {
+        !screen.isRootSearch && handleQuickPick(ActionKeys.pressed(event.keyCode, flags), on: screen)
     }
 
     /// Command-Comma opens Settings from any view but a setup form, which keeps every key while it is on screen.
@@ -146,6 +151,9 @@ extension LauncherModel {
         }
         // The selected row's keys come first: its owner's, its actions', and Tab and Space.
         if handleRowKey(event, flags) {
+            return true
+        }
+        if handleQuickPick(ActionKeys.pressed(event.keyCode, flags), on: .rootSearch) {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
