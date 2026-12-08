@@ -338,13 +338,19 @@ nonisolated enum KeySimulation {
     /// so the arrows go where the paste went.
     static func paste(movingLeft count: Int) {
         paste()
-        guard count <= maxMoveLeft else { return }
-        for _ in 0 ..< max(0, count) {
-            for keyDown in [true, false] {
+        leftArrows(count).forEach { $0.post(tap: .cghidEventTap) }
+    }
+
+    /// The Left arrow presses that move the cursor back count characters, down and up for each. None past
+    /// maxMoveLeft, where the cursor stays at the end.
+    static func leftArrows(_ count: Int) -> [CGEvent] {
+        guard count <= maxMoveLeft else { return [] }
+        return (0 ..< max(0, count)).flatMap { _ in
+            [true, false].compactMap { keyDown in
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_LeftArrow), keyDown: keyDown)
                 // The flags a keyboard's own arrow keys carry.
                 event?.flags = CGEventFlags([.maskNumericPad, .maskSecondaryFn])
-                event?.post(tap: .cghidEventTap)
+                return event
             }
         }
     }

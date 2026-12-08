@@ -5,6 +5,8 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import AppKit
+import Carbon.HIToolbox
 @testable import Floe
 import Foundation
 import Testing
@@ -34,6 +36,36 @@ struct SnippetTests {
         #expect(filled.text == "{cursor} \(uuid.uuidString)", "a {cursor} in the clipboard is pasted as it is")
         #expect(filled.cursorBack == uuid.uuidString.count + 1)
         #expect(Snippet.expansion(of: "a{cursor}é👍🏽", clipboard: "").cursorBack == 2, "characters, not code units")
+    }
+
+    @Test func theCursorMovesBackOneLeftArrowEachUpToTheLimit() throws {
+        let arrows = KeySimulation.leftArrows(3)
+        #expect(arrows.count == 6, "a press and a release for each character")
+        #expect(arrows.allSatisfy { $0.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_LeftArrow) })
+        #expect(arrows.map { $0.type == .keyDown } == [true, false, true, false, true, false])
+        let first = try #require(arrows.first)
+        #expect(first.flags.contains([.maskNumericPad, .maskSecondaryFn]), "the flags a keyboard's own arrow keys carry")
+        #expect(KeySimulation.leftArrows(0).isEmpty)
+        #expect(KeySimulation.leftArrows(-1).isEmpty)
+        #expect(KeySimulation.leftArrows(KeySimulation.maxMoveLeft).count == 2 * KeySimulation.maxMoveLeft)
+        #expect(KeySimulation.leftArrows(KeySimulation.maxMoveLeft + 1).isEmpty, "past the limit the cursor stays at the end")
+    }
+
+    @MainActor
+    @Test func aSnippetPastedFromTheLauncherPutsTheCursorWhereTheMarkWas() async throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        var pressed: [Int] = []
+        model.runner.pasteboard = pasteboard
+        model.runner.canPressKeys = { true }
+        model.runner.pressPaste = { pressed.append($0) }
+        model.activate(.snippet(Snippet(name: "Greeting", keyword: ";hi", text: "Hi {cursor}, see you")))
+        #expect(pasteboard.string(forType: .string) == "Hi , see you")
+        for _ in 0 ..< 100 where pressed.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(pressed == [9])
     }
 
     @Test func theLongestKeywordTypedWins() {
