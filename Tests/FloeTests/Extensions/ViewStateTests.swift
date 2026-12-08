@@ -264,3 +264,37 @@ struct FormStateTests {
         #expect(ViewState.wireValue("2026-10-09T00:00:00Z", field: textField) as? String == "2026-10-09T00:00:00Z")
     }
 }
+
+struct ListRowCacheTests {
+    private func list(handlers: [String] = [], children: [[String: Any]]) -> Node {
+        Fixture.root(Fixture.node("List", handlers: handlers, children: children))
+    }
+
+    @Test func filtersTheSameAsViewState() {
+        let root = list(children: [
+            Fixture.item("Mercury", id: 1, subtitle: "0.39 AU", keywords: ["rocky", "inner"]),
+            Fixture.item("Jupiter", id: 2, subtitle: "5.2 AU", keywords: ["gas"]),
+            Fixture.item("Mars", id: 3, subtitle: "1.52 AU", keywords: ["rocky"]),
+        ])
+        let view = ViewState.view(in: root)
+        let cache = ListRowCache()
+        for query in ["ROCKY", "rocky m", "rocky inner", "5.2", "pluto", ""] {
+            #expect(cache.rows(of: view, searchText: query).map(\.id) == ViewState.rows(of: view, searchText: query).map(\.id), "query: \(query)")
+        }
+    }
+
+    @Test func aNewRenderIsFilteredByItsOwnRows() {
+        let first = ViewState.view(in: list(children: [Fixture.item("Mercury", id: 1, keywords: ["rocky"])]))
+        let second = ViewState.view(in: list(children: [Fixture.item("Venus", id: 7, keywords: ["rocky"]), Fixture.item("Mars", id: 8, keywords: ["rocky"])]))
+        let cache = ListRowCache()
+        #expect(cache.rows(of: first, searchText: "rocky").map(\.id) == [1])
+        #expect(cache.rows(of: second, searchText: "rocky").map(\.id) == [7, 8])
+    }
+
+    @Test func aListThatHandlesItsSearchIsNotFiltered() {
+        let root = list(handlers: ["onSearchTextChange"], children: [Fixture.item("Mercury", id: 1), Fixture.item("Mars", id: 2)])
+        let cache = ListRowCache()
+        #expect(cache.rows(of: ViewState.view(in: root), searchText: "mars").map(\.id) == [1, 2])
+        #expect(cache.rows(of: ViewState.view(in: root), searchText: "zzz").map(\.id) == [1, 2])
+    }
+}

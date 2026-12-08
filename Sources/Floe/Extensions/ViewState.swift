@@ -38,6 +38,14 @@ enum ViewState {
     /// The list's items, flattened across sections and filtered by the search text when the list filters itself.
     static func rows(of view: Node?, searchText: String) -> [Row] {
         guard let view, isList(view) else { return [] }
+        let rows = allRows(of: view)
+        let words = TypedWords(searchText)
+        guard filtersLocally(view), !words.isEmpty else { return rows }
+        return rows.filter { words.areAll(inLowercased: Self.searchText(of: $0)) }
+    }
+
+    /// Every item of a list, across its sections.
+    static func allRows(of view: Node) -> [Row] {
         var rows: [Row] = []
         for child in view.content {
             if child.type.hasSuffix(".Section") {
@@ -48,12 +56,13 @@ enum ViewState {
                 rows.append(Row(node: child, sectionTitle: nil))
             }
         }
-        let words = TypedWords(searchText)
-        guard filtersLocally(view), !words.isEmpty else { return rows }
-        return rows.filter { row in
-            let keywords = (row.node.props["keywords"] as? [String] ?? []).joined(separator: " ")
-            return words.areAll(in: "\(row.node.string("title") ?? "") \(row.node.string("subtitle") ?? "") \(keywords)")
-        }
+        return rows
+    }
+
+    /// What a row is found by, lowercased: its title, subtitle and keywords.
+    static func searchText(of row: Row) -> String {
+        let keywords = (row.node.props["keywords"] as? [String] ?? []).joined(separator: " ")
+        return "\(row.node.string("title") ?? "") \(row.node.string("subtitle") ?? "") \(keywords)".lowercased()
     }
 
     /// Raycast filters a list itself unless the extension handles search text, or says otherwise with `filtering`.
@@ -166,5 +175,27 @@ enum ViewState {
             return ["$date": iso]
         }
         return value
+    }
+}
+
+/// A list's rows and their search text, made once per render of the list and kept while only the search text
+/// changes: an extension's list can hold thousands of items, and typing does not change them.
+final class ListRowCache {
+    private var made: (revision: Int, rows: [Row], texts: [String]?)?
+
+    func rows(of view: Node?, searchText: String) -> [Row] {
+        guard let view, ViewState.isList(view) else {
+            made = nil
+            return []
+        }
+        if made?.revision != view.revision {
+            made = (view.revision, ViewState.allRows(of: view), nil)
+        }
+        let rows = made?.rows ?? []
+        let words = TypedWords(searchText)
+        guard ViewState.filtersLocally(view), !words.isEmpty else { return rows }
+        let texts = made?.texts ?? rows.map(ViewState.searchText(of:))
+        made?.texts = texts
+        return zip(rows, texts).filter { words.areAll(inLowercased: $0.1) }.map(\.0)
     }
 }
