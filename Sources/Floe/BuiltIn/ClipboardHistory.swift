@@ -34,8 +34,7 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
         (imageFile.map { [$0] } ?? []) + (formats.map { Array($0.values) } ?? [])
     }
 
-    /// Whether the other entry is the same copy, for merging: same kind and same content. Compared in place, so
-    /// a long text is not copied to find out.
+    /// Whether the other entry is the same copy, for merging. Compared in place, so a long text is not copied.
     func hasSameContent(as other: ClipboardEntry) -> Bool {
         guard kind == other.kind else { return false }
         switch kind {

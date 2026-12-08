@@ -32,7 +32,7 @@ these four.
 
 ### Changed
 
-- **Searching Clipboard History and long extension lists stays quick** as you type, even with long copies or thousands of items.
+- **Searching Clipboard History and long extension lists is faster** as you type.
 
 ### Fixed
 

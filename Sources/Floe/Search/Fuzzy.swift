@@ -214,7 +214,7 @@ nonisolated struct TypedWords {
         areAll(inLowercased: text.lowercased())
     }
 
-    /// The same, for text that was lowercased once and kept, so a list that filters on every key does not do it again.
+    /// The same, for text lowercased once and kept, so a list that filters on every key does not lowercase it again.
     func areAll(inLowercased haystack: String) -> Bool {
         words.allSatisfy { haystack.contains($0) }
     }

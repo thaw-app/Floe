@@ -24,7 +24,7 @@ struct ClipboardSearchScope: SearchScope {
     /// The history is read through this, so a test can stand in for the user's own.
     var entries: () -> [ClipboardEntry] = { [] }
 
-    /// Made once with the scope, which the launcher keeps, so the copies' text is lowercased once per change.
+    /// Lives as long as the scope, which the launcher keeps.
     let searchText = ClipboardSearchText()
 
     func results(for text: String, context _: SearchContext) -> [RootItem] {
@@ -46,8 +46,7 @@ struct ClipboardSearchScope: SearchScope {
     }
 }
 
-/// The text each copy is searched by, lowercased once for a list of copies and kept until the list changes,
-/// instead of on every key.
+/// The lowercased text each copy is searched by, kept until the list of copies changes.
 final class ClipboardSearchText {
     private var made: (entries: [ClipboardEntry], texts: [String])?
 
