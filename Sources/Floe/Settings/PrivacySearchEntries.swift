@@ -11,6 +11,7 @@ extension SearchIndex {
     static let privacyEntries: [SearchEntry] = [
         privacy(
             "permissions",
+            tab: .access,
             String(localized: "Permissions", bundle: .floe, comment: "What the app is allowed to do on this Mac."),
             section: String(localized: "Permissions", bundle: .floe, comment: "What the app is allowed to do on this Mac."),
             keywords: String(
@@ -21,6 +22,7 @@ extension SearchIndex {
         ),
         privacy(
             "accessibility",
+            tab: .access,
             String(localized: "Accessibility", bundle: .floe, comment: "The macOS permission named Accessibility."),
             section: String(localized: "Permissions", bundle: .floe, comment: "What the app is allowed to do on this Mac."),
             keywords: String(
@@ -31,6 +33,7 @@ extension SearchIndex {
         ),
         privacy(
             "network",
+            tab: .network,
             String(localized: "Network Access", bundle: .floe),
             section: String(localized: "Network Access", bundle: .floe),
             keywords: String(
@@ -41,6 +44,7 @@ extension SearchIndex {
         ),
         privacy(
             "searchSources",
+            tab: .access,
             String(localized: "Search Sources", bundle: .floe),
             section: String(localized: "Search Sources", bundle: .floe),
             keywords: String(
@@ -51,6 +55,7 @@ extension SearchIndex {
         ),
         privacy(
             "searchSources.files",
+            tab: .access,
             String(localized: "Files", bundle: .floe, comment: "Files on this Mac, as a source of search results."),
             section: String(localized: "Search Sources", bundle: .floe),
             keywords: String(
@@ -61,6 +66,7 @@ extension SearchIndex {
         ),
         privacy(
             "searchSources.tabs",
+            tab: .access,
             String(localized: "Browser Tabs", bundle: .floe),
             section: String(localized: "Search Sources", bundle: .floe),
             keywords: String(
@@ -71,6 +77,7 @@ extension SearchIndex {
         ),
         privacy(
             "searchSources.shortcuts",
+            tab: .access,
             String(localized: "Apple Shortcuts", bundle: .floe),
             section: String(localized: "Search Sources", bundle: .floe),
             keywords: String(
@@ -81,6 +88,7 @@ extension SearchIndex {
         ),
         privacy(
             "indexesFileNames",
+            tab: .access,
             String(localized: "Fast file search", bundle: .floe),
             section: String(localized: "Search Sources", bundle: .floe),
             keywords: String(
@@ -91,6 +99,7 @@ extension SearchIndex {
         ),
         privacy(
             "shellCommands",
+            tab: .access,
             String(localized: "Shell Commands", bundle: .floe),
             section: String(localized: "Shell Commands", bundle: .floe),
             keywords: String(
@@ -101,6 +110,7 @@ extension SearchIndex {
         ),
         privacy(
             "recordsExtensionAccess",
+            tab: .access,
             String(localized: "Record what extensions reach", bundle: .floe),
             section: String(localized: "Extensions", bundle: .floe),
             keywords: String(
@@ -111,6 +121,7 @@ extension SearchIndex {
         ),
         privacy(
             "reminders",
+            tab: .access,
             String(localized: "Reminders", bundle: .floe, comment: "Apple's Reminders app, as the title of a row in Privacy."),
             section: String(localized: "Reminders and Events", bundle: .floe),
             keywords: String(
@@ -121,6 +132,7 @@ extension SearchIndex {
         ),
         privacy(
             "contacts",
+            tab: .access,
             String(localized: "Contacts", bundle: .floe, comment: "Apple's Contacts app, as the title of a section in Privacy."),
             section: String(localized: "Contacts", bundle: .floe, comment: "Apple's Contacts app, as the title of a section in Privacy."),
             keywords: String(
@@ -131,6 +143,7 @@ extension SearchIndex {
         ),
         privacy(
             "keepsReceipts",
+            tab: .kept,
             String(localized: "Keep receipts", bundle: .floe),
             section: String(localized: "Receipts", bundle: .floe),
             keywords: String(
@@ -141,6 +154,7 @@ extension SearchIndex {
         ),
         privacy(
             "remembersSearches",
+            tab: .kept,
             String(localized: "Remember searches", bundle: .floe),
             section: String(localized: "Search History", bundle: .floe),
             keywords: String(
@@ -151,6 +165,7 @@ extension SearchIndex {
         ),
         privacy(
             "fetchesExchangeRates",
+            tab: .network,
             String(localized: "Download exchange rates", bundle: .floe),
             section: String(localized: "Network Access", bundle: .floe),
             keywords: String(
@@ -161,6 +176,7 @@ extension SearchIndex {
         ),
         privacy(
             "aiOnThisMacOnly",
+            tab: .network,
             String(localized: "Only use AI that runs on this Mac", bundle: .floe),
             section: String(localized: "Network Access", bundle: .floe),
             keywords: String(
@@ -171,13 +187,14 @@ extension SearchIndex {
         ),
     ]
 
-    private static func privacy(_ id: String, _ title: String, section: String, keywords: [String]) -> SearchEntry {
+    private static func privacy(_ id: String, tab: PrivacyTab, _ title: String, section: String, keywords: [String]) -> SearchEntry {
         SearchEntry(
             id: "privacy.\(id)",
             title: title,
             pane: .privacy,
             section: section,
-            keywords: keywords
+            keywords: keywords,
+            tab: tab
         )
     }
 }

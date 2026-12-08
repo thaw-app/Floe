@@ -219,15 +219,6 @@ nonisolated enum PrivacyTab: SettingsTab {
     case network
     case kept
 
-    init?(entry id: String) {
-        switch id {
-        case "privacy.network", "privacy.fetchesExchangeRates", "privacy.aiOnThisMacOnly": self = .network
-        case "privacy.remembersSearches", "privacy.keepsReceipts", "privacy.diagnosticLogging": self = .kept
-        case _ where id.hasPrefix("privacy."): self = .access
-        default: return nil
-        }
-    }
-
     var title: LocalizedStringResource {
         switch self {
         case .access: "Access"

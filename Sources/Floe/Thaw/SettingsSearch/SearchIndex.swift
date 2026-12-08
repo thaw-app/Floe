@@ -64,6 +64,8 @@ struct SearchEntry: Identifiable {
     let keywords: [String]
     /// The id of the view to scroll to once the pane is showing; nil leaves the pane at its top.
     let anchor: String?
+    /// The tab of its page that holds the control; nil on a page without tabs, or for the page itself.
+    let tab: (any SettingsTab)?
 
     init(
         id: String,
@@ -72,7 +74,8 @@ struct SearchEntry: Identifiable {
         pane: SearchPane,
         section: String? = nil,
         keywords: [String] = [],
-        anchor: String? = nil
+        anchor: String? = nil,
+        tab: (any SettingsTab)? = nil
     ) {
         self.id = id
         self.title = title
@@ -82,6 +85,7 @@ struct SearchEntry: Identifiable {
         self.section = section
         self.keywords = keywords
         self.anchor = anchor
+        self.tab = tab
     }
 }
 

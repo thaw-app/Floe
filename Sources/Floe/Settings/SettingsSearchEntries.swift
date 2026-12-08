@@ -52,7 +52,8 @@ extension SearchEntry {
         _ title: String,
         description: String? = nil,
         section: String? = nil,
-        keywords: [String]
+        keywords: [String],
+        tab: (any SettingsTab)? = nil
     ) -> SearchEntry {
         SearchEntry(
             id: "\(pane.page.id).\(id)",
@@ -60,7 +61,8 @@ extension SearchEntry {
             descriptionText: description,
             pane: pane,
             section: section,
-            keywords: keywords
+            keywords: keywords,
+            tab: tab
         )
     }
 

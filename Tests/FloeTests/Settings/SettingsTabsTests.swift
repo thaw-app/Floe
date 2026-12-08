@@ -10,6 +10,15 @@ import Testing
 
 /// A settings search result opens the tab of its page that holds it.
 struct SettingsTabsTests {
+    @Test func everyControlOnATabbedPageNamesItsTab() {
+        func controls(on page: SettingsPage) -> [SearchEntry] {
+            SearchIndex.entries(for: page).filter { !$0.id.hasPrefix("pane.") }
+        }
+        #expect(controls(on: .appearance).allSatisfy { $0.tab is AppearanceTab })
+        #expect(controls(on: .privacy).allSatisfy { $0.tab is PrivacyTab })
+        #expect(controls(on: .commands).allSatisfy { $0.tab is CommandsTab })
+    }
+
     @Test func everyCommandsResultHasATab() {
         let entries = SearchIndex.staticEntries.map(\.id).filter { $0.hasPrefix("commands.") }
         #expect(!entries.isEmpty)

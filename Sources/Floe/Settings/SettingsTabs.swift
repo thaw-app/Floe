@@ -9,9 +9,14 @@ import SwiftUI
 import ThawUI
 
 /// A settings page's tab, which knows which of the page's search results it holds.
-protocol SettingsTab: ThawTab, CaseIterable where AllCases == [Self] {
-    /// The tab holding a search result, by the result's id; nil for a result that is not on this page.
-    init?(entry id: String)
+protocol SettingsTab: ThawTab, CaseIterable where AllCases == [Self] {}
+
+extension SettingsTab {
+    /// The tab holding a search result, as the result names it; nil for a result that is not on this page.
+    init?(entry id: String) {
+        guard let tab = SearchIndex.staticEntries.first(where: { $0.id == id })?.tab as? Self else { return nil }
+        self = tab
+    }
 }
 
 /// The tabs heading a settings page. A search result chosen for the page opens the tab that holds it.

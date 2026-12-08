@@ -9,8 +9,8 @@ import Foundation
 
 extension SearchEntry {
     /// An entry on the Appearance pane.
-    static func appearance(_ id: String, _ title: String, description: String? = nil, section: String? = nil, keywords: [String]) -> SearchEntry {
-        on(.appearance, id, title, description: description, section: section, keywords: keywords)
+    static func appearance(_ id: String, tab: AppearanceTab, _ title: String, description: String? = nil, section: String? = nil, keywords: [String]) -> SearchEntry {
+        on(.appearance, id, title, description: description, section: section, keywords: keywords, tab: tab)
     }
 }
 
@@ -18,6 +18,7 @@ extension SearchIndex {
     static let appearanceEntries: [SearchEntry] = [
         .appearance(
             "followThaw",
+            tab: .layout,
             String(localized: "Follow Thaw's appearance", bundle: .floe),
             section: String(localized: "Thaw", bundle: .floe, comment: "Thaw is the name of an app."),
             keywords: String(
@@ -28,6 +29,7 @@ extension SearchIndex {
         ),
         .appearance(
             "launcherLayout",
+            tab: .layout,
             String(localized: "Launcher layout", bundle: .floe),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -38,6 +40,7 @@ extension SearchIndex {
         ),
         .appearance(
             "launcherScreen",
+            tab: .layout,
             String(localized: "Opens on", bundle: .floe, comment: "The setting for which screen the launcher opens on."),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -48,6 +51,7 @@ extension SearchIndex {
         ),
         .appearance(
             "searchFieldCorners",
+            tab: .layout,
             String(localized: "Search field corners", bundle: .floe, comment: "The setting for how round the launcher's search field is, from square to fully round."),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -58,6 +62,7 @@ extension SearchIndex {
         ),
         .appearance(
             "searchFieldBeam",
+            tab: .layout,
             String(localized: "Search field beam", bundle: .floe),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -68,6 +73,7 @@ extension SearchIndex {
         ),
         .appearance(
             "searchFieldBeamFrameRate",
+            tab: .layout,
             String(localized: "Beam frame rate", bundle: .floe),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -78,6 +84,7 @@ extension SearchIndex {
         ),
         .appearance(
             "separatesSearchField",
+            tab: .layout,
             String(localized: "Separate the search field from the results", bundle: .floe),
             section: String(localized: "Layout", bundle: .floe, comment: "The heading over the settings for how the launcher is arranged."),
             keywords: String(
@@ -88,6 +95,7 @@ extension SearchIndex {
         ),
         .appearance(
             "glassEffect",
+            tab: .glass,
             String(localized: "Effect", bundle: .floe, comment: "The label of the picker that chooses how the glass background looks."),
             section: String(localized: "Glass", bundle: .floe, comment: "The heading over the settings for the launcher's glass material."),
             keywords: String(
@@ -98,6 +106,7 @@ extension SearchIndex {
         ),
         .appearance(
             "tintStyle",
+            tab: .glass,
             String(localized: "Tint", bundle: .floe, comment: "The colour laid over the launcher's glass."),
             section: String(localized: "Tint", bundle: .floe, comment: "The colour laid over the launcher's glass."),
             keywords: String(
@@ -108,6 +117,7 @@ extension SearchIndex {
         ),
         .appearance(
             "separateTints",
+            tab: .glass,
             String(localized: "Separate light and dark tints", bundle: .floe),
             section: String(localized: "Tint", bundle: .floe, comment: "The colour laid over the launcher's glass."),
             keywords: String(
@@ -118,6 +128,7 @@ extension SearchIndex {
         ),
         .appearance(
             "tintColor",
+            tab: .glass,
             String(localized: "Color", bundle: .floe, comment: "The label of a color picker."),
             section: String(localized: "Tint", bundle: .floe, comment: "The colour laid over the launcher's glass."),
             keywords: String(
@@ -128,6 +139,7 @@ extension SearchIndex {
         ),
         .appearance(
             "tintOpacity",
+            tab: .glass,
             String(localized: "Opacity", bundle: .floe, comment: "The label of a slider for how see-through something is."),
             section: String(localized: "Tint", bundle: .floe, comment: "The colour laid over the launcher's glass."),
             keywords: String(
@@ -138,6 +150,7 @@ extension SearchIndex {
         ),
         .appearance(
             "border",
+            tab: .edges,
             String(localized: "Border", bundle: .floe, comment: "The line drawn around the launcher panel."),
             section: String(localized: "Border", bundle: .floe, comment: "The line drawn around the launcher panel."),
             keywords: String(
@@ -148,6 +161,7 @@ extension SearchIndex {
         ),
         .appearance(
             "shadow",
+            tab: .edges,
             String(localized: "Drop shadow", bundle: .floe),
             section: String(localized: "Shadow", bundle: .floe, comment: "The heading over the launcher's shadow setting."),
             keywords: String(
