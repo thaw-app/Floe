@@ -21,7 +21,7 @@ struct OnboardingDoneView: View {
     let onFinish: () -> Void
 
     var body: some View {
-        OnboardingPage {
+        OnboardingPage(layout: .floe) {
             VStack(spacing: 0) {
                 Text("\(AppInfo.displayName) is ready", bundle: .floe, comment: "The placeholder is the name of this app.")
                     .font(ThawType.display)

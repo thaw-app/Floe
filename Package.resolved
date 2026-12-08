@@ -1,5 +1,5 @@
 {
-  "originHash" : "0e51237b8b2dc4031d6b70e2be6f2f54075332f057bb544989089c134e88eeea",
+  "originHash" : "6c89bf955a4f2a585f9f518883f66130820532931a3e8f9e9071295934374089",
   "pins" : [
     {
       "identity" : "compactslider",
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "c6f056ab4be39e96111e0a7a4c6fef5202d50f9c",
-        "version" : "1.5.1"
+        "revision" : "53c23096028eb1d6133d35bf1a2e152ddf0b4403",
+        "version" : "2.0.0"
       }
     }
   ],
