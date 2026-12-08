@@ -34,11 +34,14 @@ extension SettingsSearchModel where Page == SettingsPage, Entry == SearchEntry {
 
     /// Starts with Floe's own panes; the extensions join when a search begins.
     convenience init() {
-        self.init(entries: SearchIndex.staticEntries, resultLimit: Self.resultLimit, pane: \.pane) { query, entries in
-            entries.compactMap { entry in
-                SearchRanker.diffScore(query: query, title: entry.title, keywords: entry.keywords, description: entry.descriptionText)
-                    .map { (item: entry, diffScore: $0) }
-            }
+        self.init(entries: SearchIndex.staticEntries, resultLimit: Self.resultLimit, pane: \.pane, score: Self.scored)
+    }
+
+    /// The entries that match the query, each with its diff score.
+    private static func scored(_ query: String, _ entries: [SearchEntry]) -> [(item: SearchEntry, diffScore: Double)] {
+        entries.compactMap { entry in
+            SearchRanker.diffScore(query: query, title: entry.title, keywords: entry.keywords, description: entry.descriptionText)
+                .map { (item: entry, diffScore: $0) }
         }
     }
 }
