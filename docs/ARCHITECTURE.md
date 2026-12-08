@@ -25,7 +25,8 @@ a TypeScript runtime that Bun runs for extensions and a Rust file index.
   the launcher window, the updater, sync, background extensions and the clipboard recorder. It gives memory back
   when the launcher has been closed a while. See [One process, and Settings](DEVELOPMENT.md#one-process-and-settings).
 - Settings is a process of its own, started when Settings opens and gone when it closes. The two processes talk
-  through `ProcessLink`, and each store has one process that writes it.
+  through `ProcessLink`: whichever saves the settings, the snippets or the quicklinks says so, and the other reads
+  them again (`SharedStores.swift`).
 - Each running extension command is a Bun process. `runtime/host.ts` bundles the command, renders it with a custom
   React reconciler and speaks NDJSON over stdin and stdout; `runtime/api/index.ts` stands in for `@raycast/api`.
   Extensions run under the user's account without a sandbox.
