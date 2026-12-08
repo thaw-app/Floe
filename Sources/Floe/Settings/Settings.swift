@@ -139,6 +139,10 @@ final class AppSettings: ObservableObject {
     @Published var focusShortcut = ""
     /// What the user calls `define`, as typed.
     @Published var definitionKeyword = WordDefinition.keyword
+    /// Folders Search Screenshots also looks in, for apps that do not mark their screenshots for Spotlight.
+    @Published var screenshotFolders: [String] = []
+    /// Whether Search Screenshots reads the text in screenshots and keeps it in Floe's caches to search by.
+    @Published var readsScreenshotText = true
     /// Extensions pinned to a source other than the one above, by extension name.
     @Published var aiSourceByExtension: [String: AISource] = [:]
     /// Whether the settings in `SettingsSync.synced` are kept in step with iCloud. Off until the user says so.
@@ -273,6 +277,8 @@ final class AppSettings: ObservableObject {
         fetchesExchangeRates = stored.fetchesExchangeRates ?? false
         focusShortcut = stored.focusShortcut ?? ""
         definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
+        screenshotFolders = stored.screenshotFolders ?? []
+        readsScreenshotText = stored.readsScreenshotText ?? true
         aiSourceByExtension = stored.aiSourceByExtension ?? aiSourceByExtension
         syncsWithICloud = stored.syncsWithICloud ?? false
         syncsExtensionSettings = stored.syncsExtensionSettings ?? true
@@ -383,6 +389,8 @@ final class AppSettings: ObservableObject {
             fetchesExchangeRates: fetchesExchangeRates,
             focusShortcut: focusShortcut,
             definitionKeyword: definitionKeyword,
+            screenshotFolders: screenshotFolders,
+            readsScreenshotText: readsScreenshotText,
             aiSourceByExtension: aiSourceByExtension,
             syncsWithICloud: syncsWithICloud,
             syncsExtensionSettings: syncsExtensionSettings

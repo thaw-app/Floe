@@ -13,11 +13,12 @@ enum LauncherMode {
     case menuItemSearch(MenuItemSearchModel)
     case clipboardHistory
     case fileSearch
+    case screenshotSearch(ScreenshotSearchModel)
     case noteDesk(NoteDeskModel)
     case askAI(AskAIModel)
 
     enum Kind {
-        case menuBarSearch, menuItemSearch, clipboardHistory, fileSearch, noteDesk, askAI
+        case menuBarSearch, menuItemSearch, clipboardHistory, fileSearch, screenshotSearch, noteDesk, askAI
     }
 
     var kind: Kind {
@@ -26,6 +27,7 @@ enum LauncherMode {
         case .menuItemSearch: .menuItemSearch
         case .clipboardHistory: .clipboardHistory
         case .fileSearch: .fileSearch
+        case .screenshotSearch: .screenshotSearch
         case .noteDesk: .noteDesk
         case .askAI: .askAI
         }
@@ -35,6 +37,7 @@ enum LauncherMode {
     private var ownModel: AnyObject? {
         switch self {
         case let .menuItemSearch(search): search
+        case let .screenshotSearch(search): search
         case let .noteDesk(desk): desk
         case let .askAI(asking): asking
         case .menuBarSearch, .clipboardHistory, .fileSearch: nil

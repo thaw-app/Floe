@@ -35,20 +35,24 @@ extension LauncherModel {
             return handleSetupKey(event)
         case let .command(session):
             return handleCommandKey(event, flags, session)
-        case .menuBarSearch:
-            return menuBarSearch.handleKey(event, flags)
-        case let .menuItemSearch(search):
-            return search.handleKey(event, flags)
-        case .clipboardHistory:
-            return clipboardHistory.handleKey(event)
-        case .fileSearch:
-            return fileSearch.handleKey(event, flags)
-        case let .noteDesk(desk):
-            return desk.handleKey(event, flags)
-        case let .askAI(asking):
-            return asking.handleKey(event, flags)
         case .rootSearch:
             return handleRootKey(event, flags)
+        default:
+            return handleViewKey(event, flags, on: screen)
+        }
+    }
+
+    /// The keys of one of Floe's views, which its model handles.
+    private func handleViewKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, on screen: OnScreen) -> Bool {
+        switch screen {
+        case .menuBarSearch: menuBarSearch.handleKey(event, flags)
+        case let .menuItemSearch(search): search.handleKey(event, flags)
+        case .clipboardHistory: clipboardHistory.handleKey(event)
+        case .fileSearch: fileSearch.handleKey(event, flags)
+        case let .screenshotSearch(search): search.handleKey(event, flags)
+        case let .noteDesk(desk): desk.handleKey(event, flags)
+        case let .askAI(asking): asking.handleKey(event, flags)
+        case .setup, .command, .rootSearch: false
         }
     }
 

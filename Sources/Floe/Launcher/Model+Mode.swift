@@ -26,6 +26,17 @@ extension LauncherModel {
         }
     }
 
+    /// Opens one of Floe's views that starts with nothing typed, from its row or its hotkey.
+    func openView(_ item: RootItem) {
+        switch item {
+        case .menuBarSearch: openMenuBarSearch()
+        case .clipboardHistory, .clipboardApp: openClipboardHistory()
+        case .screenshotSearch: openScreenshotSearch()
+        case .noteDesk: openNoteDesk()
+        default: break
+        }
+    }
+
     func leaveAllModes() {
         modes.leaveAll().forEach(end)
     }
@@ -34,6 +45,7 @@ extension LauncherModel {
     private func end(_ mode: LauncherMode) {
         switch mode {
         case .fileSearch: fileSearch.cancel()
+        case let .screenshotSearch(search): search.cancel()
         // The save is kept, for the next desk and the end of the process to wait on.
         case let .noteDesk(desk): noteDeskSave = desk.close()
         case let .askAI(asking): asking.leave()
@@ -47,6 +59,10 @@ extension LauncherModel {
 
     var menuItemSearch: MenuItemSearchModel? {
         if case let .menuItemSearch(search) = mode { search } else { nil }
+    }
+
+    var screenshotSearch: ScreenshotSearchModel? {
+        if case let .screenshotSearch(search) = mode { search } else { nil }
     }
 
     var noteDesk: NoteDeskModel? {

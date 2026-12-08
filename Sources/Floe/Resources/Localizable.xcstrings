@@ -701,6 +701,9 @@
     "Add Event" : {
 
     },
+    "Add Folder…" : {
+
+    },
     "Add Reminder" : {
 
     },
@@ -1473,10 +1476,16 @@
     "Copy SSH Command" : {
 
     },
+    "Copy Screenshot" : {
+
+    },
     "Copy Text from Screen" : {
       "comment" : "A command that reads the text in a part of the screen and copies it."
     },
     "Copy Text from Screen reads the text or the QR code in the part of the screen you drag over." : {
+
+    },
+    "Copy Text in Screenshot" : {
 
     },
     "Copy the text or QR code in part of the screen." : {
@@ -1999,6 +2008,9 @@
     "Finder" : {
 
     },
+    "Finding screenshots…" : {
+
+    },
     "Finds the shortcuts you made in the Shortcuts app by name and runs the one you pick. Floe asks the Shortcuts command line tool for the names each time the launcher opens. The list stays on this Mac and is not saved. Type “shortcuts” and a space to see them all." : {
       "comment" : "“shortcuts” is a word the user types. It is a command and stays in English."
     },
@@ -2057,6 +2069,9 @@
     "Floe holds the rates of %@." : {
       "comment" : "The placeholder is a date as the bank writes it, such as 2026-10-07."
     },
+    "Floe is still reading the text in some screenshots." : {
+
+    },
     "Floe isn't running yet. Open Floe and try again." : {
 
     },
@@ -2109,6 +2124,9 @@
       "comment" : "The placeholder is the name of a browser."
     },
     "Floe reads the host names in your SSH configuration to find them in the search, and connects by handing the name to your terminal." : {
+
+    },
+    "Floe reads the text in your screenshots and keeps it on this Mac, so a search can find it. Turning this off deletes what was read." : {
 
     },
     "Floe records the hosts, folders and programs each extension reaches. Its page in Settings shows them, and off forgets them." : {
@@ -3039,6 +3057,15 @@
     "No running process matches" : {
 
     },
+    "No screenshots" : {
+
+    },
+    "No screenshots found" : {
+
+    },
+    "No screenshots match" : {
+
+    },
     "No script commands yet. Scripts are executable files with @raycast metadata." : {
 
     },
@@ -3062,6 +3089,9 @@
     },
     "No text is selected." : {
       "comment" : "A quicklink that fills in the selected text found none."
+    },
+    "No text was found in this screenshot" : {
+
     },
     "No text was found there" : {
 
@@ -3344,6 +3374,9 @@
     "Origins" : {
       "comment" : "The heading over the projects this app grew out of."
     },
+    "Other screenshot folders" : {
+
+    },
     "Other…" : {
 
     },
@@ -3380,10 +3413,13 @@
 
     },
     "Paste" : {
-      "comment" : "A button that pastes the selected entry.\nA verb: insert what is on the clipboard."
+      "comment" : "A button that pastes the selected entry.\nA button that pastes the selected screenshot into the app in front.\nA verb: insert what is on the clipboard."
     },
     "Paste Answer" : {
 
+    },
+    "Paste Latest Screenshot" : {
+      "comment" : "A command that pastes the newest screenshot into the app in front."
     },
     "Path" : {
       "comment" : "A label before the place of a command line tool on disk."
@@ -3603,6 +3639,9 @@
     },
     "Reading the names of your files…" : {
 
+    },
+    "Reading the text in screenshots, %lld left" : {
+      "comment" : "Said while Floe reads the text in screenshots so they can be searched by it. The placeholder is how many are left to read."
     },
     "Reading your menu bar…" : {
 
@@ -3880,6 +3919,9 @@
     "Save as Script Command…" : {
 
     },
+    "Save screenshots to" : {
+
+    },
     "Save this command" : {
 
     },
@@ -3936,6 +3978,12 @@
         }
       }
     },
+    "Screenshots" : {
+
+    },
+    "Screenshots you take with ⇧⌘3, ⇧⌘4 or ⇧⌘5 show up here. Add the folders other screenshot apps save to in Settings › Commands." : {
+
+    },
     "Script" : {
       "comment" : "The kind of a result, shown beside its title."
     },
@@ -3989,6 +4037,12 @@
     "Search Raycast extensions" : {
 
     },
+    "Search Screenshots" : {
+      "comment" : "The command that finds the screenshots on this Mac by name or by the text in them."
+    },
+    "Search Screenshots finds the screenshots macOS takes anywhere in your home folder. Add the folders other apps, such as CleanShot or Shottr, save to." : {
+
+    },
     "Search Sources" : {
 
     },
@@ -4019,6 +4073,9 @@
     "Search notes, or name a new one…" : {
 
     },
+    "Search screenshots…" : {
+
+    },
     "Search settings" : {
       "comment" : "The placeholder of the search field in the settings sidebar."
     },
@@ -4029,6 +4086,9 @@
       "comment" : "The placeholder is the name of an app."
     },
     "Search the menus of the app in front, and switch windows." : {
+
+    },
+    "Search the text in screenshots" : {
 
     },
     "Search what you copied" : {
@@ -4182,6 +4242,12 @@
     },
     "Show Welcome" : {
 
+    },
+    "Show as Grid" : {
+      "comment" : "A button that shows the screenshots as thumbnails in a grid."
+    },
+    "Show as List" : {
+      "comment" : "A button that shows the screenshots one a row."
     },
     "Show extensions as a list or as icons" : {
       "comment" : "The tooltip of the Extension Store's List and Icons buttons."
@@ -4421,6 +4487,9 @@
 
     },
     "Take Back" : {
+
+    },
+    "Taken" : {
 
     },
     "Task" : {
@@ -4689,6 +4758,9 @@
     "The system command failed." : {
 
     },
+    "The text in this screenshot hasn't been read yet" : {
+
+    },
     "The timer %@ is no longer running" : {
       "comment" : "The placeholder is a timer's label, or how long it ran, such as 10 min."
     },
@@ -4919,6 +4991,9 @@
 
     },
     "Try a shorter or broader term." : {
+
+    },
+    "Try a word from a screenshot's name or from the text in it." : {
 
     },
     "Try fewer letters." : {
@@ -5176,6 +5251,9 @@
     },
     "Where" : {
       "comment" : "A label before the folder a file is in."
+    },
+    "Where macOS saves the screenshots you take. The Screenshot app's Options menu sets the same folder." : {
+
     },
     "Which extension commands have an item in the menu bar." : {
 
@@ -5722,6 +5800,18 @@
     },
     "screen, monitor, display, external, second screen, pointer, open on" : {
       "comment" : "Words that find the Opens on setting in the settings search, separated by commas."
+    },
+    "screenshot, folders, cleanshot, shottr, search screenshots" : {
+      "comment" : "Words that find the Other screenshot folders setting in the settings search, separated by commas."
+    },
+    "screenshot, ocr, text recognition, read text, search screenshots" : {
+      "comment" : "Words that find the Search the text in screenshots setting in the settings search, separated by commas."
+    },
+    "screenshot, screen shot, capture, save location, folder, desktop" : {
+      "comment" : "Words that find the Save screenshots to setting in the settings search, separated by commas."
+    },
+    "screenshot, screen shot, last screenshot, recent screenshot, paste image, capture" : {
+      "comment" : "Words that find the Paste Latest Screenshot command, separated by commas."
     },
     "script, scripts, script commands, raycast, finder, directory, new script" : {
       "comment" : "Words that find the Scripts folder setting in the settings search, separated by commas."

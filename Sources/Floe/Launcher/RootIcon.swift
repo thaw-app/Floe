@@ -27,6 +27,8 @@ struct RootIcon: View {
             Text(verbatim: "😀").font(.system(size: 20))
         case .clipboardHistory:
             IconView(value: "icon:Clipboard", assetsPath: "", size: 24)
+        case .screenshotSearch:
+            SymbolTile(symbol: "photo.on.rectangle")
         case .noteDesk:
             SymbolTile(symbol: "note.text")
         case .floatingNote:

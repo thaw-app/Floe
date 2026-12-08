@@ -118,6 +118,39 @@ extension SearchIndex {
             ).searchTerms
         ),
         .commands(
+            "screenshotLocation",
+            String(localized: "Save screenshots to", bundle: .floe),
+            description: String(localized: "Where macOS saves the screenshots you take. The Screenshot app's Options menu sets the same folder.", bundle: .floe),
+            section: String(localized: "Screenshots", bundle: .floe),
+            keywords: String(
+                localized: "screenshot, screen shot, capture, save location, folder, desktop",
+                bundle: .floe,
+                comment: "Words that find the Save screenshots to setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .commands(
+            "readsScreenshotText",
+            String(localized: "Search the text in screenshots", bundle: .floe),
+            description: String(localized: "Floe reads the text in your screenshots and keeps it on this Mac, so a search can find it. Turning this off deletes what was read.", bundle: .floe),
+            section: String(localized: "Screenshots", bundle: .floe),
+            keywords: String(
+                localized: "screenshot, ocr, text recognition, read text, search screenshots",
+                bundle: .floe,
+                comment: "Words that find the Search the text in screenshots setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .commands(
+            "screenshotFolders",
+            String(localized: "Other screenshot folders", bundle: .floe),
+            description: String(localized: "Search Screenshots finds the screenshots macOS takes anywhere in your home folder. Add the folders other apps, such as CleanShot or Shottr, save to.", bundle: .floe),
+            section: String(localized: "Screenshots", bundle: .floe),
+            keywords: String(
+                localized: "screenshot, folders, cleanshot, shottr, search screenshots",
+                bundle: .floe,
+                comment: "Words that find the Other screenshot folders setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .commands(
             "runsShellCommands",
             String(localized: "Run shell commands from the search", bundle: .floe),
             section: String(localized: "Shell Commands", bundle: .floe),

@@ -15,6 +15,11 @@ final class SystemRows {
         // Set by LauncherFeatures.
     }
 
+    /// Pastes the newest screenshot into the app in front, which needs the folders the user added.
+    var pasteLatestScreenshot: () -> Void = {
+        // Set by LauncherFeatures.
+    }
+
     /// How a host's connection is opened. Tests replace it, so they open nothing.
     var sshConnector = SSHConnector.system
     /// How a Punkto row asks Punkto. Tests replace it, so no link reaches the Punkto on the Mac they run on.
@@ -44,6 +49,10 @@ final class SystemRows {
         }
         if let control = command.music {
             controlMusic(control)
+            return
+        }
+        if command == .pasteLatestScreenshot {
+            pasteLatestScreenshot()
             return
         }
         command.perform { [weak self] in self?.host.showHUD($0) }

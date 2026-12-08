@@ -30,6 +30,7 @@ final class LauncherFeatures {
     let shortcuts = ShortcutRows()
     let scripts = ScriptRows()
     let system = SystemRows()
+    let screenshots: ScreenshotFeature
     let notes: NoteRows
     let found = FoundRows()
     /// What Return, the Actions menu and keys do on apps, files, folders and links, as the user chose.
@@ -41,6 +42,7 @@ final class LauncherFeatures {
     init(model: LauncherModel) {
         shell = ShellRows(settings: model.settings)
         notes = NoteRows(settings: model.settings)
+        screenshots = ScreenshotFeature(settings: model.settings)
         rowOwners = [shell, checkpoints, timers, reminders, events, receipts, contacts, focus, emoji, windows, menuItems, brew, sound, places, qrCodes, shortcuts, scripts, system, notes, found]
         let links = Links(model: model)
         connectShell(links)
@@ -195,6 +197,8 @@ final class LauncherFeatures {
         scripts.recordUse = { model?.usage.recordUse(of: $0) }
         system.host = host
         system.controlMusic = { [music] in _ = music.controlMusic($0) }
+        screenshots.host = model?.modeHost { /* The panel is not shown. */ } ?? ModeHost()
+        system.pasteLatestScreenshot = { [screenshots] in screenshots.pasteLatest() }
         notes.host = host
         notes.openFloatingNote = { model?.openFloatingNote() }
         found.host = host

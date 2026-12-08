@@ -144,6 +144,7 @@ enum OnScreen {
     case menuItemSearch(MenuItemSearchModel)
     case clipboardHistory
     case fileSearch
+    case screenshotSearch(ScreenshotSearchModel)
     case noteDesk(NoteDeskModel)
     case askAI(AskAIModel)
     case rootSearch
@@ -163,6 +164,7 @@ extension LauncherModel {
         case let .menuItemSearch(search): .menuItemSearch(search)
         case .clipboardHistory: .clipboardHistory
         case .fileSearch: .fileSearch
+        case let .screenshotSearch(search): .screenshotSearch(search)
         case let .noteDesk(desk): .noteDesk(desk)
         case let .askAI(asking): .askAI(asking)
         case nil: .rootSearch
@@ -180,7 +182,7 @@ extension LauncherPanelState {
             showingCommand: session?.command.mode == "view",
             menuBarSearch: kind == .menuBarSearch || kind == .menuItemSearch,
             clipboardHistory: kind == .clipboardHistory,
-            fileSearch: kind == .fileSearch || kind == .noteDesk,
+            fileSearch: kind == .fileSearch || kind == .screenshotSearch || kind == .noteDesk,
             queryIsEmpty: queryIsEmpty,
             askingAI: kind == .askAI || question != nil
         )

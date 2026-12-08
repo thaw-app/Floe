@@ -37,6 +37,12 @@ struct SystemRowsTests {
         #expect(asked.all == ["leave", "music: \(MusicCommand.playPause)", "leave", "music: \(MusicCommand.nextTrack)"])
     }
 
+    @Test func pasteLatestScreenshotLeavesTheLauncherAndAsksTheScreenshots() {
+        rows.pasteLatestScreenshot = { [asked] in asked.note("paste latest") }
+        #expect(rows.open(.system(.pasteLatestScreenshot), flags: []))
+        #expect(asked.all == ["leave", "paste latest"])
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")
