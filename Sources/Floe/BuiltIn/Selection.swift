@@ -337,6 +337,30 @@ nonisolated enum KeySimulation {
         command(keyCode: 9)
     }
 
+    /// Whether keys can be posted to other apps: Accessibility has to be granted.
+    static var canPress: Bool {
+        AXIsProcessTrusted()
+    }
+
+    /// Pastes, as paste(movingLeft:) does, once Floe is out of the way: the app in front, not Floe, has to be the one
+    /// that reads the keys. Never sooner than 0.15 s, the pause Floe used before, and no later than a second.
+    @MainActor
+    static func pasteWhenClear(
+        movingLeft count: Int = 0,
+        isClear: @escaping () -> Bool = { NSApp.keyWindow == nil && NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier },
+        press: @escaping (Int) -> Void = { paste(movingLeft: $0) }
+    ) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            var waits = 0
+            while !isClear(), waits < 17 {
+                try? await Task.sleep(for: .milliseconds(50))
+                waits += 1
+            }
+            press(count)
+        }
+    }
+
     /// The most Left arrows a paste is followed by. Past it the cursor stays at the end of what was pasted.
     static let maxMoveLeft = 2000
 

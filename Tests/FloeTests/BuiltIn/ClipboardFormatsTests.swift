@@ -326,13 +326,13 @@ final class ClipboardFormatsTests {
 
     @Test func theKeyIsPressedOnceFloeIsOutOfTheWay() async {
         var asked = 0
-        var pressed = 0
-        ClipboardHistoryStore.pasteWhenClear(isClear: {
+        var pressed: [Int] = []
+        KeySimulation.pasteWhenClear(movingLeft: 3, isClear: {
             asked += 1
             return asked == 3
-        }, press: { pressed += 1 })
-        #expect(pressed == 0, "never at once")
-        await waitFor("the key") { pressed == 1 }
+        }, press: { pressed.append($0) })
+        #expect(pressed.isEmpty, "never at once")
+        await waitFor("the key") { pressed == [3] }
         #expect(asked == 3)
     }
 }

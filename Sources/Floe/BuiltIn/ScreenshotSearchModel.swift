@@ -12,8 +12,8 @@ import ThawUI
 struct ScreenshotPasting {
     var png: @concurrent @Sendable (URL) async -> Data? = ScreenshotLibrary.png(of:)
     var write: (URL, Data?) -> Bool = { ScreenshotLibrary.copy($0, png: $1) }
-    var canPasteDirectly: () -> Bool = { ClipboardHistoryStore.canPasteDirectly }
-    var pressPaste: () -> Void = { ClipboardHistoryStore.pasteWhenClear() }
+    var canPasteDirectly: () -> Bool = { KeySimulation.canPress }
+    var pressPaste: () -> Void = { KeySimulation.pasteWhenClear() }
     var frontApp: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
 
     /// False when the pasteboard did not take it.

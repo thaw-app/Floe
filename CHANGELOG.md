@@ -37,6 +37,7 @@ these four.
 ### Fixed
 
 - **Searching an extension's actions with ⌘K ignores accents**, as Floe's own Actions menu does.
+- **Pasting a snippet, an emoji or an AI answer waits for the app you came from**, so the paste no longer goes missing on a busy Mac.
 
 ### Contributors
 

@@ -75,8 +75,8 @@ final class ClipboardHistoryModel: ObservableObject {
         usage.recordUse(of: RootItem.clipboardHistory.id)
         guard ClipboardHistoryStore.writeToPasteboard(entry) else { return }
         host.dismiss()
-        if ClipboardHistoryStore.canPasteDirectly {
-            ClipboardHistoryStore.pasteWhenClear()
+        if KeySimulation.canPress {
+            KeySimulation.pasteWhenClear()
         } else {
             host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))
         }
