@@ -253,6 +253,7 @@
 		80E8738DFB5FD954E0772C36 /* PickerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E75CA857F09B39C42C79BE /* PickerPanel.swift */; };
 		812D7F552D2AFB08DB00480E /* SettingsMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12590EA11A0CFF4478B99322 /* SettingsMerge.swift */; };
 		822DF28D20B9519CC3FF7BDE /* UbiquitousSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91050EFE1B5C69DCA8D117A0 /* UbiquitousSyncStore.swift */; };
+		8299B29468D0927552F7A888 /* InstalledApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71B8EA3D33C0C9C600EDD1AA /* InstalledApps.swift */; };
 		82BCE17EC0D40BBB0C0AFB5B /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29EA81798FB7E5CDC5110068 /* AppInfo.swift */; };
 		84F8DF17DCF1583210979E41 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D967FA03573F90C35F2D5E9B /* main.swift */; };
 		85C59D3C54D8BFE231EE5FA2 /* Shortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0347FEC0F0A642505C519EC /* Shortcuts.swift */; };
@@ -707,6 +708,7 @@
 		7094C172B1424B0A25778204 /* RootItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootItem.swift; sourceTree = "<group>"; };
 		70B21D1572BEDAB065D80604 /* AnswerSearchProviders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerSearchProviders.swift; sourceTree = "<group>"; };
 		70CF65BDA95BF501847A21BE /* SystemSettingsPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSettingsPanes.swift; sourceTree = "<group>"; };
+		71B8EA3D33C0C9C600EDD1AA /* InstalledApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledApps.swift; sourceTree = "<group>"; };
 		7260AC2AC549209C7987C006 /* Session+Process.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Session+Process.swift"; sourceTree = "<group>"; };
 		7261A057D0134CE20B9298CD /* RedirectSchemeClaim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectSchemeClaim.swift; sourceTree = "<group>"; };
 		72FAF12B5CA3132E1CA5CDBA /* AppRole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRole.swift; sourceTree = "<group>"; };
@@ -1289,6 +1291,7 @@
 				F245C534BE2C8F28BF639F5B /* ExtensionStoreSettingsPage.swift */,
 				22B821A8D147920B00C5187B /* FallbacksSettingsPage.swift */,
 				6931CD26A719F76E9BCA5307 /* GeneralSearchEntries.swift */,
+				71B8EA3D33C0C9C600EDD1AA /* InstalledApps.swift */,
 				5254060A4A42F0A46B71A696 /* Keychain.swift */,
 				BC2AEB5197FF57C9C7404E34 /* LaunchAtLoginToggle.swift */,
 				FB4C26AA616B1F4DC7381BFE /* LauncherAppearancePreview.swift */,
@@ -2029,6 +2032,7 @@
 				42FFD7AD94DBADD232B7E4DB /* IconView.swift in Sources */,
 				7EDEBC2C1E4F97E1E88B84C9 /* IncomingLink.swift in Sources */,
 				3A1E1665F4CCCE6EA9CC5F64 /* IncomingURLRouter.swift in Sources */,
+				8299B29468D0927552F7A888 /* InstalledApps.swift in Sources */,
 				391349447472998780D63BFB /* IntentHandler.swift in Sources */,
 				5ED6B3D3214C8E5477D9FF2F /* ItemActionPanel.swift in Sources */,
 				A31CA4A5723901F2F47665C6 /* ItemActions.swift in Sources */,
