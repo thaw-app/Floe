@@ -197,6 +197,7 @@
 		63306AA3252F2A2A9842CF02 /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = 97536C0D3B3159180D4AFBA9 /* DequeModule */; };
 		634C27A628FB29D607187209 /* Session+Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2368E725055044F98037A035 /* Session+Memory.swift */; };
 		63A875F55A40AC8CB417058E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3F4985D458BAC986B45EABD6 /* Localizable.xcstrings */; };
+		65BBFABEC4C28E4DD6F275FA /* Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BEB4B64893659E53DFB1EB /* Paths.swift */; };
 		6645EF77502B298199062CC3 /* SettingsTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F2A1CE97719EDA4CDBECB31 /* SettingsTabs.swift */; };
 		66D62EF86F9750EBD438D121 /* MenuBarPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CFC538C631DB3824BC675A /* MenuBarPresenter.swift */; };
 		6789FDBEE07412354210FED7 /* DebugModes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93C7AD4D80979BEB9E6F1E1F /* DebugModes.swift */; };
@@ -875,6 +876,7 @@
 		D3B8E0CD92C62190B20CE5BE /* libFloeSync.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libFloeSync.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		D42BE5B15E98EAD651445DF2 /* Gzip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gzip.swift; sourceTree = "<group>"; };
 		D4731FA61633C822F2A037E4 /* AppIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconView.swift; sourceTree = "<group>"; };
+		D4BEB4B64893659E53DFB1EB /* Paths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paths.swift; sourceTree = "<group>"; };
 		D4C585799DE740F98865EF15 /* ClipboardCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCapture.swift; sourceTree = "<group>"; };
 		D4CC3CDC105499FA5A1ACAC7 /* ActionPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionPanel.swift; sourceTree = "<group>"; };
 		D4F04691E14C00EFDF762F28 /* IconThumbnails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconThumbnails.swift; sourceTree = "<group>"; };
@@ -1453,6 +1455,7 @@
 				8028199AA0F6106B8BE70A69 /* NoteRows.swift */,
 				6340BAF88C611B59A548F533 /* PanelBottomBar.swift */,
 				8A64FA2992B47C9D88A77AFE /* PanelHost.swift */,
+				D4BEB4B64893659E53DFB1EB /* Paths.swift */,
 				F0DE6204FF40A0272CD6A9F8 /* PlaceRows.swift */,
 				D1BC40BEE768748F7B61C338 /* QRCodeRows.swift */,
 				64DBFEFC7F120CD40ACAD9AF /* QuickLookPresenter.swift */,
@@ -2126,6 +2129,7 @@
 				07E85B46CF42B344E7CE286B /* OutsideClickWatch.swift in Sources */,
 				77AE58D4D699268DB5078716 /* PanelBottomBar.swift in Sources */,
 				11602963ABE1A912CFF0FABE /* PanelHost.swift in Sources */,
+				65BBFABEC4C28E4DD6F275FA /* Paths.swift in Sources */,
 				69FA09CF14D792E717C7D569 /* Permission.swift in Sources */,
 				892E81A83CA58117A0057500 /* PermissionDecisions.swift in Sources */,
 				942C09E90795801F80547CBB /* PermissionsWindow.swift in Sources */,

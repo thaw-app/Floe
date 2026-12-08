@@ -50,7 +50,7 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     left in `Model+Mode.swift`; one opened over another waits underneath until it is left), its root views
     (`Views.swift`, `IconView.swift`), its layout and appearance, the action panel an extension's ⌘K and Floe's own
     Actions menu share (`ActionPanel.swift`, with Floe's rows in `ItemActionPanel.swift`), the catalog
-    of apps and commands with its scans (`Catalog.swift`, which also holds `Paths`), and Markdown.
+    of apps and commands with its scans (`Catalog.swift`; the app's own folders are in `Paths.swift`), and Markdown.
   - `Actions`: the keys and the user's choices for a result's Actions menu, by kind of result (app, file, folder or
     link). Floe's own keys for its rows (`ActionKeys.swift`, with `SubjectKind` and `KeyLayout`), the choices for one
     kind and the rules they follow (`ActionChoices.swift`), what the launcher asks for Return, the menu and the keys
