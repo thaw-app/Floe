@@ -20,6 +20,22 @@ struct SnippetTests {
         #expect(!Snippet.expand("{date} {time} {day}", clipboard: "").contains("{"))
     }
 
+    @Test func theCursorGoesWhereTheFirstCursorPlaceholderWas() {
+        let hello = Snippet.expansion(of: "Hi {cursor},\n\nBest,\nJohn", clipboard: "")
+        #expect(hello == Snippet.Expansion(text: "Hi ,\n\nBest,\nJohn", cursorBack: 13))
+        let twice = Snippet.expansion(of: "{cursor}a{cursor}b", clipboard: "")
+        #expect(twice == Snippet.Expansion(text: "ab", cursorBack: 2), "only the first counts")
+        #expect(Snippet.expansion(of: "no mark", clipboard: "") == Snippet.Expansion(text: "no mark"))
+    }
+
+    @Test func theCursorCountsWhatThePlaceholdersAfterItBecame() {
+        let uuid = UUID()
+        let filled = Snippet.expansion(of: "{clipboard}{cursor} {uuid}", clipboard: "{cursor}", uuid: uuid)
+        #expect(filled.text == "{cursor} \(uuid.uuidString)", "a {cursor} in the clipboard is pasted as it is")
+        #expect(filled.cursorBack == uuid.uuidString.count + 1)
+        #expect(Snippet.expansion(of: "a{cursor}é👍🏽", clipboard: "").cursorBack == 2, "characters, not code units")
+    }
+
     @Test func theLongestKeywordTypedWins() {
         #expect(Snippet.match(typed: "hello ;sig", in: [sig, sigLong])?.name == "Signature")
         #expect(Snippet.match(typed: "x;siglong", in: [sig, sigLong])?.name == "Long signature")

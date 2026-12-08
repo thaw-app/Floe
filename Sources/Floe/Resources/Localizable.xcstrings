@@ -3451,7 +3451,7 @@
     "Placeholder Text" : {
       "comment" : "The kind of a result, shown beside its title. Here lorem ipsum, the filler text designers use."
     },
-    "Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day}" : {
+    "Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day} {cursor}" : {
 
     },
     "Places" : {

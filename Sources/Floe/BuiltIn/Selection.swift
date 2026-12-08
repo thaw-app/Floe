@@ -7,6 +7,7 @@
 
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import CoreGraphics
 
 /// Errors with the message the extension sees.
@@ -328,5 +329,23 @@ nonisolated enum KeySimulation {
     /// Pastes (Command-V) into whatever is frontmost.
     static func paste() {
         command(keyCode: 9)
+    }
+
+    /// The most Left arrows a paste is followed by. Past it the cursor stays at the end of what was pasted.
+    static let maxMoveLeft = 2000
+
+    /// Pastes, then moves the text cursor left over the last characters pasted, one Left arrow each. Posted together,
+    /// so the arrows go where the paste went.
+    static func paste(movingLeft count: Int) {
+        paste()
+        guard count <= maxMoveLeft else { return }
+        for _ in 0 ..< max(0, count) {
+            for keyDown in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_LeftArrow), keyDown: keyDown)
+                // The flags a keyboard's own arrow keys carry.
+                event?.flags = CGEventFlags([.maskNumericPad, .maskSecondaryFn])
+                event?.post(tap: .cghidEventTap)
+            }
+        }
     }
 }

@@ -284,17 +284,18 @@ final class ExtensionRunner: ObservableObject {
         }
     }
 
-    func paste(text: String) {
+    /// Pastes the text, then moves the cursor back over the last cursorBack characters.
+    func paste(text: String, cursorBack: Int = 0) {
         PasteboardContent.write(text: text, html: nil, file: nil, to: pasteboard)
-        pasteCopied()
+        pasteCopied(cursorBack: cursorBack)
     }
 
     /// Presses Command-V in the app behind the panel, or says how to when Accessibility is not granted.
-    private func pasteCopied() {
+    private func pasteCopied(cursorBack: Int = 0) {
         if AXIsProcessTrusted() {
             host.hidePanel()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                KeySimulation.paste()
+                KeySimulation.paste(movingLeft: cursorBack)
             }
         } else {
             host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))

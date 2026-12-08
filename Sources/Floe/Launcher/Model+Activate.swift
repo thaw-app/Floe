@@ -69,7 +69,8 @@ extension LauncherModel {
         case let .finderSelection(role, app):
             openFinderSelection(in: role, app: app)
         case let .snippet(snippet):
-            runner.paste(text: SnippetStore.shared.expanded(snippet))
+            let expansion = SnippetStore.shared.expanded(snippet)
+            runner.paste(text: expansion.text, cursorBack: expansion.cursorBack)
         default:
             break
         }
