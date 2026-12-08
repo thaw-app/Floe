@@ -118,16 +118,6 @@ nonisolated enum CommandsTab: SettingsTab {
     case scripts
     case menuBar
 
-    init?(entry id: String) {
-        switch id {
-        case "commands.includeRaycastExtensions", "commands.extensionsFolder", "commands.runtime": self = .extensions
-        case "commands.scriptsFolder": self = .scripts
-        case "commands.menuBarCommands": self = .menuBar
-        case _ where id.hasPrefix("commands."): self = .builtIn
-        default: return nil
-        }
-    }
-
     var title: LocalizedStringResource {
         switch self {
         case .builtIn: "Built-in"

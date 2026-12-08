@@ -34,6 +34,10 @@ these four.
 
 - **Searching Clipboard History and long extension lists stays quick** as you type, even with long copies or thousands of items.
 
+### Fixed
+
+- **Searching an extension's actions with ⌘K ignores accents**, as Floe's own Actions menu does.
+
 ### Contributors
 
 - @johnborell asked for searching screenshots ([#126](https://github.com/thaw-app/Floe/issues/126)), as did @Nxt3 ([#104](https://github.com/thaw-app/Floe/discussions/104)).

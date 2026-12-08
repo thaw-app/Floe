@@ -168,16 +168,4 @@ nonisolated enum AIAnswer {
             AIKeys.keychain.key(for: settings.aiBaseURL)
         }
     }
-
-    /// Whether extensions should be told AI is there: a tool is installed, the API is filled in, or the Mac's own
-    /// model is ready, and the source is not one the "only on this Mac" switch refuses.
-    @MainActor
-    static var isAvailable: Bool {
-        AppSettings.shared.aiEnabled && isAvailable(
-            choice: configured(),
-            localOnly: AppSettings.shared.aiOnThisMacOnly,
-            toolInstalled: { AIEngine.isAvailable },
-            appleIntelligenceReady: { AppleIntelligence.problem == nil }
-        )
-    }
 }

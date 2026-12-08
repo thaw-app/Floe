@@ -89,6 +89,12 @@ struct ItemActionPanelTests {
         #expect(closed == 1, "then Esc at the top closes it")
     }
 
+    @Test func theSearchIgnoresAccentsAndCase() {
+        let panel = ItemActionPanel(rows: [ItemAction(title: "Open Résumé", symbol: "doc")]) {}
+        panel.panelQuery = "resume"
+        #expect(titles(panel) == ["Open Résumé"])
+    }
+
     /// As an extension's does: inside a submenu a search looks only under it, and lists rows that run something.
     @Test func aSearchInASubmenuLooksOnlyUnderIt() throws {
         let panel = ItemActionPanel(rows: [

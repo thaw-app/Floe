@@ -224,6 +224,36 @@ struct AISourcesTests {
 
     // MARK: Availability
 
+    @MainActor
+    @Test func aiSwitchedOffIsNeverAvailable() {
+        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        settings.aiEnabled = false
+        settings.aiSource = .appleIntelligence
+        #expect(!AIAnswer.isAvailable(for: nil, settings))
+        #expect(!AIAnswer.isAvailable(for: "journal", settings))
+    }
+
+    @MainActor
+    @Test func anExtensionIsCheckedWithItsPinnedSource() {
+        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        settings.aiEnabled = true
+        settings.aiOnThisMacOnly = true
+        settings.aiSource = .tools
+        settings.aiSourceByExtension = ["journal": .appleIntelligence]
+        #expect(AIAnswer.requestSettings(for: "journal", settings).choice == .appleIntelligence)
+        #expect(AIAnswer.requestSettings(for: nil, settings).choice == .tools)
+    }
+
+    @MainActor
+    @Test func theRequestReadsTheSwitches() {
+        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        settings.aiEnabled = false
+        settings.aiOnThisMacOnly = true
+        let asked = AIAnswer.requestSettings(for: nil, settings)
+        #expect(!asked.isOn)
+        #expect(asked.localOnly)
+    }
+
     @Test func aSourceTheSwitchRefusesIsNotAvailable() {
         func available(_ choice: AIAnswer.Choice, localOnly: Bool) -> Bool {
             AIAnswer.isAvailable(choice: choice, localOnly: localOnly, toolInstalled: { true }, appleIntelligenceReady: { true })

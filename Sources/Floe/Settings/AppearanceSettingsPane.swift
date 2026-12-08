@@ -334,15 +334,6 @@ nonisolated enum AppearanceTab: SettingsTab {
     case glass
     case edges
 
-    init?(entry id: String) {
-        switch id {
-        case "appearance.glassEffect", "appearance.tintStyle", "appearance.separateTints", "appearance.tintColor", "appearance.tintOpacity": self = .glass
-        case "appearance.border", "appearance.shadow": self = .edges
-        case _ where id.hasPrefix("appearance."): self = .layout
-        default: return nil
-        }
-    }
-
     var title: LocalizedStringResource {
         switch self {
         case .layout: "Layout"

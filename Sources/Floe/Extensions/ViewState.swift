@@ -107,9 +107,8 @@ enum ViewState {
     static func menuEntries(in container: Node?, query: String) -> [MenuEntry] {
         guard let container else { return [] }
         if !query.isEmpty {
-            let query = query.lowercased()
             return container.descendants(ofType: "Action")
-                .filter { ($0.string("title") ?? "").lowercased().contains(query) }
+                .filter { ActionPanelSearch.matches($0.string("title") ?? "", query: query) }
                 .map { MenuEntry(node: $0, section: nil) }
         }
         var entries: [MenuEntry] = []

@@ -152,9 +152,9 @@ nonisolated enum HostRequest: Sendable, Equatable {
         case let .askAI(prompt, model):
             // An extension's prompt: one question, with nothing before it (see AISources.swift).
             let asking = AIAnswer.askingExtension
-            let (choice, localOnly, isOn) = await MainActor.run { (AIAnswer.configured(for: asking), AppSettings.shared.aiOnThisMacOnly, AppSettings.shared.aiEnabled) }
-            try AIAnswer.requireOn(isOn)
-            return try await AIAnswer.answer(prompt, model: model, choice: choice, localOnly: localOnly, emit: emit)
+            let asked = await MainActor.run { AIAnswer.requestSettings(for: asking) }
+            try AIAnswer.requireOn(asked.isOn)
+            return try await AIAnswer.answer(prompt, model: model, choice: asked.choice, localOnly: asked.localOnly, emit: emit)
         case .oauthAuthorize, .oauthGetTokens, .oauthSetTokens, .oauthRemoveTokens:
             // Answered by the OAuth broker, through the same reply channel (see Session+Requests.swift).
             throw OAuthError.unknownRequest

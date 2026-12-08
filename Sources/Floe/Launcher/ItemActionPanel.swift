@@ -34,7 +34,7 @@ final class ItemActionPanel: ObservableObject, ActionPanelDriver {
     var shown: [(action: ItemAction, startsGroup: Bool)] {
         guard panelQuery.isEmpty else {
             return Self.flattened(path.last?.children ?? rows.compactMap(\.self))
-                .filter { $0.children.isEmpty && $0.title.localizedStandardContains(panelQuery) }
+                .filter { $0.children.isEmpty && ActionPanelSearch.matches($0.title, query: panelQuery) }
                 .map { ($0, false) }
         }
         let level = path.last.map { $0.children.map(Optional.some) } ?? rows

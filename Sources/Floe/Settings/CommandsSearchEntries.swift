@@ -11,6 +11,7 @@ extension SearchEntry {
     /// An entry on the Commands pane.
     static func commands(
         _ id: String,
+        tab: CommandsTab,
         _ title: String,
         description: String? = nil,
         section: String? = nil,
@@ -22,7 +23,8 @@ extension SearchEntry {
             descriptionText: description,
             pane: .commands,
             section: section,
-            keywords: keywords
+            keywords: keywords,
+            tab: tab
         )
     }
 }
@@ -32,6 +34,7 @@ extension SearchIndex {
     static let commandsEntries: [SearchEntry] = [
         .commands(
             "builtInHotkeys",
+            tab: .builtIn,
             String(localized: "Built-in Commands", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
             keywords: String(
@@ -42,6 +45,7 @@ extension SearchIndex {
         ),
         .commands(
             "menuBarSearchHotkey",
+            tab: .builtIn,
             String(localized: "Search Menu Bar Items", bundle: .floe),
             description: String(localized: "Find an item in the menu bar and open its menu.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -53,6 +57,7 @@ extension SearchIndex {
         ),
         .commands(
             "menuItemSearchHotkey",
+            tab: .builtIn,
             String(localized: "Search Menu Items", bundle: .floe, comment: "The command that lists the commands in the menus of the app in front."),
             description: String(localized: "Find a command in the menus of the app in front and choose it.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -64,6 +69,7 @@ extension SearchIndex {
         ),
         .commands(
             "floatingNoteHotkey",
+            tab: .builtIn,
             String(localized: "Floating Note", bundle: .floe, comment: "The command, and the window, that keep a note on top of other apps."),
             description: String(localized: "Keep a note on top of other apps, stored in the notes app you chose.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -75,6 +81,7 @@ extension SearchIndex {
         ),
         .commands(
             "emojiSkinTone",
+            tab: .builtIn,
             String(localized: "Emoji skin tone", bundle: .floe),
             description: String(localized: "Used for emoji in search results that come in skin tones.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -86,6 +93,7 @@ extension SearchIndex {
         ),
         .commands(
             "focusShortcut",
+            tab: .builtIn,
             String(localized: "Shortcut for Focus", bundle: .floe),
             description: String(localized: "A Shortcut of yours that sets Focus. It receives the number of minutes, or the word off or toggle.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -97,6 +105,7 @@ extension SearchIndex {
         ),
         .commands(
             "definitionKeyword",
+            tab: .builtIn,
             String(localized: "Dictionary keyword", bundle: .floe),
             description: String(localized: "Type this word, then the word you want to look up.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -108,6 +117,7 @@ extension SearchIndex {
         ),
         .commands(
             "menuBarApp",
+            tab: .builtIn,
             String(localized: "Thaw or Punkto", bundle: .floe, comment: "The setting that chooses between two apps, Thaw and Punkto, whose actions the search lists."),
             description: String(localized: "The search lists the actions of this app. Punkto does nothing while Thaw is running.", bundle: .floe),
             section: String(localized: "Built-in Commands", bundle: .floe),
@@ -119,6 +129,7 @@ extension SearchIndex {
         ),
         .commands(
             "screenshotLocation",
+            tab: .builtIn,
             String(localized: "Save screenshots to", bundle: .floe),
             description: String(localized: "Where macOS saves the screenshots you take. The Screenshot app's Options menu sets the same folder.", bundle: .floe),
             section: String(localized: "Screenshots", bundle: .floe),
@@ -130,6 +141,7 @@ extension SearchIndex {
         ),
         .commands(
             "readsScreenshotText",
+            tab: .builtIn,
             String(localized: "Search the text in screenshots", bundle: .floe),
             description: String(localized: "Floe reads the text in your screenshots and keeps it on this Mac, so a search can find it. Turning this off deletes what was read.", bundle: .floe),
             section: String(localized: "Screenshots", bundle: .floe),
@@ -141,6 +153,7 @@ extension SearchIndex {
         ),
         .commands(
             "screenshotFolders",
+            tab: .builtIn,
             String(localized: "Other screenshot folders", bundle: .floe),
             description: String(localized: "Search Screenshots finds the screenshots macOS takes anywhere in your home folder, except in Library and hidden folders. Add those, and the folders other apps such as CleanShot or Shottr save to.", bundle: .floe),
             section: String(localized: "Screenshots", bundle: .floe),
@@ -152,6 +165,7 @@ extension SearchIndex {
         ),
         .commands(
             "runsShellCommands",
+            tab: .builtIn,
             String(localized: "Run shell commands from the search", bundle: .floe),
             section: String(localized: "Shell Commands", bundle: .floe),
             keywords: String(
@@ -162,6 +176,7 @@ extension SearchIndex {
         ),
         .commands(
             "suggestsShellCommands",
+            tab: .builtIn,
             String(localized: "Suggest while typing a command", bundle: .floe),
             section: String(localized: "Shell Commands", bundle: .floe),
             keywords: String(
@@ -172,6 +187,7 @@ extension SearchIndex {
         ),
         .commands(
             "recognizesCommands",
+            tab: .builtIn,
             String(localized: "Recognize commands without the prefix", bundle: .floe),
             section: String(localized: "Shell Commands", bundle: .floe),
             keywords: String(
@@ -182,6 +198,7 @@ extension SearchIndex {
         ),
         .commands(
             "includeRaycastExtensions",
+            tab: .extensions,
             String(localized: "Include extensions installed in Raycast", bundle: .floe),
             description: String(localized: "Reads ~/.config/raycast/extensions. Their Raycast settings don't carry over.", bundle: .floe),
             section: String(localized: "Extensions", bundle: .floe, comment: "The heading over the settings for extensions."),
@@ -193,6 +210,7 @@ extension SearchIndex {
         ),
         .commands(
             "extensionsFolder",
+            tab: .extensions,
             String(localized: "Extensions folder", bundle: .floe),
             section: String(localized: "Extensions", bundle: .floe, comment: "The heading over the settings for extensions."),
             keywords: String(
@@ -203,6 +221,7 @@ extension SearchIndex {
         ),
         .commands(
             "runtime",
+            tab: .extensions,
             String(localized: "Runtime", bundle: .floe, comment: "The program that runs extensions."),
             section: String(localized: "Extensions", bundle: .floe, comment: "The heading over the settings for extensions."),
             keywords: String(
@@ -213,6 +232,7 @@ extension SearchIndex {
         ),
         .commands(
             "scriptsFolder",
+            tab: .scripts,
             String(localized: "Scripts folder", bundle: .floe),
             section: String(localized: "Script Commands", bundle: .floe),
             keywords: String(
@@ -223,6 +243,7 @@ extension SearchIndex {
         ),
         .commands(
             "menuBarCommands",
+            tab: .menuBar,
             String(localized: "Extension Commands in the Menu Bar", bundle: .floe),
             description: String(localized: "Which extension commands have an item in the menu bar.", bundle: .floe),
             section: String(localized: "Menu Bar Commands", bundle: .floe),

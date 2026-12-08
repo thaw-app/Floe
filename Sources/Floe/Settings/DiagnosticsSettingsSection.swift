@@ -48,7 +48,8 @@ extension SearchIndex {
                 localized: "log, logs, logging, diagnostics, debug, troubleshoot, slow, report",
                 bundle: .floe,
                 comment: "Words that find the Detailed logging setting in the settings search, separated by commas."
-            ).searchTerms
+            ).searchTerms,
+            tab: PrivacyTab.kept
         ),
     ]
 }
