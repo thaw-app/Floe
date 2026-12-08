@@ -57,13 +57,7 @@ struct ClipboardOpener {
             configuration.activates = true
             NSWorkspace.shared.openApplication(at: url, configuration: configuration)
         },
-        link: { url, application in
-            if let application {
-                NSWorkspace.shared.open([url], withApplicationAt: application, configuration: NSWorkspace.OpenConfiguration())
-            } else {
-                NSWorkspace.shared.openWithoutWaiting(url)
-            }
-        }
+        link: LinkOpener.system.open
     )
 }
 

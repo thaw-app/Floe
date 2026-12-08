@@ -177,8 +177,8 @@ enum ViewState {
     }
 }
 
-/// A list's rows and their search text, made once per render of the list and kept while only the search text
-/// changes: an extension's list can hold thousands of items, and typing does not change them.
+/// A list's rows and their search text, made once per render and kept while only the query changes. A list can
+/// hold thousands of items.
 final class ListRowCache {
     private var made: (revision: Int, rows: [Row], texts: [String]?)?
 

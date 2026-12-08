@@ -88,39 +88,6 @@ extension ClipboardHistoryStore {
         board.addTypes([ClipboardCapture.ownEntryType], owner: nil)
         return board.setString(entry.id.uuidString, forType: ClipboardCapture.ownEntryType)
     }
-
-    /// Whether Return pastes straight into the frontmost app: needs Accessibility.
-    static var canPasteDirectly: Bool {
-        AXIsProcessTrusted()
-    }
-
-    /// Presses Command-V, so the just-copied entry lands in the frontmost app.
-    static func simulatePaste() {
-        let source = CGEventSource(stateID: .hidSystemState)
-        let down = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: true)
-        down?.flags = .maskCommand
-        let up = CGEvent(keyboardEventSource: source, virtualKey: 0x09, keyDown: false)
-        up?.flags = .maskCommand
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
-    }
-
-    /// Presses Command-V once Floe is out of the way: the app in front, not Floe, has to be the one that reads the key.
-    /// Never sooner than 0.15 s, the pause Floe used before, and no later than a second.
-    static func pasteWhenClear(
-        isClear: @escaping () -> Bool = { NSApp.keyWindow == nil && NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier },
-        press: @escaping () -> Void = { simulatePaste() }
-    ) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(150))
-            var waits = 0
-            while !isClear(), waits < 17 {
-                try? await Task.sleep(for: .milliseconds(50))
-                waits += 1
-            }
-            press()
-        }
-    }
 }
 
 /// What a look at a file found, kept for the paste that may have stopped waiting for it.

@@ -26,8 +26,8 @@ nonisolated extension AIAnswer {
         }
     }
 
-    /// Whether one extension, or Ask AI for nil, should be told AI is there: AI is on, the source it would use can
-    /// answer, and the "only on this Mac" switch allows that source.
+    /// Whether AI is on, the source for this extension (Ask AI's for nil) can answer, and the "only on this Mac"
+    /// switch allows that source.
     @MainActor
     static func isAvailable(for extensionName: String?, _ settings: AppSettings = .shared) -> Bool {
         settings.aiEnabled && isAvailable(
@@ -38,8 +38,7 @@ nonisolated extension AIAnswer {
         )
     }
 
-    /// What a request is answered with, read from the settings when it is asked: the source for the extension, or
-    /// Ask AI's for nil, whether only this Mac's AI may answer, and whether AI is on.
+    /// The settings a request is answered with, read when it is asked.
     struct RequestSettings: Sendable {
         let choice: Choice
         let localOnly: Bool

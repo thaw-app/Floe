@@ -25,7 +25,8 @@ a TypeScript runtime that Bun runs for extensions and a Rust file index.
   the launcher window, the updater, sync, background extensions and the clipboard recorder. It gives memory back
   when the launcher has been closed a while. See [One process, and Settings](DEVELOPMENT.md#one-process-and-settings).
 - Settings is a process of its own, started when Settings opens and gone when it closes. The two processes talk
-  through `ProcessLink`, and each store has one process that writes it.
+  through `ProcessLink`: whichever saves the settings, the snippets or the quicklinks says so, and the other reads
+  them again (`SharedStores.swift`).
 - Each running extension command is a Bun process. `runtime/host.ts` bundles the command, renders it with a custom
   React reconciler and speaks NDJSON over stdin and stdout; `runtime/api/index.ts` stands in for `@raycast/api`.
   Extensions run under the user's account without a sandbox.
@@ -50,7 +51,7 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     left in `Model+Mode.swift`; one opened over another waits underneath until it is left), its root views
     (`Views.swift`, `IconView.swift`), its layout and appearance, the action panel an extension's ⌘K and Floe's own
     Actions menu share (`ActionPanel.swift`, with Floe's rows in `ItemActionPanel.swift`), the catalog
-    of apps and commands with its scans (`Catalog.swift`, which also holds `Paths`), and Markdown.
+    of apps and commands with its scans (`Catalog.swift`; the app's own folders are in `Paths.swift`), and Markdown.
   - `Actions`: the keys and the user's choices for a result's Actions menu, by kind of result (app, file, folder or
     link). Floe's own keys for its rows (`ActionKeys.swift`, with `SubjectKind` and `KeyLayout`), the choices for one
     kind and the rules they follow (`ActionChoices.swift`), what the launcher asks for Return, the menu and the keys

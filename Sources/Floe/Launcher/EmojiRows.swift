@@ -18,8 +18,8 @@ final class EmojiRows {
     /// Where an emoji is copied to. Tests replace it, so they leave the clipboard alone.
     var pasteboard = NSPasteboard.general
     /// Whether Command-V may be pressed for the user, and pressing it. Tests replace both, so they press nothing.
-    var canPaste: () -> Bool = { AXIsProcessTrusted() }
-    var pressPaste: () -> Void = { ClipboardHistoryStore.simulatePaste() }
+    var canPaste: () -> Bool = { KeySimulation.canPress }
+    var pressPaste: () -> Void = { KeySimulation.pasteWhenClear() }
 
     /// Copies an emoji without pasting.
     func copy(_ entry: EmojiResult) {
@@ -39,9 +39,7 @@ final class EmojiRows {
         }
         host.leave()
         // Pressed once the panel is gone, so the keystroke lands in the app the user came from.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [pressPaste] in
-            pressPaste()
-        }
+        pressPaste()
     }
 }
 

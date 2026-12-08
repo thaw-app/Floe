@@ -43,14 +43,10 @@ final class EmojiRowsTests {
         #expect(asked.all == ["use: \(wave.id)", "hud: Copied"])
     }
 
-    @Test func returnWithAccessibilityLeavesThenPastes() async {
+    @Test func returnWithAccessibilityLeavesThenPastes() {
         rows.canPaste = { true }
         #expect(rows.open(.emoji(wave), flags: []))
-        #expect(asked.all == ["use: \(wave.id)", "leave"])
-        for _ in 0 ..< 1000 where !asked.all.contains("paste") {
-            try? await Task.sleep(for: .milliseconds(1))
-        }
-        #expect(asked.all.last == "paste")
+        #expect(asked.all == ["use: \(wave.id)", "leave", "paste"])
     }
 
     @Test func aRowThatIsNotAnEmojiIsLeftToOthers() {
