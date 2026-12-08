@@ -28,10 +28,12 @@ these four.
 - **Search Screenshots finds your screenshots by name or by the text in them**, and pastes one into the app you were using. Show them as a grid or a list ([#126](https://github.com/thaw-app/Floe/issues/126)).
 - **Paste Latest Screenshot** pastes your newest screenshot without opening the launcher.
 - **Choose where macOS saves screenshots** in Settings › Commands, and add the folders apps like CleanShot or Shottr save to.
+- **Snippets can use `{cursor}`**, as in Raycast, to put the cursor there once the snippet is pasted ([#124](https://github.com/thaw-app/Floe/issues/124)).
 
 ### Contributors
 
 - @johnborell asked for searching screenshots ([#126](https://github.com/thaw-app/Floe/issues/126)), as did @Nxt3 ([#104](https://github.com/thaw-app/Floe/discussions/104)).
+- @Nosuchthing24 asked for a `{cursor}` placeholder in snippets ([#124](https://github.com/thaw-app/Floe/issues/124)).
 
 ## [0.6.1] - 2026-12-03
 

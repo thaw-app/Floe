@@ -66,6 +66,10 @@ final class ExtensionRunner: ObservableObject {
     var host = Host()
     /// Where copies go; tests pass a pasteboard of their own.
     var pasteboard = NSPasteboard.general
+    /// Whether Floe may press keys in other apps, and the pressing of Command-V followed by as many Left arrows as
+    /// given. Tests replace both, so no key reaches the Mac they run on.
+    var canPressKeys: () -> Bool = { AXIsProcessTrusted() }
+    var pressPaste: (Int) -> Void = { KeySimulation.paste(movingLeft: $0) }
 
     /// The last toast said as a HUD, so the same one is not said twice.
     private var toastLine: (session: ObjectIdentifier, id: Int, line: String)?
@@ -284,17 +288,19 @@ final class ExtensionRunner: ObservableObject {
         }
     }
 
-    func paste(text: String) {
+    /// Pastes the text, then moves the cursor back over the last cursorBack characters.
+    func paste(text: String, cursorBack: Int = 0) {
         PasteboardContent.write(text: text, html: nil, file: nil, to: pasteboard)
-        pasteCopied()
+        pasteCopied(cursorBack: cursorBack)
     }
 
     /// Presses Command-V in the app behind the panel, or says how to when Accessibility is not granted.
-    private func pasteCopied() {
-        if AXIsProcessTrusted() {
+    private func pasteCopied(cursorBack: Int = 0) {
+        if canPressKeys() {
             host.hidePanel()
+            let pressPaste = pressPaste
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                KeySimulation.paste()
+                pressPaste(cursorBack)
             }
         } else {
             host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))

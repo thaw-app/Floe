@@ -13,7 +13,8 @@ import ThawUI
 /// whether the text in them is read.
 struct ScreenshotsSettingsSection: View {
     @ObservedObject var settings: AppSettings
-    /// Read from macOS when the section is shown, and again after it is changed here.
+    /// Read from macOS when the section is shown, after it is changed here, and when Settings comes to the front
+    /// again: the Screenshot app's Options menu may have changed it.
     @State private var location = ScreenshotLocation.current()
 
     var body: some View {
@@ -52,8 +53,11 @@ struct ScreenshotsSettingsSection: View {
                 .buttonStyle(.settingsGlass)
             } label: {
                 Text("Other screenshot folders")
-                Text("Search Screenshots finds the screenshots macOS takes anywhere in your home folder. Add the folders other apps, such as CleanShot or Shottr, save to.")
+                Text("Search Screenshots finds the screenshots macOS takes anywhere in your home folder, except in Library and hidden folders. Add those, and the folders other apps such as CleanShot or Shottr save to.")
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            location = ScreenshotLocation.current()
         }
     }
 

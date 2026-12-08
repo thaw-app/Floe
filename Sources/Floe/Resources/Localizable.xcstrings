@@ -3451,7 +3451,7 @@
     "Placeholder Text" : {
       "comment" : "The kind of a result, shown beside its title. Here lorem ipsum, the filler text designers use."
     },
-    "Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day}" : {
+    "Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day} {cursor}" : {
 
     },
     "Places" : {
@@ -4040,7 +4040,7 @@
     "Search Screenshots" : {
       "comment" : "The command that finds the screenshots on this Mac by name or by the text in them."
     },
-    "Search Screenshots finds the screenshots macOS takes anywhere in your home folder. Add the folders other apps, such as CleanShot or Shottr, save to." : {
+    "Search Screenshots finds the screenshots macOS takes anywhere in your home folder, except in Library and hidden folders. Add those, and the folders other apps such as CleanShot or Shottr save to." : {
 
     },
     "Search Sources" : {

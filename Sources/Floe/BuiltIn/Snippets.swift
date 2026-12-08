@@ -31,6 +31,26 @@ struct Snippet: Codable, Identifiable, Equatable {
         return replacements.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
     }
 
+    /// The text ready to paste, and how many characters the cursor goes back once it is pasted.
+    struct Expansion: Equatable {
+        var text: String
+        var cursorBack = 0
+    }
+
+    static let cursorPlaceholder = "{cursor}"
+
+    /// The text with its placeholders filled in, and the cursor put where the first {cursor} was. Any other {cursor}
+    /// is dropped. The text is split before it is filled in, so a {cursor} in the clipboard is pasted as it is.
+    static func expansion(of text: String, clipboard: String, now: Date = Date(), uuid: UUID = UUID()) -> Expansion {
+        guard let mark = text.range(of: cursorPlaceholder) else {
+            return Expansion(text: expand(text, clipboard: clipboard, now: now, uuid: uuid))
+        }
+        let before = expand(String(text[..<mark.lowerBound]), clipboard: clipboard, now: now, uuid: uuid)
+        let rest = text[mark.upperBound...].replacingOccurrences(of: cursorPlaceholder, with: "")
+        let after = expand(rest, clipboard: clipboard, now: now, uuid: uuid)
+        return Expansion(text: before + after, cursorBack: after.count)
+    }
+
     /// Nil when a keyword can be used, otherwise why it can't.
     static func keywordProblem(_ keyword: String, id: UUID, among snippets: [Snippet]) -> String? {
         let trimmed = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,8 +114,8 @@ final class SnippetStore: ObservableObject {
         isLoading = false
     }
 
-    func expanded(_ snippet: Snippet) -> String {
-        Snippet.expand(snippet.text, clipboard: NSPasteboard.general.string(forType: .string) ?? "")
+    func expanded(_ snippet: Snippet) -> Snippet.Expansion {
+        Snippet.expansion(of: snippet.text, clipboard: NSPasteboard.general.string(forType: .string) ?? "")
     }
 
     func upsert(_ snippet: Snippet) {

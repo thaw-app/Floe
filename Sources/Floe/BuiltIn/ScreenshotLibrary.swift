@@ -28,28 +28,48 @@ nonisolated enum ScreenshotLibrary {
         Screenshots.merged([marked(limit: 1)] + folders.map(pictures(in:))).first
     }
 
-    /// What Spotlight marks as a screenshot in the home folder: macOS's own captures, and some apps' too.
+    /// What Spotlight marks as a screenshot in the home folder, newest first: macOS's own captures, and some apps'
+    /// too. The limit counts only those kept, so a newest one in Library still leaves the next. A few more than the
+    /// limit are asked for first, and more only when too few of them were kept.
     static func marked(limit: Int = limit) -> [Screenshot] {
+        var asked = min(Self.limit, max(limit * 4, 100))
+        while true {
+            let (found, all) = newestMarked(asking: asked)
+            let shots = kept(found, home: NSHomeDirectory(), limit: limit)
+            if shots.count >= limit || all || asked >= Self.limit {
+                return shots
+            }
+            asked = min(Self.limit, asked * 10)
+        }
+    }
+
+    /// Spotlight's newest screenshots, at most asking of them, and whether those are all there are.
+    private static func newestMarked(asking: Int) -> ([Screenshot], Bool) {
         let text = "kMDItemIsScreenCapture == 1"
         let attributes = [kMDItemPath, kMDItemContentCreationDate, kMDItemFSContentChangeDate] as CFArray
-        guard let query = MDQueryCreate(kCFAllocatorDefault, text as CFString, nil, attributes) else { return [] }
+        guard let query = MDQueryCreate(kCFAllocatorDefault, text as CFString, nil, attributes) else { return ([], true) }
         MDQuerySetSearchScope(query, [kMDQueryScopeHome] as CFArray, 0)
         MDQuerySetSortOrder(query, [kMDItemContentCreationDate] as CFArray)
         MDQuerySetSortOptionFlagsForAttribute(query, kMDItemContentCreationDate, kMDQueryReverseSortOrderFlag.rawValue)
-        MDQuerySetMaxCount(query, limit)
-        guard MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return [] }
-        let home = NSHomeDirectory()
-        return (0 ..< MDQueryGetResultCount(query)).compactMap { index -> Screenshot? in
+        MDQuerySetMaxCount(query, asking)
+        guard MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return ([], true) }
+        let count = MDQueryGetResultCount(query)
+        let found = (0 ..< count).compactMap { index -> Screenshot? in
             guard let raw = MDQueryGetResultAtIndex(query, index) else { return nil }
             let item = Unmanaged<MDItem>.fromOpaque(raw).takeUnretainedValue()
-            guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String,
-                  !FileResult.isInLibrary(path, home: home),
-                  !path.split(separator: "/").contains(where: { $0.hasPrefix(".") })
-            else { return nil }
+            guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String else { return nil }
             let taken = MDItemCopyAttribute(item, kMDItemContentCreationDate) as? Date ?? .distantPast
             let modified = MDItemCopyAttribute(item, kMDItemFSContentChangeDate) as? Date ?? taken
             return Screenshot(url: URL(fileURLWithPath: path), taken: taken, modified: modified)
         }
+        return (found, count < asking)
+    }
+
+    /// The first screenshots up to the limit that are not in Library or a hidden folder, read only as far as needed.
+    static func kept(_ found: some Sequence<Screenshot>, home: String, limit: Int) -> [Screenshot] {
+        Array(found.lazy.filter { shot in
+            !FileResult.isInLibrary(shot.id, home: home) && !shot.id.split(separator: "/").contains { $0.hasPrefix(".") }
+        }.prefix(limit))
     }
 
     /// The pictures right inside a folder, not in the folders within it. Empty for a folder that is gone.
@@ -114,6 +134,8 @@ nonisolated enum ScreenshotLocation {
 
     /// The folder screenshots go to: the one chosen, or the Desktop, where macOS puts them until one is.
     static func current(home: String = NSHomeDirectory(), domain: String = systemDomain) -> URL {
+        // The Screenshot app writes it from its own process, which this one's cache does not see until synchronized.
+        CFPreferencesAppSynchronize(domain as CFString)
         let chosen = CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? String
         return Screenshots.folders([chosen ?? ""], home: home).first ?? URL(fileURLWithPath: home).appendingPathComponent("Desktop")
     }

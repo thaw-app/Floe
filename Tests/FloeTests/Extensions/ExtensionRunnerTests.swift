@@ -77,6 +77,37 @@ struct ExtensionRunnerTests {
         }
     }
 
+    @Test func aPasteHidesThePanelThenPressesCommandVAndTheArrows() async throws {
+        let runner = runner()
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        var pressed: [Int] = []
+        runner.pasteboard = pasteboard
+        runner.canPressKeys = { true }
+        runner.pressPaste = { pressed.append($0) }
+        runner.paste(text: "Hi there", cursorBack: 5)
+        #expect(pasteboard.string(forType: .string) == "Hi there")
+        #expect(asked.calls == ["hide"])
+        for _ in 0 ..< 100 where pressed.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(pressed == [5], "after the panel is gone, so the keys reach the app behind it")
+    }
+
+    @Test func withoutAccessibilityAPasteIsLeftOnTheClipboard() {
+        let runner = runner()
+        withPasteboard { pasteboard in
+            var pressed: [Int] = []
+            runner.pasteboard = pasteboard
+            runner.canPressKeys = { false }
+            runner.pressPaste = { pressed.append($0) }
+            runner.paste(text: "Hi", cursorBack: 1)
+            #expect(pasteboard.string(forType: .string) == "Hi")
+            #expect(asked.calls == ["hud Copied. Press ⌘V to paste.", "hide"])
+            #expect(pressed.isEmpty)
+        }
+    }
+
     @Test func aSavedChangeTakesOverOnceItShowsSomething() throws {
         let (runner, started) = reloadingRunner()
         let first = try #require(runner.session)

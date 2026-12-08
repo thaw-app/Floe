@@ -82,7 +82,7 @@ private struct SnippetEditor: View {
                         Text(problem).foregroundStyle(.red)
                     }
                 } footer: {
-                    Text("Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day}")
+                    Text("Placeholders: {clipboard} {date} {time} {datetime} {uuid} {day} {cursor}")
                 }
                 ThawSection("Text") {
                     TextEditor(text: $snippet.text)

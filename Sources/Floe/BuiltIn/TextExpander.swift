@@ -167,9 +167,9 @@ import Combine
         let expanded = SnippetStore.shared.expanded(match)
         delete(count: match.keyword.count)
         giveBackTimer?.invalidate()
-        lent = SnippetPasteboard.lend(expanded, after: lent)
+        lent = SnippetPasteboard.lend(expanded.text, after: lent)
         // After the deletes land, or the paste arrives before them.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { KeySimulation.paste() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { KeySimulation.paste(movingLeft: expanded.cursorBack) }
         // The app reads the pasteboard when Command-V arrives, which can be a moment after it was sent.
         giveBackTimer = Timer.scheduledOnMain(withTimeInterval: 0.5, repeats: false) { [weak self] in
             self?.giveBack()

@@ -99,6 +99,32 @@ struct LauncherModeTests {
         ))
     }
 
+    @Test func searchScreenshotsReadsOnlyWhileItIsOnScreen() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("floe-text-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var environment = ScreenshotSearchModel.Environment()
+        environment.find = { _ in [Screenshot(url: URL(fileURLWithPath: "/Users/me/Desktop/one.png"), taken: .distantPast, modified: .distantPast)] }
+        environment.readText = { _ in
+            try? await Task.sleep(for: .seconds(30))
+            return ""
+        }
+        environment.defaults = MemoryDefaults()
+        let search = ScreenshotSearchModel(folders: [], store: ScreenshotTextStore(file: file), environment: environment)
+        defer { model.leaveAllModes() }
+        model.enter(.screenshotSearch(search))
+        search.load()
+        await search.loading?.value
+        let first = try #require(search.reading)
+
+        model.enter(.clipboardHistory)
+        #expect(search.isCovered)
+        await first.value
+        model.leave(.clipboardHistory)
+        #expect(!search.isCovered)
+        let resumed = try #require(search.reading, "reading goes on where it stopped")
+        #expect(resumed != first)
+    }
+
     @Test func escapeInAModeOpenedOverTheFileSearchShowsTheFileSearchAgain() throws {
         model.openFileSearch(with: "invoice")
         model.enter(.clipboardHistory)

@@ -94,6 +94,8 @@ struct ScreenshotSearchView: View {
                 }
                 .scrollEdgeEffectStyle(.soft, for: .vertical)
                 .contentMargins(.all, ThawSpacing.base, for: .scrollContent)
+                // A layout opened on a selection far down shows it, as does each move after.
+                .onAppear { scroll(proxy) }
                 .onChange(of: search.selection) { scroll(proxy) }
             }
             Divider()
@@ -163,7 +165,7 @@ private struct ScreenshotGrid: View {
                 perRow = Screenshots.perRow(width: width, tile: Self.tile, spacing: Self.spacing)
                 search.perRow = perRow
             }
-            .onChange(of: search.selection) {
+            .onChange(of: search.selection, initial: true) {
                 if let shot = search.selectedScreenshot {
                     proxy.scrollTo(shot.id)
                 }

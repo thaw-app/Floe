@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import CryptoKit
 @testable import Floe
 import Foundation
 import Testing
@@ -30,18 +31,12 @@ struct ScreenshotsTests {
     }
 
     @Test func everyWordMustBeInTheNameOrTheTextIgnoringCaseAndAccents() {
-        let invoice = shot("Invoice March", at: 0)
         let words = Screenshots.words(of: "INVOICE café")
         #expect(words == ["invoice", "cafe"])
-        #expect(Screenshots.matches(invoice, words: words, text: "Total at Café Luna"))
-        #expect(!Screenshots.matches(invoice, words: words, text: nil), "the name alone lacks café")
-        #expect(Screenshots.matches(invoice, words: [], text: nil), "no words match everything")
-    }
-
-    @Test func filteringKeepsTheOrderAndAnEmptyQueryKeepsEverything() {
-        let shots = [shot("b", at: 2), shot("a", at: 1)]
-        #expect(Screenshots.filtered(shots, query: "  ") { _ in nil } == shots)
-        #expect(Screenshots.filtered(shots, query: "error") { $0.name == "a" ? "Build error 42" : "fine" }.map(\.name) == ["a"])
+        #expect(Screenshots.matches(haystack: Screenshots.haystack(name: "Invoice March", text: "Total at Café Luna"), words: words))
+        #expect(!Screenshots.matches(haystack: Screenshots.haystack(name: "Invoice March", text: nil), words: words), "the name alone lacks café")
+        #expect(Screenshots.matches(haystack: Screenshots.haystack(name: "Invoice", text: nil), words: []), "no words match everything")
+        #expect(Screenshots.words(of: "  ").isEmpty)
     }
 
     @Test func theExcerptIsTheLineHoldingAWordTheNameLacks() {
@@ -146,6 +141,17 @@ struct ScreenshotFolderTests {
         try #require(CGImageDestinationFinalize(destination))
         defer { try? FileManager.default.removeItem(at: file) }
         #expect(await ScreenshotLibrary.png(of: file)?.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+    }
+
+    @Test func theNewestScreenshotOutsideLibraryAndHiddenFoldersIsTheLatest() {
+        let found = [
+            shot("In Library", at: 5, in: "/Users/me/Library/Caches/App"),
+            shot("Hidden", at: 4, in: "/Users/me/.trash"),
+            shot("Desk", at: 3),
+            shot("Older", at: 2),
+        ]
+        #expect(ScreenshotLibrary.kept(found, home: "/Users/me", limit: 1).map(\.name) == ["Desk"], "the limit counts only those kept")
+        #expect(ScreenshotLibrary.kept(found, home: "/Users/me", limit: 10).map(\.name) == ["Desk", "Older"])
     }
 
     @Test func theFoldersAddedAreSearchedWithWhatSpotlightMarks() async throws {
@@ -255,6 +261,56 @@ struct ScreenshotTextStoreTests {
         #expect(await ScreenshotTextStore(file: file).texts(for: [one, gone]) == [one.id: "one"])
     }
 
+    @Test func anOlderSearchKeepsAScreenshotFoundSinceWhoseFileIsThere() async throws {
+        let file = file()
+        let folder = file.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let fresh = Screenshot(url: folder.appendingPathComponent("fresh.png"), taken: Date(timeIntervalSince1970: 9), modified: Date(timeIntervalSince1970: 9))
+        try Data([0]).write(to: fresh.url)
+        let one = shot("one", at: 1)
+        let older = ScreenshotTextStore(file: file)
+        _ = await older.texts(for: [one])
+        let newer = ScreenshotTextStore(file: file)
+        await newer.record("new", for: fresh)
+        await newer.save(keeping: [one, fresh])
+        await older.record("one", for: one)
+        await older.save(keeping: [one])
+        #expect(await ScreenshotTextStore(file: file).texts(for: [one, fresh]) == [one.id: "one", fresh.id: "new"])
+    }
+
+    @Test func theFileIsSealedAndOnlyItsOwnerCanReadIt() async throws {
+        let file = file()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let seal = ClipboardSeal(key: SymmetricKey(size: .bits256))
+        let one = shot("one", at: 1)
+        let store = ScreenshotTextStore(file: file, seal: seal)
+        await store.record("Password: hunter2", for: one)
+        await store.save(keeping: [one])
+        let data = try Data(contentsOf: file)
+        #expect(data.starts(with: ClipboardSeal.marker))
+        #expect(!String(decoding: data, as: UTF8.self).contains("hunter2"))
+        let permissions = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
+        #expect(permissions == 0o600)
+        #expect(await ScreenshotTextStore(file: file, seal: seal).texts(for: [one]) == [one.id: "Password: hunter2"])
+        let otherKey = ClipboardSeal(key: SymmetricKey(size: .bits256))
+        #expect(await ScreenshotTextStore(file: file, seal: otherKey).texts(for: [one]).isEmpty, "another key opens nothing")
+    }
+
+    @Test func nothingIsWrittenWhileTheKeychainGivesNoKey() async {
+        let file = file()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let one = shot("one", at: 1)
+        let plain = ScreenshotTextStore(file: file, seal: ClipboardSeal(key: nil))
+        await plain.record("from before", for: one)
+        await plain.save(keeping: [one])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        let store = ScreenshotTextStore(file: file, seal: .unavailable)
+        await store.record("secret", for: one)
+        await store.save(keeping: [one])
+        #expect(!FileManager.default.fileExists(atPath: file.path), "and a plain file from before is not left behind")
+    }
+
     @Test func nothingIsWrittenWhenNothingWasRead() async {
         let file = file()
         let store = ScreenshotTextStore(file: file)
@@ -308,6 +364,70 @@ struct ScreenshotTextStoreTests {
         #expect(feature.store.map { $0 !== reading } == true, "a new store, which the old search cannot reach")
     }
 
+    @Test func pasteLatestOnlyCopiesWhenAnotherAppCameToTheFrontOrTheLauncherOpened() async {
+        let pasted = CallLog()
+        let front = CallLog()
+        var said: [String] = []
+        var environment = ScreenshotFeature.Environment()
+        let shot = one
+        environment.latest = { _ in shot }
+        environment.pasting.png = { _ in nil }
+        environment.pasting.write = { url, _ in
+            pasted.note(url.lastPathComponent)
+            return true
+        }
+        environment.pasting.canPasteDirectly = { true }
+        environment.pasting.pressPaste = { pasted.note("⌘V") }
+        environment.pasting.frontApp = { front.all.isEmpty ? 1 : 2 }
+        let feature = ScreenshotFeature(settings: AppSettings(defaults: MemoryDefaults()), file: file(), environment: environment)
+        feature.host.showHUD = { said.append($0) }
+        feature.host.dismiss = { pasted.note("dismiss") }
+
+        feature.pasteLatest()
+        front.note("another app")
+        await feature.pasting?.value
+        #expect(pasted.all == ["one.png"], "copied, and neither the panel closed nor Command-V pressed")
+        #expect(said == ["Copied. Press ⌘V to paste."])
+
+        let opened = ScreenshotFeature(settings: AppSettings(defaults: MemoryDefaults()), file: file(), environment: {
+            var same = environment
+            same.pasting.frontApp = { 1 }
+            return same
+        }())
+        opened.host.showHUD = { said.append($0) }
+        opened.host.dismiss = { pasted.note("dismiss") }
+        opened.host.isPanelShown = { true }
+        opened.pasteLatest()
+        await opened.pasting?.value
+        #expect(pasted.all == ["one.png", "one.png"], "the launcher opened since is left as it is")
+    }
+
+    @Test func turningReadingOffStopsTheSearchOnScreenAndLetsGoOfWhatItRead() async throws {
+        let file = file()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let settings = AppSettings(defaults: MemoryDefaults())
+        var environment = ScreenshotFeature.Environment()
+        let shot = one
+        environment.search.find = { _ in [shot] }
+        environment.search.readText = { _ in "Total 31.00" }
+        environment.search.defaults = MemoryDefaults()
+        let feature = ScreenshotFeature(settings: settings, file: file, environment: environment)
+        let search = feature.newSearch()
+        search.load()
+        await search.loading?.value
+        await search.reading?.value
+        #expect(search.text(of: one) == "Total 31.00")
+
+        settings.readsScreenshotText = false
+        #expect(search.text(of: one) == nil)
+        #expect(search.unread == 0)
+        #expect(!search.actions(for: one).compactMap(\.self).contains { $0.title == "Copy Text in Screenshot" })
+        search.query = "total"
+        #expect(search.results.isEmpty, "only names are searched now")
+        search.query = "one"
+        #expect(search.results == [one])
+    }
+
     @Test func aNewSearchLooksInTheFoldersAddedAndKeepsTheTextOnlyWhileReadingIsOn() async throws {
         let file = file()
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
@@ -350,6 +470,7 @@ struct ScreenshotTextStoreTests {
         }
         environment.pasting.canPasteDirectly = { true }
         environment.pasting.pressPaste = { pasted.append("⌘V") }
+        environment.pasting.frontApp = { 1 }
         let empty = ScreenshotFeature(settings: AppSettings(defaults: MemoryDefaults()), file: file(), environment: environment)
         empty.host.showHUD = { said.append($0) }
         empty.pasteLatest()

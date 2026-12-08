@@ -7,6 +7,7 @@
 
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import CoreGraphics
 
 /// Errors with the message the extension sees.
@@ -316,17 +317,42 @@ extension PasteboardContent {
 
 /// Command keystrokes posted to the frontmost app. Needs Accessibility access to land.
 nonisolated enum KeySimulation {
-    static func command(keyCode: CGKeyCode) {
+    /// Where the keys go: the system's event stream, as if typed. Tests pass their own, so no key reaches the Mac.
+    typealias Post = (CGEvent) -> Void
+    static func system(_ event: CGEvent) {
+        event.post(tap: .cghidEventTap)
+    }
+
+    static func command(keyCode: CGKeyCode, post: Post = system) {
         guard let down = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true), let up = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false)
         else { return }
         down.flags = .maskCommand
         up.flags = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+        post(down)
+        post(up)
     }
 
     /// Pastes (Command-V) into whatever is frontmost.
     static func paste() {
         command(keyCode: 9)
+    }
+
+    /// The most Left arrows a paste is followed by. Past it the cursor stays at the end of what was pasted.
+    static let maxMoveLeft = 2000
+
+    /// Pastes, then moves the text cursor left over the last characters pasted, one Left arrow each, down and up.
+    /// Posted together, so the arrows go where the paste went, and each as it is made, so none are held. Past
+    /// maxMoveLeft the cursor stays at the end.
+    static func paste(movingLeft count: Int, post: Post = system) {
+        command(keyCode: 9, post: post)
+        guard count <= maxMoveLeft else { return }
+        for _ in 0 ..< max(0, count) {
+            for keyDown in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_LeftArrow), keyDown: keyDown) else { continue }
+                // A keyboard's own arrow keys carry these flags, Fn among them: Fn-Left is a key of its own, Home.
+                event.flags = CGEventFlags([.maskNumericPad, .maskSecondaryFn])
+                post(event)
+            }
+        }
     }
 }

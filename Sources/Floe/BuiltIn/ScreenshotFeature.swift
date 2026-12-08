@@ -30,6 +30,8 @@ final class ScreenshotFeature {
     private let file: URL
     var environment: Environment
     private var observer: AnyCancellable?
+    /// The search on screen, told when reading is turned off so it stops and lets go of what it read.
+    private weak var current: ScreenshotSearchModel?
 
     init(settings: AppSettings, file: URL = ScreenshotTextStore.appFile, environment: Environment = Environment()) {
         self.settings = settings
@@ -48,19 +50,24 @@ final class ScreenshotFeature {
     /// A search for the view, made afresh each time it opens: the folders as they are now, and the text read so far
     /// while reading is on.
     func newSearch() -> ScreenshotSearchModel {
-        ScreenshotSearchModel(folders: folders, store: store, environment: environment.search)
+        let search = ScreenshotSearchModel(folders: folders, store: store, environment: environment.search)
+        current = search
+        return search
     }
 
+    /// Pastes into the app in front when the command ran. Should another app come to the front, or the launcher open,
+    /// before the screenshot is ready, it is left on the clipboard instead.
     func pasteLatest() {
         let host = host
         let environment = environment
         let folders = folders
+        let target = environment.pasting.frontApp()
         pasting = Task {
             guard let shot = await environment.latest(folders) else {
                 host.showHUD(String(localized: "No screenshots found", bundle: .floe))
                 return
             }
-            await environment.pasting.paste(shot.url, host: host)
+            await environment.pasting.paste(shot.url, host: host, into: target)
         }
     }
 
@@ -70,6 +77,7 @@ final class ScreenshotFeature {
         } else {
             let stopped = store ?? ScreenshotTextStore(file: file)
             store = nil
+            current?.stopReading()
             forgetting = Task { await stopped.forget() }
         }
     }

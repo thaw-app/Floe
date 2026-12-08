@@ -18,11 +18,23 @@ extension LauncherModel {
         if let replaced = modes.enter(mode) {
             end(replaced)
         }
+        pauseCoveredReading()
     }
 
     func leave(_ kind: LauncherMode.Kind) {
         if let left = modes.leave(kind) {
             end(left)
+        }
+        pauseCoveredReading()
+    }
+
+    /// Search Screenshots reads only while it is on screen: under another mode it waits, and on top again it goes on.
+    private func pauseCoveredReading() {
+        guard let search = modes.screenshotSearch else { return }
+        if case .screenshotSearch = mode {
+            search.resumeReading()
+        } else {
+            search.pauseReading()
         }
     }
 
