@@ -12,7 +12,7 @@ import AppKit
 /// A 1024-pixel image takes about 0.2 s and 85 MiB while it is read, and 17 MiB stays held afterwards. The first read
 /// on a Mac can take half a minute while the system prepares its text model.
 final class ClipboardTextReader {
-    typealias Recognize = @Sendable (CGImage) async -> String
+    typealias Recognize = @concurrent @Sendable (CGImage) async -> String
 
     /// The longer side an original image file is read at. The stored image is smaller, and small text is lost in it.
     nonisolated static let originalMaxPixels = 2048
@@ -24,7 +24,7 @@ final class ClipboardTextReader {
     /// Images that gave no picture this session, such as those a locked history cannot open. Tried again at launch.
     private var unreadable: Set<UUID> = []
 
-    init(recognize: @escaping Recognize = { await ScreenTools.read($0).text }, isOn: @escaping () -> Bool = { AppSettings.shared.recordsClipboardHistory }) {
+    init(recognize: @escaping Recognize = { await ScreenTools.read($0).text }, isOn: @escaping () -> Bool) {
         self.recognize = recognize
         self.isOn = isOn
     }
@@ -39,16 +39,17 @@ final class ClipboardTextReader {
         guard running == nil, isOn(),
               let entry = store.entries.first(where: { $0.kind == .image && $0.recognizedText == nil && !unreadable.contains($0.id) })
         else { return }
-        let original = Self.unchangedOriginal(of: entry)
+        let original = entry.filePaths?.first.map { URL(fileURLWithPath: $0) }
         let stamp = entry.fileStamp
         let stored = entry.imageFile
         let read = store.files.read
         running = Task { [weak self, weak store, recognize] in
             let picture = await Self.picture(original: original, stamp: stamp, stored: stored, read: read)
-            let text = if let picture { await recognize(picture) } else { String?.none }
+            // Switched off meanwhile: the image stays unread until the history is on again.
+            let text = if let picture, self?.isOn() == true { await recognize(picture) } else { String?.none }
             guard let self else { return }
             running = nil
-            guard let store else { return }
+            guard let store, isOn() else { return }
             if let text {
                 store.setRecognizedText(text, of: entry.id)
             } else {
@@ -58,27 +59,19 @@ final class ClipboardTextReader {
         }
     }
 
-    /// The file an image was copied as, while it is still the file it was then.
-    nonisolated static func unchangedOriginal(
-        of entry: ClipboardEntry,
-        stamp look: (String) -> String? = ClipboardEntry.fileStamp(of:)
-    ) -> URL? {
-        guard let path = entry.filePaths?.first, let stamp = entry.fileStamp, look(path) == stamp else { return nil }
-        return URL(fileURLWithPath: path)
-    }
-
-    /// The image to read: the original file while its stamp still matches once read, else the stored image. Nil when
-    /// neither opens.
+    /// The image to read: the original file while its stamp matches before and after it is read, else the stored
+    /// image. Nil when neither opens. Off the main thread, since the original may be on a slow network drive.
     @concurrent
     nonisolated static func picture(
         original: URL?,
         stamp: String?,
         stored: String?,
         read: @Sendable (String) -> Data?,
-        look: (String) -> String? = ClipboardEntry.fileStamp(of:)
+        look: @Sendable (String) -> String? = ClipboardEntry.fileStamp(of:)
     ) async -> CGImage? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        if let original, let source = CGImageSourceCreateWithURL(original as CFURL, options),
+        if let original, let stamp, look(original.path) == stamp,
+           let source = CGImageSourceCreateWithURL(original as CFURL, options),
            let image = source.thumbnail(at: 0, maxPixelSize: originalMaxPixels), look(original.path) == stamp
         {
             return image

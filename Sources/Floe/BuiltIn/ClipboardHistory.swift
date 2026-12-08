@@ -34,8 +34,13 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
     /// The files Quick Look can show for this copy: those copied, or the file an image was copied as, that are
     /// still there. A copied image itself is not written out for it: the history keeps it sealed.
     func quickLookFiles(exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> [URL] {
-        guard kind == .file || kind == .image else { return [] }
+        guard namesQuickLookFiles else { return [] }
         return (filePaths ?? []).filter(exists).map { URL(fileURLWithPath: $0) }
+    }
+
+    /// Whether the copy names files for Quick Look, without looking at the disk, which may be a slow network drive.
+    var namesQuickLookFiles: Bool {
+        (kind == .file || kind == .image) && !(filePaths ?? []).isEmpty
     }
 
     /// Every file in the clipboard folder this entry owns.

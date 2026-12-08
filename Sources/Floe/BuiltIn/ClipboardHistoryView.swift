@@ -87,7 +87,7 @@ struct ClipboardHistoryView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .contentMargins(.all, ThawSpacing.base, for: .scrollContent)
-            .onChange(of: history.entries.map(\.id)) { clipboard.entriesChanged() }
+            .onChange(of: history.entries) { clipboard.entriesChanged() }
             .onChange(of: clipboard.selection) {
                 if entries.indices.contains(clipboard.selection) {
                     proxy.scrollTo(entries[clipboard.selection].id)
@@ -182,7 +182,7 @@ struct ClipboardHistoryView: View {
                 ShortcutHintButton(title: ClipboardRow.deleteTitle) { clipboard.delete(entry) } hint: {
                     KeyCapView(text: "⌫")
                 }
-                if !entry.quickLookFiles().isEmpty {
+                if entry.namesQuickLookFiles {
                     ShortcutHintButton(title: String(localized: "Quick Look", bundle: .floe, comment: "A button that previews the copied files.")) { clipboard.preview(entry) } hint: {
                         KeyCapView(text: "⌘")
                         KeyCapView(text: "Y")

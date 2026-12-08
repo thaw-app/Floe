@@ -31,6 +31,19 @@ private final nonisolated class Recorder: Sendable {
     }
 }
 
+/// File stamps handed out in turn, as a file replaced between two looks would give them.
+private final nonisolated class Stamps: Sendable {
+    private let left: Mutex<[String?]>
+
+    init(_ stamps: [String?]) {
+        left = Mutex(stamps)
+    }
+
+    func next() -> String? {
+        left.withLock { $0.isEmpty ? nil : $0.removeFirst() }
+    }
+}
+
 /// Vision is never run: a stand-in reads every picture as the same invoice.
 @MainActor
 @Suite("Text read from copied images")
@@ -166,14 +179,22 @@ final class ClipboardTextReaderTests {
         #expect(store.entries.isEmpty)
     }
 
-    @Test func theOriginalFileIsUsedOnlyWhileItIsUnchanged() {
-        let entry = ClipboardEntry(id: UUID(), kind: .image, filePaths: ["/shots/a.png"], fileStamp: "1", date: Date(), pinned: false)
-        #expect(ClipboardTextReader.unchangedOriginal(of: entry) { _ in "1" } == URL(fileURLWithPath: "/shots/a.png"))
-        #expect(ClipboardTextReader.unchangedOriginal(of: entry) { _ in "2" } == nil)
-        #expect(ClipboardTextReader.unchangedOriginal(of: entry) { _ in nil } == nil)
-        var pasted = entry
-        pasted.fileStamp = nil
-        #expect(ClipboardTextReader.unchangedOriginal(of: pasted) { _ in "1" } == nil)
+    @Test func switchingTheHistoryOffDuringAReadKeepsNothingAndLeavesTheImageForLater() async throws {
+        var answers = [true]
+        var isOn = false
+        let reader = reader { answers.isEmpty ? isOn : answers.removeFirst() }
+        let store = store(reading: nil)
+        await waitFor("the list loads") { store.isLoaded }
+        store.record(try image(png(width: 64, height: 45), at: 1))
+        await waitFor("the image joins the list") { store.entries.count == 1 }
+        reader.readNext(in: store)
+        #expect(reader.isReading, "the history was on when the read started")
+        await waitFor("the read ends") { !reader.isReading }
+        #expect(store.entries.first?.recognizedText == nil)
+        #expect(recorder.widths.isEmpty, "the picture is not read once the history is off")
+        isOn = true
+        reader.readNext(in: store)
+        await waitFor("the image is read once the history is on again") { store.entries.first?.recognizedText != nil }
     }
 
     @Test func theOriginalIsReadLargerThanTheStoredImage() async throws {
@@ -186,7 +207,12 @@ final class ClipboardTextReaderTests {
         let large = await ClipboardTextReader.picture(original: original, stamp: stamp, stored: "stored", read: { _ in stored })
         #expect(large?.width == ClipboardTextReader.originalMaxPixels)
         let replaced = await ClipboardTextReader.picture(original: original, stamp: "before", stored: "stored", read: { _ in stored })
-        #expect(replaced?.width == 64, "a file replaced while it was read gives way to the stored image")
+        #expect(replaced?.width == 64, "a file that is not the one copied gives way to the stored image")
+        let looks = Stamps([stamp, "after"])
+        let changed = await ClipboardTextReader.picture(original: original, stamp: stamp, stored: "stored", read: { _ in stored }, look: { _ in looks.next() })
+        #expect(changed?.width == 64, "so does one replaced while it is read")
+        let unstamped = await ClipboardTextReader.picture(original: original, stamp: nil, stored: "stored", read: { _ in stored })
+        #expect(unstamped?.width == 64, "an image with no file stamp is read from the history")
         let gone = await ClipboardTextReader.picture(original: directory.appendingPathComponent("gone.png"), stamp: stamp, stored: "stored", read: { _ in stored })
         #expect(gone?.width == 64)
         let none = await ClipboardTextReader.picture(original: nil, stamp: nil, stored: "stored", read: { _ in nil })
@@ -201,8 +227,10 @@ final class ClipboardTextReaderTests {
         #expect(files.quickLookFiles { $0 == "/a.pdf" } == [URL(fileURLWithPath: "/a.pdf")])
         let shot = ClipboardEntry(id: UUID(), kind: .image, filePaths: ["/shot.png"], date: date, pinned: false)
         #expect(shot.quickLookFiles { _ in true } == [URL(fileURLWithPath: "/shot.png")])
+        #expect(files.namesQuickLookFiles && shot.namesQuickLookFiles)
         let pasted = ClipboardEntry(id: UUID(), kind: .image, date: date, pinned: false)
         #expect(pasted.quickLookFiles { _ in true }.isEmpty, "a pasted image has no file, and none is written for it")
+        #expect(!pasted.namesQuickLookFiles)
         let link = ClipboardEntry(id: UUID(), kind: .link, text: "file:///a.pdf", filePaths: ["/a.pdf"], date: date, pinned: false)
         #expect(link.quickLookFiles { _ in true }.isEmpty)
     }
