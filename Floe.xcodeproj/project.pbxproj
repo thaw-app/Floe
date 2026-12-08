@@ -446,7 +446,6 @@
 		EF0417348AC35363DB22EE34 /* Checkpoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89ED74354093BA999EF70780 /* Checkpoints.swift */; };
 		EF336ED0ABEE5F7045163631 /* FloeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE33B90505045A8A2B0BEA4 /* FloeIntents.swift */; };
 		EFFFF0BD249A3A82BC1E2783 /* ModeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAB21F1158EF43FF4513FAB /* ModeHost.swift */; };
-		F0529907458FBFD0A0F3C605 /* OnboardingPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD81053F5B62D6BD56584063 /* OnboardingPage.swift */; };
 		F0743DF4202A9011B50551A0 /* ScreenshotFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD7BE43CD5CE246DEFEB9C7 /* ScreenshotFeature.swift */; };
 		F3D47F054DB42BC7A6DB4E3F /* SettingsSearchContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44B60602E2E024D1E6485FA /* SettingsSearchContent.swift */; };
 		F3E16627265E66FE4DECE86E /* RaycastImportFlow+Live.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B20AD1A7155FDDE7E32B5E9 /* RaycastImportFlow+Live.swift */; };
@@ -804,7 +803,6 @@
 		ACBB62A556549C2682A1A67B /* ExtensionStore+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtensionStore+Updates.swift"; sourceTree = "<group>"; };
 		ACEA04274E0B77D710CBC5AC /* ReminderRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderRows.swift; sourceTree = "<group>"; };
 		AD6E736E94FFB03FFF4F6845 /* SettingsTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTransfer.swift; sourceTree = "<group>"; };
-		AD81053F5B62D6BD56584063 /* OnboardingPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPage.swift; sourceTree = "<group>"; };
 		AE77F4EE054A6C520DC7476B /* Floe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Floe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF82F110485EAF0110112262 /* ThawUIWords+Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThawUIWords+Permissions.swift"; sourceTree = "<group>"; };
 		AFD6BB901BAC3B6C007C605B /* ActionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionOptions.swift; sourceTree = "<group>"; };
@@ -1512,7 +1510,6 @@
 			isa = PBXGroup;
 			children = (
 				D8D79EA3EB009DD3B96364B0 /* OnboardingDoneView.swift */,
-				AD81053F5B62D6BD56584063 /* OnboardingPage.swift */,
 				5C0D9B04517C094B3D5D0788 /* OnboardingPermissionsView.swift */,
 				EEDEE9B782C234A4509ADE9E /* OnboardingSequencer.swift */,
 				A3F1F04CB5B238D464961288 /* OnboardingView.swift */,
@@ -2111,7 +2108,6 @@
 				27B9A208BDA5311318ECEB4F /* Notes.swift in Sources */,
 				3284824936A5F83B2CDDB249 /* OAuthBroker.swift in Sources */,
 				B39D9C7B5B04E3357813139A /* OnboardingDoneView.swift in Sources */,
-				F0529907458FBFD0A0F3C605 /* OnboardingPage.swift in Sources */,
 				9EC589D757037EEF9F8A11F5 /* OnboardingPermissionsView.swift in Sources */,
 				361E83BBF8F979512CD7AEF3 /* OnboardingSequencer.swift in Sources */,
 				05DE26C5F339D6E008D554CE /* OnboardingView.swift in Sources */,
@@ -2572,7 +2568,7 @@
 			repositoryURL = "https://github.com/thaw-app/ThawUI";
 			requirement = {
 				kind = exactVersion;
-				version = 1.5.1;
+				version = 2.0.0;
 			};
 		};
 		3BBA907D0296C51B960B8103 /* XCRemoteSwiftPackageReference "swift-http-types" */ = {
