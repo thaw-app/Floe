@@ -102,7 +102,7 @@ nonisolated struct ThawUIStringsSourceGuardTests {
         "ThawSection", "ThawBadge", "ThawEmptyState", "SettingsWarningPill", "SettingsPrivacyNotice", "ThawFirstRunHint",
         "ThawPicker", "ThawMenu", "ThawSlider", "ThawPillPicker", "ThawPillPicker.Option", "ThawSegment", "ThawListHeading",
         "SecondsSliderRow", "SettingsFilterField", "NoMatchesState", "SettingsSearchKeyboard", "AboutMenuItem",
-        "OnboardingStepIndicator", "ThawHintTipViewStyle", "ThawCheckboxToggleStyle",
+        "ThawHintTipViewStyle", "ThawCheckboxToggleStyle",
     ]
 
     /// Parameters that take a name rather than text.
