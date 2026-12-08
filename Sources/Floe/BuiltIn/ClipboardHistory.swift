@@ -34,15 +34,15 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
         (imageFile.map { [$0] } ?? []) + (formats.map { Array($0.values) } ?? [])
     }
 
-    /// What identifies a duplicate for merging: same kind and same content.
-    var identity: String {
+    /// Whether the other entry is the same copy, for merging: same kind and same content. Compared in place, so
+    /// a long text is not copied to find out.
+    func hasSameContent(as other: ClipboardEntry) -> Bool {
+        guard kind == other.kind else { return false }
         switch kind {
-        case .text, .link:
-            return "\(kind.rawValue):\(text ?? "")"
+        case .text, .link, .image:
+            return (text ?? "") == (other.text ?? "")
         case .file:
-            return "file:\((filePaths ?? []).joined(separator: "\n"))"
-        case .image:
-            return "image:\(text ?? "")"
+            return (filePaths ?? []) == (other.filePaths ?? [])
         }
     }
 
@@ -253,7 +253,7 @@ final class ClipboardHistoryStore: ObservableObject {
         for (name, bytes) in sizes {
             ledger.set(name, bytes: bytes)
         }
-        if let existing = entries.first(where: { $0.identity == next.identity }) {
+        if let existing = entries.first(where: { $0.hasSameContent(as: next) }) {
             next.pinned = existing.pinned
             next.id = existing.id
             existing.fileNames.filter { !next.fileNames.contains($0) }.forEach(removeFile)
