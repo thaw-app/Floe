@@ -85,6 +85,14 @@ extension ActionPanelDriver {
     }
 }
 
+/// How an action panel's search finds a row, the same for an extension's ⌘K and Floe's own: the title holds what
+/// was typed, with case and accents ignored.
+enum ActionPanelSearch {
+    nonisolated static func matches(_ title: String, query: String) -> Bool {
+        title.localizedStandardContains(query)
+    }
+}
+
 /// The action panel: a search line, then the rows under their headings, each with its icon and keys, on glass
 /// above the bottom bar.
 struct ActionPanelCard: View {

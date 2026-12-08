@@ -187,6 +187,15 @@ struct ActionStateTests {
         #expect(ViewState.menuEntries(in: tree, query: "nothing").isEmpty)
         #expect(ViewState.menuEntries(in: nil, query: "").isEmpty)
     }
+
+    @Test func theActionSearchIgnoresAccentsAndCase() {
+        let tree = Fixture.tree(Fixture.node("ActionPanel", id: 100, children: [
+            Fixture.action("Open Résumé", id: 1),
+        ]))
+        #expect(ViewState.menuEntries(in: tree, query: "resume").map(\.id) == [1])
+        #expect(ViewState.menuEntries(in: tree, query: "RÉSUMÉ").map(\.id) == [1])
+        #expect(ViewState.menuEntries(in: tree, query: "resumes").isEmpty)
+    }
 }
 
 struct FormStateTests {
