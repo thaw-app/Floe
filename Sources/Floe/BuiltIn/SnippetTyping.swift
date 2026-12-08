@@ -70,9 +70,6 @@ nonisolated struct KeywordBuffer: Equatable {
 
 /// Lends the pasteboard to an expansion, which pastes with Command-V, and puts back what was there.
 enum SnippetPasteboard {
-    /// The nspasteboard.org marker for content put back by a program, which clipboard managers already hold.
-    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
-
     struct Loan {
         let saved: SavedPasteboard.Snapshot
         /// The pasteboard's change count right after the snippet was written.
@@ -98,7 +95,7 @@ enum SnippetPasteboard {
         loan.saved.restore(to: pasteboard)
         if !loan.saved.items.isEmpty {
             // Clipboard history already has this content from when it was copied, or chose not to keep it.
-            pasteboard.setString("", forType: transientType)
+            pasteboard.setString("", forType: .transient)
         }
         return true
     }
