@@ -38,17 +38,25 @@ struct SnippetTests {
         #expect(Snippet.expansion(of: "a{cursor}é👍🏽", clipboard: "").cursorBack == 2, "characters, not code units")
     }
 
-    @Test func theCursorMovesBackOneLeftArrowEachUpToTheLimit() throws {
-        let arrows = KeySimulation.leftArrows(3)
-        #expect(arrows.count == 6, "a press and a release for each character")
-        #expect(arrows.allSatisfy { $0.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_LeftArrow) })
-        #expect(arrows.map { $0.type == .keyDown } == [true, false, true, false, true, false])
-        let first = try #require(arrows.first)
-        #expect(first.flags.contains([.maskNumericPad, .maskSecondaryFn]), "the flags a keyboard's own arrow keys carry")
-        #expect(KeySimulation.leftArrows(0).isEmpty)
-        #expect(KeySimulation.leftArrows(-1).isEmpty)
-        #expect(KeySimulation.leftArrows(KeySimulation.maxMoveLeft).count == 2 * KeySimulation.maxMoveLeft)
-        #expect(KeySimulation.leftArrows(KeySimulation.maxMoveLeft + 1).isEmpty, "past the limit the cursor stays at the end")
+    /// The keys a paste moving left by count sends, in order: "⌘V↓" for a key down with Command, "←↑" for an arrow up.
+    private func keys(movingLeft count: Int) -> [String] {
+        var keys: [String] = []
+        KeySimulation.paste(movingLeft: count) { event in
+            let code = event.getIntegerValueField(.keyboardEventKeycode)
+            let name = code == 9 && event.flags.contains(.maskCommand) ? "⌘V" : code == Int64(kVK_LeftArrow) && event.flags.contains([.maskNumericPad, .maskSecondaryFn]) ? "←" : "?\(code)"
+            keys.append(name + (event.type == .keyDown ? "↓" : "↑"))
+        }
+        return keys
+    }
+
+    @Test func theCursorMovesBackOneLeftArrowEachAfterThePasteUpToTheLimit() {
+        #expect(keys(movingLeft: 0) == ["⌘V↓", "⌘V↑"])
+        #expect(keys(movingLeft: -1) == ["⌘V↓", "⌘V↑"])
+        #expect(keys(movingLeft: 2) == ["⌘V↓", "⌘V↑", "←↓", "←↑", "←↓", "←↑"], "the paste first, then a press and a release for each character")
+        let most = keys(movingLeft: KeySimulation.maxMoveLeft)
+        #expect(most.count == 2 + 2 * KeySimulation.maxMoveLeft)
+        #expect(most.dropFirst(2).allSatisfy { $0.hasPrefix("←") })
+        #expect(keys(movingLeft: KeySimulation.maxMoveLeft + 1) == ["⌘V↓", "⌘V↑"], "past the limit the cursor stays at the end")
     }
 
     @MainActor
@@ -60,8 +68,10 @@ struct SnippetTests {
         model.runner.pasteboard = pasteboard
         model.runner.canPressKeys = { true }
         model.runner.pressPaste = { pressed.append($0) }
-        model.activate(.snippet(Snippet(name: "Greeting", keyword: ";hi", text: "Hi {cursor}, see you")))
-        #expect(pasteboard.string(forType: .string) == "Hi , see you")
+        pasteboard.clearContents()
+        pasteboard.setString("Ana", forType: .string)
+        model.activate(.snippet(Snippet(name: "Greeting", keyword: ";hi", text: "Hi {clipboard}{cursor}, see you")))
+        #expect(pasteboard.string(forType: .string) == "Hi Ana, see you", "the clipboard it fills in is the runner's")
         for _ in 0 ..< 100 where pressed.isEmpty {
             try await Task.sleep(for: .milliseconds(10))
         }

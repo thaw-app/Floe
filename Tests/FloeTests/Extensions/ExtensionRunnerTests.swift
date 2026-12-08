@@ -94,9 +94,9 @@ struct ExtensionRunnerTests {
         #expect(pressed == [5], "after the panel is gone, so the keys reach the app behind it")
     }
 
-    @Test func withoutAccessibilityAPasteIsLeftOnTheClipboard() throws {
+    @Test func withoutAccessibilityAPasteIsLeftOnTheClipboard() {
         let runner = runner()
-        try withPasteboard { pasteboard in
+        withPasteboard { pasteboard in
             var pressed: [Int] = []
             runner.pasteboard = pasteboard
             runner.canPressKeys = { false }
