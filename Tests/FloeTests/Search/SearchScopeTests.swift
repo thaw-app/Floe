@@ -293,6 +293,23 @@ struct SearchScopeTests {
         #expect(scope.updates(for: "meeting", context: SearchContext(query: "")) == nil, "the history is already in memory")
     }
 
+    @Test func theSearchTextFollowsTheCopies() {
+        let memo = ClipboardSearchText()
+        let first = [clip("One"), clip("Two")]
+        #expect(memo.texts(for: first) == first.map(ClipboardSearchText.text(of:)))
+        #expect(memo.texts(for: first)[0].contains("one"))
+        let second = first + [clip("Three")]
+        let texts = memo.texts(for: second)
+        #expect(texts.count == 3)
+        #expect(texts[2].contains("three"))
+    }
+
+    @Test func searchingIgnoresCaseOnceLowercased() {
+        let entries = [clip("Meeting AGENDA")]
+        let found = ClipboardSearchScope.matching(entries, query: "agenda meeting", searchText: ClipboardSearchText())
+        #expect(found.map(\.text) == ["Meeting AGENDA"])
+    }
+
     @Test func theClipboardScopeStopsAtItsLimit() {
         let entries = (0 ..< ClipboardSearchScope.limit + 10).map { clip("copy \($0)", age: TimeInterval($0)) }
         let scope = ClipboardSearchScope { entries }

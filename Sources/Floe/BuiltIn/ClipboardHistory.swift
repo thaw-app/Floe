@@ -49,8 +49,9 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
     var title: String {
         switch kind {
         case .text, .link:
-            let first = (text ?? "").split(separator: "\n").first.map(String.init) ?? ""
-            return String(first.prefix(120))
+            // The first line with something on it, read from the start: a copy can be megabytes long.
+            let head = (text ?? "").drop { $0 == "\n" }.prefix(120)
+            return String(head.prefix { $0 != "\n" })
         case .file:
             let paths = filePaths ?? []
             if paths.count == 1 {

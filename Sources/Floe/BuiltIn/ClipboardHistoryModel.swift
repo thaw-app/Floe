@@ -35,6 +35,9 @@ final class ClipboardHistoryModel: ObservableObject {
         store()
     }
 
+    /// The copies' search text, made once per change of the history.
+    private let searchText = ClipboardSearchText()
+
     /// The last answer, kept while the query and the copies stay the same: the view asks several times a pass.
     private var matched: (query: String, entries: [ClipboardEntry], matching: [ClipboardEntry])?
 
@@ -45,7 +48,7 @@ final class ClipboardHistoryModel: ObservableObject {
         if let matched, matched.query == query, matched.entries == entries {
             return matched.matching
         }
-        let matching = ClipboardSearchScope.matching(entries, query: query)
+        let matching = ClipboardSearchScope.matching(entries, query: query, searchText: searchText)
         matched = (query, entries, matching)
         return matching
     }

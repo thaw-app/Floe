@@ -709,3 +709,31 @@ struct ClipboardEntryDuplicateTests {
         #expect(entry(.file, files: nil).hasSameContent(as: entry(.file, files: [])))
     }
 }
+
+/// The one line a copy is listed by.
+struct ClipboardEntryTitleTests {
+    private func title(_ text: String?) -> String {
+        ClipboardEntry(id: UUID(), kind: .text, text: text, date: .now, pinned: false).title
+    }
+
+    @Test func theFirstLineIsTheTitle() {
+        #expect(title("first\nsecond") == "first")
+    }
+
+    @Test func emptyLinesBeforeItAreSkipped() {
+        #expect(title("\n\n  indented\nnext") == "  indented")
+    }
+
+    @Test func aLongLineIsCutAt120Characters() {
+        #expect(title(String(repeating: "a", count: 500)) == String(repeating: "a", count: 120))
+    }
+
+    @Test func aHugeCopyIsReadOnlyAtItsStart() {
+        #expect(title("x\n" + String(repeating: "y", count: 2_000_000)) == "x")
+    }
+
+    @Test func noTextHasNoTitle() {
+        #expect(title("") == "")
+        #expect(title(nil) == "")
+    }
+}
