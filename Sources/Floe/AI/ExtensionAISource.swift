@@ -26,15 +26,29 @@ nonisolated extension AIAnswer {
         }
     }
 
-    /// Whether one extension should be told AI is there, with the source it is pinned to.
+    /// Whether one extension, or Ask AI for nil, should be told AI is there: AI is on, the source it would use can
+    /// answer, and the "only on this Mac" switch allows that source.
     @MainActor
-    static func isAvailable(for extensionName: String?) -> Bool {
-        AppSettings.shared.aiEnabled && isAvailable(
-            choice: configured(for: extensionName),
-            localOnly: AppSettings.shared.aiOnThisMacOnly,
+    static func isAvailable(for extensionName: String?, _ settings: AppSettings = .shared) -> Bool {
+        settings.aiEnabled && isAvailable(
+            choice: configured(for: extensionName, settings),
+            localOnly: settings.aiOnThisMacOnly,
             toolInstalled: { AIEngine.isAvailable },
             appleIntelligenceReady: { AppleIntelligence.problem == nil }
         )
+    }
+
+    /// What a request is answered with, read from the settings when it is asked: the source for the extension, or
+    /// Ask AI's for nil, whether only this Mac's AI may answer, and whether AI is on.
+    struct RequestSettings: Sendable {
+        let choice: Choice
+        let localOnly: Bool
+        let isOn: Bool
+    }
+
+    @MainActor
+    static func requestSettings(for extensionName: String?, _ settings: AppSettings = .shared) -> RequestSettings {
+        RequestSettings(choice: configured(for: extensionName, settings), localOnly: settings.aiOnThisMacOnly, isOn: settings.aiEnabled)
     }
 }
 

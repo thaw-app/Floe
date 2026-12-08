@@ -83,9 +83,9 @@ final class AskAIModel: ObservableObject {
 
     /// How Ask AI is answered: by the source chosen on the AI page, as an extension's `AI.ask` is.
     static let live: Request = { conversation, emit in
-        let (choice, localOnly, isOn) = await MainActor.run { (AIAnswer.configured(), AppSettings.shared.aiOnThisMacOnly, AppSettings.shared.aiEnabled) }
-        try AIAnswer.requireOn(isOn)
-        return try await AIAnswer.answer(conversation, model: nil, choice: choice, localOnly: localOnly, emit: emit)
+        let asked = await MainActor.run { AIAnswer.requestSettings(for: nil) }
+        try AIAnswer.requireOn(asked.isOn)
+        return try await AIAnswer.answer(conversation, model: nil, choice: asked.choice, localOnly: asked.localOnly, emit: emit)
     }
 
     init(

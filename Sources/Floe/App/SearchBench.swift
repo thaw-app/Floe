@@ -75,7 +75,7 @@ private func benchSettings() -> AppSettings {
 func runSearchBench(queries: [String]) -> Never {
     _ = NSApplication.shared
     let model = LauncherModel(snapshot: timedCatalog())
-    model.canAskAI = AskAI.availabilityCheck { AIAnswer.isAvailable }
+    model.canAskAI = AskAI.availabilityCheck { AIAnswer.isAvailable(for: nil) }
     let frame = NSRect(origin: NSPoint(x: -4000, y: -4000), size: model.panelState.windowSize(in: .extended))
     let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
     // Timed: the work one change costs. The run loop's turn afterwards is not, since it mostly waits.

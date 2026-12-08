@@ -73,7 +73,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             }
         )
         model.panelHost.showFloatingNote = { [weak self] in self?.floatingNote.show() }
-        model.canAskAI = AskAI.availabilityCheck { AIAnswer.isAvailable }
+        model.canAskAI = AskAI.availabilityCheck { AIAnswer.isAvailable(for: nil) }
         model.typing.window = 0.03
         // A shell suggestion's snapshot arrived: rows read again, so they are there without another key.
         ShellSnapshots.shared.whenChanged { [weak self] in self?.model.refresh() }
