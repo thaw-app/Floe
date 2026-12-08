@@ -9,6 +9,8 @@ import Foundation
 
 /// The text read in each screenshot, kept in Floe's caches so a screenshot is read once and not at every search.
 /// A screenshot whose file changed since is read again, and one that is gone is dropped at the next save.
+/// Screenshots hold passwords and codes, so the file is sealed as the clipboard history is, and only its owner can
+/// read it.
 actor ScreenshotTextStore {
     struct Entry: Codable, Equatable {
         var modified: Date
@@ -23,13 +25,21 @@ actor ScreenshotTextStore {
     }
 
     private let file: URL
+    private let seal: @Sendable () -> ClipboardSeal
+    private let exists: @Sendable (String) -> Bool
     private var entries: [String: Entry]?
     private var changed = false
     /// Set by forget, after which nothing more is kept: a search still reading may finish after it.
     private var isForgotten = false
 
-    init(file: URL) {
+    init(
+        file: URL,
+        seal: @autoclosure @escaping @Sendable () -> ClipboardSeal = .app,
+        exists: @escaping @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) {
         self.file = file
+        self.seal = seal
+        self.exists = exists
     }
 
     /// What was read from each screenshot that has not changed since, by path.
@@ -57,19 +67,19 @@ actor ScreenshotTextStore {
         changed = true
     }
 
-    /// Writes what changed, keeping only the screenshots still there. Nothing is written when neither did. What
-    /// the file holds that this store does not is kept: an earlier showing of the view may have saved since.
+    /// Writes what changed, dropping the screenshots that are gone: those not among the ones found whose file is
+    /// not there either. A screenshot another showing of the view found since is kept, as its file is there. Nothing
+    /// is written when nothing changed or went. What the file holds that this store does not is kept too.
     func save(keeping shots: [Screenshot]) {
         guard !isForgotten else { return }
         var entries = loaded()
-        let kept = Set(shots.map(\.id))
-        guard changed || entries.keys.contains(where: { !kept.contains($0) }) else { return }
-        entries.merge(Self.read(file)) { mine, _ in mine }
-        entries = entries.filter { kept.contains($0.key) }
+        let found = Set(shots.map(\.id))
+        let isKept = { (path: String) in found.contains(path) || self.exists(path) }
+        guard changed || entries.keys.contains(where: { !isKept($0) }) else { return }
+        entries.merge(read()) { mine, _ in mine }
+        entries = entries.filter { isKept($0.key) }
         self.entries = entries
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: [.atomic])
+        write(entries)
         changed = false
     }
 
@@ -85,12 +95,28 @@ actor ScreenshotTextStore {
         if let entries {
             return entries
         }
-        let read = Self.read(file)
+        let read = read()
         entries = read
         return read
     }
 
-    private static func read(_ file: URL) -> [String: Entry] {
-        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+    /// Empty when the file is missing, or sealed with a key the keychain does not give now: it is only a cache.
+    private func read() -> [String: Entry] {
+        guard let data = try? Data(contentsOf: file), let opened = seal().open(data, name: Self.fileName) else { return [:] }
+        return (try? JSONDecoder().decode([String: Entry].self, from: opened)) ?? [:]
+    }
+
+    /// Nothing is written while the keychain gives no key, and the file there is deleted, so no text is left plain:
+    /// it is only a cache, read again later.
+    private func write(_ entries: [String: Entry]) {
+        guard let data = try? JSONEncoder().encode(entries) else { return }
+        guard let sealed = try? seal().seal(data, name: Self.fileName) else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard (try? sealed.write(to: file, options: [.atomic])) != nil else { return }
+        PrivateStorage.restrict(file, to: 0o600)
+        PrivateStorage.excludeFromBackups(file)
     }
 }

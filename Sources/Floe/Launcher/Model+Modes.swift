@@ -43,6 +43,7 @@ extension LauncherModel {
             refocus: { [weak self] in self?.focusToken += 1 },
             close: close,
             showActions: { [weak self] in self?.panelHost.showActions() },
+            isPanelShown: { [weak self] in self?.isPanelShown ?? false },
             paste: { [weak self] in self?.runner.paste(text: $0) }
         )
     }

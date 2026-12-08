@@ -23,6 +23,8 @@ struct ModeHost {
     var close: () -> Void = { /* no root search */ }
     /// Opens or closes the Actions menu of the view on screen.
     var showActions: () -> Void = { /* no menu */ }
+    /// Whether the launcher is on screen, for work that finishes after the user may have opened it again.
+    var isPanelShown: () -> Bool = { false }
     /// Puts text into the app the user came from, as a snippet is pasted.
     var paste: (String) -> Void = { _ in
         // No app to paste into.

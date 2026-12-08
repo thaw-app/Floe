@@ -63,6 +63,11 @@ struct ModeStack {
         modes.contains { $0.kind == kind }
     }
 
+    /// Search Screenshots, on screen or under another mode.
+    var screenshotSearch: ScreenshotSearchModel? {
+        modes.lazy.compactMap { if case let .screenshotSearch(search) = $0 { search } else { nil } }.first
+    }
+
     /// Whether this Ask AI conversation is still open, on screen or under another mode.
     func holds(_ asking: AskAIModel) -> Bool {
         modes.contains { if case let .askAI(open) = $0 { open === asking } else { false } }

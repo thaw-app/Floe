@@ -150,6 +150,54 @@ struct ScreenshotSearchModelTests {
         #expect(model.selection == 1)
     }
 
+    @Test func leavingTheViewStopsAPasteNotMadeYet() async throws {
+        let copies = CallLog()
+        let started = CallLog()
+        var slow = environment(copies: copies)
+        slow.pasting.png = { _ in
+            started.note("converting")
+            try? await Task.sleep(for: .seconds(30))
+            return Data([1])
+        }
+        let model = ScreenshotSearchModel(folders: [], store: nil, environment: slow)
+        model.host.dismiss = { copies.note("dismiss") }
+        model.paste(Shots.receipt)
+        let pasting = try #require(model.pasting)
+        for _ in 0 ..< 200 where started.all.isEmpty {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(started.all == ["converting"])
+        model.cancel()
+        await pasting.value
+        #expect(copies.all.isEmpty, "nothing copied, the panel left alone and no Command-V")
+    }
+
+    @Test func copyTextGivesUpItsKeyToAFileRowTheUserGaveIt() throws {
+        let model = ScreenshotSearchModel(folders: [], store: ScreenshotTextStore(file: FileManager.default.temporaryDirectory.appendingPathComponent("floe-text-\(UUID().uuidString).json")), environment: environment())
+        #expect(model.copyTextKeys(for: Shots.receipt) == ScreenshotSearchModel.copyTextKeys)
+        var files = KindActions()
+        files.shortcuts = [.copyPath: ScreenshotSearchModel.copyTextKeys]
+        let actions = AlternativeActions()
+        actions.kindOf = { _ in .file }
+        actions.host = AlternativeActions.Host(choices: { [SubjectKind.file.rawValue: files] })
+        model.alternatives = actions
+        #expect(model.copyTextKeys(for: Shots.receipt) == nil)
+        let row = try #require(model.actions(for: Shots.receipt).compactMap(\.self).first { $0.title == "Copy Text in Screenshot" })
+        #expect(row.shortcut == nil, "the Actions menu shows the key on Copy Path, which it runs")
+    }
+
+    @Test func spaceShowsTheSelectedScreenshotInQuickLookOnceTheArrowsMoved() async throws {
+        let previewed = CallLog()
+        var looking = environment()
+        looking.preview = { previewed.note($0.lastPathComponent) }
+        let (model, _) = await loaded(looking, reading: false)
+        model.perRow = 2
+        #expect(try !model.handleKey(key(49), []), "Space types in the field until the arrows moved")
+        #expect(try model.handleKey(key(124), []))
+        #expect(try model.handleKey(key(49), []))
+        #expect(previewed.all == ["Screenshot 2.png"])
+    }
+
     @Test func aPasteGoesIntoTheAppInFrontAfterThePanelGoes() async {
         let copies = CallLog()
         var host = ModeHost()
