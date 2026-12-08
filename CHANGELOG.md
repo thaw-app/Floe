@@ -30,6 +30,10 @@ these four.
 - **Choose where macOS saves screenshots** in Settings › Commands, and add the folders apps like CleanShot or Shottr save to.
 - **Snippets can use `{cursor}`**, as in Raycast, to put the cursor there once the snippet is pasted ([#124](https://github.com/thaw-app/Floe/issues/124)).
 
+### Changed
+
+- **Searching Clipboard History and long extension lists stays quick** as you type, even with long copies or thousands of items.
+
 ### Contributors
 
 - @johnborell asked for searching screenshots ([#126](https://github.com/thaw-app/Floe/issues/126)), as did @Nxt3 ([#104](https://github.com/thaw-app/Floe/discussions/104)).
