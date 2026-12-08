@@ -82,19 +82,19 @@ final class ClipboardHistoryModelTests {
 
     @Test func theArrowsMoveTheSelectionAndStopAtTheEnds() async throws {
         let model = await makeModel()
-        #expect(try model.handleKey(key(126)))
+        #expect(try model.handleKey(key(126), []))
         #expect(model.selection == 0)
         for _ in 0 ..< 5 {
-            #expect(try model.handleKey(key(125)))
+            #expect(try model.handleKey(key(125), []))
         }
         #expect(model.selection == 2)
-        #expect(try !model.handleKey(key(0)), "a letter goes on to the search field")
+        #expect(try !model.handleKey(key(0), []), "a letter goes on to the search field")
     }
 
     @Test func deleteRemovesTheSelectedCopyAndKeepsTheSelectionInsideTheList() async throws {
         let model = await makeModel()
         model.selection = 2
-        #expect(try model.handleKey(key(51)))
+        #expect(try model.handleKey(key(51), []))
         #expect(model.filteredEntries().map(\.text) == ["gamma", "beta"])
         #expect(model.selection == 1)
     }
@@ -124,10 +124,10 @@ final class ClipboardHistoryModelTests {
         var closed = 0
         model.host.close = { closed += 1 }
         model.query = "bet"
-        #expect(try model.handleKey(key(53)))
+        #expect(try model.handleKey(key(53), []))
         #expect(model.query.isEmpty)
         #expect(closed == 0)
-        #expect(try model.handleKey(key(53)))
+        #expect(try model.handleKey(key(53), []))
         #expect(closed == 1)
     }
 
@@ -135,9 +135,57 @@ final class ClipboardHistoryModelTests {
         let model = await makeModel([])
         var dismissed = 0
         model.host.dismiss = { dismissed += 1 }
-        #expect(try model.handleKey(key(36)))
-        #expect(try model.handleKey(key(51)))
+        #expect(try model.handleKey(key(36), []))
+        #expect(try model.handleKey(key(51), []))
         #expect(dismissed == 0)
+    }
+
+    @Test func spacePreviewsCopiedFilesOnceTheArrowsMovedAndCommandYAlways() async throws {
+        let model = await makeModel(["note"])
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let paths = ["a.pdf", "b.mov"].map { directory.appendingPathComponent($0).path }
+        for path in paths {
+            FileManager.default.createFile(atPath: path, contents: Data("x".utf8))
+        }
+        store.record(ClipboardCapture(content: .files(paths), date: Date(timeIntervalSince1970: 10), sourceApp: "Finder"))
+        var shown: [[URL]] = []
+        model.quickLook = { shown.append($0) }
+        #expect(model.selectedEntry?.kind == .file)
+
+        #expect(try !model.handleKey(key(49), []), "Space types in the search field until the arrows move")
+        #expect(try model.handleKey(key(16), .command))
+        #expect(shown == [paths.map { URL(fileURLWithPath: $0) }])
+
+        #expect(try model.handleKey(key(126), []))
+        #expect(try model.handleKey(key(49), []))
+        #expect(shown.count == 2)
+        #expect(try !model.handleKey(key(49), .shift))
+
+        #expect(try model.handleKey(key(125), []))
+        #expect(model.selectedEntry?.text == "note")
+        #expect(try !model.handleKey(key(49), []), "a copy with no file leaves Space to the search field")
+        #expect(try model.handleKey(key(16), .command), "⌘Y is taken even with nothing to show")
+        #expect(shown.count == 2)
+
+        model.query = "a"
+        #expect(try !model.handleKey(key(49), []), "typing again ends the browsing")
+    }
+
+    @Test func copyTextCopiesTheTextReadFromAnImage() async {
+        let model = await makeModel([])
+        var copied: [String] = []
+        var said: [String] = []
+        model.copyString = { copied.append($0) }
+        model.host.showHUD = { said.append($0) }
+        var shot = ClipboardEntry(id: UUID(), kind: .image, date: Date(), pinned: false)
+        model.copyText(of: shot)
+        shot.recognizedText = ""
+        model.copyText(of: shot)
+        #expect(copied.isEmpty, "nothing to copy before it is read, or when it holds no text")
+        shot.recognizedText = "INV-2291"
+        model.copyText(of: shot)
+        #expect(copied == ["INV-2291"])
+        #expect(said.count == 1)
     }
 
     @Test func theLauncherShowsTheHistoryAndTypingInItDoesNotRepublishTheLauncher() throws {

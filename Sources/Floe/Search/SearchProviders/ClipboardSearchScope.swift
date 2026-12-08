@@ -31,7 +31,8 @@ struct ClipboardSearchScope: SearchScope {
         Self.matching(entries(), query: text, searchText: searchText).prefix(Self.limit).map(RootItem.clipboardEntry)
     }
 
-    /// Entries whose text, files or source app contain every word of the query, pins first, then newest first.
+    /// Entries whose text, files, source app or the text in an image contain every word of the query, pins first,
+    /// then newest first.
     static func matching(_ entries: [ClipboardEntry], query: String, searchText: ClipboardSearchText) -> [ClipboardEntry] {
         let words = TypedWords(query)
         let matching = words.isEmpty ? entries : zip(entries, searchText.texts(for: entries))
@@ -61,7 +62,7 @@ final class ClipboardSearchText {
     }
 
     static func text(of entry: ClipboardEntry) -> String {
-        "\(entry.title) \(entry.text ?? "") \((entry.filePaths ?? []).joined(separator: " ")) \(entry.sourceApp ?? "")".lowercased()
+        "\(entry.title) \(entry.text ?? "") \((entry.filePaths ?? []).joined(separator: " ")) \(entry.sourceApp ?? "") \(entry.recognizedText ?? "")".lowercased()
     }
 }
 

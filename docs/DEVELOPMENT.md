@@ -105,6 +105,7 @@ samples instead, including `diagnostics`, which fails on purpose to exercise the
 | ⌘↵, ⌘Y, ⌘⇧C, ⌘⇧F | a selected result | Show in Finder, Quick Look, Copy Path, Favorites: Floe's keys for its Actions menu rows, by kind of result, in `ActionKeys.floe(for:)`. Settings › Actions changes or clears them for apps, files, folders and links, and the keys in force come from `ActionKeys.inForce` |
 | `files `, `clipboard `, `menu ` then text | root | search only files, the clipboard history or menu bar items |
 | ↵ | menu bar search | open the item's menu (needs Accessibility) |
+| Space after ↑↓, ⌘Y | clipboard history | Quick Look the copied files, or the file an image was copied as, while they exist |
 | ↵ / ⌘↵ / ⌘R | Ask AI | ask what is typed, or copy the answer when the field is empty / paste the answer / ask again |
 | Esc, ⌘[ | commands | back |
 | ⌘, | anywhere | settings |
