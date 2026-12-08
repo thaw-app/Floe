@@ -14,6 +14,7 @@ struct ScreenshotPasting {
     var write: (URL, Data?) -> Bool = { ScreenshotLibrary.copy($0, png: $1) }
     var canPasteDirectly: () -> Bool = { ClipboardHistoryStore.canPasteDirectly }
     var pressPaste: () -> Void = { ClipboardHistoryStore.pasteWhenClear() }
+    var frontApp: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
 
     /// False when the pasteboard did not take it.
     func copy(_ url: URL) async -> Bool {
@@ -21,14 +22,22 @@ struct ScreenshotPasting {
     }
 
     /// The panel goes first, so the app the user came from is the one that gets Command-V. Without Accessibility
-    /// the screenshot stays on the clipboard and the HUD says so.
-    func paste(_ url: URL, host: ModeHost) async {
-        guard await copy(url) else { return }
+    /// the screenshot stays on the clipboard and the HUD says so. A paste cancelled while the picture was made writes
+    /// nothing. A target is the app in front when a paste was asked for without the panel: should another app be in
+    /// front by now, or the launcher be open, the screenshot is only copied.
+    func paste(_ url: URL, host: ModeHost, into target: pid_t? = nil) async {
+        let png = await png(url)
+        guard !Task.isCancelled, write(url, png) else { return }
+        let copied = String(localized: "Copied. Press ⌘V to paste.", bundle: .floe)
+        if let target, host.isPanelShown() || frontApp() != target {
+            host.showHUD(copied)
+            return
+        }
         host.dismiss()
         if canPasteDirectly() {
             pressPaste()
         } else {
-            host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))
+            host.showHUD(copied)
         }
     }
 }
@@ -42,6 +51,7 @@ final class ScreenshotSearchModel: ObservableObject {
         var readText: @concurrent @Sendable (URL) async -> String = ScreenshotLibrary.text(in:)
         var pasting = ScreenshotPasting()
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }
+        var preview: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
         var defaults = UserDefaults.standard
     }
 
@@ -70,16 +80,21 @@ final class ScreenshotSearchModel: ObservableObject {
     /// The user's keys and scripts on files, which act on a screenshot as on any file.
     var alternatives = AlternativeActions()
 
-    /// The finding and the reading under way, which a test waits for.
+    /// The finding, the reading and the paste under way, which a test waits for.
     private(set) var loading: Task<Void, Never>?
     private(set) var reading: Task<Void, Never>?
+    private(set) var pasting: Task<Void, Never>?
+    /// Another view is in front: the reading waits until this one is on screen again.
+    private(set) var isCovered = false
     /// Whether the arrows moved the selection since the text last changed: Space then previews the screenshot.
     private var isBrowsing = false
     private var all: [Screenshot] = []
     private var texts: [String: String] = [:]
+    /// Each screenshot's name and text folded for matching, made once rather than at every key typed.
+    private var haystacks: [String: String] = [:]
     private let folders: [URL]
     /// Nil when the user turned reading off: then only names are searched.
-    private let store: ScreenshotTextStore?
+    private var store: ScreenshotTextStore?
     private let environment: Environment
 
     init(folders: [URL], store: ScreenshotTextStore?, environment: Environment = Environment()) {
@@ -138,14 +153,42 @@ final class ScreenshotSearchModel: ObservableObject {
         }
     }
 
-    /// Stops the finding and the reading and keeps what was read, for when the view leaves the screen.
+    /// Stops the finding, the reading and a paste not made yet, and keeps what was read, for when the view leaves
+    /// the screen.
     func cancel() {
         loading?.cancel()
         reading?.cancel()
+        pasting?.cancel()
+    }
+
+    /// Another view came in front of this one: the reading stops, keeping what was read.
+    func pauseReading() {
+        isCovered = true
+        reading?.cancel()
+    }
+
+    /// This view is on screen again: the reading goes on where it stopped.
+    func resumeReading() {
+        guard isCovered else { return }
+        isCovered = false
+        if !isLoading {
+            read()
+        }
+    }
+
+    /// The user turned reading off while the view was open: the reading stops, what was read is let go, and names
+    /// are still searched.
+    func stopReading() {
+        reading?.cancel()
+        store = nil
+        texts = [:]
+        haystacks = [:]
+        unread = 0
+        refilter()
     }
 
     private func read() {
-        guard let store else { return }
+        guard let store, !isCovered else { return }
         let readText = environment.readText
         let shots = all
         reading = Task { [weak self] in
@@ -157,10 +200,13 @@ final class ScreenshotSearchModel: ObservableObject {
                 }
                 let text = await readText(shot.url)
                 await store.record(text, for: shot)
-                guard let self else { break }
+                // Reading may have been turned off while this one was read.
+                guard let self, self.store === store else { break }
                 texts[shot.id] = text
+                haystacks[shot.id] = nil
                 unread = queue.count - index - 1
-                if !query.isEmpty {
+                // Only this screenshot can have come to match, so the rest are matched again only when it did.
+                if !query.isEmpty, Screenshots.matches(haystack: haystack(of: shot), words: Screenshots.words(of: query)) {
                     refilter()
                 }
             }
@@ -169,10 +215,20 @@ final class ScreenshotSearchModel: ObservableObject {
         }
     }
 
+    private func haystack(of shot: Screenshot) -> String {
+        if let haystack = haystacks[shot.id] {
+            return haystack
+        }
+        let haystack = Screenshots.haystack(name: shot.name, text: texts[shot.id])
+        haystacks[shot.id] = haystack
+        return haystack
+    }
+
     /// Matches the query again, keeping the same screenshot selected when it still matches.
     private func refilter() {
         let selected = selectedScreenshot?.id
-        results = Screenshots.filtered(all, query: query) { [texts] in texts[$0.id] }
+        let words = Screenshots.words(of: query)
+        results = words.isEmpty ? all : all.filter { Screenshots.matches(haystack: haystack(of: $0), words: words) }
         if let selected, let index = results.firstIndex(where: { $0.id == selected }) {
             selection = index
         } else {
@@ -187,7 +243,10 @@ final class ScreenshotSearchModel: ObservableObject {
     }
 
     func paste(_ shot: Screenshot) {
-        Task { await environment.pasting.paste(shot.url, host: host) }
+        pasting?.cancel()
+        let pasting = environment.pasting
+        let host = host
+        self.pasting = Task { await pasting.paste(shot.url, host: host) }
     }
 
     func copy(_ shot: Screenshot) {
@@ -222,12 +281,17 @@ final class ScreenshotSearchModel: ObservableObject {
             ItemAction(title: String(localized: "Copy Screenshot", bundle: .floe), symbol: "doc.on.doc", shortcut: Self.copyKeys) { [weak self] in self?.copy(shot) },
         ]
         if store != nil {
-            rows.append(ItemAction(title: String(localized: "Copy Text in Screenshot", bundle: .floe), symbol: "text.viewfinder", shortcut: Self.copyTextKeys) { [weak self] in self?.copyText(of: shot) })
+            rows.append(ItemAction(title: String(localized: "Copy Text in Screenshot", bundle: .floe), symbol: "text.viewfinder", shortcut: copyTextKeys(for: shot)) { [weak self] in self?.copyText(of: shot) })
         }
         rows.append(ItemAction(title: layout == .grid ? String(localized: "Show as List", bundle: .floe) : String(localized: "Show as Grid", bundle: .floe), symbol: layout == .grid ? "list.bullet" : "square.grid.2x2") { [weak self] in
             self?.toggleLayout()
         })
         return rows + [nil] + fileRows(for: shot)
+    }
+
+    /// Copy Text's key, unless the user gave it to one of a file's rows, which then keeps it.
+    func copyTextKeys(for shot: Screenshot) -> KeyCombination? {
+        rowKeys(for: shot).keys.values.contains(Self.copyTextKeys) ? nil : Self.copyTextKeys
     }
 
     func toggleLayout() {
@@ -256,9 +320,11 @@ final class ScreenshotSearchModel: ObservableObject {
         let folder = shot.url.deletingLastPathComponent().path
         return FileResult(url: shot.url, name: shot.url.lastPathComponent, displayPath: FileResult.displayPath(of: folder, home: NSHomeDirectory()), contentType: nil, lastUsed: nil)
     }
+}
 
-    // MARK: Keys
+// MARK: Keys
 
+extension ScreenshotSearchModel {
     /// The panel's keys while the screenshots are on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
         if flags.isDisjoint(with: [.command, .option, .control]), let move = Screenshots.move(event.keyCode) {
@@ -269,7 +335,7 @@ final class ScreenshotSearchModel: ObservableObject {
             return true
         }
         if pressed == Self.copyTextKeys {
-            if let shot = selectedScreenshot, store != nil {
+            if let shot = selectedScreenshot, store != nil, copyTextKeys(for: shot) != nil {
                 copyText(of: shot)
             }
             return true
@@ -299,7 +365,7 @@ final class ScreenshotSearchModel: ObservableObject {
 
     private func quickLook() -> Bool {
         guard let shot = selectedScreenshot else { return false }
-        QuickLookPresenter.shared.show(shot.url)
+        environment.preview(shot.url)
         return true
     }
 

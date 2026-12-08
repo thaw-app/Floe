@@ -142,7 +142,7 @@ extension SearchIndex {
         .commands(
             "screenshotFolders",
             String(localized: "Other screenshot folders", bundle: .floe),
-            description: String(localized: "Search Screenshots finds the screenshots macOS takes anywhere in your home folder. Add the folders other apps, such as CleanShot or Shottr, save to.", bundle: .floe),
+            description: String(localized: "Search Screenshots finds the screenshots macOS takes anywhere in your home folder, except in Library and hidden folders. Add those, and the folders other apps such as CleanShot or Shottr save to.", bundle: .floe),
             section: String(localized: "Screenshots", bundle: .floe),
             keywords: String(
                 localized: "screenshot, folders, cleanshot, shottr, search screenshots",

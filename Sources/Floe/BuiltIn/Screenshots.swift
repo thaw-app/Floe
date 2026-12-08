@@ -77,19 +77,14 @@ nonisolated enum Screenshots {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
-    /// Whether every word is in the screenshot's name or in the text read from it.
-    static func matches(_ shot: Screenshot, words: [String], text: String?) -> Bool {
-        guard !words.isEmpty else { return true }
-        let name = fold(shot.name)
-        let read = text.map(fold) ?? ""
-        return words.allSatisfy { name.contains($0) || read.contains($0) }
+    /// A screenshot's name and the text read from it, folded once so each key typed only looks words up in it.
+    static func haystack(name: String, text: String?) -> String {
+        fold(name) + "\n" + fold(text ?? "")
     }
 
-    /// The screenshots that match a query, in the order they came, with what was read from each when there is any.
-    static func filtered(_ shots: [Screenshot], query: String, text: (Screenshot) -> String?) -> [Screenshot] {
-        let words = words(of: query)
-        guard !words.isEmpty else { return shots }
-        return shots.filter { matches($0, words: words, text: text($0)) }
+    /// Whether every word is in a haystack. A word holds no spaces or line breaks, so none spans name and text.
+    static func matches(haystack: String, words: [String]) -> Bool {
+        words.allSatisfy { haystack.contains($0) }
     }
 
     /// The first line of the text that holds a word of the query the name does not, which says why a screenshot
