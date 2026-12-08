@@ -1,0 +1,271 @@
+//
+//  ScreenshotSearchView.swift
+//  Project: Floe
+//
+//  Copyright (Floe) © 2026 René Jiménez
+//  Licensed under the GNU AGPLv3
+
+import SwiftUI
+import ThawUI
+
+/// Search Screenshots: a query field above the screenshots, as a grid of thumbnails or as a list beside a preview,
+/// and what can be done with the selected one below.
+struct ScreenshotSearchView: View {
+    @ObservedObject var search: ScreenshotSearchModel
+    /// For the gear and the Actions menu. Not observed: nothing here is drawn from it.
+    let launcher: LauncherModel
+    let focusToken: Int
+
+    var body: some View {
+        PanelSections {
+            SearchBar(placeholder: String(localized: "Search screenshots…", bundle: .floe), text: $search.query, focusToken: focusToken, isLoading: search.isLoading) {
+                layoutButton
+            }
+        } content: {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .actionPanel(launcher.actionPanel)
+            bottomBar
+        }
+    }
+
+    private var layoutButton: some View {
+        let showsGrid = search.layout == .grid
+        return Button { search.toggleLayout() } label: {
+            Image(systemName: showsGrid ? "list.bullet" : "square.grid.2x2")
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .help(showsGrid ? Text("Show as List", comment: "A button that shows the screenshots one a row.") : Text("Show as Grid", comment: "A button that shows the screenshots as thumbnails in a grid."))
+        .accessibilityLabel(showsGrid ? Text("Show as List") : Text("Show as Grid"))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if search.results.isEmpty {
+            emptyState
+        } else {
+            switch search.layout {
+            case .grid: ScreenshotGrid(search: search)
+            case .list: list
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if search.isLoading {
+            ThawEmptyState(systemImage: "photo.on.rectangle", title: "Finding screenshots…", isLoading: true)
+        } else if search.query.isEmpty {
+            ThawEmptyState(
+                systemImage: "photo.on.rectangle",
+                title: "No screenshots",
+                caption: "Screenshots you take with ⇧⌘3, ⇧⌘4 or ⇧⌘5 show up here. Add the folders other screenshot apps save to in Settings › Commands."
+            )
+        } else if search.unread > 0 {
+            ThawEmptyState(
+                systemImage: "magnifyingglass",
+                title: "No screenshots match",
+                caption: "Floe is still reading the text in some screenshots."
+            )
+        } else {
+            ThawEmptyState(
+                systemImage: "magnifyingglass",
+                title: "No screenshots match",
+                caption: "Try a word from a screenshot's name or from the text in it."
+            )
+        }
+    }
+
+    private var list: some View {
+        HStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(search.results.enumerated()), id: \.element.id) { index, shot in
+                            ScreenshotRow(shot: shot, excerpt: search.excerpt(of: shot), selected: index == search.selection)
+                                .id(shot.id)
+                                .onTapGesture(count: 2) { search.paste(shot) }
+                                .onTapGesture { search.selection = index }
+                                .accessibilityAction(named: Text(ScreenshotSearchModel.pasteTitle)) { search.paste(shot) }
+                        }
+                    }
+                }
+                .scrollEdgeEffectStyle(.soft, for: .vertical)
+                .contentMargins(.all, ThawSpacing.base, for: .scrollContent)
+                .onChange(of: search.selection) { scroll(proxy) }
+            }
+            Divider()
+            if let shot = search.selectedScreenshot {
+                ScreenshotPreview(shot: shot, text: search.text(of: shot))
+                    .frame(width: 250)
+            } else {
+                Color.clear.frame(width: 250)
+            }
+        }
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy) {
+        if let shot = search.selectedScreenshot {
+            proxy.scrollTo(shot.id)
+        }
+    }
+
+    private var bottomBar: some View {
+        PanelBottomBar {
+            OpenSettingsButton(model: launcher)
+            if search.unread > 0 {
+                Text("Reading the text in screenshots, \(search.unread) left", comment: "Said while Floe reads the text in screenshots so they can be searched by it. The placeholder is how many are left to read.")
+                    .font(ThawType.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            ShortcutHintButton(title: ScreenshotSearchModel.pasteTitle) {
+                if let shot = search.selectedScreenshot {
+                    search.paste(shot)
+                }
+            } hint: {
+                KeyCapView(systemImage: "return")
+            }
+            ActionsButton(model: launcher) { model in
+                model.screenshotSearch.flatMap { search in search.selectedScreenshot.map(search.actions) } ?? []
+            }
+        }
+    }
+}
+
+/// The screenshots as thumbnails, as many to a row as fit. The model is told how many, for Up and Down.
+private struct ScreenshotGrid: View {
+    @ObservedObject var search: ScreenshotSearchModel
+    @State private var perRow = 1
+
+    private static let tile: CGFloat = 160
+    private static let spacing = ThawSpacing.base
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.tile), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
+                    ForEach(Array(search.results.enumerated()), id: \.element.id) { index, shot in
+                        ScreenshotTile(shot: shot, side: Self.tile, selected: index == search.selection)
+                            .id(shot.id)
+                            .onTapGesture(count: 2) { search.paste(shot) }
+                            .onTapGesture { search.selection = index }
+                            .accessibilityAction { search.paste(shot) }
+                    }
+                }
+            }
+            .scrollEdgeEffectStyle(.soft, for: .vertical)
+            .contentMargins(.all, ThawSpacing.base, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * ThawSpacing.base } action: { width in
+                perRow = Screenshots.perRow(width: width, tile: Self.tile, spacing: Self.spacing)
+                search.perRow = perRow
+            }
+            .onChange(of: search.selection) {
+                if let shot = search.selectedScreenshot {
+                    proxy.scrollTo(shot.id)
+                }
+            }
+        }
+    }
+}
+
+/// One screenshot in the grid: its thumbnail and its name.
+private struct ScreenshotTile: View {
+    let shot: Screenshot
+    let side: CGFloat
+    let selected: Bool
+
+    var body: some View {
+        VStack(spacing: ThawSpacing.compact) {
+            ScreenshotThumbnail(url: shot.url, side: side)
+                .frame(width: side - 2 * ThawSpacing.compact, height: (side - 2 * ThawSpacing.compact) * 0.62)
+            Text(shot.name)
+                .font(ThawType.caption)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .foregroundStyle(selected ? .primary : .secondary)
+        }
+        .padding(ThawSpacing.compact)
+        .modifier(SearchRowBackground(selected: selected))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(shot.name), \(shot.taken.formatted(date: .abbreviated, time: .shortened))")
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// A screenshot's Quick Look thumbnail, fitted into the space it is given, with a placeholder while it loads.
+private struct ScreenshotThumbnail: View {
+    let url: URL
+    let side: CGFloat
+    @State private var thumbnail: NSImage?
+
+    var body: some View {
+        Group {
+            if let thumbnail {
+                Image(nsImage: thumbnail)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: ThawRadius.small, style: .continuous))
+            } else {
+                RoundedRectangle(cornerRadius: ThawRadius.small, style: .continuous)
+                    .fill(.quaternary)
+            }
+        }
+        .task(id: url) { thumbnail = await FileThumbnail.thumbnail(of: url, side: side) }
+    }
+}
+
+/// One screenshot in the list: its name, and the line of its text the query matched, or when it was taken.
+private struct ScreenshotRow: View {
+    let shot: Screenshot
+    let excerpt: String?
+    let selected: Bool
+
+    var body: some View {
+        PaletteRow(title: shot.name, subtitle: excerpt, selected: selected) {
+            ScreenshotThumbnail(url: shot.url, side: 32)
+                .frame(width: 32, height: 24)
+        } trailing: {
+            Text(shot.taken.formatted(date: .abbreviated, time: .omitted))
+                .font(ThawType.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The selected screenshot beside the list: larger, with when it was taken, where it is and the text read in it.
+private struct ScreenshotPreview: View {
+    let shot: Screenshot
+    let text: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: ThawSpacing.inset) {
+                FileThumbnail(url: shot.url, maxHeight: 180)
+                Text(shot.name)
+                    .font(.system(.title3, weight: .semibold))
+                    .lineLimit(2)
+                FileMetaRow(label: "Taken") {
+                    Text(shot.taken.formatted(date: .abbreviated, time: .shortened))
+                }
+                FileMetaRow(label: "Where") {
+                    Text(FileResult.displayPath(of: shot.url.deletingLastPathComponent().path, home: NSHomeDirectory()))
+                        .font(ThawType.detail.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                if let text, !text.isEmpty {
+                    FileMetaRow(label: "Text") {
+                        Text(text).textSelection(.enabled)
+                    }
+                }
+            }
+            .padding(ThawSpacing.gutter)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+    }
+}

@@ -68,7 +68,7 @@ extension RootItem {
     var builtInKey: String? {
         switch self {
         case .clipboardApp: RootItem.clipboardHistory.settingsKey
-        case .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .fileSearch, .noteDesk, .floatingNote, .system: settingsKey
+        case .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .fileSearch, .screenshotSearch, .noteDesk, .floatingNote, .system: settingsKey
         default: nil
         }
     }

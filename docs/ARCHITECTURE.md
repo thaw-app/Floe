@@ -32,7 +32,7 @@ a TypeScript runtime that Bun runs for extensions and a Rust file index.
 - The file index is Rust (`Vendor/FloeRust`), built by `scripts/build-rust.sh` and called from Swift.
 
 Floe stores its data on the Mac: extensions and their data under `~/Library/Application Support/Floe`, the file
-index under `~/Library/Caches/Floe`, passwords in the Keychain, and hang reports under `~/Library/Logs/Floe`. Settings
+index and the text read in screenshots under `~/Library/Caches/Floe`, passwords in the Keychain, and hang reports under `~/Library/Logs/Floe`. Settings
 can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
 
 ## Where the code lives

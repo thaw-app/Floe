@@ -78,6 +78,8 @@ extension AppSettings {
         var fetchesExchangeRates: Bool?
         var focusShortcut: String?
         var definitionKeyword: String?
+        var screenshotFolders: [String]?
+        var readsScreenshotText: Bool?
         var aiSourceByExtension: [String: AISource]?
         var syncsWithICloud: Bool?
         var syncsExtensionSettings: Bool?

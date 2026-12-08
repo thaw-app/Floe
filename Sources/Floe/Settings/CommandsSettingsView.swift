@@ -48,6 +48,7 @@ struct CommandsSettingsView: View {
     /// Floe's own commands, the shell's, and what was taken out of the search.
     @ViewBuilder private var builtInSections: some View {
         BuiltInCommandsSection(settings: settings)
+        ScreenshotsSettingsSection(settings: settings)
         ShellCommandsSettingsSection(settings: settings)
         if !settings.hiddenResults.isEmpty {
             ThawSection("Hidden from Search") {

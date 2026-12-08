@@ -125,6 +125,8 @@ enum SettingsSync {
         "searchSources": Local(.keepsThisMac, "each source was switched on here after macOS asked for access"),
         "indexesFileNames": Local(.keepsThisMac, "a permission given on this Mac"),
         "focusShortcut": Local(.takesFile, "names a Shortcut that exists on this Mac"),
+        "screenshotFolders": Local(.takesFile, "paths on this Mac"),
+        "readsScreenshotText": Local(.mayOnlyRemove, "whether this Mac keeps the text read in its screenshots, and off forgets it here"),
         "fetchesExchangeRates": Local(.keepsThisMac, "consent to a download, given on this Mac"),
         "lentSignIns": Local(.keepsThisMac, "sign-ins lent to extensions on this Mac"),
         "shellEnvironmentExtensions": Local(.keepsThisMac, "hands an extension this Mac's shell environment, tokens included, so it is decided on each Mac"),

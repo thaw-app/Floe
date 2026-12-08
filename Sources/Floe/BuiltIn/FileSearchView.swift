@@ -220,14 +220,17 @@ struct FileThumbnail: View {
 
     private func load() async {
         thumbnail = nil
+        thumbnail = await Self.thumbnail(of: url, side: 512)
+    }
+
+    /// Quick Look's thumbnail of a file at most this many points a side, at the screen's scale. Nil while it has none.
+    static func thumbnail(of url: URL, side: CGFloat) async -> NSImage? {
         let request = QLThumbnailGenerator.Request(
             fileAt: url,
-            size: CGSize(width: 512, height: 512),
+            size: CGSize(width: side, height: side),
             scale: NSScreen.main?.backingScaleFactor ?? 2,
             representationTypes: .thumbnail
         )
-        if let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
-            thumbnail = representation.nsImage
-        }
+        return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage
     }
 }

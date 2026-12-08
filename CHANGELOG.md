@@ -21,6 +21,18 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [Unreleased]
+
+### New
+
+- **Search Screenshots finds your screenshots by name or by the text in them**, and pastes one into the app you were using. Show them as a grid or a list ([#126](https://github.com/thaw-app/Floe/issues/126)).
+- **Paste Latest Screenshot** pastes your newest screenshot without opening the launcher.
+- **Choose where macOS saves screenshots** in Settings › Commands, and add the folders apps like CleanShot or Shottr save to.
+
+### Contributors
+
+- @johnborell asked for searching screenshots ([#126](https://github.com/thaw-app/Floe/issues/126)), as did @Nxt3 ([#104](https://github.com/thaw-app/Floe/discussions/104)).
+
 ## [0.6.1] - 2026-12-03
 
 **macOS 26 and later · Build 15**

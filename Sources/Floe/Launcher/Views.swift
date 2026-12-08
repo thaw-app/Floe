@@ -38,6 +38,8 @@ struct LauncherView: View {
                 ClipboardHistoryView(clipboard: model.clipboardHistory, launcher: model, focusToken: model.focusToken, history: model.clipboard)
             case .fileSearch:
                 FileSearchView(search: model.fileSearch, spotlight: model.fileSearch.spotlight, launcher: model, focusToken: model.focusToken)
+            case let .screenshotSearch(search):
+                ScreenshotSearchView(search: search, launcher: model, focusToken: model.focusToken)
             case let .noteDesk(desk):
                 NoteDeskView(desk: desk, launcher: model, focusToken: model.focusToken)
             case let .askAI(asking):

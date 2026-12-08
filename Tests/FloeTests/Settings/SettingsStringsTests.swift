@@ -59,6 +59,7 @@ struct SettingsStringsTests {
             "ai.aiEnabled", "ai.aiSource", "ai.aiTool", "ai.aiAddress", "ai.aiModel", "ai.aiKey",
             "sync.syncsWithICloud", "sync.syncsExtensionSettings", "sync.syncsPasswords", "sync.transferSettings", "privacy.diagnosticLogging",
             "commands.builtInHotkeys", "commands.menuBarSearchHotkey", "commands.menuItemSearchHotkey", "commands.floatingNoteHotkey", "commands.emojiSkinTone", "commands.focusShortcut", "commands.definitionKeyword", "commands.menuBarApp",
+            "commands.screenshotLocation", "commands.readsScreenshotText", "commands.screenshotFolders",
             "commands.runsShellCommands", "commands.suggestsShellCommands", "commands.recognizesCommands",
             "commands.includeRaycastExtensions", "commands.extensionsFolder", "commands.runtime", "commands.scriptsFolder", "commands.menuBarCommands",
             "pane.actions", "actions.actionChoices",

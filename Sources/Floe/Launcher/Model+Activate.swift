@@ -52,19 +52,15 @@ extension LauncherModel {
             runner.run(command)
         case let .fallbackCommand(command, text):
             runner.run(command, arguments: Fallback.arguments(for: command, text: text), fallbackText: text)
-        case .menuBarSearch:
-            openMenuBarSearch()
+        case .menuBarSearch, .clipboardHistory, .clipboardApp, .screenshotSearch, .noteDesk:
+            openView(item)
         case .emojiSearch:
             query = EmojiSearchProvider.prefix
             focusToken += 1
-        case .clipboardHistory, .clipboardApp:
-            openClipboardHistory()
         case .fileSearch:
             openFileSearch(with: query)
         case let .searchFiles(searchQuery):
             openFileSearch(with: searchQuery)
-        case .noteDesk:
-            openNoteDesk()
         case .settings, .extensionStore:
             panelHost.hidePanel()
             panelHost.openSettings(item.settingsPage)

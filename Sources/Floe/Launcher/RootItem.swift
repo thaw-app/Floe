@@ -35,6 +35,8 @@ enum RootItem: Identifiable {
     /// Clipboard History while another app keeps the history: the same command, opened there.
     case clipboardApp(ClipboardDestination)
     case fileSearch
+    /// The screenshots on this Mac, found by name or by the text in them, to paste one.
+    case screenshotSearch
     case searchFiles(String)
     case settings
     /// The Extension Store page of Settings, where extensions are found and installed.
@@ -120,6 +122,7 @@ enum RootItem: Identifiable {
     static let emojiSearchKey = "builtin:emoji-search"
     static let clipboardHistoryKey = "builtin:clipboard-history"
     static let fileSearchKey = "builtin:file-search"
+    static let screenshotSearchKey = "builtin:screenshot-search"
     static let noteDeskKey = "builtin:notes"
     static let floatingNoteKey = "builtin:floating-note"
 
@@ -134,6 +137,7 @@ enum RootItem: Identifiable {
         case .emojiSearch: Self.emojiSearchKey
         case .clipboardHistory, .clipboardApp: Self.clipboardHistoryKey
         case .fileSearch: Self.fileSearchKey
+        case .screenshotSearch: Self.screenshotSearchKey
         case .noteDesk: Self.noteDeskKey
         case .floatingNote: Self.floatingNoteKey
         case let .searchFiles(query): "files-for:\(query)"
@@ -197,6 +201,7 @@ enum RootItem: Identifiable {
         case .emojiSearch: String(localized: "Search Emoji & Symbols", bundle: .floe)
         case .clipboardHistory, .clipboardApp: String(localized: "Clipboard History", bundle: .floe)
         case .fileSearch: String(localized: "Search Files", bundle: .floe)
+        case .screenshotSearch: String(localized: "Search Screenshots", bundle: .floe, comment: "The command that finds the screenshots on this Mac by name or by the text in them.")
         case .noteDesk: String(localized: "Browse Notes", bundle: .floe, comment: "The command that shows the user's notes in the panel, to read and write them.")
         case .floatingNote: String(localized: "Floating Note", bundle: .floe, comment: "The command, and the window, that keep a note on top of other apps.")
         case let .searchFiles(query): String(localized: "Search Files for \u{201C}\(query)\u{201D}", bundle: .floe, comment: "The placeholder is what the user typed.")
@@ -284,7 +289,7 @@ enum RootItem: Identifiable {
     /// Key for aliases and hotkeys; commands keep their historical "extension/command" key.
     var settingsKey: String? {
         switch self {
-        case .app, .sshHost, .shortcut, .snippet, .system, .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .clipboardApp, .fileSearch, .noteDesk, .floatingNote: id
+        case .app, .sshHost, .shortcut, .snippet, .system, .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .clipboardApp, .fileSearch, .screenshotSearch, .noteDesk, .floatingNote: id
         case let .command(command): command.id
         case let .script(script): script.id
         case let .focus(request, _): request == .toggle ? id : nil
@@ -301,7 +306,7 @@ extension RootItem {
         case let .command(command) where command.mode == "menu-bar": String(localized: "Menu Bar", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .command, .fallbackCommand: String(localized: "Command", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .script: String(localized: "Script", bundle: .floe, comment: "The kind of a result, shown beside its title.")
-        case .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .noteDesk, .floatingNote, .settings, .extensionStore: "Floe"
+        case .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .screenshotSearch, .noteDesk, .floatingNote, .settings, .extensionStore: "Floe"
         case let .clipboardApp(destination): destination.label
         case .fileSearch, .searchFiles: String(localized: "Files", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .calculator: String(localized: "Calculator", bundle: .floe)

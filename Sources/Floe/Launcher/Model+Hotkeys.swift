@@ -11,7 +11,7 @@ import ThawUI
 /// Floe's own commands that a hotkey can run from anywhere: its views and the system commands.
 extension LauncherModel {
     /// The views, in the order Settings lists them.
-    static let hotkeyViews: [RootItem] = [.menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .fileSearch, .noteDesk, .floatingNote]
+    static let hotkeyViews: [RootItem] = [.menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .fileSearch, .screenshotSearch, .noteDesk, .floatingNote]
 
     static var hotkeyItems: [RootItem] {
         hotkeyViews + SystemCommand.allCases.map(RootItem.system)
@@ -26,8 +26,8 @@ extension LauncherModel {
     func runFromHotkey(_ item: RootItem) {
         guard settings.isOn(item) else { return }
         switch item {
-        case .menuBarSearch:
-            openMenuBarSearch()
+        case .menuBarSearch, .clipboardHistory:
+            openView(item)
         case .menuItemSearch:
             openMenuItemSearch()
         case .emojiSearch:
@@ -35,15 +35,13 @@ extension LauncherModel {
             query = EmojiSearchProvider.prefix
             panelHost.showPanel()
             focusToken += 1
-        case .clipboardHistory:
-            openClipboardHistory()
         // These open over the view on screen, which Esc goes back to.
         case .fileSearch:
             clearRootSearch()
             openFileSearch(with: "")
-        case .noteDesk:
+        case .screenshotSearch, .noteDesk:
             clearRootSearch()
-            openNoteDesk()
+            openView(item)
         case .floatingNote:
             openFloatingNote()
         case let .system(command):

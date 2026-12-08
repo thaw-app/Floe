@@ -20,8 +20,8 @@ struct BuiltInHotkeysTests {
         let keys = LauncherModel.hotkeyItems.compactMap(\.settingsKey)
         #expect(keys.count == LauncherModel.hotkeyItems.count, "each can be stored")
         #expect(Set(keys).count == keys.count, "no two share a key")
-        #expect(keys.prefix(7) == [RootItem.menuBarSearchKey, RootItem.menuItemSearchKey, RootItem.emojiSearchKey, RootItem.clipboardHistoryKey, RootItem.fileSearchKey, RootItem.noteDeskKey, RootItem.floatingNoteKey])
-        #expect(keys.count == 7 + SystemCommand.allCases.count)
+        #expect(keys.prefix(8) == [RootItem.menuBarSearchKey, RootItem.menuItemSearchKey, RootItem.emojiSearchKey, RootItem.clipboardHistoryKey, RootItem.fileSearchKey, RootItem.screenshotSearchKey, RootItem.noteDeskKey, RootItem.floatingNoteKey])
+        #expect(keys.count == 8 + SystemCommand.allCases.count)
     }
 
     @Test func onlyTheCommandsGivenAHotkeyAreRegistered() {
