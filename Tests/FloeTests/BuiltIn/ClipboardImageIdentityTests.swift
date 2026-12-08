@@ -22,8 +22,8 @@ struct ClipboardImageIdentityTests {
         let first = ClipboardEntry.image(named: "a.png", png: start + Data([1]), date: .now, sourceApp: nil)
         let second = ClipboardEntry.image(named: "b.png", png: start + Data([2]), date: .now, sourceApp: nil)
         let again = ClipboardEntry.image(named: "c.png", png: start + Data([1]), date: .now, sourceApp: nil)
-        #expect(first.identity != second.identity)
-        #expect(first.identity == again.identity)
+        #expect(!first.hasSameContent(as: second))
+        #expect(first.hasSameContent(as: again))
         #expect(!first.hasEarlierImageIdentity)
     }
 

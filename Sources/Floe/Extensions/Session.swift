@@ -102,6 +102,7 @@ final class ExtensionSession: ObservableObject {
     @Published private(set) var rows: [Row] = []
     /// Counts the times `rows` changed, so a view can tell without walking them.
     private(set) var rowsVersion = 0
+    private let listRows = ListRowCache()
     @Published var searchText = "" {
         didSet {
             guard searchText != oldValue else { return }
@@ -291,7 +292,7 @@ final class ExtensionSession: ObservableObject {
 
     /// A render that kept every row leaves `rows` alone, and with it the views that draw them.
     private func recomputeRows() {
-        let next = ViewState.rows(of: view, searchText: searchText)
+        let next = listRows.rows(of: view, searchText: searchText)
         guard next != rows else { return }
         rows = next
         rowsVersion += 1

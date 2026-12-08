@@ -683,3 +683,57 @@ final class ClipboardHistoryTests {
         #expect(ledger.total == 16)
     }
 }
+
+/// What the history merges as a repeat of an earlier copy.
+struct ClipboardEntryDuplicateTests {
+    private func entry(_ kind: ClipboardEntry.Kind, text: String? = nil, files: [String]? = nil) -> ClipboardEntry {
+        ClipboardEntry(id: UUID(), kind: kind, text: text, filePaths: files, date: .now, pinned: false)
+    }
+
+    @Test func theSameTextOfTheSameKindIsARepeat() {
+        #expect(entry(.text, text: "hello").hasSameContent(as: entry(.text, text: "hello")))
+        #expect(!entry(.text, text: "hello").hasSameContent(as: entry(.text, text: "hello!")))
+    }
+
+    @Test func aLinkIsNotTheTextThatSpellsIt() {
+        #expect(!entry(.text, text: "https://example.com").hasSameContent(as: entry(.link, text: "https://example.com")))
+    }
+
+    @Test func noTextIsTheSameAsEmptyText() {
+        #expect(entry(.text, text: nil).hasSameContent(as: entry(.text, text: "")))
+    }
+
+    @Test func filesAreComparedByTheirPaths() {
+        #expect(entry(.file, files: ["/a", "/b"]).hasSameContent(as: entry(.file, files: ["/a", "/b"])))
+        #expect(!entry(.file, files: ["/a", "/b"]).hasSameContent(as: entry(.file, files: ["/b", "/a"])))
+        #expect(entry(.file, files: nil).hasSameContent(as: entry(.file, files: [])))
+    }
+}
+
+/// The one line a copy is listed by.
+struct ClipboardEntryTitleTests {
+    private func title(_ text: String?) -> String {
+        ClipboardEntry(id: UUID(), kind: .text, text: text, date: .now, pinned: false).title
+    }
+
+    @Test func theFirstLineIsTheTitle() {
+        #expect(title("first\nsecond") == "first")
+    }
+
+    @Test func emptyLinesBeforeItAreSkipped() {
+        #expect(title("\n\n  indented\nnext") == "  indented")
+    }
+
+    @Test func aLongLineIsCutAt120Characters() {
+        #expect(title(String(repeating: "a", count: 500)) == String(repeating: "a", count: 120))
+    }
+
+    @Test func aHugeCopyIsReadOnlyAtItsStart() {
+        #expect(title("x\n" + String(repeating: "y", count: 2_000_000)) == "x")
+    }
+
+    @Test func noTextHasNoTitle() {
+        #expect(title("") == "")
+        #expect(title(nil) == "")
+    }
+}
