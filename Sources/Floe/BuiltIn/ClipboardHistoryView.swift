@@ -140,6 +140,9 @@ struct ClipboardHistoryView: View {
                         metadata(title: "App", value: app)
                     }
                     metadata(title: "Detail", value: detail(for: entry))
+                    if let text = entry.recognizedText, !text.isEmpty {
+                        ClipboardRecognizedText(text: text) { clipboard.copyText(of: entry) }
+                    }
                 }
                 .padding(ThawSpacing.inset)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -178,6 +181,12 @@ struct ClipboardHistoryView: View {
                 }
                 ShortcutHintButton(title: ClipboardRow.deleteTitle) { clipboard.delete(entry) } hint: {
                     KeyCapView(text: "⌫")
+                }
+                if !entry.quickLookFiles().isEmpty {
+                    ShortcutHintButton(title: String(localized: "Quick Look", bundle: .floe, comment: "A button that previews the copied files.")) { clipboard.preview(entry) } hint: {
+                        KeyCapView(text: "⌘")
+                        KeyCapView(text: "Y")
+                    }
                 }
                 ShortcutHintButton(title: String(localized: "Copy", bundle: .floe, comment: "A button that copies the selected entry.")) { clipboard.copy(entry) } hint: {
                     KeyCapView(text: "⌘")
@@ -321,5 +330,26 @@ private struct ClipboardRow: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+/// The text read from a copied image, under its preview, with a button that copies it.
+private struct ClipboardRecognizedText: View {
+    let text: String
+    let copy: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThawSpacing.capsuleInset) {
+            HStack {
+                Text("Text in Image", bundle: .floe, comment: "The heading over the text read from a copied image.")
+                    .font(ThawType.caption)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Button(String(localized: "Copy Text", bundle: .floe, comment: "A button that copies the text read from a copied image."), action: copy)
+                    .buttonStyle(.link)
+                    .font(ThawType.caption)
+            }
+            Text(text).font(ThawType.detail).textSelection(.enabled)
+        }
     }
 }

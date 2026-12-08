@@ -28,6 +28,15 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
     var sourceApp: String?
     /// The copy as it was formatted, when it was: a pasteboard type to the file that holds it.
     var formats: [String: String]?
+    /// For an image: the text in it, empty when it has none. Nil until it has been read.
+    var recognizedText: String?
+
+    /// The files Quick Look can show for this copy: those copied, or the file an image was copied as, that are
+    /// still there. A copied image itself is not written out for it: the history keeps it sealed.
+    func quickLookFiles(exists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }) -> [URL] {
+        guard kind == .file || kind == .image else { return [] }
+        return (filePaths ?? []).filter(exists).map { URL(fileURLWithPath: $0) }
+    }
 
     /// Every file in the clipboard folder this entry owns.
     var fileNames: [String] {
@@ -111,6 +120,8 @@ final class ClipboardHistoryStore: ObservableObject {
     let files: ClipboardFiles
     private let limits: Limits
     private let worker: ClipboardHistoryWorker
+    /// Reads the text in images; nil in tests that leave images unread.
+    private let textReader: ClipboardTextReader?
     private var ledger = ClipboardByteLedger()
     /// Files the list no longer uses, removed by the worker with the next save.
     private var unusedFiles: [String] = []
@@ -129,10 +140,12 @@ final class ClipboardHistoryStore: ObservableObject {
         files: ClipboardFiles = .onDisk(ClipboardHistoryStore.directory),
         limits: Limits = Limits(),
         monitorsPasteboard: Bool = true,
-        storedPNG: @escaping @Sendable (Data) -> Data? = ClipboardHistoryStore.storedPNG
+        storedPNG: @escaping @Sendable (Data) -> Data? = ClipboardHistoryStore.storedPNG,
+        textReader: ClipboardTextReader? = nil
     ) {
         self.files = files
         self.limits = limits
+        self.textReader = textReader
         worker = ClipboardHistoryWorker(files: files, maxQueuedBytes: limits.maxQueuedBytes, storedPNG: storedPNG)
         Task { @MainActor [weak self, wakes = worker.wakes] in
             for await _ in wakes {
@@ -167,6 +180,12 @@ final class ClipboardHistoryStore: ObservableObject {
                 if records {
                     self?.watcher?.start()
                     self?.watcher?.skipToNow()
+                    // Settings publish before they change: the reader looks once the change is in.
+                    Task { @MainActor [weak self] in
+                        if let self {
+                            textReader?.readNext(in: self)
+                        }
+                    }
                 } else {
                     self?.dropPendingCopies()
                     self?.watcher?.stop()
@@ -213,9 +232,11 @@ final class ClipboardHistoryStore: ObservableObject {
                     clearsWhenLoaded = false
                     removeUnpinned()
                 }
+                textReader?.readNext(in: self)
             case let .prepared(entry, sizes, epoch):
                 if epoch == self.epoch {
                     insert(entry, sizes: sizes)
+                    textReader?.readNext(in: self)
                 } else {
                     worker.remove(entry.fileNames)
                 }
@@ -256,6 +277,8 @@ final class ClipboardHistoryStore: ObservableObject {
         if let existing = entries.first(where: { $0.hasSameContent(as: next) }) {
             next.pinned = existing.pinned
             next.id = existing.id
+            // The same content: its text was read already.
+            next.recognizedText = next.recognizedText ?? existing.recognizedText
             existing.fileNames.filter { !next.fileNames.contains($0) }.forEach(removeFile)
             entries.removeAll { $0.id == existing.id }
         }
@@ -276,6 +299,13 @@ final class ClipboardHistoryStore: ObservableObject {
         var entry = entries.remove(at: index)
         entry.date = date
         place(entry)
+        save()
+    }
+
+    /// Keeps the text read from an image. An entry deleted while it was read is no error.
+    func setRecognizedText(_ text: String, of id: UUID) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].recognizedText = text
         save()
     }
 

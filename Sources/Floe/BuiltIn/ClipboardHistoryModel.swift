@@ -7,11 +7,14 @@
 
 import AppKit
 
-/// The clipboard history in the panel: its query and selection, and pasting, copying, pinning
+/// The clipboard history in the panel: its query and selection, and pasting, copying, previewing, pinning
 /// and deleting an entry. The copies themselves are `ClipboardHistoryStore`'s.
 final class ClipboardHistoryModel: ObservableObject {
     @Published var query = "" {
-        didSet { selection = 0 }
+        didSet {
+            selection = 0
+            isBrowsing = false
+        }
     }
 
     @Published var selection = 0 {
@@ -20,7 +23,13 @@ final class ClipboardHistoryModel: ObservableObject {
 
     /// The copy selected last.
     private var selectedID: UUID?
+    /// Whether the arrows moved the selection since the query last changed: Space then previews instead of typing.
+    private var isBrowsing = false
     var host = ModeHost()
+    /// Shows files in Quick Look; a test stands in for the system's panel.
+    var quickLook: ([URL]) -> Void = { QuickLookPresenter.shared.show($0) }
+    /// Puts text on the clipboard; a test keeps the user's own.
+    var copyString: (String) -> Void = { NSPasteboard.general.copy($0) }
     private let usage: UsageStore
     /// Asked for on first use: the user's own store starts with the first thing that reads it.
     private let store: () -> ClipboardHistoryStore
@@ -96,12 +105,32 @@ final class ClipboardHistoryModel: ObservableObject {
         store().togglePin(entry)
     }
 
+    /// Shows the copy's files in Quick Look. False for a copy with none left to show.
+    @discardableResult
+    func preview(_ entry: ClipboardEntry) -> Bool {
+        let files = entry.quickLookFiles()
+        guard !files.isEmpty else { return false }
+        quickLook(files)
+        return true
+    }
+
+    /// Copies the text read from an image.
+    func copyText(of entry: ClipboardEntry) {
+        guard let text = entry.recognizedText, !text.isEmpty else { return }
+        copyString(text)
+        host.showHUD(String(localized: "Copied the text", bundle: .floe, comment: "Shown after text on the screen was read."))
+    }
+
     /// The panel's keys while the history is on screen. Returns true when the key was consumed.
-    func handleKey(_ event: NSEvent) -> Bool {
+    func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
         if let delta = Shortcuts.navigationDelta(event.keyCode) {
             let count = filteredEntries().count
             selection = max(0, min(selection + delta, count - 1))
+            isBrowsing = true
             return true
+        }
+        if let taken = handlePreviewKey(event.keyCode, flags) {
+            return taken
         }
         switch event.keyCode {
         case 36, 76:
@@ -121,5 +150,21 @@ final class ClipboardHistoryModel: ObservableObject {
         default: return false
         }
         return true
+    }
+
+    /// Space once the arrows moved, and ⌘Y. Nil for any other key. A copy with no file to show leaves Space to the
+    /// search field, and ⌘Y is taken all the same.
+    private func handlePreviewKey(_ code: UInt16, _ flags: NSEvent.ModifierFlags) -> Bool? {
+        switch code {
+        case 49 where flags.isEmpty && isBrowsing:
+            return selectedEntry.map(preview) ?? false
+        case 16 where flags == .command:
+            if let entry = selectedEntry {
+                preview(entry)
+            }
+            return true
+        default:
+            return nil
+        }
     }
 }

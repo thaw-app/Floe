@@ -8,14 +8,19 @@
 import AppKit
 import Quartz
 
-/// Shows one file in the system's Quick Look panel, for a row that stands for a file.
+/// Shows files in the system's Quick Look panel, for a row that stands for a file, or a copy that holds several.
 final class QuickLookPresenter: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     static let shared = QuickLookPresenter()
-    private(set) var url: URL?
+    private(set) var urls: [URL] = []
 
     func show(_ url: URL) {
-        self.url = url
-        guard let panel = QLPreviewPanel.shared() else { return }
+        show([url])
+    }
+
+    /// The panel's arrows move between the files.
+    func show(_ urls: [URL]) {
+        self.urls = urls
+        guard !urls.isEmpty, let panel = QLPreviewPanel.shared() else { return }
         NSApp.activate()
         if panel.dataSource === self {
             panel.reloadData()
@@ -25,7 +30,7 @@ final class QuickLookPresenter: NSObject, QLPreviewPanelDataSource, QLPreviewPan
 
     /// `Action.ToggleQuickLook`: closes the preview of this file, or shows it.
     func toggle(_ url: URL) {
-        if QLPreviewPanel.sharedPreviewPanelExists(), let panel = QLPreviewPanel.shared(), panel.isVisible, self.url == url {
+        if QLPreviewPanel.sharedPreviewPanelExists(), let panel = QLPreviewPanel.shared(), panel.isVisible, urls == [url] {
             panel.orderOut(nil)
         } else {
             show(url)
@@ -33,11 +38,11 @@ final class QuickLookPresenter: NSObject, QLPreviewPanelDataSource, QLPreviewPan
     }
 
     func numberOfPreviewItems(in _: QLPreviewPanel?) -> Int {
-        url == nil ? 0 : 1
+        urls.count
     }
 
-    func previewPanel(_: QLPreviewPanel?, previewItemAt _: Int) -> QLPreviewItem? {
-        url as NSURL?
+    func previewPanel(_: QLPreviewPanel?, previewItemAt index: Int) -> QLPreviewItem? {
+        urls.indices.contains(index) ? urls[index] as NSURL : nil
     }
 
     /// Space closes the preview it opened, as in Finder.
@@ -66,7 +71,7 @@ extension AppDelegate {
 
 extension QuickLookPresenter {
     nonisolated static func accepts() -> Bool {
-        MainActor.assumeIsolated { shared.url != nil }
+        MainActor.assumeIsolated { !shared.urls.isEmpty }
     }
 
     nonisolated static func begin(_ panel: QLPreviewPanel?) {

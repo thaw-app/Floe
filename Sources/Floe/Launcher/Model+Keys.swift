@@ -47,7 +47,7 @@ extension LauncherModel {
         switch screen {
         case .menuBarSearch: menuBarSearch.handleKey(event, flags)
         case let .menuItemSearch(search): search.handleKey(event, flags)
-        case .clipboardHistory: clipboardHistory.handleKey(event)
+        case .clipboardHistory: clipboardHistory.handleKey(event, flags)
         case .fileSearch: fileSearch.handleKey(event, flags)
         case let .screenshotSearch(search): search.handleKey(event, flags)
         case let .noteDesk(desk): desk.handleKey(event, flags)

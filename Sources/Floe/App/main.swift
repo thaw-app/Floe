@@ -12,7 +12,7 @@ import Combine
 /// of its own, started when it opens and gone when it closes.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The clipboard history, recorded from launch.
-    private let clipboard = ClipboardHistoryStore()
+    private let clipboard = ClipboardHistoryStore(textReader: ClipboardTextReader())
     private(set) lazy var model = LauncherModel(clipboard: clipboard)
     private let hotkeys = HotkeyRegistry()
     private let settings = AppSettings.shared

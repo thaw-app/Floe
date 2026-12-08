@@ -1479,6 +1479,9 @@
     "Copy Screenshot" : {
 
     },
+    "Copy Text" : {
+      "comment" : "A button that copies the text read from a copied image."
+    },
     "Copy Text from Screen" : {
       "comment" : "A command that reads the text in a part of the screen and copies it."
     },
@@ -3575,7 +3578,7 @@
       "comment" : "The placeholder is the address of a server."
     },
     "Quick Look" : {
-      "comment" : "The name of the macOS feature that previews a file."
+      "comment" : "A button that previews the copied files.\nThe name of the macOS feature that previews a file."
     },
     "Quick Look %@" : {
       "comment" : "Quick Look is the macOS preview. The placeholder is the name of a file."
@@ -4503,6 +4506,9 @@
     },
     "Text" : {
       "comment" : "A kind of copied thing.\nResults that are text, such as clipboard entries and snippets, as one of the kinds of result whose actions are chosen in Settings."
+    },
+    "Text in Image" : {
+      "comment" : "The heading over the text read from a copied image."
     },
     "Text you paste or type by keyword." : {
 
