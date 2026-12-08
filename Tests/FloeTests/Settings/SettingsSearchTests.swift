@@ -8,6 +8,7 @@
 @testable import Floe
 import Foundation
 import Testing
+import ThawUI
 
 /// Two extensions as their manifests declare them: "Zeta Tools" with an extension preference and
 /// two commands, one of which has its own preference, and "Alpha Notes" from Raycast with one command.
@@ -50,21 +51,6 @@ private enum SearchFixture {
 }
 
 struct SearchRankerTests {
-    @Test func relevanceSortPutsTheLowestDiffScoreFirst() {
-        let sorted = SearchRanker.sortedByRelevance([(item: "far", diffScore: 0.9), (item: "near", diffScore: 0.1), (item: "mid", diffScore: 0.5)])
-        #expect(sorted == ["near", "mid", "far"])
-    }
-
-    @Test func relevanceSortKeepsInputOrderForEqualScores() {
-        let items = (0 ..< 40).map { (item: $0, diffScore: $0 % 2 == 0 ? 0.5 : 0.25) }
-        let sorted = SearchRanker.sortedByRelevance(items)
-        #expect(sorted == Array(stride(from: 1, to: 40, by: 2)) + Array(stride(from: 0, to: 40, by: 2)))
-    }
-
-    @Test func relevanceSortOfNothingIsEmpty() {
-        #expect(SearchRanker.sortedByRelevance([(item: Int, diffScore: Double)]()).isEmpty)
-    }
-
     @Test func titleMatchBeatsKeywordMatchBeatsDescriptionMatch() throws {
         let title = try #require(SearchRanker.diffScore(query: "dock", title: "Show in Dock", keywords: [], description: nil))
         let keyword = try #require(SearchRanker.diffScore(query: "dock", title: "Other", keywords: ["dock"], description: nil))

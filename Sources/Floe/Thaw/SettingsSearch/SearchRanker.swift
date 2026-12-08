@@ -7,28 +7,12 @@
 //
 //  Floe changes © 2026 René Jiménez, under the same license.
 //
-//  Thaw 3's field weights and relevance sort (Settings/Search/SearchRanker.swift). Thaw scores
-//  with Ifrit's Fuse; Floe has no such dependency, so diffScore here derives the same kind of
-//  score from Floe's own Fuzzy matcher in Ranking.swift.
+//  Thaw scores with Ifrit's Fuse; Floe has no such dependency, so diffScore here derives the same
+//  kind of score from Floe's own Fuzzy matcher in Ranking.swift, for ThawUI's weights and sort.
 
-// MARK: - SearchWeights
+import ThawUI
 
-/// Field weights for the settings search.
-///
-/// A diff score gets worse (higher) as weight increases, so a lower weight means a match in
-/// that field ranks the result higher.
-struct SearchWeights {
-    let title: Double
-    let keywords: Double
-    let description: Double
-
-    /// A title match ranks above a keywords match, which ranks above a description match.
-    static let settings = SearchWeights(title: 0.3, keywords: 0.6, description: 1.0)
-}
-
-// MARK: - SearchRanker
-
-enum SearchRanker {
+extension SearchRanker {
     /// Fuzzy's score for a query found inside a candidate as one run of characters. Anything
     /// lower is a scattered subsequence, which the root search accepts for app names but is
     /// too loose here: a few letters appear in order in almost any setting's title or description.
@@ -74,12 +58,5 @@ enum SearchRanker {
     /// scaled so every match in one field ranks ahead of every match in the next.
     private static func diff(_ score: Int, weight: Double) -> Double {
         weight * (2 - Double(score) / 100)
-    }
-
-    /// Pure relevance sort: a diff score is lowest for the best match and grows with worse ones.
-    ///
-    /// sorted(by:) is stable, so equal scores keep their input order, which the test of tie order holds onto.
-    static func sortedByRelevance<T>(_ items: [(item: T, diffScore: Double)]) -> [T] {
-        items.sorted { $0.diffScore < $1.diffScore }.map(\.item)
     }
 }

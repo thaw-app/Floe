@@ -47,7 +47,7 @@ struct ThawPermissionsView: View {
     }
 
     var body: some View {
-        OnboardingPage {
+        OnboardingPage(layout: .floe) {
             VStack(spacing: ThawSpacing.gutter) {
                 OnboardingHeader(
                     title: Text("Allow access", bundle: .floe),
@@ -59,10 +59,10 @@ struct ThawPermissionsView: View {
 
                 VStack(alignment: .leading, spacing: ThawSpacing.compact) {
                     groupTitle(Text("For menu bar search", bundle: .floe, comment: "Above the permission that menu bar search needs, in the welcome window."))
-                    PermissionList(permissions: permissions.allPermissions.filter(\.isRequired))
+                    PermissionList(permissions: permissions.allPermissions.filter(\.isRequired), strings: .floe)
                     groupTitle(Text("For other features", bundle: .floe, comment: "Above the optional permissions in the welcome window."))
                         .padding(.top, ThawSpacing.base)
-                    PermissionList(permissions: permissions.allPermissions.filter { !$0.isRequired })
+                    PermissionList(permissions: permissions.allPermissions.filter { !$0.isRequired }, strings: .floe)
                 }
             }
         } footer: {
@@ -90,87 +90,5 @@ struct ThawPermissionsView: View {
             .foregroundStyle(.secondary)
             .padding(.leading, ThawSpacing.inset)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// Permissions as rows in one rounded group, as a grouped form draws them.
-private struct PermissionList: View {
-    let permissions: [Permission]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(permissions.enumerated()), id: \.element.id) { index, permission in
-                if index > 0 {
-                    Divider()
-                        .padding(.leading, ThawSpacing.inset + 24 + ThawSpacing.inset)
-                }
-                PermissionRow(permission: permission)
-            }
-        }
-        .onboardingCard()
-    }
-}
-
-/// A permission's name, what it is for, and its Grant Access button or granted mark.
-private struct PermissionRow: View {
-    let permission: Permission
-
-    var body: some View {
-        HStack(spacing: ThawSpacing.inset) {
-            Image(systemName: permission.iconName)
-                .font(ThawType.sidebarSymbol)
-                .foregroundStyle(permission.iconColor)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
-                Text(permission.title)
-                    .font(ThawType.label)
-                Text((try? AttributedString(markdown: permission.rowSubtitle)) ?? AttributedString(permission.rowSubtitle))
-                    .font(ThawType.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if permission.isWaitingForGrant, !permission.awaitingPromptAnswer {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel(Text("Waiting for access", bundle: .floe))
-                    .transition(.opacity)
-            }
-
-            control
-                .buttonStyle(.settingsGlass)
-                .fixedSize()
-        }
-        .padding(.horizontal, ThawSpacing.inset)
-        .padding(.vertical, ThawSpacing.row)
-        .accessibilityElement(children: .contain)
-        .thawAnimation(ThawMotion.settle, value: permission.requestState)
-        .symbolEffect(.bounce, value: permission.hasPermission)
-    }
-
-    /// Hidden rather than removed while a prompt is up, so the row keeps its width.
-    private var control: some View {
-        let waiting = permission.awaitingPromptAnswer
-        return PermissionStatusControl(permission: permission)
-            .opacity(waiting ? 0 : 1)
-            .allowsHitTesting(!waiting)
-            .accessibilityHidden(waiting)
-            .overlay(alignment: .trailing) {
-                if waiting {
-                    HStack(spacing: ThawSpacing.compact) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Waiting…", bundle: .floe, comment: "Beside a permission while macOS asks for it.")
-                            .font(ThawType.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .fixedSize()
-                    .accessibilityElement(children: .combine)
-                    .transition(.opacity)
-                }
-            }
     }
 }

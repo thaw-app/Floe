@@ -20,7 +20,7 @@ struct OnboardingWelcomeView: View {
     var onClose: () -> Void
 
     var body: some View {
-        OnboardingPage {
+        OnboardingPage(layout: .floe) {
             VStack(spacing: 0) {
                 // VoiceOver skips the decorative icon because the title identifies the app.
                 Image(nsImage: AboutSettingsPane.currentApplicationIcon())

@@ -62,20 +62,6 @@ struct OnboardingRenderTests {
         }
     }
 
-    @Test func aPageTallerThanTheScreenAllowsScrollsAndKeepsItsButtonsInReach() async {
-        let page = OnboardingPage {
-            Color.clear.frame(height: 5000)
-        } footer: {
-            Button("Continue") {}
-        }
-        let limit = OnboardingPage<Color, Button<Text>>.contentLimit(screenHeight: NSScreen.main?.visibleFrame.height)
-        let height = await size(of: page).height
-        #expect(height > limit && height < limit + 120, "the content stops at the limit and the button bar stays below it")
-        #expect(OnboardingPage<Color, Button<Text>>.contentLimit(screenHeight: 800) == 620)
-        #expect(OnboardingPage<Color, Button<Text>>.contentLimit(screenHeight: 300) == 240, "a tiny screen still shows some content")
-        #expect(OnboardingPage<Color, Button<Text>>.contentLimit(screenHeight: nil) == 620)
-    }
-
     @Test func theWindowFollowsThePageFromOneHeightToTheNext() async {
         let page = PageHeight()
         let window = OnboardingWindowController.makeWindow(for: PageOfHeight(page: page))
