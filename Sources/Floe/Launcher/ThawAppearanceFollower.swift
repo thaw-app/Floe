@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Foundation
+import ThawUI
 
 /// Asks Thaw for its menu bar look and keeps the answers, while the launcher follows Thaw's appearance.
 /// The answers sit beside the user's own appearance settings, never in them. Main thread only.
@@ -17,7 +18,7 @@ final class ThawAppearanceFollower: ObservableObject {
     /// The host of the `floe://` link Thaw opens with its answer.
     static let callbackHost = IncomingLink.thawAppearanceHost
     /// Thaw posts this, with nothing attached, whenever its look changes.
-    static let changeNotification = Notification.Name("com.stonerl.Thaw.appearanceDidChange")
+    static let changeNotification = SharedAppearance.didChangeNotification
     /// How long Thaw has to answer. It answers at once when it answers at all.
     static let timeout: TimeInterval = 5
 

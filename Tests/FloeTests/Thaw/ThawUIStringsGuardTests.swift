@@ -47,6 +47,7 @@ struct ThawUIStringsGuardTests {
     private static let wordSets: [(String, Any)] = [
         ("HotkeyRecorderStrings", HotkeyRecorderStrings.floe),
         ("PermissionStrings", PermissionStrings.floe),
+        ("PermissionListStrings", PermissionListStrings.floe),
         ("UpdateConsentStrings", UpdateConsentStrings.floe),
         ("WhatsNewStrings", WhatsNewStrings.floe),
         ("AboutStrings", AboutStrings.floe),
@@ -102,7 +103,7 @@ nonisolated struct ThawUIStringsSourceGuardTests {
         "ThawSection", "ThawBadge", "ThawEmptyState", "SettingsWarningPill", "SettingsPrivacyNotice", "ThawFirstRunHint",
         "ThawPicker", "ThawMenu", "ThawSlider", "ThawPillPicker", "ThawPillPicker.Option", "ThawSegment", "ThawListHeading",
         "SecondsSliderRow", "SettingsFilterField", "NoMatchesState", "SettingsSearchKeyboard", "AboutMenuItem",
-        "OnboardingStepIndicator", "ThawHintTipViewStyle", "ThawCheckboxToggleStyle",
+        "ThawHintTipViewStyle", "ThawCheckboxToggleStyle",
     ]
 
     /// Parameters that take a name rather than text.
