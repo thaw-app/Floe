@@ -108,17 +108,18 @@ nonisolated enum ScreenshotLibrary {
 /// Where macOS saves screenshots, which the Screenshot app's Options menu also sets. It is the screen capture's
 /// own setting, so Floe reads and writes it instead of keeping a copy.
 nonisolated enum ScreenshotLocation {
-    private static let domain = "com.apple.screencapture"
+    /// The screen capture's preferences. Tests pass a domain of their own, so the Mac's setting is never touched.
+    static let systemDomain = "com.apple.screencapture"
     private static let key = "location"
 
     /// The folder screenshots go to: the one chosen, or the Desktop, where macOS puts them until one is.
-    static func current(home: String = NSHomeDirectory()) -> URL {
+    static func current(home: String = NSHomeDirectory(), domain: String = systemDomain) -> URL {
         let chosen = CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? String
         return Screenshots.folders([chosen ?? ""], home: home).first ?? URL(fileURLWithPath: home).appendingPathComponent("Desktop")
     }
 
     /// Saves the next screenshots to the folder.
-    static func set(_ folder: URL) {
+    static func set(_ folder: URL, domain: String = systemDomain) {
         CFPreferencesSetAppValue(key as CFString, folder.path as CFString, domain as CFString)
         CFPreferencesAppSynchronize(domain as CFString)
     }

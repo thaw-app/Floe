@@ -14,6 +14,8 @@ final class ScreenshotFeature {
     struct Environment {
         var latest: @concurrent @Sendable ([URL]) async -> Screenshot? = ScreenshotLibrary.latest(in:)
         var pasting = ScreenshotPasting()
+        /// What each search made by newSearch asks of the system.
+        var search = ScreenshotSearchModel.Environment()
     }
 
     /// For Paste Latest Screenshot, which pastes without showing the panel.
@@ -26,7 +28,7 @@ final class ScreenshotFeature {
     private(set) var pasting: Task<Void, Never>?
     private let settings: AppSettings
     private let file: URL
-    private let environment: Environment
+    var environment: Environment
     private var observer: AnyCancellable?
 
     init(settings: AppSettings, file: URL = ScreenshotTextStore.appFile, environment: Environment = Environment()) {
@@ -41,6 +43,12 @@ final class ScreenshotFeature {
 
     var folders: [URL] {
         Screenshots.folders(settings.screenshotFolders)
+    }
+
+    /// A search for the view, made afresh each time it opens: the folders as they are now, and the text read so far
+    /// while reading is on.
+    func newSearch() -> ScreenshotSearchModel {
+        ScreenshotSearchModel(folders: folders, store: store, environment: environment.search)
     }
 
     func pasteLatest() {

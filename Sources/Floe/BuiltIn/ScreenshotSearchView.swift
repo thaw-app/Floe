@@ -42,8 +42,8 @@ struct ScreenshotSearchView: View {
 
     @ViewBuilder
     private var content: some View {
-        if search.results.isEmpty {
-            emptyState
+        if let emptiness = search.emptiness {
+            emptyState(emptiness)
         } else {
             switch search.layout {
             case .grid: ScreenshotGrid(search: search)
@@ -53,22 +53,23 @@ struct ScreenshotSearchView: View {
     }
 
     @ViewBuilder
-    private var emptyState: some View {
-        if search.isLoading {
+    private func emptyState(_ emptiness: ScreenshotSearchModel.Emptiness) -> some View {
+        switch emptiness {
+        case .finding:
             ThawEmptyState(systemImage: "photo.on.rectangle", title: "Finding screenshots…", isLoading: true)
-        } else if search.query.isEmpty {
+        case .noScreenshots:
             ThawEmptyState(
                 systemImage: "photo.on.rectangle",
                 title: "No screenshots",
                 caption: "Screenshots you take with ⇧⌘3, ⇧⌘4 or ⇧⌘5 show up here. Add the folders other screenshot apps save to in Settings › Commands."
             )
-        } else if search.unread > 0 {
+        case .stillReading:
             ThawEmptyState(
                 systemImage: "magnifyingglass",
                 title: "No screenshots match",
                 caption: "Floe is still reading the text in some screenshots."
             )
-        } else {
+        case .noMatch:
             ThawEmptyState(
                 systemImage: "magnifyingglass",
                 title: "No screenshots match",
