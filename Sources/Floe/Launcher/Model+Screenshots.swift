@@ -13,7 +13,7 @@ extension LauncherModel {
     func openScreenshotSearch() {
         runner.endOpenCommand()
         setup = nil
-        let search = ScreenshotSearchModel(folders: features.screenshots.folders, store: features.screenshots.store)
+        let search = features.screenshots.newSearch()
         search.host = modeHost { [weak self] in self?.closeScreenshotSearch() }
         search.preferredApps = { [weak self] in self?.resolvedApps.apps ?? [] }
         search.alternatives = features.actions

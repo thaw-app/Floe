@@ -5,9 +5,11 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import AppKit
 @testable import Floe
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 
 private nonisolated func shot(_ name: String, at seconds: TimeInterval, in folder: String = "/Users/me/Desktop") -> Screenshot {
     Screenshot(url: URL(fileURLWithPath: "\(folder)/\(name).png"), taken: Date(timeIntervalSince1970: seconds), modified: Date(timeIntervalSince1970: seconds))
@@ -125,6 +127,61 @@ struct ScreenshotFolderTests {
         defer { try? FileManager.default.removeItem(at: file) }
         #expect(await ScreenshotLibrary.text(in: file).isEmpty)
         #expect(await ScreenshotLibrary.png(of: file.deletingPathExtension().appendingPathExtension("jpg")) == nil)
+    }
+
+    @Test func theTextAndCodesInAPictureAreRead() async throws {
+        let text = "https://github.com/thaw-app/Floe"
+        let code = try #require(ScreenTools.qrCode(for: text))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("floe-shot-\(UUID().uuidString).png")
+        try #require(ScreenTools.png(code)).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(await ScreenshotLibrary.text(in: file) == text)
+    }
+
+    @Test func aPictureThatIsNoPNGIsMadeOne() async throws {
+        let code = try #require(ScreenTools.qrCode(for: "Floe"))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("floe-shot-\(UUID().uuidString).tiff")
+        let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, UTType.tiff.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, code, nil)
+        try #require(CGImageDestinationFinalize(destination))
+        defer { try? FileManager.default.removeItem(at: file) }
+        #expect(await ScreenshotLibrary.png(of: file)?.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+    }
+
+    @Test func theFoldersAddedAreSearchedWithWhatSpotlightMarks() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-shots-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([0]).write(to: folder.appendingPathComponent("CleanShot 1.png"))
+        let found = await ScreenshotLibrary.find(in: [folder])
+        #expect(found.contains { $0.url.lastPathComponent == "CleanShot 1.png" })
+    }
+
+    @MainActor
+    @Test func aCopyPutsTheFileAndThePictureOnThePasteboard() throws {
+        let board = NSPasteboard(name: NSPasteboard.Name("floe-test-\(UUID().uuidString)"))
+        defer { board.releaseGlobally() }
+        let url = URL(fileURLWithPath: "/Users/me/Desktop/Shot.png")
+        #expect(ScreenshotLibrary.copy(url, png: Data([1, 2]), to: board))
+        let item = try #require(board.pasteboardItems?.first)
+        #expect(item.string(forType: .fileURL) == url.absoluteString)
+        #expect(item.data(forType: .png) == Data([1, 2]))
+        #expect(ScreenshotLibrary.copy(url, png: nil, to: board))
+        #expect(board.pasteboardItems?.first?.data(forType: .png) == nil, "a copy without a picture replaces the one before")
+    }
+
+    @Test func theSaveLocationIsTheOneChosenOrTheDesktop() throws {
+        let domain = "app.thaw.floe.tests.screencapture-\(UUID().uuidString)"
+        defer {
+            CFPreferencesSetAppValue("location" as CFString, nil, domain as CFString)
+            CFPreferencesAppSynchronize(domain as CFString)
+            let preferences = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(domain).plist")
+            try? FileManager.default.removeItem(at: preferences)
+        }
+        #expect(ScreenshotLocation.current(home: "/Users/me", domain: domain).path == "/Users/me/Desktop")
+        let chosen = FileManager.default.temporaryDirectory.appendingPathComponent("floe-shots-\(UUID().uuidString)")
+        ScreenshotLocation.set(chosen, domain: domain)
+        #expect(ScreenshotLocation.current(home: "/Users/me", domain: domain).path == chosen.path)
     }
 
     @Test func aPNGIsPastedAsItIs() async throws {
@@ -249,6 +306,36 @@ struct ScreenshotTextStoreTests {
 
         settings.readsScreenshotText = true
         #expect(feature.store.map { $0 !== reading } == true, "a new store, which the old search cannot reach")
+    }
+
+    @Test func aNewSearchLooksInTheFoldersAddedAndKeepsTheTextOnlyWhileReadingIsOn() async throws {
+        let file = file()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.screenshotFolders = ["/Users/me/Pictures/CleanShot"]
+        var environment = ScreenshotFeature.Environment()
+        environment.search.find = { folders in
+            folders.map { Screenshot(url: $0.appendingPathComponent("one.png"), taken: Date(timeIntervalSince1970: 1), modified: Date(timeIntervalSince1970: 1)) }
+        }
+        environment.search.readText = { _ in "Total 31.00" }
+        let feature = ScreenshotFeature(settings: settings, file: file, environment: environment)
+
+        let reading = feature.newSearch()
+        reading.load()
+        await reading.loading?.value
+        await reading.reading?.value
+        let found = try #require(reading.results.first)
+        #expect(found.url.path == "/Users/me/Pictures/CleanShot/one.png")
+        #expect(reading.text(of: found) == "Total 31.00")
+
+        settings.readsScreenshotText = false
+        await feature.forgetting?.value
+        let named = feature.newSearch()
+        named.load()
+        await named.loading?.value
+        await named.reading?.value
+        #expect(named.results == [found])
+        #expect(named.text(of: found) == nil, "with reading off only names are searched")
     }
 
     @Test func pasteLatestPastesTheNewestOrSaysThereIsNone() async {

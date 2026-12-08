@@ -104,6 +104,31 @@ struct ScreenshotSearchModelTests {
         #expect(!model.actions(for: Shots.error).compactMap(\.self).contains { $0.title == "Copy Text in Screenshot" })
     }
 
+    @Test func anEmptyViewSaysWhetherItIsFindingStillReadingOrFoundNothing() async throws {
+        var slow = environment()
+        slow.readText = { _ in
+            try? await Task.sleep(for: .seconds(30))
+            return ""
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("floe-text-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let model = ScreenshotSearchModel(folders: [], store: ScreenshotTextStore(file: file), environment: slow)
+        model.load()
+        #expect(model.emptiness == .finding)
+        await model.loading?.value
+        #expect(model.emptiness == nil)
+        for _ in 0 ..< 200 where model.unread == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        model.query = "invoice"
+        #expect(model.emptiness == .stillReading)
+        model.cancel()
+        await model.reading?.value
+        #expect(model.emptiness == .noMatch)
+        model.query = ""
+        #expect(model.emptiness == nil)
+    }
+
     @Test func theLayoutIsKeptForTheNextShowing() {
         let model = ScreenshotSearchModel(folders: [], store: nil, environment: environment())
         #expect(model.layout == .grid)

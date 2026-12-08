@@ -93,6 +93,22 @@ final class ScreenshotSearchModel: ObservableObject {
         results.indices.contains(selection) ? results[selection] : nil
     }
 
+    /// Why no screenshot is shown, which the view says in its place. Nil while there are some.
+    enum Emptiness: Equatable {
+        case finding, noScreenshots, stillReading, noMatch
+    }
+
+    var emptiness: Emptiness? {
+        guard results.isEmpty else { return nil }
+        if isLoading {
+            return .finding
+        }
+        if query.isEmpty {
+            return .noScreenshots
+        }
+        return unread > 0 ? .stillReading : .noMatch
+    }
+
     /// What was read in a screenshot, nil until it has been.
     func text(of shot: Screenshot) -> String? {
         texts[shot.id]
