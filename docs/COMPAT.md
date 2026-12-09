@@ -1,6 +1,6 @@
 # Raycast API compatibility
 
-What Floe's runtime does with each part of Raycast's API. [What Floe does not do yet](LIMITATIONS.md) lists the gaps, and the [README](../README.md#features) has the test against real extensions.
+What Floe's runtime does with each part of Raycast's API. [What Floe does not do yet](LIMITATIONS.md) lists the gaps, and [Tested against real extensions](#tested-against-real-extensions) has what happened when Floe built and ran Raycast's own.
 
 Supported works as in Raycast. Partial works, with the difference in Notes. Not yet does nothing, or fails with a message.
 
@@ -126,3 +126,23 @@ Floe runs the copy the extension installed, against the API above. A helper work
 | Install scripts | Not yet | Floe installs extensions with scripts off. |
 | `swift:` helpers | Partial | Built on the first call, which takes a few minutes and needs Apple's Swift tools. |
 | `rust:` helpers | Not yet | Every call fails, as in Raycast on macOS. |
+
+## Tested against real extensions
+
+On 2026-10-18, 1,850 of the 3,443 extensions in Raycast's extensions repository were installed with install scripts off and built with Floe's runtime. The view commands that could run without the app were run.
+
+- **Built:** 6,035 of 6,052 macOS commands. The 17 that failed are in 6 extensions.
+- **Ran:** up to two view commands per extension, for 10 seconds each, with no app to answer requests such as the clipboard or the browser. Of the 1,077 view commands that ran, 677 showed content, 192 showed a form, 62 showed an empty view, 9 showed nothing, 97 failed and 40 stopped at sign-in.
+- **Not run:** 626 view commands that need preferences first and 38 that need arguments. 588 extensions whose code runs AppleScript or shell commands, moves files to the Trash or calls Swift or Rust. 90 extensions with no view command.
+- **Not covered:** no-view and menu bar commands, commands that need preferences, arguments or sign-in, extensions that run AppleScript or shell commands, and how a command looks.
+
+The build failures, by cause:
+
+| Cause | Commands | Extensions |
+| --- | --- | --- |
+| A JSX entity escape Bun does not read | 1 | 1 |
+| An import that only a package's CommonJS build has | 12 | 2 |
+| An import of something not installed, in code that does not run | 2 | 2 |
+| A Git dependency that its install script builds | 2 | 1 |
+
+Built again on 2026-10-21, every command in the first three causes built. The 2 with the Git dependency still fail.
