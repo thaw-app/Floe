@@ -40,7 +40,11 @@ Beyond the search, Floe gives any command an alias, a hotkey or a place among yo
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26.svg?variant=ghost&amp;font=geist-mono&amp;mode=light" /></picture>
 </p>
 
-Download the disk image from the [releases](https://github.com/thaw-app/Floe/releases) and drag Floe to Applications. To check a download yourself, see [Verifying releases](docs/VERIFYING_RELEASES.md).
+```sh
+brew install floe
+```
+
+Or download the disk image from the [releases](https://github.com/thaw-app/Floe/releases) and drag Floe to Applications. To check a download yourself, see [Verifying releases](docs/VERIFYING_RELEASES.md).
 
 ## Contributing
 
