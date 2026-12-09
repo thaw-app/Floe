@@ -19,27 +19,71 @@ struct EmojiTests {
     }
 
     @Test func anEmptyTermListsRecentsByUseThenTheStandbys() {
-        // The star and the fire are used equally; the star comes first in the table.
-        let usage = ["❤": 5.0, "🔥": 1.0, "⭐": 1.0]
+        // The heart is used most. The star and the fire are used equally; the star comes first in the table.
+        let usage = ["❤️": 5.0, "🔥": 1.0, "⭐": 1.0]
         let results = EmojiCatalog.search(term: "", frecency: { usage[$0] ?? 0 })
-        #expect(results.map(\.character) == ["❤", "⭐", "🔥", "😀", "👍", "🎉", "✅", "❌"])
+        #expect(results.map(\.character) == ["❤️", "⭐", "🔥", "😀", "👍", "🎉", "✅", "❌"])
     }
 
     @Test func anEmptyTermKeepsToTheLimit() {
-        let usage = ["❤": 5.0, "🔥": 1.0, "⭐": 1.0]
-        #expect(EmojiCatalog.search(term: "", frecency: { usage[$0] ?? 0 }, limit: 2).map(\.character) == ["❤", "⭐"])
-        #expect(EmojiCatalog.search(term: "", frecency: { _ in 0 }, limit: 3).map(\.character) == ["🔥", "❤", "😀"])
+        let usage = ["❤️": 5.0, "🔥": 1.0, "⭐": 1.0]
+        #expect(EmojiCatalog.search(term: "", frecency: { usage[$0] ?? 0 }, limit: 2).map(\.character) == ["❤️", "⭐"])
+        #expect(EmojiCatalog.search(term: "", frecency: { _ in 0 }, limit: 3).map(\.character) == ["🔥", "❤️", "😀"])
     }
 
     @Test func equalMatchesKeepTheTablesOrder() {
-        // All four answer to the keyword "arrow" outright, so only their place in the table orders them.
-        let arrows = EmojiCatalog.search(term: "arrow", frecency: { _ in 0 }, limit: 4)
-        #expect(arrows.map(\.character) == ["←", "↑", "→", "↓"])
+        // All three answer to the word "lol" outright, so only their place in the table orders them.
+        let laughs = EmojiCatalog.search(term: "lol", frecency: { _ in 0 }, limit: 3)
+        #expect(laughs.map(\.character) == ["😄", "😆", "😂"])
     }
 
     @Test func useLiftsAnEqualMatch() {
-        let arrows = EmojiCatalog.search(term: "arrow", frecency: { $0 == "↓" ? 3 : 0 }, limit: 4)
-        #expect(arrows.map(\.character) == ["↓", "←", "↑", "→"])
+        let laughs = EmojiCatalog.search(term: "lol", frecency: { $0 == "😂" ? 3 : 0 }, limit: 3)
+        #expect(laughs.map(\.character) == ["😂", "😄", "😆"])
+    }
+
+    @Test(arguments: [
+        ("fire", "🔥"), ("red heart", "❤️"), ("+1", "👍"), ("<3", "❤️"), ("spain", "🇪🇸"), ("summation", "∑"),
+    ])
+    func aNameAWordOrAnEmoticonFindsItsEmojiFirst(term: String, emoji: String) {
+        #expect(EmojiCatalog.search(term: term, frecency: { _ in 0 }).first?.character == emoji)
+    }
+
+    @Test func aWordFromTheTableFindsAnEmojiItsNameLacks() {
+        #expect(EmojiCatalog.search(term: "rofl", frecency: { _ in 0 }).map(\.character).contains("😂"))
+        #expect(EmojiCatalog.entries().first { $0.character == "😂" }?.name == "Face With Tears Of Joy")
+    }
+
+    @Test(arguments: ["🇪🇸", "👨\u{200D}👩\u{200D}👧", "🏳️\u{200D}🌈", "1️⃣", "❤️\u{200D}🔥"])
+    func anEmojiOfSeveralCharactersIsInTheCatalog(emoji: String) {
+        #expect(EmojiCatalog.entries().contains { $0.character == emoji })
+    }
+
+    @Test func aSymbolTheTableLacksIsStillFoundByItsUnicodeName() {
+        #expect(EmojiCatalog.search(term: "box drawings light horizontal", frecency: { _ in 0 }).first?.character == "\u{2500}")
+    }
+
+    @Test func eachCharacterIsListedOnce() {
+        let plain = EmojiCatalog.entries().map { EmojiTable.plain($0.character) }
+        #expect(Set(plain).count == plain.count)
+    }
+
+    @Test func bothFormsOfASymbolCountAsOne() {
+        #expect(EmojiResult.id(for: "❤️") == EmojiResult.id(for: "❤"))
+        #expect(EmojiResult.id(for: "😀") != EmojiResult.id(for: "😃"))
+    }
+
+    @Test func aRowIsReadAndAnEmojiNewerThanThisMacIsLeftOut() {
+        let text = "# a comment\n😀\tgrinning face\tsmile\t:D\n\u{0378}\tunassigned\n→\tright arrow\n"
+        #expect(EmojiTable.rows(in: text) == [
+            EmojiTable.Row(character: "😀", name: "grinning face", keywords: ["smile", ":D"]),
+            EmojiTable.Row(character: "→", name: "right arrow", keywords: []),
+        ])
+    }
+
+    @Test func aNameIsTitledWithoutLoweringItsCapitals() {
+        #expect(EmojiTable.titled("OK hand") == "OK Hand")
+        #expect(EmojiTable.titled("flag: Spain") == "Flag: Spain")
     }
 
     @Test(arguments: [

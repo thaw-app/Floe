@@ -67,7 +67,7 @@ struct BuiltInTextTests {
     @Test func anEmojiIsStillFoundByItsExtraWords() {
         let flame = EmojiCatalog.search(term: "flame", frecency: { _ in 0 })
         #expect(flame.first?.character == "🔥")
-        #expect(EmojiCatalog.entries().first { $0.character == "👍" }?.keywords == ["thumbs up", "thumbsup", "like", "approve", "yes"])
+        #expect(EmojiCatalog.entries().first { $0.character == "👍" }?.keywords.contains("+1") == true)
     }
 
     // MARK: SSH

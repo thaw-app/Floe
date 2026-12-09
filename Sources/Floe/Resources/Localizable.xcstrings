@@ -5390,18 +5390,6 @@
     "apps, alias, hotkey, shortcut, keyboard, filter" : {
       "comment" : "Words that find the Applications page in the settings search, separated by commas."
     },
-    "arrow, down, downarrow" : {
-      "comment" : "Words that find the symbol ↓, separated by commas."
-    },
-    "arrow, left, leftarrow" : {
-      "comment" : "Words that find the symbol ←, separated by commas."
-    },
-    "arrow, right, rightarrow" : {
-      "comment" : "Words that find the symbol →, separated by commas."
-    },
-    "arrow, up, uparrow" : {
-      "comment" : "Words that find the symbol ↑, separated by commas."
-    },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
     },
@@ -5438,12 +5426,6 @@
     "check for updates, update, updates, automatic, upgrade, new version" : {
       "comment" : "Words that find the Automatically check for updates setting in the settings search, separated by commas."
     },
-    "check, checkmark, done, yes, tick" : {
-      "comment" : "Words that find the symbol ✅, separated by commas."
-    },
-    "check, checkmark, tick" : {
-      "comment" : "Words that find the symbol ✓, separated by commas."
-    },
     "clipboard, clipboard manager, clipboard history, save, off, copy, paste, pin, raycast, link, url, preferred app, default app" : {
       "comment" : "Words that find the Clipboard app setting in the settings search, separated by commas."
     },
@@ -5461,12 +5443,6 @@
     },
     "contacts, contact, people, person, address book, phone, email" : {
       "comment" : "Words that find the Contacts section of Privacy in the settings search, separated by commas."
-    },
-    "copyright" : {
-      "comment" : "Words that find the symbol ©, separated by commas."
-    },
-    "cross, x, no, wrong, delete" : {
-      "comment" : "Words that find the symbol ❌, separated by commas."
     },
     "currency, money, exchange rates, convert, dollars, euros, european central bank, calculator" : {
       "comment" : "Words that find the Download exchange rates setting in the settings search, separated by commas."
@@ -5525,9 +5501,6 @@
     "ethernet, dns, proxy, firewall" : {
       "comment" : "Words that find the Network pane of System Settings, separated by commas."
     },
-    "euro, money, currency" : {
-      "comment" : "Words that find the symbol €, separated by commas."
-    },
     "exit code %d" : {
       "comment" : "The reason a script failed, when it printed nothing. The placeholder is a number."
     },
@@ -5561,9 +5534,6 @@
     "fingerprint, login password" : {
       "comment" : "Words that find the Touch ID & Password pane of System Settings, separated by commas."
     },
-    "fire, flame, hot, lit" : {
-      "comment" : "Words that find the symbol 🔥, separated by commas."
-    },
     "focus, do not disturb, dnd, quiet, silence notifications" : {
       "comment" : "Words that find the Toggle Focus command, separated by commas."
     },
@@ -5581,12 +5551,6 @@
     },
     "headphones, pair" : {
       "comment" : "Words that find the Bluetooth pane of System Settings, separated by commas."
-    },
-    "heart, love" : {
-      "comment" : "Words that find the symbol ❤, separated by commas."
-    },
-    "heart, suit, hearts" : {
-      "comment" : "Words that find the symbol ♥, separated by commas."
     },
     "hide, hide other apps, hide others" : {
       "comment" : "Words that find the Hide Other Apps command, separated by commas."
@@ -5641,9 +5605,6 @@
     },
     "left half, snap left, window left, window management" : {
       "comment" : "Words that find the Tile Window Left command, separated by commas."
-    },
-    "lightning, bolt, zap, fast" : {
-      "comment" : "Words that find the symbol ⚡, separated by commas."
     },
     "lock, screen" : {
       "comment" : "Words that find the Lock Screen command, separated by commas."
@@ -5714,9 +5675,6 @@
     "opencode tried to use a tool, which Floe does not allow, so it was stopped. Choose another tool under Settings › AI." : {
       "comment" : "The word opencode is the name of a command and stays as written."
     },
-    "party, celebrate, celebration, tada, congrats" : {
-      "comment" : "Words that find the symbol 🎉, separated by commas."
-    },
     "passwords, keychain, icloud keychain, api key, secrets, tokens, sync, remove" : {
       "comment" : "Words that find the Sync passwords with iCloud Keychain setting in the settings search, separated by commas."
     },
@@ -5782,9 +5740,6 @@
     },
     "recognize, detect, prefix, command, automatic, without prefix" : {
       "comment" : "Words that find the Recognize commands without the prefix setting in the settings search, separated by commas."
-    },
-    "registered" : {
-      "comment" : "Words that find the symbol ®, separated by commas."
     },
     "reminders, remind, reminder, lists, to do, due" : {
       "comment" : "Words that find the Reminders row of Privacy in the settings search, separated by commas."
@@ -5855,17 +5810,11 @@
     "sleep, rest" : {
       "comment" : "Words that find the Sleep command, separated by commas."
     },
-    "smile, happy, grin, grinning" : {
-      "comment" : "Words that find the symbol 😀, separated by commas."
-    },
     "snippet, snippets, text, expansion, expand, keyword, abbreviation, template" : {
       "comment" : "Words that find the Snippets page in the settings search, separated by commas."
     },
     "sources, root search, results, sections" : {
       "comment" : "Words that find the Search Sources setting in the settings search, separated by commas."
-    },
-    "star, favorite, favourite" : {
-      "comment" : "Words that find the symbol ⭐, separated by commas."
     },
     "startup, background items, extensions" : {
       "comment" : "Words that find the Login Items pane of System Settings, separated by commas."
@@ -5878,9 +5827,6 @@
     },
     "store, install, update, remove, download, extensions, browse, raycast" : {
       "comment" : "Words that find the Extension Store page in the settings search, separated by commas."
-    },
-    "sun, sunny, weather" : {
-      "comment" : "Words that find the symbol ☀, separated by commas."
     },
     "symbol, icon, glyph" : {
       "comment" : "Words that find the Symbol setting in the settings search, separated by commas."
@@ -5957,9 +5903,6 @@
     "this build of Floe may not use iCloud Keychain." : {
 
     },
-    "thumbs up, thumbsup, like, approve, yes" : {
-      "comment" : "Words that find the symbol 👍, separated by commas."
-    },
     "time zone, timezone" : {
       "comment" : "Words that find the Date & Time pane of System Settings, separated by commas."
     },
@@ -5977,9 +5920,6 @@
     },
     "top half, snap top, window top, window management" : {
       "comment" : "Words that find the Tile Window Top command, separated by commas."
-    },
-    "trademark, tm" : {
-      "comment" : "Words that find the symbol ™, separated by commas."
     },
     "url, link, address, query, template" : {
       "comment" : "Words that find the URL setting in the settings search, separated by commas."

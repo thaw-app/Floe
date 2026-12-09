@@ -26,8 +26,9 @@ nonisolated struct EmojiResult: Sendable {
         return toned == character ? self : EmojiResult(character: toned, name: name, untoned: character)
     }
 
+    /// One id for a symbol with and without the emoji style, so uses counted under "❤" carry over to "❤️".
     static func id(for character: String) -> String {
-        "emoji:\(character)"
+        "emoji:\(EmojiTable.plain(character))"
     }
 }
 
@@ -79,9 +80,9 @@ nonisolated enum EmojiSkinTone: String, Codable, CaseIterable, Identifiable, Sen
     }
 }
 
-/// The emoji and symbol catalog. Entries come from Unicode scalar properties, not bundled data:
-/// every named symbol scalar (which covers the pictographic emoji) becomes a searchable entry.
-/// The table is built by the first search that needs it, about 20 ms, and dropped when the launcher trims.
+/// The emoji and symbol catalog: the bundled emoji table with its names and words, then every other named
+/// symbol scalar under its Unicode name. The table is built by the first search that needs it and dropped
+/// when the launcher trims.
 nonisolated enum EmojiCatalog {
     struct Entry: Sendable {
         let character: String
@@ -149,65 +150,43 @@ nonisolated enum EmojiCatalog {
     }
 
     private static func score(needle: String, entry: Entry) -> Int? {
-        // An exact keyword wins outright, so common names beat longer Unicode names.
+        // An exact name beats an exact word, so "fire" puts 🔥 before ❤️‍🔥 and 🚒.
+        if entry.searchText == needle {
+            return 1100
+        }
         if entry.keywords.contains(needle) {
             return 1000
         }
-        var best = Fuzzy.score(needle, entry.searchText)
-        for keyword in entry.keywords {
-            if let keywordScore = Fuzzy.score(needle, keyword) {
-                best = max(best ?? 0, keywordScore)
-            }
-        }
-        return best
+        // Words match only from a start or as one run: across this many, scattered letters would match nearly everything.
+        let keywordScore = entry.keywords.compactMap { Fuzzy.tierScore(needle, $0) }.max()
+        return [Fuzzy.score(needle, entry.searchText), keywordScore].compactMap(\.self).max()
     }
 
     private static func build() -> [Entry] {
-        let symbols = CharacterSet.symbols
         var out: [Entry] = []
         out.reserveCapacity(8192)
+        var covered = Set<String>()
+        for row in EmojiTable.bundled() {
+            covered.insert(EmojiTable.plain(row.character))
+            out.append(Entry(
+                character: row.character,
+                name: EmojiTable.titled(row.name),
+                searchText: row.name.lowercased(),
+                keywords: row.keywords.map { $0.lowercased() }
+            ))
+        }
+        let symbols = CharacterSet.symbols
         for value in UInt32(0) ... 0x10FFFF {
             guard let scalar = Unicode.Scalar(value), symbols.contains(scalar) else { continue }
-            guard let rawName = scalar.properties.name else { continue }
-            let character = String(scalar)
-            out.append(Entry(
-                character: character,
-                name: rawName.capitalized,
-                searchText: rawName.lowercased(),
-                keywords: extraKeywords[character] ?? []
-            ))
+            // Swift counts a few of them as the same character, the Greek varia as the grave accent, so each comes in once.
+            guard let rawName = scalar.properties.name, covered.insert(String(scalar)).inserted else { continue }
+            out.append(Entry(character: String(scalar), name: rawName.capitalized, searchText: rawName.lowercased(), keywords: []))
         }
         return out
     }
 
-    /// Standbys shown for an empty query when there are no recents yet. Every one is a single
-    /// named symbol scalar, so each is guaranteed to be in the table once it is built.
+    /// Standbys shown for an empty query when there are no recents yet, each written as the emoji table writes it.
     private static let commonCharacters: [String] = [
-        "🔥", "❤", "😀", "👍", "🎉", "✅", "❌", "⭐",
-    ]
-
-    /// Extra search words for common entries, keyed by character. The Unicode names alone miss
-    /// the words people type ("fire" is covered by the FIRE scalar's name; "flame" is not).
-    private static let extraKeywords: [String: [String]] = [
-        "🔥": String(localized: "fire, flame, hot, lit", bundle: .floe, comment: "Words that find the symbol 🔥, separated by commas.").keywordList,
-        "❤": String(localized: "heart, love", bundle: .floe, comment: "Words that find the symbol ❤, separated by commas.").keywordList,
-        "😀": String(localized: "smile, happy, grin, grinning", bundle: .floe, comment: "Words that find the symbol 😀, separated by commas.").keywordList,
-        "👍": String(localized: "thumbs up, thumbsup, like, approve, yes", bundle: .floe, comment: "Words that find the symbol 👍, separated by commas.").keywordList,
-        "🎉": String(localized: "party, celebrate, celebration, tada, congrats", bundle: .floe, comment: "Words that find the symbol 🎉, separated by commas.").keywordList,
-        "✅": String(localized: "check, checkmark, done, yes, tick", bundle: .floe, comment: "Words that find the symbol ✅, separated by commas.").keywordList,
-        "❌": String(localized: "cross, x, no, wrong, delete", bundle: .floe, comment: "Words that find the symbol ❌, separated by commas.").keywordList,
-        "⭐": String(localized: "star, favorite, favourite", bundle: .floe, comment: "Words that find the symbol ⭐, separated by commas.").keywordList,
-        "©": String(localized: "copyright", bundle: .floe, comment: "Words that find the symbol ©, separated by commas.").keywordList,
-        "®": String(localized: "registered", bundle: .floe, comment: "Words that find the symbol ®, separated by commas.").keywordList,
-        "™": String(localized: "trademark, tm", bundle: .floe, comment: "Words that find the symbol ™, separated by commas.").keywordList,
-        "→": String(localized: "arrow, right, rightarrow", bundle: .floe, comment: "Words that find the symbol →, separated by commas.").keywordList,
-        "←": String(localized: "arrow, left, leftarrow", bundle: .floe, comment: "Words that find the symbol ←, separated by commas.").keywordList,
-        "↑": String(localized: "arrow, up, uparrow", bundle: .floe, comment: "Words that find the symbol ↑, separated by commas.").keywordList,
-        "↓": String(localized: "arrow, down, downarrow", bundle: .floe, comment: "Words that find the symbol ↓, separated by commas.").keywordList,
-        "✓": String(localized: "check, checkmark, tick", bundle: .floe, comment: "Words that find the symbol ✓, separated by commas.").keywordList,
-        "♥": String(localized: "heart, suit, hearts", bundle: .floe, comment: "Words that find the symbol ♥, separated by commas.").keywordList,
-        "☀": String(localized: "sun, sunny, weather", bundle: .floe, comment: "Words that find the symbol ☀, separated by commas.").keywordList,
-        "⚡": String(localized: "lightning, bolt, zap, fast", bundle: .floe, comment: "Words that find the symbol ⚡, separated by commas.").keywordList,
-        "€": String(localized: "euro, money, currency", bundle: .floe, comment: "Words that find the symbol €, separated by commas.").keywordList,
+        "🔥", "❤️", "😀", "👍", "🎉", "✅", "❌", "⭐",
     ]
 }
