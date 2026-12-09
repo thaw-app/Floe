@@ -37,7 +37,7 @@ Beyond the search, Floe gives any command an alias, a hotkey or a place among yo
 ## Install
 
 <p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26.svg?variant=ghost&amp;font=geist-mono&amp;mode=light" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=light" /></picture>
 </p>
 
 ```sh
