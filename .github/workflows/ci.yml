@@ -198,11 +198,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Uses this run's coverage, or the last cached reports when the build was
-      # skipped. With neither, it leaves the last analysis alone.
+      # A push that skipped the build reuses the last cached coverage. A pull request
+      # without code changes is not scanned, since that cache can predate its base.
       - name: Scan with coverage
         if: env.SONAR_ENABLED == 'true'
-        uses: thaw-app/org-ci/actions/sonar-scan@cfa52194f39013d6f54e6f5a14dc57cec3a20e9b
+        uses: thaw-app/org-ci/actions/sonar-scan@d57f5f99c6641bbe12e87a54898356000d94f904
         with:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
           code-changed: ${{ needs.changes.outputs.code }}
