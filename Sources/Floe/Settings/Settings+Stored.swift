@@ -90,9 +90,8 @@ extension AppSettings {
 /// Pure rules for the extra folders searched for applications: standardized paths, no duplicates, and no defaults.
 nonisolated enum AppSearchFolders {
     static func standardize(_ path: String) -> String {
-        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "" }
-        let expanded = (trimmed as NSString).expandingTildeInPath
+        guard !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
+        let expanded = (path as NSString).expandingTildeInPath
         return URL(fileURLWithPath: expanded).standardizedFileURL.path
     }
 

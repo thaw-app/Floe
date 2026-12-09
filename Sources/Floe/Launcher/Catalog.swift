@@ -203,7 +203,31 @@ final class AppFolderWatcher {
 
     /// Re-reads the configured root folders and updates the watches to match.
     func refresh() {
-        watch(AppEntry.folders(in: roots()))
+        let configured = roots()
+        var targets = AppEntry.folders(in: configured)
+        for root in configured {
+            var isFolder: ObjCBool = false
+            if !FileManager.default.fileExists(atPath: root, isDirectory: &isFolder) || !isFolder.boolValue,
+               let ancestor = Self.existingAncestor(of: root) {
+                targets.append(ancestor)
+            }
+        }
+        watch(Array(targets.uniqued()))
+    }
+
+    /// Nearest existing ancestor of a missing folder, so creating or mounting it wakes the watcher.
+    static func existingAncestor(of path: String) -> String? {
+        var current = (path as NSString).deletingLastPathComponent
+        while !current.isEmpty, current != "/" {
+            var isFolder: ObjCBool = false
+            if FileManager.default.fileExists(atPath: current, isDirectory: &isFolder), isFolder.boolValue {
+                return current
+            }
+            let parent = (current as NSString).deletingLastPathComponent
+            if parent == current { break }
+            current = parent
+        }
+        return nil
     }
 
     /// Watches each folder as it is now, and lets go of any not in the list. A handle follows the folder it was opened

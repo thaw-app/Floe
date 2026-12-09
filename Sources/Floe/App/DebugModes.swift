@@ -108,7 +108,7 @@ func runMenuBarListing(query: String) -> Never {
 func runPanelSnapshot(path: String) -> Never {
     _ = NSApplication.shared
     let folder = URL(fileURLWithPath: path)
-    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions))
+    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions, extraAppFolders: AppSettings.shared.appSearchFolders))
     // Scratch settings, so drawing the compact layout leaves the saved one alone.
     let settings = AppSettings(defaults: UserDefaults(suiteName: "floe.snapshot") ?? .standard)
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: model.panelState.windowSize(in: settings.launcherLayout)), styleMask: [.borderless], backing: .buffered, defer: false)

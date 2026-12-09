@@ -9,7 +9,7 @@ import Foundation
 
 /// The command-line search waits for the local dictionary and the calculator, but never starts browser or file sources.
 func runSearch(query: String) -> Never {
-    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions), sources: [])
+    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions, extraAppFolders: AppSettings.shared.appSearchFolders), sources: [])
     model.canAskAI = { AIAnswer.isAvailable(for: nil) }
     model.query = query
     Task { @MainActor in

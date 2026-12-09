@@ -211,5 +211,20 @@ struct AppScanTests {
 
         let removed = AppSearchFolders.removing("/tmp/CustomApps/", from: added)
         #expect(removed == ["/tmp/MoreApps"])
+        #expect(AppSearchFolders.standardize("/tmp/My Apps ") == "/tmp/My Apps ")
+    }
+
+    @MainActor @Test func watcherWatchesAncestorWhenCustomRootIsMissing() throws {
+        let parent = FileManager.default.temporaryDirectory.appendingPathComponent("floe-apps-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let missing = parent.appendingPathComponent("Drive/Apps")
+
+        let watcher = AppFolderWatcher(roots: { [missing.path] }, onChange: {})
+        #expect(watcher.watched == [parent.path])
+
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        watcher.refresh()
+        #expect(watcher.watched == [missing.path])
     }
 }
