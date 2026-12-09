@@ -20,7 +20,7 @@ struct FinderSelectionTests {
         #expect(FinderSelection.paths(inAnswer: "55296\n1114112\n\n").isEmpty, "a lone surrogate or a number past Unicode is no character")
     }
 
-    @Test func theScriptsNumbersReadBackAsThePathsItWasGiven() async {
+    @Test(.timeLimit(.minutes(1))) func theScriptsNumbersReadBackAsThePathsItWasGiven() async {
         let script = FinderSelection.codesHandler + #"""
 
         return my codes("/tmp/a" & linefeed & "/etc/passwd") & linefeed & my codes("/") & linefeed & my codes("/tmp/é" & (character id 769) & "😀")
