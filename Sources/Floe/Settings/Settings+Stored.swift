@@ -118,6 +118,95 @@ nonisolated enum AppSearchFolders {
 }
 
 extension AppSettings {
+    func makeStored() -> Stored {
+        var stored = Stored()
+        storeCommandsAndBehavior(into: &stored)
+        storeAppsAndAppearance(into: &stored)
+        storeAIAndSync(into: &stored)
+        return stored
+    }
+
+    private func storeCommandsAndBehavior(into stored: inout Stored) {
+        stored.toggleHotkey = toggleHotkey
+        stored.commandHotkeys = commandHotkeys
+        stored.aliases = aliases
+        stored.disabledExtensions = disabledExtensions
+        stored.disabledCommands = disabledCommands
+        stored.enabledCommands = enabledCommands
+        stored.includeRaycastExtensions = includeRaycastExtensions
+        stored.popToRootDelay = popToRootDelay
+        stored.favorites = favorites
+        stored.fallbacks = fallbacks
+        stored.hiddenResults = hiddenResults
+        stored.actionChoices = actionChoices
+        stored.emojiSkinTone = emojiSkinTone
+        stored.menuBarApp = menuBarApp
+        stored.rememberMenuBarQuery = rememberMenuBarQuery
+        stored.clipboardHistoryEnabled = clipboardHistoryEnabled
+        stored.diagnosticLogging = diagnosticLogging
+        stored.searchSources = searchSources
+        stored.indexesFileNames = indexesFileNames
+        stored.menuBarCommands = menuBarCommands
+        stored.menuBarItemNames = menuBarItemNames
+        stored.showInDock = showInDock
+        stored.showInMenuBar = showInMenuBar
+        stored.settingsTheme = settingsTheme
+        stored.hasSeenOnboarding = hasSeenOnboarding
+    }
+
+    private func storeAppsAndAppearance(into stored: inout Stored) {
+        stored.notesApp = notesApp
+        stored.notesURLTemplate = notesURLTemplate
+        stored.notesFolder = notesFolder
+        stored.appSearchFolders = appSearchFolders
+        stored.terminalApp = terminalApp
+        stored.editorApp = editorApp
+        stored.browserApp = browserApp
+        stored.clipboardHandler = clipboardHandler
+        stored.clipboardApp = clipboardApp
+        stored.clipboardURL = clipboardURL
+        stored.launcherTintIsDynamic = launcherTintIsDynamic
+        stored.launcherTintLight = launcherTintLight
+        stored.launcherTintDark = launcherTintDark
+        stored.launcherBorder = launcherBorder
+        stored.launcherShowsBorder = launcherShowsBorder
+        stored.launcherShowsShadow = launcherShowsShadow
+        stored.launcherGlass = launcherGlass
+        stored.followsThawAppearance = followsThawAppearance
+        stored.launcherLayout = launcherLayout
+        stored.searchFieldShape = searchFieldCorners.nearestShape
+        stored.searchFieldCorners = searchFieldCorners
+        stored.searchFieldBeam = searchFieldBeam
+        stored.searchFieldBeamFrameRate = searchFieldBeamFrameRate
+        stored.separatesSearchField = separatesSearchField
+        stored.launcherScreen = launcherScreen
+    }
+
+    private func storeAIAndSync(into stored: inout Stored) {
+        stored.aiSource = aiSource
+        stored.aiBaseURL = aiBaseURL
+        stored.aiModel = aiModel
+        stored.aiTool = aiTool
+        stored.aiToolModels = aiToolModels
+        stored.aiOnThisMacOnly = aiOnThisMacOnly
+        stored.aiEnabled = aiEnabled
+        stored.disabledBuiltIns = disabledBuiltIns
+        stored.remembersSearches = remembersSearches
+        stored.keepsReceipts = keepsReceipts
+        stored.recordsExtensionAccess = recordsExtensionAccess
+        stored.lentSignIns = lentSignIns
+        stored.shellEnvironmentExtensions = shellEnvironmentExtensions
+        stored.shell = shell
+        stored.fetchesExchangeRates = fetchesExchangeRates
+        stored.focusShortcut = focusShortcut
+        stored.definitionKeyword = definitionKeyword
+        stored.screenshotFolders = screenshotFolders
+        stored.readsScreenshotText = readsScreenshotText
+        stored.aiSourceByExtension = aiSourceByExtension
+        stored.syncsWithICloud = syncsWithICloud
+        stored.syncsExtensionSettings = syncsExtensionSettings
+    }
+
     func addAppSearchFolder(_ path: String) {
         appSearchFolders = AppSearchFolders.adding(path, to: appSearchFolders)
     }
