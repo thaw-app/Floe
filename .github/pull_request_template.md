@@ -4,7 +4,7 @@ A brief description of the changes proposed in this pull request.
 
 **Scope:** This PR changes one focused thing (bug fix or feature) plus minimal plumbing. Larger refactors need prior agreement in an issue.
 
-> **External contributors:** before opening a PR for a bug fix or new feature, check the [issue tracker](https://github.com/thaw-app/Floe/issues) and the [TODO list](https://github.com/thaw-app/Floe#todo). Opening an issue first avoids work on something that is already in progress or out of scope.
+> **External contributors:** before opening a PR for a bug fix or new feature, check the [issue tracker](https://github.com/thaw-app/Floe/issues) and the [TODO list](https://github.com/thaw-app/Floe/issues/1). Opening an issue first avoids work on something that is already in progress or out of scope.
 
 ## Linked issue
 
