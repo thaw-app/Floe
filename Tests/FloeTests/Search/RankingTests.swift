@@ -366,7 +366,7 @@ struct RankingTests {
     @Test func anAppUsedOutsideFloeLeadsTheSameMatch() {
         let now = Date()
         let uses = ["/Applications/Calculator.app": AppUse(days: 9, lastUsed: now.addingTimeInterval(-600))]
-        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, appUses: uses, now: now)
+        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
@@ -383,8 +383,7 @@ struct RankingTests {
             favorites: [],
             alias: { _ in nil },
             frecency: { $0 == self.id("Calendar") ? 3 : 0 },
-            appUses: uses,
-            now: now
+            appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }
         )
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }

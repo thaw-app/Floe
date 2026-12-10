@@ -17,7 +17,7 @@ final class IncomingURLRouter: NSObject {
 
     /// Where a Raycast link goes when Raycast is not installed to take it: the launcher, which runs the command it
     /// names. Set by install, once the launcher is up.
-    var runInFloe: (URL) -> Void = { _ in }
+    var runInFloe: (URL) -> Void = { _ in /* A link that comes before the launcher is up is dropped. */ }
 
     private let oauthIsParked: Bool
     private let appearance: (URL) -> Void

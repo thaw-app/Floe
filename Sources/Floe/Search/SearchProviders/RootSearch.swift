@@ -59,7 +59,7 @@ enum RootSearch {
             favorites: context.favorites,
             alias: { alias(for: $0, aliases: context.aliases) },
             frecency: context.frecency,
-            appUses: context.appUses
+            appUse: { [now = Date()] in Ranking.appUseBoost(context.appUses[$0.url.path], now: now) }
         )
     }
 

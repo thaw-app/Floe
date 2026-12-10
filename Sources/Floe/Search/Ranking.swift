@@ -115,15 +115,14 @@ enum Ranking {
     }
 
     /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
-    /// its use anywhere too, from appUses by its path.
+    /// its use anywhere too, as appUse weighs it.
     static func search(
         _ all: [RootItem],
         query: String,
         favorites: [String],
         alias: (RootItem) -> String?,
         frecency: (String) -> Double,
-        appUses: [String: AppUse] = [:],
-        now: Date = Date(),
+        appUse: (AppEntry) -> Double = { _ in 0 },
         limit: Int = 40
     ) -> [RootResult] {
         // A set, so the favorite check inside the loop is one hash lookup and not a walk of the list.
@@ -150,7 +149,7 @@ enum Ranking {
             let id = item.id
             let usedInFloe = min(20, frecency(id) * 2)
             // The larger of the two, not their sum: macOS counts an app opened from Floe among its uses too.
-            let usedAnywhere = if case let .app(app) = item, !appUses.isEmpty { appUseBoost(appUses[app.url.path], now: now) } else { 0.0 }
+            let usedAnywhere = if case let .app(app) = item { appUse(app) } else { 0.0 }
             let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0)
             return (item, Double(match) + boost)
         }
