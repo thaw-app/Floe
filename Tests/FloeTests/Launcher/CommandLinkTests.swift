@@ -165,6 +165,55 @@ struct CommandLinkTests {
         #expect(opened.urls.count == 1)
     }
 
+    /// Opens a link from a browser or another app with Raycast not installed, answers the question with `agrees`, and
+    /// gives back what was asked and the command that ran.
+    private func ranFromOutside(_ target: String, agrees: Bool = true) async throws -> (asked: [String], ran: String?) {
+        var asked: [String] = []
+        model.confirmsCommandLink = { command, _ in
+            asked.append(command.id)
+            return agrees
+        }
+        try await model.runCommandLinkFromOutside(#require(URL(string: target)))
+        return (asked, model.setup?.command.id)
+    }
+
+    @Test func aLinkFromOutsideRunsItsCommandOnceTheUserAgrees() async throws {
+        let (asked, ran) = try await ranFromOutside("raycast://extensions/someone/sample/planets")
+        #expect(asked == ["sample/planets"])
+        #expect(ran == "sample/planets")
+    }
+
+    @Test func aLinkFromOutsideRunsNothingWhenTheUserSaysNo() async throws {
+        let (asked, ran) = try await ranFromOutside("raycast://extensions/someone/sample/planets", agrees: false)
+        #expect(asked == ["sample/planets"])
+        #expect(ran == nil)
+    }
+
+    @Test(arguments: ["raycast://extensions/someone/sample/moons", "raycast://confetti"])
+    func aLinkFromOutsideToNoCommandHereAsksNothing(target: String) async throws {
+        let (asked, ran) = try await ranFromOutside(target)
+        #expect(asked.isEmpty)
+        #expect(ran == nil)
+    }
+
+    @Test func raycastsOwnAddressFromOutsideBringsTheLauncherWithoutAsking() async throws {
+        var shown = 0
+        model.panelHost.showPanel = { shown += 1 }
+        let (asked, _) = try await ranFromOutside("raycast://")
+        #expect(shown == 1)
+        #expect(asked.isEmpty)
+    }
+
+    @Test func theQuestionNamesTheCommandAndEveryValueTheLinkFillsIn() {
+        let question = LauncherModel.question(beforeRunning: Self.planets, arguments: ["name": "Mars", "count": 2])
+        #expect(question.messageText.contains(Self.planets.title))
+        #expect(question.messageText.contains(Self.planets.extensionTitle))
+        #expect(question.informativeText.hasSuffix("count: 2\nname: Mars"))
+        #expect(question.buttons.count == 2)
+        let plain = LauncherModel.question(beforeRunning: Self.planets, arguments: nil)
+        #expect(!plain.informativeText.contains(":"))
+    }
+
     @Test func aLinkToACommandInTheMenuBarLeavesItThere() {
         settings.menuBarCommands = [status.id]
         #expect(ran(opening: "raycast://extensions/someone/sample/status") == nil)

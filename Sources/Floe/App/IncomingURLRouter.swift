@@ -15,23 +15,32 @@ final class IncomingURLRouter: NSObject {
         oauth: { OAuthBroker.shared.complete(url: $0) }
     )
 
+    /// Where a Raycast link goes when Raycast is not installed to take it: the launcher, which runs the command it
+    /// names. Set by `install`, once the launcher is up.
+    var runInFloe: (URL) -> Void = { _ in }
+
     private let oauthIsParked: Bool
     private let appearance: (URL) -> Void
     private let oauth: (URL) -> Void
+    private let openInRaycast: (URL) -> Bool
 
     /// Injects URL consumers without registering a system handler or beginning appearance tracking.
     init(
         oauthIsParked: Bool = OAuthBroker.isParked,
         appearance: @escaping (URL) -> Void,
-        oauth: @escaping (URL) -> Void
+        oauth: @escaping (URL) -> Void,
+        openInRaycast: @escaping (URL) -> Bool = IncomingURLRouter.openInRaycast
     ) {
         self.oauthIsParked = oauthIsParked
         self.appearance = appearance
         self.oauth = oauth
+        self.openInRaycast = openInRaycast
     }
 
-    /// Registers URL delivery, and starts following Thaw's appearance.
-    func install() {
+    /// Registers URL delivery, and starts following Thaw's appearance. `runInFloe` takes the Raycast links Raycast
+    /// is not installed to take.
+    func install(runInFloe: @escaping (URL) -> Void) {
+        self.runInFloe = runInFloe
         NSAppleEventManager.shared().setEventHandler(
             self,
             andSelector: #selector(handleGetURLEvent(_:_:)),
@@ -52,8 +61,8 @@ final class IncomingURLRouter: NSObject {
         route(url)
     }
 
-    /// Thaw's appearance answer and, unless sign-in is parked, the browser's return. Any other link does nothing,
-    /// but a Raycast link that is not a sign-in's return goes on to Raycast.
+    /// Thaw's appearance answer and, unless sign-in is parked, the browser's return. A Raycast link that is not a
+    /// sign-in's return goes on to Raycast, or to the launcher when Raycast is not installed. Any other link does nothing.
     func route(_ url: URL) {
         switch IncomingLink(url: url, oauthIsParked: oauthIsParked) {
         case .oauth:
@@ -61,14 +70,18 @@ final class IncomingURLRouter: NSObject {
         case .thawAppearance:
             appearance(url)
         case .raycast:
-            Self.openInRaycast(url)
+            if !openInRaycast(url) {
+                runInFloe(url)
+            }
         case .ignored:
             break
         }
     }
 
-    private static func openInRaycast(_ url: URL) {
-        guard let raycast = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.raycast.macos") else { return }
+    /// Hands the link to Raycast. False when Raycast is not installed.
+    nonisolated static func openInRaycast(_ url: URL) -> Bool {
+        guard let raycast = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.raycast.macos") else { return false }
         NSWorkspace.shared.open([url], withApplicationAt: raycast, configuration: NSWorkspace.OpenConfiguration())
+        return true
     }
 }

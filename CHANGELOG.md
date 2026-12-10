@@ -34,6 +34,7 @@ these four.
 - **Quick Look in Clipboard History**: press ⌘Y, or Space after moving with the arrow keys, to preview copied files.
 - **Move the selection with keys of your own**, such as ⌃J and ⌃K, as well as the arrow keys or instead of them. Set them on the new Keyboard page in Settings.
 - **Add custom folders to application indexing.** In Settings › Applications, add extra folders on your Mac so apps stored outside the standard Applications folders show up in search and update automatically when installed or removed ([#125](https://github.com/thaw-app/Floe/issues/125)).
+- **A Raycast link from a web page or another app runs its command in Floe** when Raycast isn't installed, once you agree.
 
 ### Changed
 

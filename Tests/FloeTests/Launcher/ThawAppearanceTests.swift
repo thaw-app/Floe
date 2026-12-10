@@ -543,13 +543,48 @@ struct IncomingURLRouterTests {
     private final class Received {
         var appearance: [URL] = []
         var oauth: [URL] = []
+        var raycast: [URL] = []
+        var launcher: [URL] = []
     }
 
-    private func router(oauthIsParked: Bool? = nil, _ received: Received) -> IncomingURLRouter {
+    /// Raycast is installed unless the test says otherwise, and never opened.
+    private func router(oauthIsParked: Bool? = nil, raycastIsInstalled: Bool = true, _ received: Received) -> IncomingURLRouter {
         let appearance: (URL) -> Void = { received.appearance.append($0) }
         let oauth: (URL) -> Void = { received.oauth.append($0) }
-        guard let oauthIsParked else { return IncomingURLRouter(appearance: appearance, oauth: oauth) }
-        return IncomingURLRouter(oauthIsParked: oauthIsParked, appearance: appearance, oauth: oauth)
+        let openInRaycast: (URL) -> Bool = { url in
+            if raycastIsInstalled {
+                received.raycast.append(url)
+            }
+            return raycastIsInstalled
+        }
+        let router = if let oauthIsParked {
+            IncomingURLRouter(oauthIsParked: oauthIsParked, appearance: appearance, oauth: oauth, openInRaycast: openInRaycast)
+        } else {
+            IncomingURLRouter(appearance: appearance, oauth: oauth, openInRaycast: openInRaycast)
+        }
+        router.runInFloe = { received.launcher.append($0) }
+        return router
+    }
+
+    @Test func aRaycastLinkGoesToRaycastWhenItIsInstalled() throws {
+        let received = Received()
+        try router(received).route(#require(URL(string: "raycast://extensions/someone/sample/planets")))
+        #expect(received.raycast.count == 1)
+        #expect(received.launcher.isEmpty)
+    }
+
+    @Test func aRaycastLinkComesToTheLauncherWithoutRaycast() throws {
+        let received = Received()
+        let url = try #require(URL(string: "raycast://extensions/someone/sample/planets"))
+        router(raycastIsInstalled: false, received).route(url)
+        #expect(received.launcher == [url])
+    }
+
+    @Test func aSignInsReturnStaysWithTheBrokerWithoutRaycast() throws {
+        let received = Received()
+        try router(oauthIsParked: false, raycastIsInstalled: false, received).route(#require(URL(string: "raycast://oauth?package_name=Extension&state=a")))
+        #expect(received.oauth.count == 1)
+        #expect(received.launcher.isEmpty)
     }
 
     @Test func theAppearanceHostGoesToTheReceiver() throws {

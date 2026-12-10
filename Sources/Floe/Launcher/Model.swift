@@ -116,6 +116,8 @@ final class LauncherModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     var clipboardOpener = ClipboardOpener.system
     var linkOpener = LinkOpener.system
+    /// Asks before a link from a browser or another app runs a command; a test answers in its place.
+    var confirmsCommandLink: @MainActor (ExtensionCommand, [String: Any]?) -> Bool = LauncherModel.askToRun
     var quicklinkFills = QuicklinkFillReader.system
     let usage: UsageStore
     /// How much each app was used anywhere, for search to rank by.

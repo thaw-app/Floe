@@ -86,8 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
         UpdatesManager.shared.performSetup()
-        // Takes floe:// links: Thaw's answer about its appearance, and the browser's return once sign-in is back.
-        IncomingURLRouter.shared.install()
+        // Takes floe:// links: Thaw's answer about its appearance, and the browser's return once sign-in is back. Takes
+        // raycast:// links too, which run their command here when Raycast is not installed.
+        IncomingURLRouter.shared.install { [weak self] url in Task { await self?.model.runCommandLinkFromOutside(url) } }
         TextExpander.shared.follow(SnippetStore.shared)
         settingsLink.start()
 
