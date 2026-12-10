@@ -14,7 +14,8 @@ import ThawUI
 struct PanelKeyMap {
     private let commands: [KeyCombination: PanelCommand]
     private let keysByCommand: [PanelCommand: KeyCombination]
-    private let usesArrows: Bool
+    /// Whether the arrows move the selection: as the user chose, or on again while a direction has no key that works.
+    let usesArrows: Bool
 
     /// Keys that are now one of Floe's `hotkeys` are left out: the Mac takes those before the panel sees them. The
     /// arrows come back while a direction has no key left, so the selection can always move.
@@ -41,6 +42,11 @@ struct PanelKeyMap {
 
     func keys(for command: PanelCommand) -> KeyCombination? {
         keysByCommand[command]
+    }
+
+    /// The arrows can be switched off only while both directions have keys that work.
+    var canTurnOffArrows: Bool {
+        keysByCommand[.selectNext] != nil && keysByCommand[.selectPrevious] != nil
     }
 
     /// How far the keys move a list's selection, or nil when they don't. A recorded key needs exactly its modifiers;

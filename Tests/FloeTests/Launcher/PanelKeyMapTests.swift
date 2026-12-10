@@ -80,6 +80,10 @@ struct PanelKeyMapTests {
         #expect(map.keys(for: .selectNext) == nil)
         #expect(map.navigationDelta(for: controlK) == -1)
         #expect(map.navigationDelta(for: down) == 1)
+        #expect(map.usesArrows, "the Keyboard page shows the arrows on")
+        #expect(!map.canTurnOffArrows, "and its switch can't turn them off")
+        #expect(!PanelKeyMap(choices: keys).usesArrows, "without the hotkey, they are off as chosen")
+        #expect(PanelKeyMap(choices: keys).canTurnOffArrows)
     }
 
     @Test func theSettingsMapLeavesOutFloesHotkeys() {

@@ -28,7 +28,7 @@ struct KeyboardSettingsView: View {
                     Text("Also use arrow keys")
                     Text("To switch them off, give both directions keys of their own.")
                 }
-                .disabled(!settings.panelKeys.canTurnOffArrows && settings.panelKeys.usesArrows)
+                .disabled(!settings.panelKeyMap.canTurnOffArrows)
                 restore(Self.directions)
             }
         }
@@ -66,8 +66,9 @@ struct KeyboardSettingsView: View {
         .disabled(settings.panelKeys.isDefault(commands))
     }
 
+    /// Shows the arrows as they work: on again while one of Floe's hotkeys took a direction's keys.
     private var usesArrows: Binding<Bool> {
-        Binding { settings.panelKeys.usesArrows } set: { settings.panelKeys.setUsesArrows($0) }
+        Binding { settings.panelKeyMap.usesArrows } set: { settings.panelKeys.setUsesArrows($0) }
     }
 
     /// The keys in force for the command. Keys with a collision are not saved, and the row shows
