@@ -30,6 +30,18 @@ struct PanelKeyMapTests {
         #expect(map.keys(for: .selectPrevious) == controlK)
     }
 
+    /// A built-in switched off lets go of its hotkey, so the keys recorded to move work again.
+    @Test func aBuiltInSwitchedOffGivesItsHotkeyBack() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.set(controlJ, for: .selectNext)
+        settings.commandHotkeys[try #require(RootItem.emojiSearch.settingsKey)] = controlJ
+        #expect(settings.panelKeyMap.command(for: controlJ) == nil, "the Mac takes the hotkey first")
+        #expect(settings.panelKeyLostToHotkey(.selectNext) == .hotkey(controlJ))
+        settings.setOn(false, .emojiSearch)
+        #expect(settings.panelKeyMap.command(for: controlJ) == .selectNext)
+        #expect(settings.panelKeyLostToHotkey(.selectNext) == nil)
+    }
+
     @Test func aRecordedKeyNeedsExactlyItsModifiers() {
         let map = PanelKeyMap(choices: choices(next: controlJ))
         #expect(map.navigationDelta(for: KeyCombination(key: .j, modifiers: [.control, .shift])) == nil)
