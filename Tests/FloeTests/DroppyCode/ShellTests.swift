@@ -44,12 +44,12 @@ struct ShellTests {
 
     @Test func stopsAProcessThatOutlivesItsDeadline() async throws {
         let started = Date()
-        let result = try await Shell.run(tool("/bin/sleep"), ["60"], environment: [:], timeout: 0.2)
+        let result = try await Shell.run(tool("/bin/sleep"), ["600"], environment: [:], timeout: 0.2)
         #expect(!result.succeeded)
         #expect(result.timedOut)
         #expect(result.failureMessage == ShellResult.tookTooLong)
-        // Well under the minute: a busy CI runner has taken 13 seconds to stop it.
-        #expect(Date().timeIntervalSince(started) < 30)
+        // Well under the ten minutes: a busy CI runner has taken 35 seconds to stop it.
+        #expect(Date().timeIntervalSince(started) < 120)
     }
 
     @Test func aProcessThatEndsWithASignalOfItsOwnIsNotTimedOut() async throws {
@@ -67,7 +67,7 @@ struct ShellTests {
         // A command that closes its own output is not over because its pipes are: no deadline may
         // tear it down for streams that ended while it went on living.
         let started = Date()
-        let result = try await Shell.run(tool("/bin/sh"), ["-c", "exec 1>&- 2>&-; sleep 1"], environment: [:], timeout: 5)
+        let result = try await Shell.run(tool("/bin/sh"), ["-c", "exec 1>&- 2>&-; sleep 1"], environment: [:], timeout: 60)
         #expect(result.succeeded)
         #expect(Date().timeIntervalSince(started) >= 0.9)
     }

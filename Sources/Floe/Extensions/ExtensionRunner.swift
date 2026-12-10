@@ -96,8 +96,9 @@ final class ExtensionRunner: ObservableObject {
         if !missing.isEmpty {
             // The arguments wait in the form: once the preferences are saved, the command runs with them.
             host.beginSetup(SetupRequest(command: command, kind: .preferences, fields: command.preferences, arguments: arguments))
-        } else if arguments == nil, !command.arguments.isEmpty {
-            host.beginSetup(SetupRequest(command: command, kind: .arguments, fields: command.arguments))
+        } else if !command.arguments.isEmpty, arguments == nil || !PreferenceResolver.missingRequired(command.arguments, values: arguments ?? [:]).isEmpty {
+            // A link may fill in only some of them: the form starts on those and asks for the rest.
+            host.beginSetup(SetupRequest(command: command, kind: .arguments, fields: command.arguments, arguments: arguments))
         } else {
             if command.mode == "view" {
                 host.showPanel()

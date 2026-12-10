@@ -21,7 +21,9 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-10
+
+**macOS 26 and later · Build 16**
 
 ### New
 
@@ -32,20 +34,25 @@ these four.
 - **Clipboard History finds an image by the text in it**, shows that text under the preview, and copies it with Copy Text.
 - **Emoji search knows the words people use**, so "lol" finds 😂, and it now finds flags, families and every other emoji made of several characters. The names and words come from the Unicode CLDR and Google's emoji-metadata.
 - **Quick Look in Clipboard History**: press ⌘Y, or Space after moving with the arrow keys, to preview copied files.
-- **Move the selection with keys of your own**, such as ⌃J and ⌃K, as well as the arrow keys or instead of them. Set them on the new Keyboard page in Settings.
-- **Add custom folders to application indexing.** In Settings › Applications, add extra folders on your Mac so apps stored outside the standard Applications folders show up in search and update automatically when installed or removed ([#125](https://github.com/thaw-app/Floe/issues/125)).
+- **Move the selection with keys of your own**, such as ⌃J and ⌃K, beside the arrow keys or in their place, on the new Keyboard page in Settings. By @milch in [#139](https://github.com/thaw-app/Floe/pull/139).
+- **Search finds apps in folders of your own**, added in Settings › Applications ([#125](https://github.com/thaw-app/Floe/issues/125)). By @pedro-correia-tech in [#138](https://github.com/thaw-app/Floe/pull/138).
+- **A Raycast link from a web page or another app runs its command in Floe** when Raycast isn't installed, once you agree.
 
 ### Changed
 
 - **Searching Clipboard History and long extension lists is faster** as you type.
+- **Apps you use often rank higher in search**, also when you open them from the Dock or the Finder rather than from Floe.
 
 ### Fixed
 
 - **Searching an extension's actions with ⌘K ignores accents**, as Floe's own Actions menu does.
 - **Pasting a snippet, an emoji or an AI answer waits for the app you came from**, so the paste no longer goes missing on a busy Mac.
+- **A Raycast link that leaves out a value its command needs asks for it**, instead of starting the command without it.
 
 ### Contributors
 
+- @milch added keys of your own to move the selection ([#139](https://github.com/thaw-app/Floe/pull/139)).
+- @pedro-correia-tech asked for and added folders of your own for apps ([#125](https://github.com/thaw-app/Floe/issues/125), [#138](https://github.com/thaw-app/Floe/pull/138)).
 - @johnborell asked for searching screenshots ([#126](https://github.com/thaw-app/Floe/issues/126)), as did @Nxt3 ([#104](https://github.com/thaw-app/Floe/discussions/104)).
 - @Nosuchthing24 asked for a `{cursor}` placeholder in snippets ([#124](https://github.com/thaw-app/Floe/issues/124)).
 

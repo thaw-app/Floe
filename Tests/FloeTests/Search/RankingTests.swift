@@ -363,6 +363,43 @@ struct RankingTests {
         #expect(used.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
+    @Test func anAppUsedOutsideFloeLeadsTheSameMatch() {
+        let now = Date()
+        let uses = ["/Applications/Calculator.app": AppUse(days: 9, lastUsed: now.addingTimeInterval(-600))]
+        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
+        #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
+    }
+
+    /// Calendar's two uses would lead if they were added, and the larger alone does not.
+    @Test func useOutsideFloeIsNotAddedToUseInFloe() {
+        let now = Date()
+        let uses = [
+            "/Applications/Calculator.app": AppUse(days: 30, lastUsed: now),
+            "/Applications/Calendar.app": AppUse(days: 7, lastUsed: now),
+        ]
+        let results = Ranking.search(
+            items,
+            query: "cal",
+            favorites: [],
+            alias: { _ in nil },
+            frecency: { $0 == self.id("Calendar") ? 3 : 0 },
+            appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }
+        )
+        #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
+    }
+
+    private nonisolated static let uses: [(AppUse?, Double)] = [
+        (nil, 0),
+        (AppUse(days: 2, lastUsed: Date(timeIntervalSinceReferenceDate: 0)), 2),
+        (AppUse(days: 4, lastUsed: Date(timeIntervalSinceReferenceDate: -2 * 86400)), 1),
+        (AppUse(days: 31, lastUsed: Date(timeIntervalSinceReferenceDate: 0)), 10),
+    ]
+
+    @Test(arguments: uses)
+    func useOutsideFloeLiftsAtMostHalfAsMuchAsUseInFloe(use: AppUse?, boost: Double) {
+        #expect(Ranking.appUseBoost(use, now: Date(timeIntervalSinceReferenceDate: 0)) == boost)
+    }
+
     @Test func usageBoostIsCappedSoAnExactAliasStillWins() {
         let results = Ranking.search(
             items,

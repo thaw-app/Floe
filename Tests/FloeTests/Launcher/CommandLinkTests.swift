@@ -165,6 +165,127 @@ struct CommandLinkTests {
         #expect(opened.urls.count == 1)
     }
 
+    /// Opens a link from a browser or another app with Raycast not installed, answers the question with agrees, and
+    /// gives back what was asked and the command that ran.
+    private func ranFromOutside(_ target: String, agrees: Bool = true) async throws -> (asked: [String], ran: String?) {
+        var asked: [String] = []
+        model.confirmsCommandLink = { command, _ in
+            asked.append(command.id)
+            return agrees
+        }
+        try await model.runCommandLinkFromOutside(#require(URL(string: target)))
+        return (asked, model.setup?.command.id)
+    }
+
+    @Test func aLinkFromOutsideRunsItsCommandOnceTheUserAgrees() async throws {
+        let (asked, ran) = try await ranFromOutside("raycast://extensions/someone/sample/planets")
+        #expect(asked == ["sample/planets"])
+        #expect(ran == "sample/planets")
+    }
+
+    @Test func aLinkFromOutsideRunsNothingWhenTheUserSaysNo() async throws {
+        let (asked, ran) = try await ranFromOutside("raycast://extensions/someone/sample/planets", agrees: false)
+        #expect(asked == ["sample/planets"])
+        #expect(ran == nil)
+    }
+
+    @Test(arguments: ["raycast://extensions/someone/sample/moons", "raycast://confetti"])
+    func aLinkFromOutsideToNoCommandHereAsksNothing(target: String) async throws {
+        let (asked, ran) = try await ranFromOutside(target)
+        #expect(asked.isEmpty)
+        #expect(ran == nil)
+    }
+
+    @Test func raycastsOwnAddressFromOutsideBringsTheLauncherWithoutAsking() async throws {
+        var shown = 0
+        model.panelHost.showPanel = { shown += 1 }
+        let (asked, _) = try await ranFromOutside("raycast://")
+        #expect(shown == 1)
+        #expect(asked.isEmpty)
+    }
+
+    /// Search takes a name and a count, and needs a token before it runs: its form keeps the arguments it ran with.
+    private static let search = Fixture.command(
+        "search",
+        arguments: [Fixture.field("name"), Fixture.field("count")],
+        commandPreferences: [Fixture.field("token", required: true)]
+    )
+
+    @Test func theQuestionNamesTheCommandAndEachValueUnderItsArgument() throws {
+        let question = LauncherModel.question(beforeRunning: Self.search, arguments: ["count": 2, "name": "Mars"])
+        #expect(question.messageText.contains(Self.search.title))
+        #expect(question.messageText.contains(Self.search.extensionTitle))
+        let fields = Self.search.arguments
+        #expect(question.informativeText.hasSuffix("\(fields[0].title): Mars\n\(fields[1].title): 2"), "in the order the command declares them")
+        let plain = LauncherModel.question(beforeRunning: Self.search, arguments: nil)
+        #expect(!plain.informativeText.contains(":"))
+    }
+
+    @Test func returnDoesNotRunTheCommandAndEscapeCancels() throws {
+        let question = LauncherModel.question(beforeRunning: Self.search, arguments: nil)
+        let run = try #require(question.buttons.first)
+        let cancel = try #require(question.buttons.last)
+        #expect(run.keyEquivalent.isEmpty)
+        #expect(cancel.keyEquivalent == "\u{1b}")
+        #expect(question.window.initialFirstResponder === cancel, "Space presses Cancel, not Run")
+    }
+
+    @Test(arguments: [
+        ("Mars", "Mars"),
+        ("Mars\nRun anyway", "Mars\\u{A}Run anyway"),
+        ("safe\u{202E}exe.txt", "safe\\u{202E}exe.txt"),
+        ("in\u{200B}visible", "in\\u{200B}visible"),
+    ])
+    func aValueShowsEveryCharacterThatCouldHideWhatRuns(value: String, shown: String) {
+        #expect(LauncherModel.shown(value) == shown)
+    }
+
+    @Test func aLongValueIsCutShort() {
+        let shown = LauncherModel.shown(String(repeating: "a", count: 500))
+        #expect(shown.count == 201)
+        #expect(shown.hasSuffix("…"))
+    }
+
+    @Test func aLinkFromOutsideKeepsOnlyTheArgumentsTheCommandTakes() async throws {
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [Self.search]))
+        var asked: [String: Any]?
+        model.confirmsCommandLink = { _, arguments in
+            asked = arguments
+            return true
+        }
+        try await model.runCommandLinkFromOutside(#require(URL(string: "raycast://extensions/someone/sample/search?arguments=%7B%22name%22%3A%22Mars%22%2C%22hidden%22%3A%22x%22%7D")))
+        #expect(asked?.keys.sorted() == ["name"])
+        #expect(model.setup?.arguments?.keys.sorted() == ["name"], "what runs is what was asked about")
+    }
+
+    @Test func aLinkThatFillsInNoArgumentLetsTheCommandAskForThem() {
+        #expect(LauncherModel.taken(from: ["hidden": "x"], by: Self.search) == nil)
+        #expect(LauncherModel.taken(from: nil, by: Self.search) == nil)
+    }
+
+    @Test func theQuestionKeepsTheLauncherOpenBehindIt() async throws {
+        var guarded = false
+        model.confirmsCommandLink = { _, _ in
+            guarded = ModalGuard.isActive
+            return false
+        }
+        try await model.runCommandLinkFromOutside(#require(URL(string: "raycast://extensions/someone/sample/planets")))
+        #expect(guarded)
+    }
+
+    @Test func aLinkThatComesWhileAQuestionIsOpenIsDropped() throws {
+        var asked = 0
+        model.confirmsCommandLink = { _, _ in
+            asked += 1
+            return true
+        }
+        let url = try #require(URL(string: "raycast://extensions/someone/sample/planets"))
+        let link = try #require(CommandLink(url))
+        ModalGuard.run { model.askToRun(link) }
+        #expect(asked == 0)
+        #expect(model.setup == nil)
+    }
+
     @Test func aLinkToACommandInTheMenuBarLeavesItThere() {
         settings.menuBarCommands = [status.id]
         #expect(ran(opening: "raycast://extensions/someone/sample/status") == nil)

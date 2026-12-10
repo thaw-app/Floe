@@ -15,7 +15,8 @@ struct SetupRequest {
     let fields: [FieldSpec]
     /// Set when the form stands in for a sign-in Floe cannot do: every field is then needed, required or not.
     var provider: String?
-    /// What the command was run with, for running it again once the form is filled in.
+    /// What the command was run with: kept for running it again once the preferences are filled in, and where an
+    /// arguments form starts.
     var arguments: [String: Any]?
 
     /// The fields left empty that the command cannot run without.
@@ -35,14 +36,14 @@ final class SetupFormModel: ObservableObject {
     @Published var values: [String: String] = [:]
     @Published private(set) var error: String?
 
-    /// Starts a form on what is stored for its fields, or on their defaults.
+    /// Starts a form on what is stored for its fields or what the command was run with, or on their defaults.
     func begin(_ request: SetupRequest) {
         var values: [String: String] = [:]
         for field in request.fields {
             let scope = request.command.commandPreferences.contains { $0.name == field.name } ? request.command : nil
             let stored = request.kind == .preferences
                 ? PreferenceStore.value(field, extensionName: request.command.extensionName, command: scope)
-                : nil
+                : request.arguments?[field.name]
             values[field.name] = FieldValues.initialText(for: field, stored: stored)
         }
         self.values = values

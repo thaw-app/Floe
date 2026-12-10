@@ -64,7 +64,8 @@ import Testing
     func aLongLineThatMatchesNothingStylesQuickly(piece: String, times: Int) {
         let started = ContinuousClock.now
         _ = styled("Title\nplain " + String(repeating: piece, count: times) + " *end")
-        #expect(ContinuousClock.now - started < .milliseconds(500))
+        // Matching that runs away takes far longer; a busy CI runner has taken over half a second.
+        #expect(ContinuousClock.now - started < .seconds(2))
     }
 
     @Test func aLongParagraphKeepsItsEmphasisAndLinks() throws {

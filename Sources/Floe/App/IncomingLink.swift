@@ -14,7 +14,7 @@ nonisolated enum IncomingLink: Equatable {
     case oauth
     /// Thaw's answer about its appearance.
     case thawAppearance
-    /// A Raycast link that is not a sign-in's return, which goes on to Raycast.
+    /// A Raycast link that is not a sign-in's return, which goes on to Raycast, or to the launcher without it.
     case raycast
     case ignored
 

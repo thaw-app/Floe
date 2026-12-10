@@ -40,6 +40,33 @@ struct SetupFormModelTests {
         #expect(form.error == nil)
     }
 
+    @Test func aCommandRunWithoutARequiredArgumentAsksForItWithTheOthersFilledIn() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let echo = command([Fixture.field("text", required: true), Fixture.field("tone")])
+        let launcher = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [echo]), scopes: [], sources: [])
+        launcher.runner.run(echo, arguments: ["tone": "loud"])
+        #expect(launcher.setup?.kind == .arguments)
+        #expect(launcher.setupForm.values == ["text": "", "tone": "loud"])
+        #expect(launcher.runner.session == nil, "the command waits for the form")
+
+        launcher.runner.startsHost = { _ in }
+        launcher.setupForm.values["text"] = "hi"
+        launcher.submitSetup()
+        let session = try #require(launcher.runner.session)
+        #expect(session.arguments["text"] as? String == "hi")
+        #expect(session.arguments["tone"] as? String == "loud")
+    }
+
+    @Test func aCommandRunWithItsRequiredArgumentsAsksNothing() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let echo = command([Fixture.field("text", required: true), Fixture.field("tone")])
+        let launcher = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [echo]), scopes: [], sources: [])
+        launcher.runner.startsHost = { _ in }
+        launcher.runner.run(echo, arguments: ["text": "hi"])
+        #expect(launcher.setup == nil)
+        #expect(launcher.runner.session?.arguments["text"] as? String == "hi")
+    }
+
     @Test func aMissingRequiredFieldIsNamedAndFillingItInGivesTheTypedValues() throws {
         let form = SetupFormModel()
         let request = request([Fixture.field("name", required: true), Fixture.field("loud", type: "checkbox")])

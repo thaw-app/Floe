@@ -166,13 +166,14 @@ struct StorageMigrationTests {
         let idle = fake.migration
         let clock = ContinuousClock()
         let start = clock.now
-        await idle.settled(within: .seconds(5))
+        // Long enough for a busy CI runner to finish the move; an idle migration must not wait for it at all.
+        await idle.settled(within: .seconds(60))
         #expect(clock.now - start < .seconds(1))
 
         fake.files("github")
         let migration = fake.migration
         migration.begin()
-        await migration.settled(within: .seconds(5))
+        await migration.settled(within: .seconds(60))
         #expect(fake.resealCount == 1)
         #expect(migration.allows("github"))
     }

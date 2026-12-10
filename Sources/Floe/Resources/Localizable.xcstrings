@@ -590,6 +590,12 @@
     "A timer tells you when it ends." : {
       "comment" : "One line on a permission card in the welcome."
     },
+    "A web page or another app opened a link to run this command with these values:" : {
+
+    },
+    "A web page or another app opened a link to run this command." : {
+
+    },
     "AI" : {
       "comment" : "The heading over the settings for artificial intelligence.\nThe kind of a result, shown beside its title. Short for artificial intelligence.\nThe name of a settings page."
     },
@@ -3882,6 +3888,17 @@
     },
     "Run %@" : {
       "comment" : "The placeholder is a shell command the user typed."
+    },
+    "Run %@ from %@?" : {
+      "comment" : "Asked before a link from a browser or another app runs an extension's command. The placeholders are the command's name and the extension's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Run %1$@ from %2$@?"
+          }
+        }
+      }
     },
     "Run %@?" : {
       "comment" : "The placeholder is the name of a script."
