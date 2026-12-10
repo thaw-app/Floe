@@ -47,6 +47,8 @@ enum Credits {
         Credit(name: "fend", detail: "Calculates and converts units in the search. MIT.", link: "fend", group: .library),
         Credit(name: "nucleo", detail: "Matches file names in the fast file search. MPL-2.0.", link: "nucleo", group: .library),
         Credit(name: "Rayon", detail: "Matches file names on several cores at once. MIT.", link: "rayon", group: .library),
+        Credit(name: "emoji-metadata", detail: "Lists the emoji in the order the search shows them, with their shortcodes and emoticons. Apache-2.0.", link: "emojiMetadata", group: .library),
+        Credit(name: "Unicode CLDR", detail: "Names the emoji and symbols, and gives the words that find them. Unicode-3.0.", link: "cldr", group: .library),
         Credit(name: "Bun", detail: "Runs extensions. MIT.", link: "bun", group: .library),
         Credit(name: "React", detail: "Renders extensions. MIT.", link: "react", group: .library),
         Credit(name: "react-reconciler", detail: "Turns what an extension renders into Floe's views. MIT.", link: "react", group: .library),

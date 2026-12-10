@@ -30,6 +30,7 @@ these four.
 - **Choose where macOS saves screenshots** in Settings › Commands, and add the folders apps like CleanShot or Shottr save to.
 - **Snippets can use `{cursor}`**, as in Raycast, to put the cursor there once the snippet is pasted ([#124](https://github.com/thaw-app/Floe/issues/124)).
 - **Clipboard History finds an image by the text in it**, shows that text under the preview, and copies it with Copy Text.
+- **Emoji search knows the words people use**, so "lol" finds 😂, and it now finds flags, families and every other emoji made of several characters. The names and words come from the Unicode CLDR and Google's emoji-metadata.
 - **Quick Look in Clipboard History**: press ⌘Y, or Space after moving with the arrow keys, to preview copied files.
 
 ### Changed
