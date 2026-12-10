@@ -9,6 +9,7 @@ import AppKit
 @testable import Floe
 import Synchronization
 import Testing
+import ThawUI
 
 @MainActor final class NoteDeskTests {
     private let vault = FileManager.default.temporaryDirectory.appendingPathComponent("floe-notes-\(UUID().uuidString)", isDirectory: true)
@@ -80,6 +81,20 @@ import Testing
     }
 
     // MARK: Reading
+
+    /// A Select Next key held with ⌘ alone moves through the notes, as ⌘E, ⌘N and ⌘O still run their commands.
+    @Test func aRecordedCommandKeyMovesThroughTheNotes() async throws {
+        let desk = await makeDesk()
+        var choices = PanelKeyChoices()
+        choices.set(KeyCombination(key: .j, modifiers: .command), for: .selectNext)
+        desk.host.panelKeys = { PanelKeyMap(choices: choices) }
+        let commandJ = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+            characters: "j", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38
+        ))
+        #expect(desk.handleKey(commandJ, .command))
+        #expect(desk.selection == 1)
+    }
 
     @Test func theNewestNoteIsOnScreenAndTheArrowsMoveThroughTheList() async throws {
         let desk = await makeDesk()

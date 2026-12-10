@@ -56,15 +56,17 @@ enum PanelKeyCollisionCheck: Equatable {
         keys.modifiers.isSubset(of: .shift) && !functionKeys.contains(keys.key)
     }
 
-    /// The keys an action can't have, Return with any modifier, the keys every list uses whatever is held, and ⌘E
-    /// that renames in the menu bar search.
+    /// The keys an action can't have, Return with any modifier, the keys every list uses whatever is held, ⌘E
+    /// that renames in the menu bar search, and the notes' ⌘N and ⌘O.
     @MainActor
     private static func isReserved(_ keys: KeyCombination, on layout: KeyLayout) -> Bool {
         if keys.key == .returnKey || AlternativeActionRules.listKeys.contains(keys.key) {
             return true
         }
         let rename = KeyCombination(key: layout.key(typing: "e"), modifiers: .command)
-        return keys == rename || AlternativeActionRules.reservedKeys(on: layout).contains(keys)
+        // The notes make a note with ⌘N and open it in its app with ⌘O, by the keys' place, whatever the layout.
+        let notes: Set<KeyCombination> = [KeyCombination(key: .n, modifiers: .command), KeyCombination(key: .o, modifiers: .command)]
+        return keys == rename || notes.contains(keys) || AlternativeActionRules.reservedKeys(on: layout).contains(keys)
     }
 
     /// The line Settings shows under the row.

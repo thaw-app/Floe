@@ -85,4 +85,12 @@ struct PanelKeyCollisionCheckTests {
         }
         #expect(PanelKeyCollisionCheck.takenByAction(keys, title: "Copy Path").message.contains("Copy Path"))
     }
+
+    /// The notes' ⌘N and ⌘O come before the keys that move, as ⌘E does.
+    @Test func theNotesCommandsAreReserved() {
+        for key in [KeyCode.n, .o] {
+            let keys = KeyCombination(key: key, modifiers: .command)
+            #expect(refusal(keys) == .reserved(keys))
+        }
+    }
 }
