@@ -64,6 +64,10 @@ extension ActionPanelDriver {
             panelSelection = ViewState.clamp(panelSelection + delta, count: panelEntries.count)
             return true
         }
+        // An arrow switched off in Settings does nothing, rather than closing the menu.
+        if Shortcuts.fixedNavigationDelta(event.keyCode) != nil {
+            return true
+        }
         switch event.keyCode {
         case 36, 76: activatePanelEntry(at: panelSelection)
         case 53, 123: stepBackInPanel()

@@ -164,13 +164,19 @@ struct ItemActionPanelTests {
         #expect(panel.panelSelection == before + 1)
     }
 
-    @Test func withTheArrowsOffAnArrowTypesNothingIntoTheMenusSearch() throws {
+    /// A switched-off arrow does nothing: it doesn't move, type into the menu's search or close the menu.
+    @Test func withTheArrowsOffAnArrowLeavesTheMenuAsItIs() throws {
         let model = try openPanel()
         model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
         model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
         model.settings.panelKeys.arrowsOff = true
-        _ = try model.handlePanelKey(key(125, [], "\u{F701}"), layout: .extended)
-        #expect(model.actionPanel.panel?.panelQuery ?? "" == "")
+        let panel = try #require(model.actionPanel.panel)
+        panel.panelQuery = "co"
+        let before = panel.panelSelection
+        #expect(try model.handlePanelKey(key(125, [], "\u{F701}"), layout: .extended))
+        #expect(model.actionPanel.panel != nil, "the menu stays open")
+        #expect(panel.panelQuery == "co", "and keeps its search")
+        #expect(panel.panelSelection == before)
     }
 
     @Test func aRowsKeysCloseThePanelAndRunTheRow() throws {
