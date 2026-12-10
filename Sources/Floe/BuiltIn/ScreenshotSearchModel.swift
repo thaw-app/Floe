@@ -327,12 +327,13 @@ final class ScreenshotSearchModel: ObservableObject {
 extension ScreenshotSearchModel {
     /// The panel's keys while the screenshots are on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let move = Screenshots.move(event.keyCode, flags, keys: host.panelKeys()) {
-            return moveSelection(move)
-        }
         let pressed = ActionKeys.pressed(event.keyCode, flags)
+        // Settings synced from two Macs can give a row the keys recorded to move. The row wins, as in the search.
         if ActionKeys.handle(pressed, keys: { rowKeys(for: selectedScreenshot) }, rows: { selectedScreenshot.map { fileRows(for: $0) } ?? [] }) {
             return true
+        }
+        if let move = Screenshots.move(event.keyCode, flags, keys: host.panelKeys()) {
+            return moveSelection(move)
         }
         if pressed == Self.copyTextKeys {
             if let shot = selectedScreenshot, store != nil, copyTextKeys(for: shot) != nil {
