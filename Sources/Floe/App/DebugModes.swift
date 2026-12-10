@@ -24,9 +24,9 @@ extension NSView {
 }
 
 /// `Floe --bench-settings`: times laying out each Settings page off screen, which catches slow page switches.
-func runSettingsPageBench() -> Never {
+func runSettingsPageBench(settings: AppSettings) -> Never {
     _ = NSApplication.shared
-    let catalog = CatalogStore(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions))
+    let catalog = CatalogStore(snapshot: .scanningNow(includeRaycast: settings.includeRaycastExtensions, extraAppFolders: settings.appSearchFolders))
     let selection = SettingsSelection()
     let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 820, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
     let search = SearchModel()
@@ -105,10 +105,10 @@ func runMenuBarListing(query: String) -> Never {
 }
 
 /// `Floe --panel-snapshot <folder>`: draws the launcher in its looks and views into PNG files in the folder.
-func runPanelSnapshot(path: String) -> Never {
+func runPanelSnapshot(path: String, settings appSettings: AppSettings) -> Never {
     _ = NSApplication.shared
     let folder = URL(fileURLWithPath: path)
-    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: AppSettings.shared.includeRaycastExtensions))
+    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: appSettings.includeRaycastExtensions, extraAppFolders: appSettings.appSearchFolders))
     // Scratch settings, so drawing the compact layout leaves the saved one alone.
     let settings = AppSettings(defaults: UserDefaults(suiteName: "floe.snapshot") ?? .standard)
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: model.panelState.windowSize(in: settings.launcherLayout)), styleMask: [.borderless], backing: .buffered, defer: false)

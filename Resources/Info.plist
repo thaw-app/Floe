@@ -48,6 +48,8 @@
 		<string>https://github.com/mackid1993/Barometer</string>
 		<key>bun</key>
 		<string>https://bun.sh</string>
+		<key>cldr</key>
+		<string>https://cldr.unicode.org</string>
 		<key>cmdz</key>
 		<string>https://github.com/stonerl/CMD-Z</string>
 		<key>compactSlider</key>
@@ -56,6 +58,8 @@
 		<string>https://discord.gg/KDfWjWDnR4</string>
 		<key>droppyCode</key>
 		<string>https://gitlab.com/droppyformac1/droppy-code</string>
+		<key>emojiMetadata</key>
+		<string>https://github.com/googlefonts/emoji-metadata</string>
 		<key>fend</key>
 		<string>https://github.com/printfn/fend</string>
 		<key>nucleo</key>

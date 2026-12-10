@@ -33,6 +33,8 @@ language, join the project there.
 - [fend](https://github.com/printfn/fend) `1.5.8`: Calculates and converts units in the search. MIT.
 - [nucleo](https://github.com/helix-editor/nucleo) `0.3.1`: Matches file names in the fast file search. MPL-2.0.
 - [Rayon](https://github.com/rayon-rs/rayon) `1.12.0`: Matches file names on several cores at once. MIT.
+- [emoji-metadata](https://github.com/googlefonts/emoji-metadata): Lists the emoji in the order the search shows them, with their shortcodes and emoticons. Apache-2.0.
+- [Unicode CLDR](https://cldr.unicode.org): Names the emoji and symbols, and gives the words that find them. Unicode-3.0.
 - [Bun](https://bun.sh): Runs extensions. MIT.
 - [React](https://react.dev) `^19.3.0`: Renders extensions. MIT.
 - [react-reconciler](https://react.dev) `^0.34.0`: Turns what an extension renders into Floe's views. MIT.

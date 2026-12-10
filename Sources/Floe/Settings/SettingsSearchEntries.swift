@@ -254,7 +254,23 @@ extension SearchIndex {
                 comment: "Words that find the Notes setting in the settings search, separated by commas."
             ).searchTerms
         ),
-    ] + clipboardEntries
+    ] + clipboardEntries + [
+        .on(
+            .applications,
+            "appSearchFolders",
+            String(localized: "Application Folders", bundle: .floe),
+            description: String(
+                localized: "Extra folders searched for apps alongside the standard Applications folders.",
+                bundle: .floe
+            ),
+            section: String(localized: "Application Folders", bundle: .floe),
+            keywords: String(
+                localized: "application folders, app folders, search scope, index, indexing, custom folders, applications, directory, path",
+                bundle: .floe,
+                comment: "Words that find the Application Folders setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+    ]
 
     /// One group per extension: the extension, its preferences, then each command and the
     /// command's preferences. Extensions follow the sidebar's order, by title.

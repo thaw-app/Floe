@@ -109,6 +109,7 @@ enum SettingsSync {
     /// The settings that never leave this Mac, each with what an import may do to it and why.
     static let thisMacOnly: [String: Local] = [
         "notesFolder": Local(.takesFile, "a path on this Mac"),
+        "appSearchFolders": Local(.takesFile, "paths to application folders on this Mac"),
         "launcherScreen": Local(.takesFile, "names a screen connected to this Mac"),
         "terminalApp": Local(.takesFile, "holds the app's path on this Mac"),
         "editorApp": Local(.takesFile, "holds the app's path on this Mac"),

@@ -54,7 +54,7 @@ private actor ControlledScanner: CatalogScanning {
         commandResults = commands
     }
 
-    func scanApps() async -> [AppEntry] {
+    func scanApps(extraFolders _: [String]) async -> [AppEntry] {
         let gate = Gate()
         appGates.append(gate)
         // Taken before the wait: gates opened back to back resume in either order.
