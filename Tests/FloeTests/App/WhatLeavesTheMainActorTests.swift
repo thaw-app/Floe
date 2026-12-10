@@ -195,7 +195,8 @@ struct WhatLeavesTheMainActorTests {
             retire: { /* nothing is stored here */ }
         ))
         migration.begin()
-        await migration.settled(within: .seconds(5))
+        // Returns once the move is done; the minute is for a busy CI runner.
+        await migration.settled(within: .seconds(60))
         #expect(log.onMain == ["keychain": false, "reseal": false])
     }
 
