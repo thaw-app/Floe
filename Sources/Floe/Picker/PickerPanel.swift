@@ -12,7 +12,7 @@ import ThawUI
 /// `Floe --pick`: a short-lived process that shows the lines on standard input in the launcher's
 /// panel and prints the chosen one. It never builds the app delegate, so none of the app starts.
 enum PickerMode {
-    static func run(_ options: DebugOptions) -> Never {
+    static func run(_ options: DebugOptions, keys: PanelKeyMap) -> Never {
         guard isatty(STDIN_FILENO) == 0 else {
             FileHandle.standardError.write(Data("\(PickList.usage)\n".utf8))
             exit(PickExit.usage.rawValue)
@@ -36,7 +36,7 @@ enum PickerMode {
 
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let controller = PickPanelController(session: session, keys: AppSettings.shared.panelKeyMap)
+        let controller = PickPanelController(session: session, keys: keys)
         if let path = environment["FLOE_PICK_SNAPSHOT"] {
             controller.snapshot(to: URL(fileURLWithPath: path))
             exit(PickExit.cancelled.rawValue)
