@@ -14,6 +14,7 @@ extension LauncherModel {
         pointerRest.rest()
         catalog.reloadScripts(quietly: true)
         catalog.reloadSSHHosts()
+        appUse.refreshIfStale(apps: catalog.apps)
         features.shortcuts.reload()
         // A grant made in System Settings with no request from Floe is noticed here.
         menuBarSearch.warm()

@@ -74,6 +74,14 @@ enum Ranking {
         return Double(count) * weight
     }
 
+    /// How far an app's use anywhere lifts it in a search: its days of use, weighted by how lately as Floe's own uses
+    /// are, and at most half the lift those give. Opening an app from Floe says more about what is searched for there
+    /// than opening it from the Dock.
+    static func appUseBoost(_ use: AppUse?, now: Date) -> Double {
+        guard let use else { return 0 }
+        return min(10, frecency(count: use.days, age: now.timeIntervalSince(use.lastUsed)) / 4)
+    }
+
     /// An exact alias wins outright; an alias prefix ranks with a title prefix.
     static func score(query: String, title: String, alias: String?) -> Int? {
         let titleScore = Fuzzy.score(query, title)
@@ -106,13 +114,16 @@ enum Ranking {
             + apps.map { RootResult(item: $0, section: String(localized: "Applications", bundle: .floe)) }
     }
 
-    /// With a query: match quality first, nudged by how often and how recently each item is used.
+    /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
+    /// its use anywhere too, from `appUses` by its path.
     static func search(
         _ all: [RootItem],
         query: String,
         favorites: [String],
         alias: (RootItem) -> String?,
         frecency: (String) -> Double,
+        appUses: [String: AppUse] = [:],
+        now: Date = Date(),
         limit: Int = 40
     ) -> [RootResult] {
         // A set, so the favorite check inside the loop is one hash lookup and not a walk of the list.
@@ -137,7 +148,10 @@ enum Ranking {
             guard let match = best else { return nil }
             // The id is built from the row each time it is asked for, so it is asked for once.
             let id = item.id
-            let boost = min(20, frecency(id) * 2) + (favoriteIDs.contains(id) ? 5 : 0)
+            let usedInFloe = min(20, frecency(id) * 2)
+            // The larger of the two, not their sum: macOS counts an app opened from Floe among its uses too.
+            let usedAnywhere = if case let .app(app) = item, !appUses.isEmpty { appUseBoost(appUses[app.url.path], now: now) } else { 0.0 }
+            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0)
             return (item, Double(match) + boost)
         }
         // Equal scores keep the order they came in, which a plain sort does not promise.

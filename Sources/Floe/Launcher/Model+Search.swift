@@ -37,6 +37,7 @@ extension LauncherModel {
         context.aliases = settings.aliases
         context.notesApp = settings.notesApp
         context.frecency = { [usage] in usage.frecency(of: $0) }
+        context.appUses = appUse.uses
         context.commands = commands
         context.scripts = catalog.searchedScripts
         context.apps = catalog.apps

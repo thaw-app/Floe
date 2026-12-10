@@ -414,6 +414,7 @@
 		D2B7F5F30C8DE1216477CA51 /* ExtensionSettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA122EF4A321FB332D7C2F4 /* ExtensionSettingsSync.swift */; };
 		D2E67E63D07094E3AECC0E21 /* DefinitionSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232B65154B8FCE178F3FC53C /* DefinitionSearch.swift */; };
 		D38CFDE6CB1A7B0702FC79E7 /* MenuBarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62CED5B91219A28FC90A5B73 /* MenuBarIcon.swift */; };
+		D42C10219A0AEB00FF541AB8 /* AppUse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078628C09F485A80432EB468 /* AppUse.swift */; };
 		D44042456742E51268343BEA /* WebAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838202A59776C019564D4C7C /* WebAddress.swift */; };
 		D5AC6BDCE788E5F5B3DFF948 /* GridLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383A84064A80757050F1936D /* GridLayout.swift */; };
 		D5D05D876E2D058B5A83B667 /* MenuBarSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54BA866B297886E737D4037E /* MenuBarSearchModel.swift */; };
@@ -512,6 +513,7 @@
 		066BDD252E1518F183DFBD42 /* SearchBench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchBench.swift; sourceTree = "<group>"; };
 		06C21CDFCE7404F918FB0818 /* LauncherSettingsLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherSettingsLink.swift; sourceTree = "<group>"; };
 		07471C2EA57FA7FD58ABB95C /* IconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconView.swift; sourceTree = "<group>"; };
+		078628C09F485A80432EB468 /* AppUse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUse.swift; sourceTree = "<group>"; };
 		080FBD40C0E194E41EB45B48 /* MenuBarCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarCommands.swift; sourceTree = "<group>"; };
 		09F9F2D1B0F121548F16E784 /* lcov-to-sonar.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = "lcov-to-sonar.py"; sourceTree = "<group>"; };
 		0A562FA00C34CCF8F8231B44 /* FinderSelectionSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinderSelectionSearchProvider.swift; sourceTree = "<group>"; };
@@ -1255,6 +1257,7 @@
 			isa = PBXGroup;
 			children = (
 				DF15FC4F936D00143342FD2F /* SearchProviders */,
+				078628C09F485A80432EB468 /* AppUse.swift */,
 				4F80A75E8196D747DD4B2179 /* CommandLookup.swift */,
 				7FB4F1D4CA0EF62460C904AA /* Fallback.swift */,
 				DC14F1E0566FC342201715D0 /* Fuzzy.swift */,
@@ -1919,6 +1922,7 @@
 				86B68EECCB3D41E47E4ED450 /* AppPermissions.swift in Sources */,
 				19CD1AC41F779A3539AF82DD /* AppRole.swift in Sources */,
 				B7FAD37758B00C9C3D8D92C0 /* AppSettings+Switches.swift in Sources */,
+				D42C10219A0AEB00FF541AB8 /* AppUse.swift in Sources */,
 				00B44B531A476FB37CEC2487 /* AppearanceSearchEntries.swift in Sources */,
 				B4E475F30B2F1B966F542327 /* AppearanceSettingsPane.swift in Sources */,
 				9D3A35E5B841B1F9AB9FC350 /* AppleIntelligence.swift in Sources */,

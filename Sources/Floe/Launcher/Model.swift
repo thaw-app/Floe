@@ -118,6 +118,8 @@ final class LauncherModel: ObservableObject {
     var linkOpener = LinkOpener.system
     var quicklinkFills = QuicklinkFillReader.system
     let usage: UsageStore
+    /// How much each app was used anywhere, for search to rank by.
+    let appUse: RecentAppUse
     /// The launcher's features, each handed what it asks of the launcher.
     lazy var features = LauncherFeatures(model: self)
     /// Where in the remembered searches the field stands, while the Up arrow walks back through them.
@@ -140,6 +142,7 @@ final class LauncherModel: ObservableObject {
         scanner: any CatalogScanning = CatalogLoader(),
         settings: AppSettings = .shared,
         usage: UsageStore = .shared,
+        appUse: RecentAppUse = .shared,
         snapshot: CatalogSnapshot? = nil,
         scopes: [any SearchScope]? = nil,
         sources: [any SearchSource]? = nil,
@@ -151,6 +154,7 @@ final class LauncherModel: ObservableObject {
         self.sources = sources ?? RootSearch.standardSources()
         self.settings = settings
         self.usage = usage
+        self.appUse = appUse
         catalog = CatalogStore(scanner: scanner, settings: settings, snapshot: snapshot)
         resolvedApps = ResolvedApps(settings: settings)
         catalog.onChange = { [weak self] in self?.catalogChanged($0) }

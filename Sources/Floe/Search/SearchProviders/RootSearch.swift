@@ -58,7 +58,8 @@ enum RootSearch {
             query: context.query,
             favorites: context.favorites,
             alias: { alias(for: $0, aliases: context.aliases) },
-            frecency: context.frecency
+            frecency: context.frecency,
+            appUses: context.appUses
         )
     }
 

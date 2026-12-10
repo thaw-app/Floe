@@ -36,6 +36,8 @@ struct SearchContext {
     var aliases: [String: String] = [:]
     var notesApp = NotesApp.appleNotes
     var frecency: (String) -> Double = { _ in 0 }
+    /// How much each app was used lately wherever it was opened, by its path (see `RecentAppUse`).
+    var appUses: [String: AppUse] = [:]
     var commands: [ExtensionCommand] = []
     var scripts: [ScriptCommand] = []
     var apps: [AppEntry] = []

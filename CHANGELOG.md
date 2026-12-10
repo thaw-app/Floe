@@ -38,6 +38,7 @@ these four.
 ### Changed
 
 - **Searching Clipboard History and long extension lists is faster** as you type.
+- **Search puts the apps you use most first**, including the ones you open from the Dock or the Finder rather than from Floe.
 
 ### Fixed
 
