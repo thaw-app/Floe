@@ -49,6 +49,10 @@ struct KeyboardSettingsView: View {
             if let collision, collision.command == command {
                 Text(collision.text)
                     .foregroundStyle(.red)
+            } else if let lost = settings.panelKeyLostToHotkey(command) {
+                // A hotkey set on another page took the keys after they were recorded here.
+                Text(lost.message)
+                    .foregroundStyle(.red)
             }
         }
     }

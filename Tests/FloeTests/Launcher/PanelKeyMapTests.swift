@@ -57,4 +57,26 @@ struct PanelKeyMapTests {
         #expect(map.navigationDelta(for: down) == nil)
         #expect(map.navigationDelta(for: down, arrowsAlways: true) == 1)
     }
+
+    /// Floe's hotkeys reach the Mac first, so a key one of them took later no longer moves, and the arrows come
+    /// back while a direction has no key that works.
+    @Test func aKeyAHotkeyTookNoLongerMovesAndTheArrowsComeBack() {
+        var keys = choices(next: controlJ, previous: controlK)
+        keys.arrowsOff = true
+        let map = PanelKeyMap(choices: keys, hotkeys: [controlJ])
+        #expect(map.navigationDelta(for: controlJ) == nil)
+        #expect(map.keys(for: .selectNext) == nil)
+        #expect(map.navigationDelta(for: controlK) == -1)
+        #expect(map.navigationDelta(for: down) == 1)
+    }
+
+    @Test func theSettingsMapLeavesOutFloesHotkeys() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys = choices(next: controlJ, previous: controlK)
+        #expect(settings.panelKeyMap.navigationDelta(for: controlJ) == 1)
+        settings.toggleHotkey = controlJ
+        #expect(settings.panelKeyMap.navigationDelta(for: controlJ) == nil)
+        #expect(settings.panelKeyLostToHotkey(.selectNext) == .hotkey(controlJ), "the Keyboard page says why")
+        #expect(settings.panelKeyLostToHotkey(.selectPrevious) == nil)
+    }
 }

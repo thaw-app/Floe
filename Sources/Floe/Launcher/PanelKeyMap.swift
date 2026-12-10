@@ -16,14 +16,19 @@ struct PanelKeyMap {
     private let keysByCommand: [PanelCommand: KeyCombination]
     private let usesArrows: Bool
 
-    init(choices: PanelKeyChoices) {
+    /// Keys that are now one of Floe's `hotkeys` are left out: the Mac takes those before the panel sees them. The
+    /// arrows come back while a direction has no key left, so the selection can always move.
+    init(choices: PanelKeyChoices, hotkeys: Set<KeyCombination> = []) {
         var keysByCommand: [PanelCommand: KeyCombination] = [:]
         for command in PanelCommand.all {
-            keysByCommand[command] = choices.key(for: command)
+            if let key = choices.key(for: command), !hotkeys.contains(key) {
+                keysByCommand[command] = key
+            }
         }
         self.keysByCommand = keysByCommand
         commands = Dictionary(keysByCommand.map { ($0.value, $0.key) }) { first, _ in first }
-        usesArrows = choices.usesArrows
+        let bothDirections = keysByCommand[.selectNext] != nil && keysByCommand[.selectPrevious] != nil
+        usesArrows = choices.usesArrows || !bothDirections
     }
 
     /// No keys of the user's, and the arrows on: the map before anything is recorded.
@@ -66,6 +71,13 @@ extension PanelKeyMap {
 extension AppSettings {
     @MainActor
     var panelKeyMap: PanelKeyMap {
-        PanelKeyMap(choices: panelKeys)
+        PanelKeyMap(choices: panelKeys, hotkeys: floeHotkeys)
+    }
+
+    /// Why the command's keys no longer work, when one of Floe's hotkeys took them after they were recorded.
+    @MainActor
+    func panelKeyLostToHotkey(_ command: PanelCommand) -> PanelKeyCollisionCheck? {
+        guard let key = panelKeys.key(for: command), floeHotkeys.contains(key) else { return nil }
+        return .hotkey(key)
     }
 }
