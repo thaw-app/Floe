@@ -10,13 +10,13 @@ import AppKit
 /// The panel's keys, for whichever view is on screen.
 extension LauncherModel {
     /// Return, Tab, the keys that move the selection, and anything held with Command or Control.
-    static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
-        LauncherPanelState.isRowKey(keyCode, flags: flags) || [48, 76].contains(keyCode) || !flags.isDisjoint(with: [.command, .control])
+    static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
+        LauncherPanelState.isRowKey(keyCode, flags: flags, keys: keys) || [48, 76].contains(keyCode) || !flags.isDisjoint(with: [.command, .control])
     }
 
     /// A key that acts on the results acts on those of the text as typed. A typed letter waits with the rest.
     private func settleTyping(before keyCode: UInt16, flags: NSEvent.ModifierFlags) {
-        if Self.actsOnResults(keyCode, flags: flags) {
+        if Self.actsOnResults(keyCode, flags: flags, keys: settings.panelKeyMap) {
             typing.flush()
         }
     }
@@ -148,7 +148,7 @@ extension LauncherModel {
         if handleRowKey(event, flags) {
             return true
         }
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = settings.panelKeyMap.navigationDelta(for: event) {
             selection = max(0, min(selection + delta, results.count - 1))
             typing.browsed()
             return true
@@ -188,10 +188,10 @@ extension LauncherModel {
         if !flags.isEmpty, runDeclaredShortcut(event, flags, session) {
             return true
         }
-        if session.actionMenuOpen, session.handleActionPanelKey(event, flags) {
+        if session.actionMenuOpen, session.handleActionPanelKey(event, flags, keys: settings.panelKeyMap, arrowsAlways: true) {
             return true
         }
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = settings.panelKeyMap.navigationDelta(for: event, arrowsAlways: true) {
             session.moveSelection(by: delta)
             return true
         }

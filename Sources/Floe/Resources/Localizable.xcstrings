@@ -87,7 +87,7 @@
       "comment" : "The placeholder is the name of this app."
     },
     "%@ is already the keys for %@." : {
-      "comment" : "The first placeholder is a key combination, such as ⌘ K; the second is the name of an action, such as Copy Path.",
+      "comment" : "The first placeholder is a key combination, such as ⌃ J; the second is the name of a launcher command, such as Select Next.\nThe first placeholder is a key combination, such as ⌘ 1; the second is the name of a launcher command, such as Run Result 1.\nThe first placeholder is a key combination, such as ⌘ K; the second is the name of an action, such as Copy Path.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -107,6 +107,9 @@
       "comment" : "The placeholder is the name of a note's file."
     },
     "%@ is one of Floe's hotkeys, so it can't also run an action." : {
+      "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
+    },
+    "%@ is one of Floe's hotkeys, so it can't also work in the launcher." : {
       "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
     },
     "%@ is ready" : {
@@ -199,6 +202,9 @@
           }
         }
       }
+    },
+    "%@ types into the search field. Hold ⌘, ⌥ or ⌃ with it." : {
+      "comment" : "The placeholder is a key combination, such as J or ⇧ J."
     },
     "%@ used" : {
       "comment" : "How much memory is in use. The placeholder is a size, such as 11 GB."
@@ -825,6 +831,9 @@
 
     },
     "Allow it in System Settings, Privacy and Security, Automation." : {
+
+    },
+    "Also use arrow keys" : {
 
     },
     "An OpenAI-compatible API" : {
@@ -2554,6 +2563,9 @@
     "Kept on this Mac until you send it to %@" : {
       "comment" : "Where the scratch note is stored. The placeholder is the name of an app."
     },
+    "Keyboard" : {
+      "comment" : "The name of a settings page."
+    },
     "Keyboard (System Settings)" : {
       "comment" : "The name of a pane of System Settings.",
       "extractionState" : "extracted_with_value",
@@ -2568,6 +2580,12 @@
     },
     "Keys" : {
       "comment" : "Spoken for the control that records the keys that run an action."
+    },
+    "Keys that move the selection up or down." : {
+
+    },
+    "Keys that move the selection." : {
+
     },
     "Keyword" : {
       "comment" : "The kind of a result, shown beside its title. Here a word the search answers to.\nThe word typed in the search to use a quicklink or a snippet."
@@ -2888,6 +2906,9 @@
     },
     "Name the language: translate to german good morning" : {
       "comment" : "The words after the colon are typed as they are and stay in English."
+    },
+    "Navigation" : {
+
     },
     "Needs setup" : {
       "comment" : "A tag on an extension with a setting that must be filled in before it runs."
@@ -3817,6 +3838,9 @@
     "Restarting %@" : {
       "comment" : "The placeholder is an app's name."
     },
+    "Restore Defaults" : {
+
+    },
     "Restore Original Name" : {
 
     },
@@ -4135,6 +4159,12 @@
     },
     "Select All" : {
 
+    },
+    "Select Next" : {
+      "comment" : "A launcher command: move the selection to the next result."
+    },
+    "Select Previous" : {
+      "comment" : "A launcher command: move the selection to the previous result."
     },
     "Select a copy to preview it" : {
 
@@ -4909,6 +4939,9 @@
     "To read and write notes here, choose Apple Notes or a folder of notes, such as an Obsidian vault, as the notes app in Settings." : {
 
     },
+    "To switch them off, give both directions keys of their own." : {
+
+    },
     "Today" : {
       "comment" : "The heading over what was copied today."
     },
@@ -5408,6 +5441,9 @@
     "apps, alias, hotkey, shortcut, keyboard, filter" : {
       "comment" : "Words that find the Applications page in the settings search, separated by commas."
     },
+    "arrows, up, down" : {
+      "comment" : "Words that find the arrow keys setting in the settings search, separated by commas."
+    },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
     },
@@ -5615,6 +5651,9 @@
     "keyboard shortcuts, input sources, dictation, text replacements" : {
       "comment" : "Words that find the Keyboard pane of System Settings, separated by commas."
     },
+    "keyboard, keys, shortcuts, navigation, vim, emacs" : {
+      "comment" : "Words that find the Keyboard page in the settings search, separated by commas."
+    },
     "keyword, abbreviation, prefix, trigger" : {
       "comment" : "Words that find the Keyword setting in the settings search, separated by commas."
     },
@@ -5669,6 +5708,9 @@
     "next song, skip, skip song, music, spotify" : {
       "comment" : "Words that find the Next Track command, separated by commas."
     },
+    "next, down, control j, control n, move" : {
+      "comment" : "Words that find the Select Next keys in the settings search, separated by commas."
+    },
     "not a web address or a path." : {
       "comment" : "Why a quicklink was left out of an import."
     },
@@ -5716,6 +5758,9 @@
     },
     "previous, previous song, last song, go back, music, spotify" : {
       "comment" : "Words that find the Previous Track command, separated by commas."
+    },
+    "previous, up, control k, control p, move" : {
+      "comment" : "Words that find the Select Previous keys in the settings search, separated by commas."
     },
     "privacy, permissions, network, analytics, tracking, data" : {
       "comment" : "Words that find the Privacy page in the settings search, separated by commas."

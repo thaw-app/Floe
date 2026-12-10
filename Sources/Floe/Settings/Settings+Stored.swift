@@ -24,6 +24,7 @@ extension AppSettings {
         var fallbacks: [String]?
         var hiddenResults: [String: String]?
         var actionChoices: [String: KindActions]?
+        var panelKeys: PanelKeyChoices?
         var emojiSkinTone: EmojiSkinTone?
         var menuBarApp: MenuBarApp?
         var rememberMenuBarQuery: Bool?
@@ -139,6 +140,7 @@ extension AppSettings {
         stored.fallbacks = fallbacks
         stored.hiddenResults = hiddenResults
         stored.actionChoices = actionChoices
+        stored.panelKeys = panelKeys
         stored.emojiSkinTone = emojiSkinTone
         stored.menuBarApp = menuBarApp
         stored.rememberMenuBarQuery = rememberMenuBarQuery

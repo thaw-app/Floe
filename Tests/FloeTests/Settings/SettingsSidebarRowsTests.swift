@@ -31,7 +31,7 @@ struct SettingsSidebarRowsTests {
     @Test func `groups the pages under their headings, extensions before About`() {
         let rows = SettingsSidebarRows.rows(commands: Self.commands, disabledExtensions: ["zeta"])
         #expect(Self.describe(rows) == [
-            "general", "appearance", "privacy",
+            "general", "appearance", "keyboard", "privacy",
             "# Search", "commands", "actions", "applications", "quicklinks", "fallbacks", "snippets",
             "# Connections", "ai", "sync", "store",
             "# Extensions", "extension:alpha", "extension:zeta",

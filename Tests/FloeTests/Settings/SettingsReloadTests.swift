@@ -8,6 +8,7 @@
 @testable import Floe
 import Foundation
 import Testing
+import ThawUI
 
 /// Two `AppSettings` on one scratch defaults stand for the launcher and its settings process.
 struct SettingsReloadTests {
@@ -34,6 +35,14 @@ struct SettingsReloadTests {
         #expect(launcher.aliases == ["sample/planets": "pl"])
         #expect(launcher.disabledExtensions == ["weather"])
         #expect(launcher.toggleHotkey == nil)
+    }
+
+    @Test func panelKeysSurviveASaveAndReload() {
+        window.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        window.save()
+
+        launcher.reload()
+        #expect(launcher.panelKeys.key(for: .selectNext) == KeyCombination(key: .j, modifiers: .control))
     }
 
     @Test func aReloadIsNotAnEditSoNothingEchoesBack() {

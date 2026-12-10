@@ -9,6 +9,7 @@ import AppKit
 @testable import Floe
 import Foundation
 import Testing
+import ThawUI
 
 struct RowSelectionTests {
     @Test func aMoveTellsTheRowLeftAndTheRowReachedAndNoOther() {
@@ -109,7 +110,15 @@ struct RowSelectionTests {
         (8, [], false), (8, .shift, false), (49, [], false), (51, [], false),
     ] as [(UInt16, NSEvent.ModifierFlags, Bool)])
     func onlyKeysThatActOnRowsAnswerAtOnce(code: UInt16, flags: NSEvent.ModifierFlags, acts: Bool) {
-        #expect(LauncherModel.actsOnResults(code, flags: flags) == acts)
+        #expect(LauncherModel.actsOnResults(code, flags: flags, keys: .standard) == acts)
+    }
+
+    @Test func aRecordedKeyWithOnlyOptionActsAtOnce() {
+        var choices = PanelKeyChoices()
+        choices.set(KeyCombination(key: .j, modifiers: .option), for: .selectNext)
+        let keys = PanelKeyMap(choices: choices)
+        #expect(LauncherModel.actsOnResults(38, flags: .option, keys: keys))
+        #expect(!LauncherModel.actsOnResults(1, flags: .option, keys: keys), "⌥S types ß")
     }
 
     private func key(_ code: UInt16) throws -> NSEvent {

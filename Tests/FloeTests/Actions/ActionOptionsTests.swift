@@ -192,6 +192,13 @@ struct ActionOptionsTests {
         #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .hideFromSearch])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])
     }
+
+    @Test func theActionKeysInForceAreNamedByTheirRows() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let keys = settings.actionKeysInForce { kind in ActionOption.rows(for: kind, roleApps: []) }
+        let copyPath = KeyCombination(key: .c, modifiers: [.command, .shift])
+        #expect(keys[copyPath] != nil)
+    }
 }
 
 /// What Settings writes when the user picks Return, leaves a row out or records keys.
@@ -278,6 +285,14 @@ struct ActionChoiceEditingTests {
         #expect(choices.setKeys(commandO, for: .copyName, of: .file, among: rows) == nil, "a row's own keys again are no clash")
         #expect(choices.setKeys(nil, for: .copyName, of: .file, among: rows) == nil)
         #expect(choices == KindActions())
+    }
+
+    @Test func anActionCantTakeANavigationKey() {
+        var choices = KindActions()
+        let commandJ = KeyCombination(key: .j, modifiers: .command)
+        #expect(choices.setKeys(commandJ, for: .copyName, of: .file, among: rows, panelKeys: [commandJ: .selectNext]) == .takenByPanel(commandJ, .selectNext))
+        #expect(choices == KindActions())
+        #expect(KeyRefusal.takenByPanel(commandJ, .selectNext).message.contains(commandJ.displayValue))
     }
 
     @Test func floesKeysAreShownChangedClearedAndGivenBack() {

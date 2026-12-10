@@ -8,6 +8,7 @@
 import AppKit
 @testable import Floe
 import Testing
+import ThawUI
 
 @MainActor
 @Suite("Clipboard history view state")
@@ -89,6 +90,22 @@ final class ClipboardHistoryModelTests {
         }
         #expect(model.selection == 2)
         #expect(try !model.handleKey(key(0), []), "a letter goes on to the search field")
+    }
+
+    /// The keys come from the launcher through the host, not from the shared settings.
+    @Test func theKeysItsHostGivesMoveTheSelection() async throws {
+        let model = await makeModel()
+        var choices = PanelKeyChoices()
+        choices.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        model.host.panelKeys = { PanelKeyMap(choices: choices) }
+        let controlJ = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .control, timestamp: 0, windowNumber: 0, context: nil,
+            characters: "\u{0A}", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38
+        ))
+        #expect(model.handleKey(controlJ, .control))
+        #expect(model.selection == 1)
+        model.host.panelKeys = { .standard }
+        #expect(!model.handleKey(controlJ, .control), "without the key, ⌃J is left to the field")
     }
 
     @Test func deleteRemovesTheSelectedCopyAndKeepsTheSelectionInsideTheList() async throws {

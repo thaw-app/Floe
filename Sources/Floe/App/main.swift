@@ -205,7 +205,7 @@ let processStart = Date()
 let options = DebugOptions.parseOrExit()
 
 if options.pick {
-    PickerMode.run(options)
+    PickerMode.run(options, keys: AppSettings.shared.panelKeyMap)
 }
 
 if options.settings {

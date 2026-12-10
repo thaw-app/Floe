@@ -152,7 +152,8 @@ extension KindActions {
         for id: ActionID,
         of kind: SubjectKind,
         among rows: [ActionOption],
-        hotkeys: Set<KeyCombination> = []
+        hotkeys: Set<KeyCombination> = [],
+        panelKeys: [KeyCombination: PanelCommand] = [:]
     ) -> KeyRefusal? {
         let floes = ActionKeys.floe(for: kind).key(for: id)
         guard let keys else {
@@ -164,7 +165,7 @@ extension KindActions {
             }
             return nil
         }
-        if let refusal = KeyRefusal(keys, for: id, in: self, of: kind, among: rows, hotkeys: hotkeys) {
+        if let refusal = KeyRefusal(keys, for: id, in: self, of: kind, among: rows, hotkeys: hotkeys, panelKeys: panelKeys) {
             return refusal
         }
         shortcuts[id] = keys == floes ? nil : keys
@@ -183,6 +184,8 @@ enum KeyRefusal: Equatable {
     case reserved(KeyCombination)
     /// Another row of the kind has them, named by its title.
     case taken(KeyCombination, by: String)
+    /// A launcher command has them, such as running the first result.
+    case takenByPanel(KeyCombination, PanelCommand)
 
     /// Why these keys cannot be the row's, or nil when they can. Floe's hotkeys are never a row's. The launcher's own
     /// rule decides what the user can choose, but Floe's own keys for the row are always the row's. The keys another
@@ -193,10 +196,15 @@ enum KeyRefusal: Equatable {
         in choices: KindActions,
         of kind: SubjectKind,
         among rows: [ActionOption],
-        hotkeys: Set<KeyCombination> = []
+        hotkeys: Set<KeyCombination> = [],
+        panelKeys: [KeyCombination: PanelCommand] = [:]
     ) {
         if hotkeys.contains(keys) {
             self = .hotkey(keys)
+            return
+        }
+        if let command = panelKeys[keys] {
+            self = .takenByPanel(keys, command)
             return
         }
         if keys != ActionKeys.floe(for: kind).key(for: id), !AlternativeActionRules.canBeChosen(keys) {
@@ -219,6 +227,8 @@ enum KeyRefusal: Equatable {
             String(localized: "\(keys.displayValue) already does something in the launcher.", bundle: .floe, comment: "The placeholder is a key combination, such as ⌘ K.")
         case let .taken(keys, title):
             String(localized: "\(keys.displayValue) is already the keys for \(title).", bundle: .floe, comment: "The first placeholder is a key combination, such as ⌘ K; the second is the name of an action, such as Copy Path.")
+        case let .takenByPanel(keys, command):
+            String(localized: "\(keys.displayValue) is already the keys for \(command.title).", bundle: .floe, comment: "The first placeholder is a key combination, such as ⌘ 1; the second is the name of a launcher command, such as Run Result 1.")
         }
     }
 }

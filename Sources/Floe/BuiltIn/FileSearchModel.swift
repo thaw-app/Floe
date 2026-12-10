@@ -96,12 +96,13 @@ final class FileSearchModel: ObservableObject {
 
     /// The panel's keys while this search is on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
-            selection = max(0, min(selection + delta, spotlight.results.count - 1))
-            isBrowsing = true
+        // Settings synced from two Macs can give a row the keys recorded to move. The row wins, as in the search.
+        if ActionKeys.handle(ActionKeys.pressed(event.keyCode, flags), keys: { rowKeys(for: selectedFile) }, rows: { selectedFile.map { rows(for: $0) } ?? [] }) {
             return true
         }
-        if ActionKeys.handle(ActionKeys.pressed(event.keyCode, flags), keys: { rowKeys(for: selectedFile) }, rows: { selectedFile.map { rows(for: $0) } ?? [] }) {
+        if let delta = host.panelKeys().navigationDelta(for: event) {
+            selection = max(0, min(selection + delta, spotlight.results.count - 1))
+            isBrowsing = true
             return true
         }
         switch event.keyCode {

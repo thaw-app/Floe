@@ -29,4 +29,7 @@ struct ModeHost {
     var paste: (String) -> Void = { _ in
         // No app to paste into.
     }
+
+    /// The keys that move the selection, as set in Settings. Read on each key press, so a change applies at once.
+    var panelKeys: () -> PanelKeyMap = { .standard }
 }

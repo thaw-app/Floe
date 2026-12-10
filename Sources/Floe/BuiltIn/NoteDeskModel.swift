@@ -347,17 +347,22 @@ extension NoteDeskModel {
 
 extension NoteDeskModel {
     /// The panel's keys while the notes are on screen. While a note is edited, only the commands are taken:
-    /// everything else is the text's.
+    /// everything else is the text's. Another key with ⌘ moves the selection when it was recorded for that.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
         if flags == .command {
-            return runCommand(event.keyCode)
+            if runCommand(event.keyCode) {
+                return true
+            }
+            guard !isEditing, let delta = host.panelKeys().navigationDelta(for: event) else { return false }
+            select(selection + delta)
+            return true
         }
         if isEditing {
             guard event.keyCode == 53 else { return false }
             toggleEditing()
             return true
         }
-        if let delta = Shortcuts.navigationDelta(event.keyCode) {
+        if let delta = host.panelKeys().navigationDelta(for: event) {
             select(selection + delta)
             return true
         }

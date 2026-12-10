@@ -12,7 +12,7 @@ import ThawUI
 /// `Floe --pick`: a short-lived process that shows the lines on standard input in the launcher's
 /// panel and prints the chosen one. It never builds the app delegate, so none of the app starts.
 enum PickerMode {
-    static func run(_ options: DebugOptions) -> Never {
+    static func run(_ options: DebugOptions, keys: PanelKeyMap) -> Never {
         guard isatty(STDIN_FILENO) == 0 else {
             FileHandle.standardError.write(Data("\(PickList.usage)\n".utf8))
             exit(PickExit.usage.rawValue)
@@ -36,7 +36,7 @@ enum PickerMode {
 
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let controller = PickPanelController(session: session)
+        let controller = PickPanelController(session: session, keys: keys)
         if let path = environment["FLOE_PICK_SNAPSHOT"] {
             controller.snapshot(to: URL(fileURLWithPath: path))
             exit(PickExit.cancelled.rawValue)
@@ -97,12 +97,15 @@ final class PickSession: ObservableObject {
 /// The picker's window: the launcher's panel, in the launcher's place, with the keys the launcher's list takes.
 final class PickPanelController: NSObject, NSWindowDelegate {
     private let session: PickSession
+    /// The keys that move the selection, as set in Settings.
+    private let keys: PanelKeyMap
     private let panel: LauncherPanel
     private var keyMonitor: Any?
     private var focusObservation: NSKeyValueObservation?
 
-    init(session: PickSession) {
+    init(session: PickSession, keys: PanelKeyMap) {
         self.session = session
+        self.keys = keys
         panel = LauncherPanel(size: LauncherPanelState().windowSize(in: .extended))
         super.init()
         panel.contentView = NSHostingView(rootView: PickView(session: session).thawTheme(.floe))
@@ -141,7 +144,7 @@ final class PickPanelController: NSObject, NSWindowDelegate {
         case 53:
             session.finish(nil)
         default:
-            guard let delta = Shortcuts.navigationDelta(event.keyCode) else { return false }
+            guard let delta = keys.navigationDelta(for: event) else { return false }
             session.move(by: delta)
         }
         return true

@@ -133,7 +133,7 @@ struct ActionsSettingsSection: View {
             settings.actionChoices[kind: kind].keys(for: option.id, of: kind, among: options, hotkeys: settings.floeHotkeys)
         } set: { keys in
             var choices = settings.actionChoices[kind: kind]
-            if let refused = choices.setKeys(keys, for: option.id, of: kind, among: options, hotkeys: settings.floeHotkeys) {
+            if let refused = choices.setKeys(keys, for: option.id, of: kind, among: options, hotkeys: settings.floeHotkeys, panelKeys: settings.panelKeys.inForce) {
                 refusal = (option.id, refused.message)
             } else {
                 refusal = nil

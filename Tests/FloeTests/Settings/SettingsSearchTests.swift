@@ -124,6 +124,7 @@ struct SearchIndexTests {
             case .ai: #expect(entry.paneLabel == .ai)
             case .sync: #expect(entry.paneLabel == .sync)
             case .appearance: #expect(entry.paneLabel == .appearance)
+            case .keyboard: #expect(entry.paneLabel == .keyboard)
             case .quicklinks, .raycastImport: #expect(entry.paneLabel == .quicklinks)
             case .fallbacks: #expect(entry.paneLabel == .fallbacks)
             case .snippets: #expect(entry.paneLabel == .snippets)
@@ -135,7 +136,7 @@ struct SearchIndexTests {
         }
     }
 
-    @Test(arguments: [SettingsPage.general, .commands, .actions, .applications, .ai, .sync, .quicklinks, .fallbacks, .snippets, .extensionStore, .appearance, .privacy, .about])
+    @Test(arguments: [SettingsPage.general, .commands, .actions, .applications, .ai, .sync, .quicklinks, .fallbacks, .snippets, .extensionStore, .appearance, .keyboard, .privacy, .about])
     func everyPaneOfFloeCanBeFoundByName(pane: SettingsPage) {
         #expect(SearchIndex.staticEntries.contains { $0.id.hasPrefix("pane.") && $0.pane == pane })
     }

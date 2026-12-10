@@ -186,6 +186,30 @@ struct ScreenshotSearchModelTests {
         #expect(row.shortcut == nil, "the Actions menu shows the key on Copy Path, which it runs")
     }
 
+    /// Settings synced from two Macs can give a row and Select Next the same keys. The row wins, as in the search.
+    @Test func aRowsKeysComeBeforeTheSameKeysRecordedToMove() async throws {
+        let (model, file) = await loaded(environment())
+        defer { try? FileManager.default.removeItem(at: file) }
+        let commandShiftJ = KeyCombination(key: .j, modifiers: [.command, .shift])
+        let upload = ScriptCommand(
+            file: URL(fileURLWithPath: "/tmp/upload.sh"), title: "Upload", packageName: nil, mode: .silent,
+            needsConfirmation: false, icon: nil, arguments: [], subjects: [.file]
+        )
+        var files = KindActions()
+        files.shortcuts = [upload.actionID: commandShiftJ]
+        let ran = CallLog()
+        let actions = AlternativeActions()
+        actions.kindOf = { _ in .file }
+        actions.host = AlternativeActions.Host(choices: { [SubjectKind.file.rawValue: files] }, scripts: { [upload] }, runScript: { script, _, _ in ran.note(script.title) })
+        model.alternatives = actions
+        var choices = PanelKeyChoices()
+        choices.set(commandShiftJ, for: .selectNext)
+        model.host.panelKeys = { PanelKeyMap(choices: choices) }
+        #expect(try model.handleKey(key(38, [.command, .shift]), [.command, .shift]))
+        #expect(ran.all == ["Upload"])
+        #expect(model.selection == 0, "the selection stays on the screenshot the row ran on")
+    }
+
     @Test func spaceShowsTheSelectedScreenshotInQuickLookOnceTheArrowsMoved() async throws {
         let previewed = CallLog()
         var looking = environment()

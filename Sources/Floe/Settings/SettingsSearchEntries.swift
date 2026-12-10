@@ -18,6 +18,7 @@ extension SearchPaneLabel {
     static let snippets = SearchPaneLabel(title: String(localized: "Snippets", bundle: .floe, comment: "The name of a settings page."), symbol: "text.quote")
     static let extensionStore = SearchPaneLabel(title: String(localized: "Extension Store", bundle: .floe, comment: "The name of a settings page."), symbol: "bag")
     static let appearance = SearchPaneLabel(title: String(localized: "Appearance", bundle: .floe, comment: "The name of a settings page."), symbol: "paintbrush")
+    static let keyboard = SearchPaneLabel(title: String(localized: "Keyboard", bundle: .floe, comment: "The name of a settings page."), symbol: "keyboard")
     static let privacy = SearchPaneLabel(title: String(localized: "Privacy", bundle: .floe, comment: "The name of a settings page."), symbol: "hand.raised")
     static let about = SearchPaneLabel(title: String(localized: "About", bundle: .floe, comment: "The name of a settings page."), symbol: "cube")
 }
@@ -33,6 +34,7 @@ extension SearchPane {
     static let snippets = SearchPane(page: .snippets, label: .snippets)
     static let extensionStore = SearchPane(page: .extensionStore, label: .extensionStore)
     static let appearance = SearchPane(page: .appearance, label: .appearance)
+    static let keyboard = SearchPane(page: .keyboard, label: .keyboard)
     static let privacy = SearchPane(page: .privacy, label: .privacy)
     static let about = SearchPane(page: .about, label: .about)
 }

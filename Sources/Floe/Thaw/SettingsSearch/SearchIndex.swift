@@ -96,7 +96,7 @@ enum SearchIndex {
     ///
     /// Resolved once, since search reads it per keystroke. A pane adds its controls by declaring
     /// a static list in an extension of SearchIndex and appending it here.
-    static let staticEntries: [SearchEntry] = paneEntries + appearanceEntries + privacyEntries + generalEntries + applicationsEntries + aiEntries + syncEntries
+    static let staticEntries: [SearchEntry] = paneEntries + appearanceEntries + keyboardEntries + privacyEntries + generalEntries + applicationsEntries + aiEntries + syncEntries
         + diagnosticsEntries + commandsEntries + actionsEntries + quicklinksEntries
 
     /// Returns the entries that belong to the given pane.

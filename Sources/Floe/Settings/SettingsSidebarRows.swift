@@ -50,7 +50,7 @@ enum SettingsSidebarRows {
                     isDimmed: disabledExtensions.contains(command.extensionName)
                 ))
             }
-        let basics = pages([.general, .appearance, .privacy])
+        let basics = pages([.general, .appearance, .keyboard, .privacy])
         let search = pages([.commands, .actions, .applications, .quicklinks, .fallbacks, .snippets])
         let connections = pages([.ai, .sync, .extensionStore])
         return basics

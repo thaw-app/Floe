@@ -56,9 +56,27 @@ nonisolated struct KindActions: Codable, Equatable, Sendable {
 
 extension AppSettings {
     /// The hotkeys Floe registers with the Mac: the one that opens it and those that run a command. The Mac takes
-    /// them before the panel sees them, so no row's keys can be one.
+    /// them before the panel sees them, so no row's keys can be one. A built-in that is off lets go of its keys.
     var floeHotkeys: Set<KeyCombination> {
-        Set(commandHotkeys.values).union(toggleHotkey.map { [$0] } ?? [])
+        let released = Set(LauncherModel.assigned(commandHotkeys).filter { !isOn($0.item) }.compactMap(\.item.settingsKey))
+        let held = commandHotkeys.filter { !released.contains($0.key) }.values
+        return Set(held).union(toggleHotkey.map { [$0] } ?? [])
+    }
+
+    /// The keys in force on the rows of every kind of result, by the title of the row that has them.
+    @MainActor
+    func actionKeysInForce(rows: (SubjectKind) -> [ActionOption]) -> [KeyCombination: String] {
+        var titles: [KeyCombination: String] = [:]
+        for kind in SubjectKind.allCases {
+            let options = rows(kind)
+            let keys = ActionKeys.inForce(for: kind, choices: actionChoices[kind: kind], hotkeys: floeHotkeys, scripts: Set(options.map(\.id)))
+            for option in options {
+                if let key = keys.key(for: option.id), titles[key] == nil {
+                    titles[key] = option.title
+                }
+            }
+        }
+        return titles
     }
 
     /// Takes the hotkeys off scripts that act on results. Such a script runs on the result selected, which a hotkey

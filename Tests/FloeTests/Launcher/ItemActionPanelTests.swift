@@ -55,14 +55,14 @@ struct ItemActionPanelTests {
             ]),
         ]) { closed += 1 }
 
-        #expect(try panel.handleActionPanelKey(key(36), []))
+        #expect(try panel.handleActionPanelKey(key(36), [], keys: .standard))
         #expect(panel.panelSubmenuTitle == "Open With")
         #expect(titles(panel) == ["Preview", "TextEdit"])
-        #expect(try panel.handleActionPanelKey(key(53), []))
+        #expect(try panel.handleActionPanelKey(key(53), [], keys: .standard))
         #expect(panel.panelSubmenuTitle == nil && closed == 0, "Esc leaves the submenu first")
-        #expect(try panel.handleActionPanelKey(key(124), []), "→ opens it too")
-        #expect(try panel.handleActionPanelKey(key(125), []))
-        #expect(try panel.handleActionPanelKey(key(36), []))
+        #expect(try panel.handleActionPanelKey(key(124), [], keys: .standard), "→ opens it too")
+        #expect(try panel.handleActionPanelKey(key(125), [], keys: .standard))
+        #expect(try panel.handleActionPanelKey(key(36), [], keys: .standard))
         #expect(opened == ["TextEdit"] && closed == 1, "a row runs, and the panel closes")
     }
 
@@ -74,18 +74,18 @@ struct ItemActionPanelTests {
             ItemAction(title: "Copy Path", symbol: "doc.on.doc"),
             ItemAction(title: "Quick Look", symbol: "eye"),
         ]) { closed += 1 }
-        #expect(try panel.handleActionPanelKey(key(35, [], "p"), []))
-        #expect(try panel.handleActionPanelKey(key(15, .shift, "R"), [.shift]), "Shift types a capital")
+        #expect(try panel.handleActionPanelKey(key(35, [], "p"), [], keys: .standard))
+        #expect(try panel.handleActionPanelKey(key(15, .shift, "R"), [.shift], keys: .standard), "Shift types a capital")
         #expect(panel.panelQuery == "pR")
         #expect(titles(panel) == ["Preview"])
         #expect(panel.panelEntries.allSatisfy { !$0.startsGroup }, "a search lists its matches with no separators")
-        #expect(try panel.handleActionPanelKey(key(51), []))
+        #expect(try panel.handleActionPanelKey(key(51), [], keys: .standard))
         #expect(titles(panel) == ["Preview", "Copy Path"], "Delete takes the last letter off")
-        #expect(try !panel.handleActionPanelKey(key(8, .command, "c"), [.command]), "⌘ keys are not typed into it")
-        #expect(try panel.handleActionPanelKey(key(53), []))
+        #expect(try !panel.handleActionPanelKey(key(8, .command, "c"), [.command], keys: .standard), "⌘ keys are not typed into it")
+        #expect(try panel.handleActionPanelKey(key(53), [], keys: .standard))
         #expect(panel.panelQuery.isEmpty, "Esc clears the search before anything else")
         #expect(closed == 0)
-        #expect(try panel.handleActionPanelKey(key(53), []))
+        #expect(try panel.handleActionPanelKey(key(53), [], keys: .standard))
         #expect(closed == 1, "then Esc at the top closes it")
     }
 
@@ -152,6 +152,40 @@ struct ItemActionPanelTests {
         #expect(model.query == app.name, "the search on screen is left as it was")
         #expect(try model.handlePanelKey(key(40, .command, "k"), layout: .extended))
         #expect(model.actionPanel.panel == nil, "⌘K closes it")
+    }
+
+    @Test func aRecordedNavigationKeyMovesInTheActionsMenu() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        let panel = try #require(model.actionPanel.panel)
+        let before = panel.panelSelection
+        #expect(try model.handlePanelKey(key(38, .control, "\n"), layout: .extended))
+        #expect(model.actionPanel.panel != nil, "the menu stays open")
+        #expect(panel.panelSelection == before + 1)
+    }
+
+    /// A switched-off arrow does nothing: it doesn't move, type into the menu's search or close the menu.
+    @Test func withTheArrowsOffAnArrowLeavesTheMenuAsItIs() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
+        model.settings.panelKeys.arrowsOff = true
+        let panel = try #require(model.actionPanel.panel)
+        panel.panelQuery = "co"
+        let before = panel.panelSelection
+        #expect(try model.handlePanelKey(key(125, [], "\u{F701}"), layout: .extended))
+        #expect(model.actionPanel.panel != nil, "the menu stays open")
+        #expect(panel.panelQuery == "co", "and keeps its search")
+        #expect(panel.panelSelection == before)
+    }
+
+    /// Settings synced from two Macs can give a row and Select Next the same keys. The row wins, as in the search.
+    @Test func aRowsKeysComeBeforeTheSameKeysRecordedToMove() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: KeyLayout.current.key(typing: "f"), modifiers: [.command, .shift]), for: .selectNext)
+        #expect(try model.handlePanelKey(key(FloeKeys.code(typing: "f"), [.command, .shift], "f"), layout: .extended))
+        #expect(model.actionPanel.panel == nil)
+        #expect(model.settings.favorites == [RootItem.app(app).id])
     }
 
     @Test func aRowsKeysCloseThePanelAndRunTheRow() throws {
