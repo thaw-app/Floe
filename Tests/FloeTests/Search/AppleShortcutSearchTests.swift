@@ -11,7 +11,7 @@ import Testing
 
 /// A scanner that finds nothing, so opening the panel reads none of this Mac's folders.
 private actor EmptyScanner: CatalogScanning {
-    func scanApps() async -> [AppEntry] {
+    func scanApps(extraFolders _: [String]) async -> [AppEntry] {
         []
     }
 

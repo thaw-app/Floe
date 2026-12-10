@@ -61,7 +61,10 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
         endWithLauncher()
         connect()
         catalog.reloadAll()
-        appWatcher = AppFolderWatcher { [weak self] in self?.catalog.reloadApps() }
+        appWatcher = AppFolderWatcher(
+            roots: { [weak self] in AppEntry.roots(including: self?.settings.appSearchFolders ?? []) },
+            onChange: { [weak self] in self?.catalog.reloadApps() }
+        )
         window.onClose = { [weak self] in self?.endIfDue() }
         window.show(page: startPage)
         link.send(.ready)
@@ -86,6 +89,13 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
             // After the publisher's willSet, so the scan reads the new value.
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.catalog.reloadCommands() }
+            .store(in: &cancellables)
+        settings.$appSearchFolders.removeDuplicates().dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.appWatcher?.refresh()
+                self?.catalog.reloadApps()
+            }
             .store(in: &cancellables)
         window.selection.$page.removeDuplicates().dropFirst()
             .sink { link.send(LinkMessage(.pageChanged, $0.id)) }

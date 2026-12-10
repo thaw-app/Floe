@@ -9,7 +9,7 @@ import Foundation
 
 /// Where a model gets its catalog: the real scanners in a worker, or a controlled fake in tests.
 nonisolated protocol CatalogScanning: Sendable {
-    func scanApps() async -> [AppEntry]
+    func scanApps(extraFolders: [String]) async -> [AppEntry]
     func scanCommands(includeRaycast: Bool) async -> [ExtensionCommand]
     func scanScripts() async -> ScriptScan
     func scanSettingsPanes() async -> [SystemSettingsPane]
@@ -46,8 +46,8 @@ nonisolated struct CatalogSnapshot: Sendable {
 actor CatalogLoader: CatalogScanning {
     /// Not queued with the other scans: reading the apps' other names from Spotlight takes a moment, and an app scan
     /// touches nothing the other scans share, so the commands needn't wait for it.
-    @concurrent nonisolated func scanApps() async -> [AppEntry] {
-        AppEntry.scan()
+    @concurrent nonisolated func scanApps(extraFolders: [String] = []) async -> [AppEntry] {
+        AppEntry.scan(extraFolders: extraFolders)
     }
 
     func scanCommands(includeRaycast: Bool) async -> [ExtensionCommand] {

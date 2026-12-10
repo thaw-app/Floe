@@ -145,4 +145,86 @@ struct AppScanTests {
         #expect(AppEntry.folders().contains("/System/Applications/Utilities"))
         #expect(AppEntry.scan().contains { $0.name == "Terminal" })
     }
+
+    @Test func extraFoldersAndTheirImmediateSubfoldersAreScanned() throws {
+        let extra = try applications([
+            "CustomTool.app",
+            "Nested/SubTool.app",
+            "Nested/Deeper/TooDeep.app",
+        ])
+        defer { try? FileManager.default.removeItem(at: extra) }
+
+        let found = AppEntry.scan(extraFolders: [extra.path])
+        let names = Set(found.map(\.name))
+        #expect(names.contains("CustomTool"))
+        #expect(names.contains("SubTool"))
+        #expect(!names.contains("TooDeep"))
+    }
+
+    @Test func overlappingRootsAreNotListedTwice() throws {
+        let root = try applications(["Suite/Tool.app"])
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suite = root.appendingPathComponent("Suite").path
+
+        let folders = AppEntry.folders(in: [root.path, suite])
+        #expect(folders == [root.path, suite])
+    }
+
+    @MainActor @Test func watcherFollowsCustomRootsOnRefresh() throws {
+        let first = try applications(["One.app"])
+        let second = try applications(["Two.app"])
+        defer {
+            try? FileManager.default.removeItem(at: first)
+            try? FileManager.default.removeItem(at: second)
+        }
+
+        @MainActor final class Roots {
+            var paths: [String]
+            init(_ paths: [String]) {
+                self.paths = paths
+            }
+        }
+        let roots = Roots([first.path])
+        let watcher = AppFolderWatcher(roots: { roots.paths }, onChange: {})
+        #expect(watcher.watched == [first.path])
+
+        roots.paths = [first.path, second.path]
+        watcher.refresh()
+        #expect(watcher.watched == [first.path, second.path])
+
+        roots.paths = [second.path]
+        watcher.refresh()
+        #expect(watcher.watched == [second.path])
+    }
+
+    @Test func appSearchFoldersNormalizeDeduplicateAndExcludeDefaults() {
+        let defaults = ["/Applications", "/System/Applications"]
+        let normalized = AppSearchFolders.normalized(
+            ["", "  ", "/Applications", "/Applications/", "/tmp/CustomApps/", "/tmp/CustomApps", "/tmp/Other/../CustomApps"],
+            defaults: defaults
+        )
+        #expect(normalized == ["/tmp/CustomApps"])
+
+        let added = AppSearchFolders.adding("/tmp/MoreApps/", to: normalized, defaults: defaults)
+        #expect(added == ["/tmp/CustomApps", "/tmp/MoreApps"])
+        #expect(AppSearchFolders.adding("/Applications", to: added, defaults: defaults) == added)
+
+        let removed = AppSearchFolders.removing("/tmp/CustomApps/", from: added)
+        #expect(removed == ["/tmp/MoreApps"])
+        #expect(AppSearchFolders.standardize("/tmp/My Apps ") == "/tmp/My Apps ")
+    }
+
+    @MainActor @Test func watcherWatchesAncestorWhenCustomRootIsMissing() throws {
+        let parent = FileManager.default.temporaryDirectory.appendingPathComponent("floe-apps-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let missing = parent.appendingPathComponent("Drive/Apps")
+
+        let watcher = AppFolderWatcher(roots: { [missing.path] }, onChange: {})
+        #expect(watcher.watched == [parent.path])
+
+        try FileManager.default.createDirectory(at: missing, withIntermediateDirectories: true)
+        watcher.refresh()
+        #expect(watcher.watched == [missing.path])
+    }
 }

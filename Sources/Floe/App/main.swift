@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] in self?.statusItem?.isVisible = $0 }
             .store(in: &cancellables)
 
-        appWatcher = AppFolderWatcher { [weak self] in self?.model.catalog.reloadApps() }
+        startAppWatcher()
         // Without duplicates: a reload of the settings saved by the settings process sends every value again.
         settings.$toggleHotkey.removeDuplicates().combineLatest(settings.$commandHotkeys.removeDuplicates(), model.catalog.$allCommands, model.catalog.$apps)
             .sink { [weak self] _, _, _, _ in DispatchQueue.main.async { self?.registerHotkeys() } }
@@ -172,6 +172,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FileIndexService.shared.flush()
     }
 
+    private func startAppWatcher() {
+        appWatcher = AppFolderWatcher(
+            roots: { [weak self] in AppEntry.roots(including: self?.settings.appSearchFolders ?? []) },
+            onChange: { [weak self] in self?.model.catalog.reloadApps() }
+        )
+        model.catalog.followAppSearchFolders().store(in: &cancellables)
+        settings.$appSearchFolders.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.appWatcher?.refresh() } }
+            .store(in: &cancellables)
+    }
+
     private func toggle() {
         launcher.toggle()
     }
@@ -202,7 +213,7 @@ if options.settings {
 }
 
 if let query = options.search {
-    runSearch(query: query)
+    runSearch(query: query, settings: AppSettings.shared)
 }
 
 if options.benchSearch {
@@ -210,7 +221,7 @@ if options.benchSearch {
 }
 
 if options.benchSettings {
-    runSettingsPageBench()
+    runSettingsPageBench(settings: AppSettings.shared)
 }
 
 if options.iconCheck {
@@ -222,7 +233,7 @@ if options.menuBar {
 }
 
 if let path = options.panelSnapshot {
-    runPanelSnapshot(path: path)
+    runPanelSnapshot(path: path, settings: AppSettings.shared)
 }
 
 if options.selftest.count == 2 {

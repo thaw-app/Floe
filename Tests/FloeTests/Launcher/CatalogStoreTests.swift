@@ -16,6 +16,7 @@ private actor FixedScanner: CatalogScanning {
     private var commands: [[ExtensionCommand]]
     private let scripts: [ScriptCommand]
     private(set) var includeRaycast: [Bool] = []
+    private(set) var extraAppFolders: [[String]] = []
 
     init(apps: [AppEntry], commands: [[ExtensionCommand]], scripts: [ScriptCommand] = []) {
         self.apps = apps
@@ -27,8 +28,9 @@ private actor FixedScanner: CatalogScanning {
         ScriptScan(commands: scripts)
     }
 
-    func scanApps() async -> [AppEntry] {
-        apps
+    func scanApps(extraFolders: [String]) async -> [AppEntry] {
+        extraAppFolders.append(extraFolders)
+        return apps
     }
 
     func scanCommands(includeRaycast: Bool) async -> [ExtensionCommand] {
@@ -130,6 +132,28 @@ struct CatalogStoreTests {
         settings.commandHotkeys[upload.id] = KeyCombination(key: .u, modifiers: [.command, .shift])
         catalog.reloadScripts()
         await waitFor("the same scripts again") { settings.commandHotkeys.isEmpty }
+        withExtendedLifetime(scratch) {}
+    }
+
+    @Test func aRescanPassesExtraAppFoldersAndFollowsChanges() async throws {
+        let (scratch, settings) = try makeSettings()
+        let scanner = FixedScanner(apps: [safari], commands: [])
+        let catalog = CatalogStore(scanner: scanner, settings: settings)
+        let follow = catalog.followAppSearchFolders()
+        defer { follow.cancel() }
+
+        catalog.reloadApps()
+        await waitFor("first app scan") { await scanner.extraAppFolders == [[]] }
+
+        settings.addAppSearchFolder("/tmp/MyApps/")
+        await waitFor("rescan after adding folder") { await scanner.extraAppFolders == [[], ["/tmp/MyApps"]] }
+
+        settings.save()
+        let reloaded = AppSettings(defaults: scratch.defaults, savesAfterEdits: false)
+        #expect(reloaded.appSearchFolders == ["/tmp/MyApps"])
+
+        settings.removeAppSearchFolder("/tmp/MyApps")
+        await waitFor("rescan after removing folder") { await scanner.extraAppFolders == [[], ["/tmp/MyApps"], []] }
         withExtendedLifetime(scratch) {}
     }
 }

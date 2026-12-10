@@ -85,8 +85,9 @@ final class CatalogStore: ObservableObject {
 
     func reloadApps() {
         let generation = begin(.apps)
+        let extraFolders = settings.appSearchFolders
         Task { @concurrent [weak self, scanner] in
-            let apps = await scanner.scanApps()
+            let apps = await scanner.scanApps(extraFolders: extraFolders)
             await self?.finish(generation: generation, apps: apps)
         }
     }
@@ -227,5 +228,11 @@ extension CatalogStore {
     func followRaycastSwitch() -> AnyCancellable {
         settings.$includeRaycastExtensions.removeDuplicates().dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.reloadCommands() } }
+    }
+
+    /// Scans the apps again when the extra application folders change, once the change has landed.
+    func followAppSearchFolders() -> AnyCancellable {
+        settings.$appSearchFolders.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.reloadApps() } }
     }
 }

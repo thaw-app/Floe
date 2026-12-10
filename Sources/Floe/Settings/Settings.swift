@@ -64,6 +64,8 @@ final class AppSettings: ObservableObject {
     @Published var notesURLTemplate = ""
     /// The folder notes are written into when the notes app is a folder of notes.
     @Published var notesFolder = ""
+    /// Extra folders searched for applications alongside the standard Applications folders. Not synced.
+    @Published var appSearchFolders: [String] = []
     /// The apps folders and files are opened in; nil is the role's default (see AppRole).
     @Published var terminalApp: AppChoice?
     @Published var editorApp: AppChoice?
@@ -286,6 +288,7 @@ final class AppSettings: ObservableObject {
 
     /// The other apps Floe hands things to or asks things of.
     private func applyApps(_ stored: Stored) {
+        appSearchFolders = AppSearchFolders.normalized(stored.appSearchFolders ?? [])
         terminalApp = stored.terminalApp
         editorApp = stored.editorApp
         browserApp = stored.browserApp
@@ -322,80 +325,7 @@ final class AppSettings: ObservableObject {
 
     /// Runs on its own shortly after any change; callable directly when the change must be on disk now.
     func save() {
-        let stored = Stored(
-            toggleHotkey: toggleHotkey,
-            commandHotkeys: commandHotkeys,
-            aliases: aliases,
-            disabledExtensions: disabledExtensions,
-            disabledCommands: disabledCommands,
-            enabledCommands: enabledCommands,
-            includeRaycastExtensions: includeRaycastExtensions,
-            popToRootDelay: popToRootDelay,
-            favorites: favorites,
-            fallbacks: fallbacks,
-            hiddenResults: hiddenResults,
-            actionChoices: actionChoices,
-            emojiSkinTone: emojiSkinTone,
-            menuBarApp: menuBarApp,
-            rememberMenuBarQuery: rememberMenuBarQuery,
-            clipboardHistoryEnabled: clipboardHistoryEnabled,
-            diagnosticLogging: diagnosticLogging,
-            searchSources: searchSources,
-            indexesFileNames: indexesFileNames,
-            menuBarCommands: menuBarCommands,
-            notesApp: notesApp,
-            notesURLTemplate: notesURLTemplate,
-            notesFolder: notesFolder,
-            terminalApp: terminalApp,
-            editorApp: editorApp,
-            browserApp: browserApp,
-            clipboardHandler: clipboardHandler,
-            clipboardApp: clipboardApp,
-            clipboardURL: clipboardURL,
-            menuBarItemNames: menuBarItemNames,
-            showInDock: showInDock,
-            showInMenuBar: showInMenuBar,
-            settingsTheme: settingsTheme,
-            hasSeenOnboarding: hasSeenOnboarding,
-            launcherTintIsDynamic: launcherTintIsDynamic,
-            launcherTintLight: launcherTintLight,
-            launcherTintDark: launcherTintDark,
-            launcherBorder: launcherBorder,
-            launcherShowsBorder: launcherShowsBorder,
-            launcherShowsShadow: launcherShowsShadow,
-            launcherGlass: launcherGlass,
-            followsThawAppearance: followsThawAppearance,
-            launcherLayout: launcherLayout,
-            searchFieldShape: searchFieldCorners.nearestShape,
-            searchFieldCorners: searchFieldCorners,
-            searchFieldBeam: searchFieldBeam,
-            searchFieldBeamFrameRate: searchFieldBeamFrameRate,
-            separatesSearchField: separatesSearchField,
-            launcherScreen: launcherScreen,
-            aiSource: aiSource,
-            aiBaseURL: aiBaseURL,
-            aiModel: aiModel,
-            aiTool: aiTool,
-            aiToolModels: aiToolModels,
-            aiOnThisMacOnly: aiOnThisMacOnly,
-            aiEnabled: aiEnabled,
-            disabledBuiltIns: disabledBuiltIns,
-            remembersSearches: remembersSearches,
-            keepsReceipts: keepsReceipts,
-            recordsExtensionAccess: recordsExtensionAccess,
-            lentSignIns: lentSignIns,
-            shellEnvironmentExtensions: shellEnvironmentExtensions,
-            shell: shell,
-            fetchesExchangeRates: fetchesExchangeRates,
-            focusShortcut: focusShortcut,
-            definitionKeyword: definitionKeyword,
-            screenshotFolders: screenshotFolders,
-            readsScreenshotText: readsScreenshotText,
-            aiSourceByExtension: aiSourceByExtension,
-            syncsWithICloud: syncsWithICloud,
-            syncsExtensionSettings: syncsExtensionSettings
-        )
-        if let data = try? JSONEncoder().encode(stored) {
+        if let data = try? JSONEncoder().encode(makeStored()) {
             write(data)
         }
     }

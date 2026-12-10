@@ -15,10 +15,15 @@ nonisolated extension AppEntry {
         .urls(for: .applicationDirectory, in: [.localDomainMask, .systemDomainMask, .userDomainMask])
         .map(\.path)
 
+    /// The system, local and user Applications folders, plus any extra folders the user added.
+    static func roots(including extraFolders: [String]) -> [String] {
+        Array((roots + AppSearchFolders.normalized(extraFolders)).uniqued())
+    }
+
     /// Where applications are looked for: each Applications folder and the folders directly inside it, which is
     /// where a browser keeps the web apps it installs ("Helium Apps"). Nothing deeper, and never inside a bundle.
     static func folders(in roots: [String] = roots) -> [String] {
-        roots.flatMap { root -> [String] in
+        Array(roots.flatMap { root -> [String] in
             let inside = ((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []).sorted()
                 .filter { !$0.hasPrefix(".") && !$0.hasSuffix(".app") }
                 .map { (root as NSString).appendingPathComponent($0) }
@@ -27,7 +32,7 @@ nonisolated extension AppEntry {
                     return FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) && isFolder.boolValue
                 }
             return [root] + inside
-        }
+        }.uniqued())
     }
 
     /// Apps of macOS's own outside the Applications folders, which Spotlight offers too: Finder, and the
@@ -35,8 +40,8 @@ nonisolated extension AppEntry {
     static let systemFolders = ["/System/Library/CoreServices/Applications"]
     static let systemApps = ["/System/Library/CoreServices/Finder.app"]
 
-    static func scan() -> [AppEntry] {
-        scan(in: folders() + systemFolders, apps: systemApps)
+    static func scan(extraFolders: [String] = []) -> [AppEntry] {
+        scan(in: folders(in: roots(including: extraFolders)) + systemFolders, apps: systemApps)
     }
 
     static func scan(in folders: [String], apps: [String] = [], names: @Sendable (URL) -> [String] = AppNames.spotlight) -> [AppEntry] {
@@ -132,10 +137,10 @@ nonisolated extension ExtensionCommand {
 nonisolated extension CatalogSnapshot {
     /// A catalog scanned on the spot, for the diagnostic modes that print or render one state and
     /// exit. The GUI never uses this: its model starts empty and fills from the worker.
-    static func scanningNow(includeRaycast: Bool) -> CatalogSnapshot {
+    static func scanningNow(includeRaycast: Bool, extraAppFolders: [String] = []) -> CatalogSnapshot {
         let scripts = ScriptCommand.scan()
         return CatalogSnapshot(
-            apps: AppEntry.scan(),
+            apps: AppEntry.scan(extraFolders: extraAppFolders),
             commands: ExtensionCommand.scan(includeRaycast: includeRaycast),
             scripts: scripts.commands,
             scriptFailures: scripts.failures,
@@ -178,20 +183,51 @@ final class AppFolderWatcher {
     }
 
     private var watches: [String: Watch] = [:]
+    private let roots: @MainActor () -> [String]
     private let changes = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     private var settling: Task<Void, Never>?
 
-    init(onChange: @escaping @MainActor () -> Void) {
+    init(roots: @escaping @MainActor () -> [String] = { AppEntry.roots }, onChange: @escaping @MainActor () -> Void) {
+        self.roots = roots
         let stream = changes.stream
         // Installers touch the folder several times; react once things settle.
         settling = Task { @MainActor [weak self] in
             for await _ in stream.debounce(for: .seconds(1)) {
                 // A change may be a new folder: the first web app a browser installs makes one.
-                self?.watch(AppEntry.folders())
+                self?.refresh()
                 onChange()
             }
         }
-        watch(AppEntry.folders())
+        refresh()
+    }
+
+    /// Re-reads the configured root folders and updates the watches to match.
+    func refresh() {
+        let configured = roots()
+        var targets = AppEntry.folders(in: configured)
+        for root in configured {
+            var isFolder: ObjCBool = false
+            if !FileManager.default.fileExists(atPath: root, isDirectory: &isFolder) || !isFolder.boolValue,
+               let ancestor = Self.existingAncestor(of: root) {
+                targets.append(ancestor)
+            }
+        }
+        watch(Array(targets.uniqued()))
+    }
+
+    /// Nearest existing ancestor of a missing folder, so creating or mounting it wakes the watcher.
+    static func existingAncestor(of path: String) -> String? {
+        var current = (path as NSString).deletingLastPathComponent
+        while !current.isEmpty, current != "/" {
+            var isFolder: ObjCBool = false
+            if FileManager.default.fileExists(atPath: current, isDirectory: &isFolder), isFolder.boolValue {
+                return current
+            }
+            let parent = (current as NSString).deletingLastPathComponent
+            if parent == current { break }
+            current = parent
+        }
+        return nil
     }
 
     /// Watches each folder as it is now, and lets go of any not in the list. A handle follows the folder it was opened

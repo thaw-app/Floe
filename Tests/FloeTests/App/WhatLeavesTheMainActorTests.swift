@@ -15,7 +15,7 @@ import ThawUI
 private nonisolated struct ThreadScanner: CatalogScanning {
     let log: ThreadLog
 
-    func scanApps() async -> [AppEntry] {
+    func scanApps(extraFolders _: [String]) async -> [AppEntry] {
         log.note("apps")
         return []
     }

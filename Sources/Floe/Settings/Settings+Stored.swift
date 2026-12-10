@@ -35,6 +35,7 @@ extension AppSettings {
         var notesApp: NotesApp?
         var notesURLTemplate: String?
         var notesFolder: String?
+        var appSearchFolders: [String]?
         var terminalApp: AppChoice?
         var editorApp: AppChoice?
         var browserApp: AppChoice?
@@ -83,5 +84,134 @@ extension AppSettings {
         var aiSourceByExtension: [String: AISource]?
         var syncsWithICloud: Bool?
         var syncsExtensionSettings: Bool?
+    }
+}
+
+/// Pure rules for the extra folders searched for applications: standardized paths, no duplicates, and no defaults.
+nonisolated enum AppSearchFolders {
+    static func standardize(_ path: String) -> String {
+        guard !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
+        let expanded = (path as NSString).expandingTildeInPath
+        return URL(fileURLWithPath: expanded).standardizedFileURL.path
+    }
+
+    static func normalized(_ folders: [String], defaults: [String] = AppEntry.roots + AppEntry.systemFolders) -> [String] {
+        let excluded = Set(defaults.map(standardize))
+        var seen = Set<String>()
+        var result: [String] = []
+        for folder in folders {
+            let clean = standardize(folder)
+            guard !clean.isEmpty, !excluded.contains(clean), seen.insert(clean).inserted else { continue }
+            result.append(clean)
+        }
+        return result
+    }
+
+    static func adding(_ path: String, to folders: [String], defaults: [String] = AppEntry.roots + AppEntry.systemFolders) -> [String] {
+        normalized(folders + [path], defaults: defaults)
+    }
+
+    static func removing(_ path: String, from folders: [String]) -> [String] {
+        let target = standardize(path)
+        return folders.filter { standardize($0) != target }
+    }
+}
+
+extension AppSettings {
+    func makeStored() -> Stored {
+        var stored = Stored()
+        storeCommandsAndBehavior(into: &stored)
+        storeAppsAndAppearance(into: &stored)
+        storeAIAndSync(into: &stored)
+        return stored
+    }
+
+    private func storeCommandsAndBehavior(into stored: inout Stored) {
+        stored.toggleHotkey = toggleHotkey
+        stored.commandHotkeys = commandHotkeys
+        stored.aliases = aliases
+        stored.disabledExtensions = disabledExtensions
+        stored.disabledCommands = disabledCommands
+        stored.enabledCommands = enabledCommands
+        stored.includeRaycastExtensions = includeRaycastExtensions
+        stored.popToRootDelay = popToRootDelay
+        stored.favorites = favorites
+        stored.fallbacks = fallbacks
+        stored.hiddenResults = hiddenResults
+        stored.actionChoices = actionChoices
+        stored.emojiSkinTone = emojiSkinTone
+        stored.menuBarApp = menuBarApp
+        stored.rememberMenuBarQuery = rememberMenuBarQuery
+        stored.clipboardHistoryEnabled = clipboardHistoryEnabled
+        stored.diagnosticLogging = diagnosticLogging
+        stored.searchSources = searchSources
+        stored.indexesFileNames = indexesFileNames
+        stored.menuBarCommands = menuBarCommands
+        stored.menuBarItemNames = menuBarItemNames
+        stored.showInDock = showInDock
+        stored.showInMenuBar = showInMenuBar
+        stored.settingsTheme = settingsTheme
+        stored.hasSeenOnboarding = hasSeenOnboarding
+    }
+
+    private func storeAppsAndAppearance(into stored: inout Stored) {
+        stored.notesApp = notesApp
+        stored.notesURLTemplate = notesURLTemplate
+        stored.notesFolder = notesFolder
+        stored.appSearchFolders = appSearchFolders
+        stored.terminalApp = terminalApp
+        stored.editorApp = editorApp
+        stored.browserApp = browserApp
+        stored.clipboardHandler = clipboardHandler
+        stored.clipboardApp = clipboardApp
+        stored.clipboardURL = clipboardURL
+        stored.launcherTintIsDynamic = launcherTintIsDynamic
+        stored.launcherTintLight = launcherTintLight
+        stored.launcherTintDark = launcherTintDark
+        stored.launcherBorder = launcherBorder
+        stored.launcherShowsBorder = launcherShowsBorder
+        stored.launcherShowsShadow = launcherShowsShadow
+        stored.launcherGlass = launcherGlass
+        stored.followsThawAppearance = followsThawAppearance
+        stored.launcherLayout = launcherLayout
+        stored.searchFieldShape = searchFieldCorners.nearestShape
+        stored.searchFieldCorners = searchFieldCorners
+        stored.searchFieldBeam = searchFieldBeam
+        stored.searchFieldBeamFrameRate = searchFieldBeamFrameRate
+        stored.separatesSearchField = separatesSearchField
+        stored.launcherScreen = launcherScreen
+    }
+
+    private func storeAIAndSync(into stored: inout Stored) {
+        stored.aiSource = aiSource
+        stored.aiBaseURL = aiBaseURL
+        stored.aiModel = aiModel
+        stored.aiTool = aiTool
+        stored.aiToolModels = aiToolModels
+        stored.aiOnThisMacOnly = aiOnThisMacOnly
+        stored.aiEnabled = aiEnabled
+        stored.disabledBuiltIns = disabledBuiltIns
+        stored.remembersSearches = remembersSearches
+        stored.keepsReceipts = keepsReceipts
+        stored.recordsExtensionAccess = recordsExtensionAccess
+        stored.lentSignIns = lentSignIns
+        stored.shellEnvironmentExtensions = shellEnvironmentExtensions
+        stored.shell = shell
+        stored.fetchesExchangeRates = fetchesExchangeRates
+        stored.focusShortcut = focusShortcut
+        stored.definitionKeyword = definitionKeyword
+        stored.screenshotFolders = screenshotFolders
+        stored.readsScreenshotText = readsScreenshotText
+        stored.aiSourceByExtension = aiSourceByExtension
+        stored.syncsWithICloud = syncsWithICloud
+        stored.syncsExtensionSettings = syncsExtensionSettings
+    }
+
+    func addAppSearchFolder(_ path: String) {
+        appSearchFolders = AppSearchFolders.adding(path, to: appSearchFolders)
+    }
+
+    func removeAppSearchFolder(_ path: String) {
+        appSearchFolders = AppSearchFolders.removing(path, from: appSearchFolders)
     }
 }
