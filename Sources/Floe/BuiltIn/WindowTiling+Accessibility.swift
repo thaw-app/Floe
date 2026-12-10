@@ -12,6 +12,22 @@ extension WindowTiling {
     /// Tiles the focused window of the app in front. Moving a window waits on its app, so that happens
     /// off the main thread. What goes wrong is said through say.
     static func tileFrontWindow(to tile: WindowTile, say: @escaping @MainActor (String) -> Void) {
+        withFrontWindow(say: say) { window, screens in
+            WindowTiling.tile(window, to: tile, screens: screens)
+        }
+    }
+
+    /// Moves the focused window of the app in front to the next or previous display, as tileFrontWindow does.
+    static func moveFrontWindow(by step: DisplayStep, say: @escaping @MainActor (String) -> Void) {
+        withFrontWindow(say: say) { window, screens in
+            WindowTiling.move(window, by: step, screens: screens)
+        }
+    }
+
+    private static func withFrontWindow(
+        say: @escaping @MainActor (String) -> Void,
+        _ action: @escaping @Sendable (AccessibilityWindow, [CGRect]) -> Outcome
+    ) {
         guard AXIsProcessTrusted() else {
             say(String(localized: "Tiling windows needs Accessibility access. Turn it on in System Settings.", bundle: .floe))
             return
@@ -24,7 +40,7 @@ extension WindowTiling {
         let screens = NSScreen.screens.map { accessibilityArea(visibleFrame: $0.visibleFrame, mainDisplayHeight: mainDisplayHeight) }
         let pid = target.pid
         AccessibilityWindow.queue.async {
-            if let message = AccessibilityWindow.tileFocusedWindow(of: pid, to: tile, screens: screens).message {
+            if let message = AccessibilityWindow.withFocusedWindow(of: pid, { action($0, screens) }).message {
                 Task { @MainActor in say(message) }
             }
         }
@@ -40,11 +56,12 @@ nonisolated struct AccessibilityWindow: TilableWindow {
 
     let element: AXUIElement
 
-    static func tileFocusedWindow(of pid: pid_t, to tile: WindowTile, screens: [CGRect]) -> WindowTiling.Outcome {
+    /// Runs action on the app's focused window, or says there is none.
+    static func withFocusedWindow(of pid: pid_t, _ action: (AccessibilityWindow) -> WindowTiling.Outcome) -> WindowTiling.Outcome {
         withApplication(pid) { application in
             guard let element: AXUIElement = OpenWindows.value(application, kAXFocusedWindowAttribute) else { return .noWindow }
             AXUIElementSetMessagingTimeout(element, 1)
-            return WindowTiling.tile(AccessibilityWindow(element: element), to: tile, screens: screens)
+            return action(AccessibilityWindow(element: element))
         }
     }
 

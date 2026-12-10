@@ -2880,6 +2880,12 @@
     "Move Up" : {
 
     },
+    "Move Window to Next Display" : {
+      "comment" : "A command that moves the window in front to the next display."
+    },
+    "Move Window to Previous Display" : {
+      "comment" : "A command that moves the window in front to the previous display."
+    },
     "Move and resize the window in front when you tile it." : {
 
     },
@@ -4845,6 +4851,9 @@
         }
       }
     },
+    "There's no other display to move the window to" : {
+      "comment" : "Shown when the user asks to move a window to another display and only one is connected."
+    },
     "This Mac can't run Apple Intelligence." : {
 
     },
@@ -5722,6 +5731,9 @@
     "new, add, create, quicklink" : {
       "comment" : "Words that find the New Quicklink setting in the settings search, separated by commas."
     },
+    "next display, next screen, other monitor, move to display, window management" : {
+      "comment" : "Words that find the Move Window to Next Display command, separated by commas."
+    },
     "next song, skip, skip song, music, spotify" : {
       "comment" : "Words that find the Next Track command, separated by commas."
     },
@@ -5772,6 +5784,9 @@
     },
     "pop to root, delay, timeout, reset, close, immediately, seconds, minutes" : {
       "comment" : "Words that find the Return to root search setting in the settings search, separated by commas."
+    },
+    "previous display, previous screen, other monitor, move to display, window management" : {
+      "comment" : "Words that find the Move Window to Previous Display command, separated by commas."
     },
     "previous, previous song, last song, go back, music, spotify" : {
       "comment" : "Words that find the Previous Track command, separated by commas."
