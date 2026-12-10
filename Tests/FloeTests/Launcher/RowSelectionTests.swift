@@ -110,7 +110,7 @@ struct RowSelectionTests {
         (8, [], false), (8, .shift, false), (49, [], false), (51, [], false),
     ] as [(UInt16, NSEvent.ModifierFlags, Bool)])
     func onlyKeysThatActOnRowsAnswerAtOnce(code: UInt16, flags: NSEvent.ModifierFlags, acts: Bool) {
-        #expect(LauncherModel.actsOnResults(code, flags: flags) == acts)
+        #expect(LauncherModel.actsOnResults(code, flags: flags, keys: .standard) == acts)
     }
 
     @Test func aRecordedKeyWithOnlyOptionActsAtOnce() {

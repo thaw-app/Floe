@@ -79,7 +79,7 @@ struct LauncherPanelState: Equatable {
 
     /// Return, the keys that move the selection, and Command-K act on the rows. The keys of the selected
     /// row's actions are held back where they are looked up (ActionKeys.handle).
-    static func isRowKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap = .current) -> Bool {
+    static func isRowKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
         let pressed = ActionKeys.pressed(keyCode, flags)
         return switch keyCode {
         case 36: true

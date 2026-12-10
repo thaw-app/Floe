@@ -26,10 +26,8 @@ struct PanelKeyMap {
         usesArrows = choices.usesArrows
     }
 
-    /// The map of the keys in Settings, read again on each key press.
-    static var current: PanelKeyMap {
-        AppSettings.shared.panelKeyMap
-    }
+    /// No keys of the user's, and the arrows on: the map before anything is recorded.
+    static let standard = PanelKeyMap(choices: PanelKeyChoices())
 
     /// The command the keys were recorded for, or nil when they are none.
     func command(for pressed: KeyCombination) -> PanelCommand? {

@@ -59,7 +59,7 @@ protocol ActionPanelDriver: AnyObject {
 extension ActionPanelDriver {
     /// While the panel is open, typing searches it, ↵ runs or opens a submenu, → opens one, ← and Esc step back.
     /// False for a key the panel leaves alone, such as one with ⌘, ⌃ or ⌥ held.
-    func handleActionPanelKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, keys: PanelKeyMap = .current, arrowsAlways: Bool = false) -> Bool {
+    func handleActionPanelKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, keys: PanelKeyMap, arrowsAlways: Bool = false) -> Bool {
         if let delta = keys.navigationDelta(for: event, arrowsAlways: arrowsAlways) {
             panelSelection = ViewState.clamp(panelSelection + delta, count: panelEntries.count)
             return true

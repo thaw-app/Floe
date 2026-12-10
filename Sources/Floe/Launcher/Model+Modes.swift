@@ -44,7 +44,8 @@ extension LauncherModel {
             close: close,
             showActions: { [weak self] in self?.panelHost.showActions() },
             isPanelShown: { [weak self] in self?.isPanelShown ?? false },
-            paste: { [weak self] in self?.runner.paste(text: $0) }
+            paste: { [weak self] in self?.runner.paste(text: $0) },
+            panelKeys: { [weak self] in self?.settings.panelKeyMap ?? .standard }
         )
     }
 }

@@ -179,7 +179,7 @@ final class MenuBarSearchModel: ObservableObject {
             host.showActions()
             return true
         }
-        if let delta = PanelKeyMap.current.navigationDelta(for: event) {
+        if let delta = host.panelKeys().navigationDelta(for: event) {
             selection = max(0, min(selection + delta, results.count - 1))
             return true
         }

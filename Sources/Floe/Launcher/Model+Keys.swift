@@ -10,7 +10,7 @@ import AppKit
 /// The panel's keys, for whichever view is on screen.
 extension LauncherModel {
     /// Return, Tab, the keys that move the selection, and anything held with Command or Control.
-    static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap = .current) -> Bool {
+    static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
         LauncherPanelState.isRowKey(keyCode, flags: flags, keys: keys) || [48, 76].contains(keyCode) || !flags.isDisjoint(with: [.command, .control])
     }
 

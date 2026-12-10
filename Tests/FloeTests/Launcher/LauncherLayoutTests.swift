@@ -90,14 +90,14 @@ struct LauncherLayoutTests {
     }
 
     @Test func onlyTheKeysThatActOnARowAreHeldBackWhileCollapsed() {
-        #expect(LauncherPanelState.isRowKey(36, flags: []), "Return")
-        #expect(LauncherPanelState.isRowKey(125, flags: []), "Down")
-        #expect(LauncherPanelState.isRowKey(40, flags: .command), "Command-K")
-        #expect(LauncherPanelState.isRowKey(3, flags: [.command, .shift]) == false, "a row's own keys are held back where they are looked up")
-        #expect(LauncherPanelState.isRowKey(40, flags: []) == false, "a typed k still reaches the search field")
-        #expect(LauncherPanelState.isRowKey(3, flags: []) == false, "and so does a typed f")
-        #expect(LauncherPanelState.isRowKey(53, flags: []) == false, "Escape still closes the panel")
-        #expect(LauncherPanelState.isRowKey(43, flags: .command) == false, "Command-Comma still opens Settings")
+        #expect(LauncherPanelState.isRowKey(36, flags: [], keys: .standard), "Return")
+        #expect(LauncherPanelState.isRowKey(125, flags: [], keys: .standard), "Down")
+        #expect(LauncherPanelState.isRowKey(40, flags: .command, keys: .standard), "Command-K")
+        #expect(LauncherPanelState.isRowKey(3, flags: [.command, .shift], keys: .standard) == false, "a row's own keys are held back where they are looked up")
+        #expect(LauncherPanelState.isRowKey(40, flags: [], keys: .standard) == false, "a typed k still reaches the search field")
+        #expect(LauncherPanelState.isRowKey(3, flags: [], keys: .standard) == false, "and so does a typed f")
+        #expect(LauncherPanelState.isRowKey(53, flags: [], keys: .standard) == false, "Escape still closes the panel")
+        #expect(LauncherPanelState.isRowKey(43, flags: .command, keys: .standard) == false, "Command-Comma still opens Settings")
     }
 
     @Test func thePanelSizeFollowsTheQueryTheViewAndTheSetting() {
