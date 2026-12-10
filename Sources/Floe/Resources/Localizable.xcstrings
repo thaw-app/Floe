@@ -842,6 +842,9 @@
     "Also use arrow keys" : {
 
     },
+    "Also use in extensions" : {
+
+    },
     "Always" : {
       "comment" : "When the quick-pick keys are shown beside the results."
     },
@@ -3927,6 +3930,9 @@
     "Run Shortcut" : {
       "comment" : "A button that runs the Shortcut the user named for Focus."
     },
+    "Run a row's main action in an extension's list or grid. An extension's own shortcuts come first. Extensions are made for Raycast, which doesn't do this, so some may not behave as expected." : {
+
+    },
     "Run a shell command" : {
 
     },
@@ -5607,6 +5613,9 @@
     },
     "extensions, install, raycast" : {
       "comment" : "Words that find the Extension Store row in the launcher's search, separated by commas. Lowercase."
+    },
+    "extensions, raycast, list, grid, quick pick" : {
+      "comment" : "Words that find the setting that lets quick-pick keys run extension rows in the settings search, separated by commas."
     },
     "extensions, record, access, hosts, folders, programs, network, reached, forget" : {
       "comment" : "Words that find the Record what extensions reach setting in the settings search, separated by commas."

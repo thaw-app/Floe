@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import Carbon.HIToolbox
 import ThawUI
 import UniformTypeIdentifiers
 
@@ -161,9 +162,46 @@ struct ActionKeys: Equatable {
 /// letter keys by what they type, so ⌘Y is the key that types y on a German keyboard too, and ⌘Z stays Undo there.
 struct KeyLayout {
     let text: (KeyCode) -> String
+    /// What each key types with Shift held, which is how a key press with Shift reads.
+    let shifted: (KeyCode) -> String
+
+    init(text: @escaping (KeyCode) -> String, shifted: ((KeyCode) -> String)? = nil) {
+        self.text = text
+        self.shifted = shifted ?? text
+    }
 
     static var current: KeyLayout {
-        KeyLayout { $0.keyEquivalent }
+        KeyLayout(text: { $0.keyEquivalent }, shifted: { typedWithShift($0) ?? $0.keyEquivalent })
+    }
+
+    /// What the key types with Shift on the Mac's layout, read as AppKit reads `charactersIgnoringModifiers`.
+    private static func typedWithShift(_ key: KeyCode) -> String? {
+        guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
+        else { return nil }
+        // The layout's bytes belong to the input source, which has to live until the translation is done.
+        return withExtendedLifetime(source) {
+            let data = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue()
+            guard let bytes = CFDataGetBytePtr(data) else { return nil }
+            var characters = [UniChar](repeating: 0, count: 4)
+            var count = 0
+            var deadKeys: UInt32 = 0
+            let status = bytes.withMemoryRebound(to: UCKeyboardLayout.self, capacity: 1) {
+                UCKeyTranslate(
+                    $0,
+                    UInt16(truncatingIfNeeded: key.rawValue),
+                    UInt16(kUCKeyActionDisplay),
+                    UInt32(shiftKey >> 8) & 0xFF,
+                    UInt32(LMGetKbdType()),
+                    OptionBits(kUCKeyTranslateNoDeadKeysBit),
+                    &deadKeys,
+                    characters.count,
+                    &count,
+                    &characters
+                )
+            }
+            return status == noErr && count > 0 ? String(utf16CodeUnits: characters, count: count) : nil
+        }
     }
 
     /// The key that types the character with no modifier held, or its key on a US keyboard where no key does.

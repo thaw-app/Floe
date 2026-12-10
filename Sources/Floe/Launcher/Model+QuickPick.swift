@@ -10,7 +10,7 @@ import ThawUI
 /// ⌘1 to ⌘9, or the keys recorded in their place, run a row of Floe's own lists by its place, as Return on it would.
 extension LauncherModel {
     /// True when the keys are a quick pick on a list that has them: the row at that place runs, or, with no row
-    /// there, the Mac beeps. Extension views, notes and Ask AI leave the keys alone.
+    /// there, the Mac beeps. Notes and Ask AI leave the keys alone; extension views have `handleQuickPick(_:in:)`.
     func handleQuickPick(_ pressed: KeyCombination, on screen: OnScreen) -> Bool {
         guard case let .quickPick(slot)? = settings.panelKeyMap.command(for: pressed) else { return false }
         let ran: Bool
@@ -35,6 +35,29 @@ extension LauncherModel {
             beep()
         }
         return true
+    }
+}
+
+extension LauncherModel {
+    /// A quick pick in an extension's list or grid, when Settings lets the keys reach extensions: the row at that place
+    /// is selected and its main action runs, as Return would. With no row there, the Mac beeps.
+    func handleQuickPick(_ pressed: KeyCombination, in session: ExtensionSession) -> Bool {
+        guard settings.panelKeys.quickPickInExtensions, session.hasRowsToPick,
+              case let .quickPick(slot)? = settings.panelKeyMap.command(for: pressed)
+        else { return false }
+        guard session.rows.indices.contains(slot) else {
+            beep()
+            return true
+        }
+        session.runFirstAction(at: slot)
+        return true
+    }
+}
+
+extension ExtensionSession {
+    /// A list or a grid, whose rows a quick pick can run; a detail or a form has none.
+    var hasRowsToPick: Bool {
+        !actionMenuOpen && (view?.type == "List" || view?.type == "Grid")
     }
 }
 

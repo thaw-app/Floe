@@ -43,6 +43,10 @@ struct KeyboardSettingsView: View {
                     Text("Show keys beside results")
                     Text("While Held shows them while their modifier keys are down.")
                 }
+                Toggle(isOn: $settings.panelKeys.quickPickInExtensions) {
+                    Text("Also use in extensions")
+                    Text("Run a row's main action in an extension's list or grid. An extension's own shortcuts come first. Extensions are made for Raycast, which doesn't do this, so some may not behave as expected.")
+                }
                 restore(Self.picks)
             }
         }

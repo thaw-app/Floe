@@ -56,5 +56,11 @@ extension SearchIndex {
             section: String(localized: "Quick Pick", bundle: .floe),
             keywords: String(localized: "hints, labels, show, hide, hold", bundle: .floe, comment: "Words that find the setting that shows quick-pick keys in the settings search, separated by commas.").searchTerms
         ),
+        .keyboard(
+            "quickPickInExtensions",
+            String(localized: "Also use in extensions", bundle: .floe),
+            section: String(localized: "Quick Pick", bundle: .floe),
+            keywords: String(localized: "extensions, raycast, list, grid, quick pick", bundle: .floe, comment: "Words that find the setting that lets quick-pick keys run extension rows in the settings search, separated by commas.").searchTerms
+        ),
     ]
 }

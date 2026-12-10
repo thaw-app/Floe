@@ -48,6 +48,16 @@ extension LauncherModel {
         let map = settings.panelKeyMap
         return PanelCommand.quickPickSlots.map { QuickPickHint.keys(forRow: $0, map: map, mode: settings.quickPickHints, held: heldModifiers) }
     }
+
+    /// The keys an extension's rows show: none unless Settings lets quick picks reach extensions and the view has rows.
+    /// Keys an action of the selected row has run that action instead, so no row shows them.
+    func extensionQuickPickHints(for session: ExtensionSession) -> [KeyCombination?] {
+        guard settings.panelKeys.quickPickInExtensions, session.hasRowsToPick else { return [] }
+        let actions = session.actions
+        return quickPickHints().map { keys in
+            keys.flatMap { keys in actions.contains { Shortcuts.matches($0.props["shortcut"], keys: keys) } ? nil : keys }
+        }
+    }
 }
 
 extension [KeyCombination?] {

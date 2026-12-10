@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import ThawUI
 
 /// Keyboard handling that doesn't need a window: list navigation steps and Raycast shortcut matching.
 enum Shortcuts {
@@ -67,6 +68,16 @@ enum Shortcuts {
     static func matches(_ shortcut: Any?, key pressed: String?, flags: NSEvent.ModifierFlags) -> Bool {
         guard let shortcut = shortcut as? [String: Any], let key = shortcut["key"] as? String else { return false }
         return flags == Self.flags(shortcut["modifiers"] as? [String] ?? []) && Self.canonical(key) == pressed.map(Self.canonical)
+    }
+
+    /// Whether a shortcut is these keys, read as `matches` reads a key press: a named key by its code, any other by
+    /// what it types on the layout, with Shift when the keys have it, as `charactersIgnoringModifiers` keeps Shift.
+    static func matches(_ shortcut: Any?, keys: KeyCombination, layout: KeyLayout = .current) -> Bool {
+        guard let declared = shortcut as? [String: Any] else { return false }
+        let flags = Self.flags(declared["modifiers"] as? [String] ?? [])
+        let typed = keys.modifiers.contains(.shift) ? layout.shifted(keys.key) : layout.text(keys.key)
+        let key = namedKeys[UInt16(keys.key.rawValue)] ?? typed.lowercased()
+        return Modifiers(nsEventFlags: flags) == keys.modifiers && matches(shortcut, key: key, flags: flags)
     }
 
     /// A shortcut as an AppKit menu item takes it, which the menu draws at the end of the row.

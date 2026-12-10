@@ -60,6 +60,9 @@ nonisolated struct PanelKeyChoices: Equatable, Sendable {
     var cleared: Set<PanelCommand> = []
     /// The arrow keys no longer move the selection. Only while both directions have keys of their own.
     var arrowsOff = false
+    /// The quick-pick keys also run the rows of extensions' lists and grids. Off, as extensions are made for Raycast,
+    /// which has no quick picks.
+    var quickPickInExtensions = false
 
     init() {
         // Nothing chosen.
@@ -127,7 +130,7 @@ nonisolated struct PanelKeyChoices: Equatable, Sendable {
 
 extension PanelKeyChoices: Codable {
     private enum CodingKeys: String, CodingKey {
-        case keys, cleared, arrowsOff
+        case keys, cleared, arrowsOff, quickPickInExtensions
     }
 
     /// A key that is missing reads as nothing chosen, and a command this version doesn't know is skipped.
@@ -137,6 +140,7 @@ extension PanelKeyChoices: Codable {
         keys = Dictionary(uniqueKeysWithValues: named.compactMap { name, keys in PanelCommand(rawValue: name).map { ($0, keys) } })
         cleared = Set(try (container.decodeIfPresent([String].self, forKey: .cleared) ?? []).compactMap(PanelCommand.init(rawValue:)))
         arrowsOff = try container.decodeIfPresent(Bool.self, forKey: .arrowsOff) ?? false
+        quickPickInExtensions = try container.decodeIfPresent(Bool.self, forKey: .quickPickInExtensions) ?? false
     }
 
     /// Cleared commands are written in order, so sync doesn't read a set's changing order as an edit.
@@ -145,6 +149,7 @@ extension PanelKeyChoices: Codable {
         try container.encode(Dictionary(uniqueKeysWithValues: keys.map { ($0.key.rawValue, $0.value) }), forKey: .keys)
         try container.encode(cleared.map(\.rawValue).sorted(), forKey: .cleared)
         try container.encode(arrowsOff, forKey: .arrowsOff)
+        try container.encode(quickPickInExtensions, forKey: .quickPickInExtensions)
     }
 }
 

@@ -8,6 +8,7 @@
 import AppKit
 @testable import Floe
 import Testing
+import ThawUI
 
 struct ShortcutsTests {
     @Test(arguments: [(125, 1), (126, -1), (121, 9), (116, -9)] as [(UInt16, Int)])
@@ -110,5 +111,20 @@ struct ShortcutsTests {
         #expect(Shortcuts.keyEquivalent(["modifiers": ["cmd"], "key": "f13"]) == nil, "a name AppKit has no character for")
         #expect(Shortcuts.keyEquivalent(["modifiers": ["cmd"]]) == nil)
         #expect(Shortcuts.keyEquivalent(nil) == nil)
+    }
+
+    /// Keys with Shift read as what the key types shifted, as a key press does: ⌘⇧1 is ⌘⇧! on a US keyboard.
+    @Test func keysWithShiftMatchTheShiftedCharacter() {
+        let us = KeyLayout(text: { $0 == .one ? "1" : "x" }, shifted: { $0 == .one ? "!" : "X" })
+        let shiftCommandOne = KeyCombination(key: .one, modifiers: [.command, .shift])
+        #expect(Shortcuts.matches(["modifiers": ["cmd", "shift"], "key": "!"], keys: shiftCommandOne, layout: us))
+        #expect(!Shortcuts.matches(["modifiers": ["cmd", "shift"], "key": "1"], keys: shiftCommandOne, layout: us))
+        #expect(Shortcuts.matches(["modifiers": ["cmd"], "key": "1"], keys: KeyCombination(key: .one, modifiers: .command), layout: us))
+    }
+
+    /// The Mac's layout gives the capital with Shift, whichever letter the key types there.
+    @Test func theCurrentLayoutTypesTheCapitalWithShift() {
+        let letter = KeyLayout.current.text(.q)
+        #expect(KeyLayout.current.shifted(.q) == letter.uppercased())
     }
 }

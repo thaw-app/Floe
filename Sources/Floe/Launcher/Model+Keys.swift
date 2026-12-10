@@ -191,12 +191,7 @@ extension LauncherModel {
         if let formKey = handleFormKey(event, flags, session) {
             return formKey
         }
-        // A shortcut an action declared is its own, menu open or not: ⇧↵ with the Actions menu on
-        // screen runs the action that declared it, and not the one the menu happens to highlight.
-        if !flags.isEmpty, runDeclaredShortcut(event, flags, session) {
-            return true
-        }
-        if session.actionMenuOpen, session.handleActionPanelKey(event, flags, keys: settings.panelKeyMap, arrowsAlways: true) {
+        if handleSessionKeyFirst(event, flags, session) {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event, arrowsAlways: true) {
@@ -218,6 +213,20 @@ extension LauncherModel {
             return false
         }
         return true
+    }
+
+    /// The keys that come before the selection moves: an action's own shortcut, the open Actions menu, then a quick
+    /// pick when Settings lets one reach extensions.
+    private func handleSessionKeyFirst(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, _ session: ExtensionSession) -> Bool {
+        // A shortcut an action declared is its own, menu open or not: ⇧↵ with the Actions menu on
+        // screen runs the action that declared it, and not the one the menu happens to highlight.
+        if !flags.isEmpty, runDeclaredShortcut(event, flags, session) {
+            return true
+        }
+        if session.actionMenuOpen, session.handleActionPanelKey(event, flags, keys: settings.panelKeyMap, arrowsAlways: true) {
+            return true
+        }
+        return handleQuickPick(ActionKeys.pressed(event.keyCode, flags), in: session)
     }
 
     /// A form's own keys, when the view on screen is one: arrows and Return belong to the fields,

@@ -115,4 +115,14 @@ struct PanelKeyChoicesTests {
         choices.set(nil, for: .selectNext)
         #expect(choices == PanelKeyChoices())
     }
+
+    /// Off unless chosen, also in a record from before the switch.
+    @Test func quickPickInExtensionsIsSavedAndReadsAsOffWhenMissing() throws {
+        var choices = PanelKeyChoices()
+        #expect(!choices.quickPickInExtensions)
+        choices.quickPickInExtensions = true
+        let data = try JSONEncoder().encode(choices)
+        #expect(try JSONDecoder().decode(PanelKeyChoices.self, from: data).quickPickInExtensions)
+        #expect(try !JSONDecoder().decode(PanelKeyChoices.self, from: Data("{}".utf8)).quickPickInExtensions)
+    }
 }
