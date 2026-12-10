@@ -57,16 +57,23 @@ enum PanelKeyCollisionCheck: Equatable {
     }
 
     /// The keys an action can't have, Return with any modifier, the keys every list uses whatever is held, ⌘E
-    /// that renames in the menu bar search, and the notes' ⌘N and ⌘O.
+    /// that renames in the menu bar search, and the keys some lists handle before the keys that move.
     @MainActor
     private static func isReserved(_ keys: KeyCombination, on layout: KeyLayout) -> Bool {
         if keys.key == .returnKey || AlternativeActionRules.listKeys.contains(keys.key) {
             return true
         }
         let rename = KeyCombination(key: layout.key(typing: "e"), modifiers: .command)
-        // The notes make a note with ⌘N and open it in its app with ⌘O, by the keys' place, whatever the layout.
-        let notes: Set<KeyCombination> = [KeyCombination(key: .n, modifiers: .command), KeyCombination(key: .o, modifiers: .command)]
-        return keys == rename || notes.contains(keys) || AlternativeActionRules.reservedKeys(on: layout).contains(keys)
+        // Keys lists handle before the keys that move. The notes make a note with ⌘N and open it with ⌘O, and
+        // Clipboard History shows Quick Look with ⌘Y, all by the key's place, whatever the layout. Search Screenshots
+        // copies a screenshot's text with ⌘⇧T, by the letter.
+        let lists: Set<KeyCombination> = [
+            KeyCombination(key: .n, modifiers: .command),
+            KeyCombination(key: .o, modifiers: .command),
+            KeyCombination(key: .y, modifiers: .command),
+            KeyCombination(key: layout.key(typing: "t"), modifiers: [.command, .shift]),
+        ]
+        return keys == rename || lists.contains(keys) || AlternativeActionRules.reservedKeys(on: layout).contains(keys)
     }
 
     /// The line Settings shows under the row.

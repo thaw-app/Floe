@@ -93,4 +93,13 @@ struct PanelKeyCollisionCheckTests {
             #expect(refusal(keys) == .reserved(keys))
         }
     }
+
+    /// Keys a list handles before the keys that move: Copy Text in Search Screenshots, and Quick Look in Clipboard
+    /// History.
+    @Test func theListsOwnKeysAreReserved() {
+        let copyText = KeyCombination(key: KeyLayout.current.key(typing: "t"), modifiers: [.command, .shift])
+        let quickLook = KeyCombination(key: .y, modifiers: .command)
+        #expect(refusal(copyText) == .reserved(copyText))
+        #expect(refusal(quickLook) == .reserved(quickLook))
+    }
 }
