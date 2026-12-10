@@ -85,9 +85,16 @@ extension LauncherModel {
 
     /// Asks the user whether a link from outside Floe may run a command.
     static func askToRun(_ command: ExtensionCommand, arguments: [String: Any]?) -> Bool {
-        // The link came from another app, which macOS would keep in front of the question.
+        // The link came from another app, which macOS would keep in front of the question. That app is given the
+        // focus back after, since a command may ask which app is in front.
+        let before = NSWorkspace.shared.frontmostApplication
         NSApp.activate()
-        return question(beforeRunning: command, arguments: arguments).runModal() == .alertFirstButtonReturn
+        let agreed = question(beforeRunning: command, arguments: arguments).runModal() == .alertFirstButtonReturn
+        if let before, before != .current {
+            NSApp.yieldActivation(to: before)
+            before.activate()
+        }
+        return agreed
     }
 
     /// The question, naming the command and each value the link fills in under its argument's title. Return does not
