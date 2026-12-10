@@ -21,3 +21,4 @@ jobs:
         with:
           product: Floe
           crowdin-url: https://crowdin.com/project/floe
+          translation-sync-branch: l10n_development

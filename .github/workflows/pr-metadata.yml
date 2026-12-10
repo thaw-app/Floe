@@ -28,6 +28,7 @@ jobs:
         with:
           comment-marker: "<!-- floe-pr-conventions -->"
           title-example-scope: runtime
+          translation-sync-branch: l10n_development
           require-closes: "true"
           require-signoff: "true"
           area-rules: |
