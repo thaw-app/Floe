@@ -179,6 +179,15 @@ struct ItemActionPanelTests {
         #expect(panel.panelSelection == before)
     }
 
+    /// Settings synced from two Macs can give a row and Select Next the same keys. The row wins, as in the search.
+    @Test func aRowsKeysComeBeforeTheSameKeysRecordedToMove() throws {
+        let model = try openPanel()
+        model.settings.panelKeys.set(KeyCombination(key: KeyLayout.current.key(typing: "f"), modifiers: [.command, .shift]), for: .selectNext)
+        #expect(try model.handlePanelKey(key(FloeKeys.code(typing: "f"), [.command, .shift], "f"), layout: .extended))
+        #expect(model.actionPanel.panel == nil)
+        #expect(model.settings.favorites == [RootItem.app(app).id])
+    }
+
     @Test func aRowsKeysCloseThePanelAndRunTheRow() throws {
         let model = try openPanel()
         #expect(try model.handlePanelKey(key(FloeKeys.code(typing: "f"), [.command, .shift], "f"), layout: .extended))

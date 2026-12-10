@@ -118,12 +118,17 @@ extension LauncherModel {
             // Typing, the arrows, Return, Esc and ⌘K are the panel's, and a row's keys run that row. Other keys close
             // it and do what they do with it closed.
             let keys = settings.panelKeyMap
-            let moves = keys.navigationDelta(for: ActionKeys.pressed(event.keyCode, flags)) != nil
+            let pressed = ActionKeys.pressed(event.keyCode, flags)
+            // Settings synced from two Macs can give a row the keys recorded to move. The row wins, as in the search.
+            if keys.command(for: pressed) != nil, panel.runRow(withKeys: pressed) {
+                return true
+            }
+            let moves = keys.navigationDelta(for: pressed) != nil
             let isPanelKey = flags.subtracting(.shift).isEmpty || (event.keyCode == 40 && flags == .command) || moves
             if isPanelKey, panel.handleActionPanelKey(event, flags, keys: keys) {
                 return true
             }
-            if panel.runRow(withKeys: ActionKeys.pressed(event.keyCode, flags)) {
+            if panel.runRow(withKeys: pressed) {
                 return true
             }
             panel.closePanel()
