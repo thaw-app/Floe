@@ -57,7 +57,7 @@ enum ModalGuard {
         isActive = true
         defer {
             isActive = false
-            NSApp.windows.first { $0 is LauncherPanel && $0.isVisible }?.makeKey()
+            NSApp?.windows.first { $0 is LauncherPanel && $0.isVisible }?.makeKey()
         }
         return body()
     }

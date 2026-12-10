@@ -16,7 +16,7 @@ final class IncomingURLRouter: NSObject {
     )
 
     /// Where a Raycast link goes when Raycast is not installed to take it: the launcher, which runs the command it
-    /// names. Set by `install`, once the launcher is up.
+    /// names. Set by install, once the launcher is up.
     var runInFloe: (URL) -> Void = { _ in }
 
     private let oauthIsParked: Bool
@@ -37,7 +37,7 @@ final class IncomingURLRouter: NSObject {
         self.openInRaycast = openInRaycast
     }
 
-    /// Registers URL delivery, and starts following Thaw's appearance. `runInFloe` takes the Raycast links Raycast
+    /// Registers URL delivery, and starts following Thaw's appearance. runInFloe takes the Raycast links Raycast
     /// is not installed to take.
     func install(runInFloe: @escaping (URL) -> Void) {
         self.runInFloe = runInFloe

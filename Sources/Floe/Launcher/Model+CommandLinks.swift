@@ -49,7 +49,7 @@ extension LauncherModel {
             return true
         }
         guard let link = CommandLink(url), let command = command(for: link) else { return false }
-        run(command, from: link)
+        run(command, arguments: link.arguments)
         return true
     }
 
@@ -63,8 +63,24 @@ extension LauncherModel {
         guard let link = CommandLink(url) else { return }
         // The link may be what started Floe, before its commands were read.
         await catalog.waitForCommands()
-        guard let command = command(for: link), confirmsCommandLink(command, link.arguments) else { return }
-        run(command, from: link)
+        askToRun(link)
+    }
+
+    /// Asks one question at a time and drops a link that comes while one is open, so a burst of links cannot stack
+    /// questions under the pointer. Only the arguments the command declares go with it, so the question lists all that runs.
+    func askToRun(_ link: CommandLink) {
+        guard !ModalGuard.isActive, let command = command(for: link) else { return }
+        let arguments = Self.taken(from: link.arguments, by: command)
+        if ModalGuard.run({ confirmsCommandLink(command, arguments) }) {
+            run(command, arguments: arguments)
+        }
+    }
+
+    /// The arguments the command declares, nil when the link fills in none of them, so the command asks for its own.
+    static func taken(from arguments: [String: Any]?, by command: ExtensionCommand) -> [String: Any]? {
+        let names = Set(command.arguments.map(\.name))
+        let taken = (arguments ?? [:]).filter { names.contains($0.key) }
+        return taken.isEmpty ? nil : taken
     }
 
     /// Asks the user whether a link from outside Floe may run a command.
@@ -74,7 +90,8 @@ extension LauncherModel {
         return question(beforeRunning: command, arguments: arguments).runModal() == .alertFirstButtonReturn
     }
 
-    /// The question, naming the command and every value the link fills in.
+    /// The question, naming the command and each value the link fills in under its argument's title. Return does not
+    /// answer it: Floe brings it to the front while the user may be typing elsewhere, so running takes a click on Run.
     static func question(beforeRunning command: ExtensionCommand, arguments: [String: Any]?) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = String(
@@ -82,23 +99,39 @@ extension LauncherModel {
             bundle: .floe,
             comment: "Asked before a link from a browser or another app runs an extension's command. The placeholders are the command's name and the extension's name."
         )
-        let values = (arguments ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }
+        let values = command.arguments.compactMap { field in
+            arguments?[field.name].map { "\(field.title): \(shown(String(describing: $0)))" }
+        }
         alert.informativeText = values.isEmpty
-            ? String(localized: "A link from a web page or another app asks to run this command.", bundle: .floe)
-            : String(localized: "A link from a web page or another app asks to run this command with these values:", bundle: .floe) + "\n\n" + values.joined(separator: "\n")
-        alert.addButton(withTitle: String(localized: "Run", bundle: .floe, comment: "A verb on a button: run the shortcut or script."))
-        alert.addButton(withTitle: String(localized: "Cancel", bundle: .floe))
+            ? String(localized: "A web page or another app opened a link to run this command.", bundle: .floe)
+            : String(localized: "A web page or another app opened a link to run this command with these values:", bundle: .floe) + "\n\n" + values.joined(separator: "\n")
+        let run = alert.addButton(withTitle: String(localized: "Run", bundle: .floe, comment: "A verb on a button: run the shortcut or script."))
+        run.keyEquivalent = ""
+        // Space presses the focused button, so the focus starts on Cancel.
+        alert.window.initialFirstResponder = alert.addButton(withTitle: String(localized: "Cancel", bundle: .floe))
         return alert
+    }
+
+    /// A value from a link as the question shows it. A character that breaks the line, turns the text around or cannot
+    /// be seen shows as its code, so the text reads as what the command gets; a long value is cut short.
+    static func shown(_ value: String) -> String {
+        let escaped = value.unicodeScalars.map { scalar in
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator: "\\u{\(String(scalar.value, radix: 16, uppercase: true))}"
+            default: String(scalar)
+            }
+        }.joined()
+        return escaped.count > 200 ? escaped.prefix(200) + "…" : escaped
     }
 
     private func command(for link: CommandLink) -> ExtensionCommand? {
         commands.first { link.names($0) }
     }
 
-    private func run(_ command: ExtensionCommand, from link: CommandLink) {
+    private func run(_ command: ExtensionCommand, arguments: [String: Any]?) {
         // Running a menu-bar command that has its status item would take the item away.
         if command.mode != "menu-bar" || !isInMenuBar(command) {
-            runner.run(command, arguments: link.arguments)
+            runner.run(command, arguments: arguments)
         }
     }
 }

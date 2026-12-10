@@ -572,12 +572,6 @@
     "A full-screen window can't be tiled" : {
 
     },
-    "A link from a web page or another app asks to run this command with these values:" : {
-
-    },
-    "A link from a web page or another app asks to run this command." : {
-
-    },
     "A search that starts with a program on this Mac and has a flag, a path or a pipe in it gets a Run row under the other results." : {
 
     },
@@ -595,6 +589,12 @@
     },
     "A timer tells you when it ends." : {
       "comment" : "One line on a permission card in the welcome."
+    },
+    "A web page or another app opened a link to run this command with these values:" : {
+
+    },
+    "A web page or another app opened a link to run this command." : {
+
     },
     "AI" : {
       "comment" : "The heading over the settings for artificial intelligence.\nThe kind of a result, shown beside its title. Short for artificial intelligence.\nThe name of a settings page."
