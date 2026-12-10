@@ -35,33 +35,34 @@ final class RecentAppUse {
 
     private(set) var uses: [String: AppUse] = [:]
     private var taken = Date.distantPast
-    private var reading: Task<Void, Never>?
+    private var reading: Task<Bool, Never>?
     private let read: @Sendable (URL) -> AppUse?
 
-    /// `read` is injectable so a test can give each app a use of its own.
+    /// A test passes its own read, to give each app a use of its own.
     init(read: @escaping @Sendable (URL) -> AppUse? = AppUse.spotlight) {
         self.read = read
     }
 
-    /// Reads the apps' use again, off the main thread, when the last reading is old; until it answers, the earlier one
-    /// is used. Spotlight takes about half a millisecond an app. With no apps listed yet there is nothing to read, and
-    /// the next call tries again. Answers the reading it started, for a test to wait on.
+    /// Reads the apps' use again off the main thread, about half a millisecond an app, once the last reading is old.
+    /// With no apps listed yet, the next call tries again. The reading answers whether anything changed.
     @discardableResult
-    func refreshIfStale(apps: [AppEntry], now: Date = Date()) -> Task<Void, Never>? {
+    func refreshIfStale(apps: [AppEntry], now: Date = Date()) -> Task<Bool, Never>? {
         guard reading == nil, !apps.isEmpty, now.timeIntervalSince(taken) >= Self.lifetime else { return nil }
         taken = now
         let urls = apps.map(\.url)
         let task = Task { @concurrent [weak self, read] in
             let found = Self.uses(of: urls, read: read)
-            await self?.finish(found)
+            return await self?.finish(found) ?? false
         }
         reading = task
         return task
     }
 
-    private func finish(_ found: [String: AppUse]) {
-        uses = found
+    private func finish(_ found: [String: AppUse]) -> Bool {
         reading = nil
+        guard found != uses else { return false }
+        uses = found
+        return true
     }
 
     private nonisolated static func uses(of urls: [URL], read: (URL) -> AppUse?) -> [String: AppUse] {

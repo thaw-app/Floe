@@ -14,7 +14,7 @@ extension LauncherModel {
         pointerRest.rest()
         catalog.reloadScripts(quietly: true)
         catalog.reloadSSHHosts()
-        appUse.refreshIfStale(apps: catalog.apps)
+        rereadAppUse()
         features.shortcuts.reload()
         // A grant made in System Settings with no request from Floe is noticed here.
         menuBarSearch.warm()
@@ -22,6 +22,22 @@ extension LauncherModel {
         features.checkpoints.reload()
         if FileIndexService.shared.isOn {
             RecentFileUse.shared.refreshIfStale()
+        }
+    }
+
+    /// Reads the apps' use again when the last reading is old. A reading that changes something orders a search
+    /// already on screen again; the list with no query does not rank by it.
+    @discardableResult
+    func rereadAppUse() -> Task<Void, Never>? {
+        guard let reading = appUse.refreshIfStale(apps: catalog.apps) else { return nil }
+        return Task { [weak self] in
+            guard await reading.value, let self, !query.isEmpty else { return }
+            // A row the user moved to stays selected, so Return opens what they chose; otherwise the first row is.
+            let chosen = selection > 0 ? selectedRootItem?.id : nil
+            refresh()
+            if let chosen, let index = results.firstIndex(where: { $0.id == chosen }) {
+                selection = index
+            }
         }
     }
 }

@@ -33,7 +33,7 @@ struct AppUseTests {
     @Test func eachListedAppIsReadByItsPath() async throws {
         let reader = Reader()
         let store = RecentAppUse(read: reader.read)
-        try await #require(store.refreshIfStale(apps: apps, now: start)).value
+        #expect(try await #require(store.refreshIfStale(apps: apps, now: start)).value)
         #expect(reader.paths.sorted() == ["/Applications/Never Opened.app", "/Applications/Safari.app"])
         #expect(store.uses == ["/Applications/Safari.app": AppUse(days: 3, lastUsed: Date(timeIntervalSinceReferenceDate: 0))], "an app never opened has no use")
     }
@@ -41,17 +41,18 @@ struct AppUseTests {
     @Test func theAppsAreReadAgainOnlyOnceTheReadingIsOld() async throws {
         let reader = Reader()
         let store = RecentAppUse(read: reader.read)
-        try await #require(store.refreshIfStale(apps: apps, now: start)).value
+        #expect(try await #require(store.refreshIfStale(apps: apps, now: start)).value)
         #expect(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(RecentAppUse.lifetime - 1)) == nil)
-        try await #require(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(RecentAppUse.lifetime))).value
+        let again = try await #require(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(RecentAppUse.lifetime))).value
         #expect(reader.paths.count == 4)
+        #expect(!again, "the same uses read again change nothing")
     }
 
     @Test func withNoAppsListedYetTheNextCallReadsAtOnce() async throws {
         let reader = Reader()
         let store = RecentAppUse(read: reader.read)
         #expect(store.refreshIfStale(apps: [], now: start) == nil)
-        try await #require(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(1))).value
+        #expect(try await #require(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(1))).value)
         #expect(reader.paths.count == 2)
     }
 
@@ -59,23 +60,50 @@ struct AppUseTests {
         let store = RecentAppUse(read: Reader().read)
         let first = try #require(store.refreshIfStale(apps: apps, now: start))
         #expect(store.refreshIfStale(apps: apps, now: start.addingTimeInterval(RecentAppUse.lifetime)) == nil)
-        await first.value
+        _ = await first.value
     }
 
-    @Test func theLaunchersSearchRanksByItsOwnReading() async throws {
-        let apps = ["Calendar", "Calculator"].map { AppEntry(name: $0, url: URL(fileURLWithPath: "/Applications/\($0).app")) }
-        let store = RecentAppUse { $0.lastPathComponent == "Calculator.app" ? AppUse(days: 9, lastUsed: Date()) : nil }
-        let model = LauncherModel(
+    /// A model with these apps listed, whose store knows only Calculator was used.
+    private func model(apps names: [String] = ["Calendar", "Calculator"]) -> LauncherModel {
+        let apps = names.map { AppEntry(name: $0, url: URL(fileURLWithPath: "/Applications/\($0).app")) }
+        return LauncherModel(
             settings: AppSettings(defaults: MemoryDefaults()),
             usage: UsageStore(defaults: MemoryDefaults()),
-            appUse: store,
+            appUse: RecentAppUse { $0.lastPathComponent == "Calculator.app" ? AppUse(days: 9, lastUsed: Date()) : nil },
             snapshot: CatalogSnapshot(apps: apps, commands: []),
             sources: []
         )
-        try await #require(store.refreshIfStale(apps: model.catalog.apps)).value
+    }
+
+    private func apps(in model: LauncherModel) -> [String] {
+        model.results.map(\.item).filter(\.isApp).map(\.title)
+    }
+
+    @Test func theLaunchersSearchRanksByItsOwnReading() async throws {
+        let model = model()
+        try await #require(model.rereadAppUse()).value
         model.query = "cal"
-        let found = RootSearch.results(for: model.searchContext()).filter(\.item.isApp)
-        #expect(found.map(\.item.title) == ["Calculator", "Calendar"])
+        #expect(apps(in: model) == ["Calculator", "Calendar"])
+    }
+
+    @Test func aReadingThatChangesSomethingOrdersTheSearchOnScreenAgain() async throws {
+        let model = model()
+        model.query = "cal"
+        #expect(apps(in: model) == ["Calendar", "Calculator"])
+        try await #require(model.rereadAppUse()).value
+        #expect(apps(in: model) == ["Calculator", "Calendar"])
+        #expect(model.selection == 0, "a selection the user left alone moves to the new first row")
+    }
+
+    @Test func aRowTheUserMovedToStaysSelectedWhenTheSearchIsOrderedAgain() async throws {
+        let model = model(apps: ["Calendar", "Calculator", "Calibre"])
+        model.query = "cal"
+        let moved = try #require(model.results.indices.dropFirst().first { model.results[$0].item.title != "Calculator" })
+        let chosen = model.results[moved].id
+        model.selection = moved
+        try await #require(model.rereadAppUse()).value
+        #expect(apps(in: model).first == "Calculator")
+        #expect(model.results[model.selection].id == chosen)
     }
 
     @Test func spotlightKnowsNoUseOfAnAppThatIsNotThere() {

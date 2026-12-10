@@ -115,7 +115,7 @@ enum Ranking {
     }
 
     /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
-    /// its use anywhere too, from `appUses` by its path.
+    /// its use anywhere too, from appUses by its path.
     static func search(
         _ all: [RootItem],
         query: String,
