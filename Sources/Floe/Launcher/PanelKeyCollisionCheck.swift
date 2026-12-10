@@ -64,10 +64,11 @@ enum PanelKeyCollisionCheck: Equatable {
             return true
         }
         let rename = KeyCombination(key: layout.key(typing: "e"), modifiers: .command)
-        // Keys lists handle before the keys that move. The notes make a note with ⌘N and open it with ⌘O, and
-        // Clipboard History shows Quick Look with ⌘Y, all by the key's place, whatever the layout. Search Screenshots
-        // copies a screenshot's text with ⌘⇧T, by the letter.
+        // Keys lists handle before the keys that move. The notes write with ⌘E, make a note with ⌘N and open it
+        // with ⌘O, and Clipboard History shows Quick Look with ⌘Y, all by the key's place, whatever the layout.
+        // Search Screenshots copies a screenshot's text with ⌘⇧T, by the letter.
         let lists: Set<KeyCombination> = [
+            KeyCombination(key: .e, modifiers: .command),
             KeyCombination(key: .n, modifiers: .command),
             KeyCombination(key: .o, modifiers: .command),
             KeyCombination(key: .y, modifiers: .command),

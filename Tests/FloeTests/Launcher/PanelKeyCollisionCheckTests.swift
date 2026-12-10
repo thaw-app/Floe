@@ -86,12 +86,23 @@ struct PanelKeyCollisionCheckTests {
         #expect(PanelKeyCollisionCheck.takenByAction(keys, title: "Copy Path").message.contains("Copy Path"))
     }
 
-    /// The notes' ⌘N and ⌘O come before the keys that move, as ⌘E does.
+    /// The notes' ⌘E, ⌘N and ⌘O come before the keys that move.
     @Test func theNotesCommandsAreReserved() {
-        for key in [KeyCode.n, .o] {
+        for key in [KeyCode.e, .n, .o] {
             let keys = KeyCombination(key: key, modifiers: .command)
             #expect(refusal(keys) == .reserved(keys))
         }
+    }
+
+    /// The notes write with ⌘ and the key in E's place, whatever it types. On a layout where it types a period, that
+    /// key is still refused, as well as the one that types e, which renames in the menu bar search.
+    @Test func theNotesWriteKeyIsReservedByItsPlace() {
+        let us = Dictionary(uniqueKeysWithValues: KeyLayout.us.map { ($0.value, String($0.key)) })
+        let swapped = KeyLayout { key in key == .e ? "." : key == .period ? "e" : us[key] ?? "" }
+        let write = KeyCombination(key: .e, modifiers: .command)
+        let rename = KeyCombination(key: .period, modifiers: .command)
+        #expect(PanelKeyCollisionCheck(write, for: .selectNext, in: PanelKeyChoices(), actionKeys: [:], hotkeys: [], layout: swapped) == .reserved(write))
+        #expect(PanelKeyCollisionCheck(rename, for: .selectNext, in: PanelKeyChoices(), actionKeys: [:], hotkeys: [], layout: swapped) == .reserved(rename))
     }
 
     /// Keys a list handles before the keys that move: Copy Text in Search Screenshots, and Quick Look in Clipboard
