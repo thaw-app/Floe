@@ -208,7 +208,8 @@ final class AppFolderWatcher {
         for root in configured {
             var isFolder: ObjCBool = false
             if !FileManager.default.fileExists(atPath: root, isDirectory: &isFolder) || !isFolder.boolValue,
-               let ancestor = Self.existingAncestor(of: root) {
+               let ancestor = Self.existingAncestor(of: root)
+            {
                 targets.append(ancestor)
             }
         }
