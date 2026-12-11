@@ -52,6 +52,12 @@ enum PanelKeyCollisionCheck: Equatable {
     ]
 
     /// Keys that type into the search field: any but a function key, with no modifier or only Shift.
+    /// Keys no command can have whatever else is set: ones that type into the search field, or that the panel keeps.
+    /// The key map leaves them out also when they come from a settings file edited by hand.
+    static func refuses(_ keys: KeyCombination, on layout: KeyLayout) -> Bool {
+        types(keys) || isReserved(keys, on: layout)
+    }
+
     private static func types(_ keys: KeyCombination) -> Bool {
         keys.modifiers.isSubset(of: .shift) && !functionKeys.contains(keys.key)
     }

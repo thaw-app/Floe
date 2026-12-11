@@ -23,6 +23,9 @@ struct PanelKeyMap {
     /// key left, so the selection can always move.
     init(choices: PanelKeyChoices, layout: KeyLayout = .current, taken: Set<KeyCombination> = [], hotkeys: Set<KeyCombination> = []) {
         let defaults = PanelKeyChoices.defaults(on: layout).filter { !taken.contains($0.value) }
+        // Keys from a settings file edited by hand that Settings would have refused are left out: Floe's keys stand.
+        var choices = choices
+        choices.keys = choices.keys.filter { !PanelKeyCollisionCheck.refuses($0.value, on: layout) }
         var keysByCommand: [PanelCommand: KeyCombination] = [:]
         for command in PanelCommand.all {
             if let key = choices.key(for: command, defaults: defaults), !hotkeys.contains(key) {

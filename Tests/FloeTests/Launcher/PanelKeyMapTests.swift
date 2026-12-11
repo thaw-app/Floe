@@ -154,6 +154,19 @@ struct PanelKeyMapTests {
         #expect(map.keys(for: .quickPick(1)) == KeyCombination(key: .two, modifiers: .command))
     }
 
+    /// Keys from a settings file edited by hand never went through the recorder's refusals. One that types, or that
+    /// the panel keeps for itself, is left out, and the command keeps Floe's keys.
+    @Test func storedKeysTheRecorderWouldRefuseAreLeftOut() {
+        var choices = PanelKeyChoices()
+        choices.keys[.quickPick(0)] = KeyCombination(key: .a, modifiers: [])
+        choices.keys[.selectNext] = KeyCombination(key: .returnKey, modifiers: .control)
+        let map = PanelKeyMap(choices: choices)
+        #expect(map.command(for: KeyCombination(key: .a, modifiers: [])) == nil, "typing a types it")
+        #expect(map.keys(for: .quickPick(0)) == KeyCombination(key: .one, modifiers: .command))
+        #expect(map.keys(for: .selectNext) == nil)
+        #expect(map.usesArrows, "a direction without keys keeps the arrows")
+    }
+
     @Test func theSettingsMapLeavesOutQuickPicksActionsHave() {
         let settings = AppSettings(defaults: MemoryDefaults())
         var file = KindActions()
