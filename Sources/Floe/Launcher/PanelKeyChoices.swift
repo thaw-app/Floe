@@ -104,7 +104,8 @@ nonisolated struct PanelKeyChoices: Equatable, Sendable {
     }
 
     /// Gives a command keys, or takes them off with nil. A direction left without keys brings the arrows back, so
-    /// the selection can always move.
+    /// the selection can always move. Settings goes through trySet, which refuses keys another command has, so a
+    /// quick pick is never given Floe's keys while they are another command's.
     @MainActor
     mutating func set(_ newKeys: KeyCombination?, for command: PanelCommand, on layout: KeyLayout = .current) {
         let floes = Self.defaults(on: layout)[command]
@@ -177,7 +178,9 @@ extension PanelKeyChoices {
         }
     }
 
-    /// Whether these commands have Floe's keys, and the arrows are on when a direction is among them.
+    /// Whether these commands are as Floe set them, with no keys of the user's and none taken off, and the arrows on
+    /// when a direction is among them. A quick pick whose keys another command has is as Floe set it: Restore
+    /// Defaults would change nothing, and the Keyboard page says who has the keys.
     func isDefault(_ commands: [PanelCommand]) -> Bool {
         let moves = commands.contains(.selectNext) || commands.contains(.selectPrevious)
         return commands.allSatisfy { keys[$0] == nil && !cleared.contains($0) } && !(moves && arrowsOff)

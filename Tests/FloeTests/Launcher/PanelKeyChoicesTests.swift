@@ -36,6 +36,33 @@ struct PanelKeyChoicesTests {
         #expect(choices.cleared == [.quickPick(2)])
     }
 
+    /// Settings refuses a quick pick's own keys while another command has them, so the command keeps them and the
+    /// quick pick stays as it was, with none.
+    @Test func aQuickPicksKeysAnotherCommandHasAreRefused() {
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        var choices = PanelKeyChoices()
+        choices.set(nil, for: .quickPick(0))
+        choices.set(commandOne, for: .selectNext)
+        #expect(choices.trySet(commandOne, for: .quickPick(0), actionKeys: [:], hotkeys: []) == .takenByCommand(commandOne, .selectNext))
+        #expect(choices.key(for: .selectNext) == commandOne)
+        #expect(choices.key(for: .quickPick(0)) == nil)
+        #expect(choices.cleared == [.quickPick(0)], "refused keys are not kept")
+    }
+
+    /// ⌘1 recorded to move the selection before quick picks had it stays there. Run Result 1 is still as Floe set it:
+    /// Restore Defaults would change nothing, so it stays off.
+    @Test func aQuickPickWhoseKeysAnotherCommandHasIsAsFloeSetIt() {
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        let picks = PanelCommand.quickPickSlots.map(PanelCommand.quickPick)
+        var choices = PanelKeyChoices()
+        choices.set(commandOne, for: .selectNext)
+        #expect(choices.key(for: .quickPick(0)) == nil)
+        #expect(choices.isDefault(picks))
+        var restored = choices
+        restored.restoreDefaults(picks)
+        #expect(restored == choices)
+    }
+
     @Test func aKeyOfYourOwnReplacesTheDefault() {
         var choices = PanelKeyChoices()
         let optionA = KeyCombination(key: .a, modifiers: .option)
