@@ -103,8 +103,8 @@ nonisolated enum WindowTiling {
         var message: String? {
             switch self {
             case .tiled: nil
-            case .noWindow: String(localized: "No window to tile", bundle: .floe, comment: "Shown when the user asks to tile a window and the app in front has none.")
-            case .fullScreen: String(localized: "A full-screen window can't be tiled", bundle: .floe)
+            case .noWindow: String(localized: "No window to move", bundle: .floe, comment: "Shown when the user asks to tile a window or move it to another display, and the app in front has none.")
+            case .fullScreen: String(localized: "A full-screen window can't be moved", bundle: .floe)
             case .refused: String(localized: "This window can't be moved", bundle: .floe)
             case .oneDisplay: String(localized: "There's no other display to move the window to", bundle: .floe, comment: "Shown when the user asks to move a window to another display and only one is connected.")
             }

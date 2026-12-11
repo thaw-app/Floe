@@ -579,7 +579,7 @@
     "A follow-up in Ask AI sends that conversation’s earlier questions and answers again. Floe saves none of it." : {
       "comment" : "Ask AI is the name of the feature that answers a question in the launcher."
     },
-    "A full-screen window can't be tiled" : {
+    "A full-screen window can't be moved" : {
 
     },
     "A search that starts with a program on this Mac and has a flag, a path or a pipe in it gets a Run row under the other results." : {
@@ -2929,6 +2929,9 @@
     "Moves aliases, hotkeys, favorites, appearance and extension preferences to another Mac." : {
 
     },
+    "Moving windows needs Accessibility access. Turn it on in System Settings." : {
+
+    },
     "Muted" : {
       "comment" : "Said after the sound was turned off."
     },
@@ -3169,8 +3172,8 @@
     "No window is active." : {
       "comment" : "Said to an extension that asked for the active window when there is none."
     },
-    "No window to tile" : {
-      "comment" : "Shown when the user asks to tile a window and the app in front has none."
+    "No window to move" : {
+      "comment" : "Shown when the user asks to tile a window or move it to another display, and the app in front has none."
     },
     "No window with the id %@ is open." : {
       "comment" : "Said to an extension. The placeholder is the window id it gave."
@@ -4956,9 +4959,6 @@
     },
     "Tile Window Top" : {
       "comment" : "A command that moves the window in front to the top half of the screen."
-    },
-    "Tiling windows needs Accessibility access. Turn it on in System Settings." : {
-
     },
     "Time" : {
       "comment" : "A kind of unit, named in a calculator error.\nThe kind of a result, shown beside its title. Here the time in another city."
