@@ -284,6 +284,16 @@
         }
       }
     },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
     "%@, all day" : {
       "comment" : "Beside an event that fills a day. The placeholder is the day, such as Fri 9 Oct."
     },

@@ -121,7 +121,8 @@ struct FileSearchRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(file.name), \(file.folderName())")
+        // The label stands for the row's text, so it names the quick-pick keys the row shows too.
+        .accessibilityLabel(hint.map { keys in Text("\(file.name), \(file.folderName()), \(keys.displayValue)") } ?? Text("\(file.name), \(file.folderName())"))
     }
 }
 
