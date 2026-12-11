@@ -230,6 +230,12 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         hide()
     }
 
+    /// Back from a modal window such as an extension's file chooser, the modifier keys are read again: one let go
+    /// while the other window had the keys never reached the panel, and would keep While Held's hints on screen.
+    func windowDidBecomeKey(_: Notification) {
+        model.hold(NSEvent.modifierFlags)
+    }
+
     /// Defers dismissal so AppKit can finish transferring focus to any modal surface.
     func windowDidResignKey(_: Notification) {
         DispatchQueue.main.async { [weak self] in
