@@ -151,7 +151,7 @@ struct WindowTilingTests {
 
     @Test func onlyAFailureHasALineForTheHUD() {
         #expect(WindowTiling.Outcome.tiled.message == nil)
-        for outcome in [WindowTiling.Outcome.noWindow, .fullScreen, .refused] {
+        for outcome in [WindowTiling.Outcome.noWindow, .fullScreen, .refused, .oneDisplay] {
             #expect(outcome.message?.isEmpty == false)
         }
     }
@@ -160,6 +160,100 @@ struct WindowTilingTests {
         let tiling = SystemCommand.allCases.filter { $0.tile != nil }
         #expect(Set(tiling) == [.tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow])
         #expect(tiling.allSatisfy { $0.confirmation == nil }, "a tile is undone by choosing another")
+    }
+
+    // MARK: Moving between displays
+
+    @Test func onlyTheDisplayCommandsMoveBetweenDisplays() {
+        let moving = SystemCommand.allCases.filter { $0.displayStep != nil }
+        #expect(Set(moving) == [.moveWindowToNextDisplay, .moveWindowToPreviousDisplay])
+        #expect(SystemCommand.moveWindowToNextDisplay.displayStep == .next)
+        #expect(SystemCommand.moveWindowToPreviousDisplay.displayStep == .previous)
+    }
+
+    @Test func aWindowKeepsItsShareOfTheScreenOnTheNextDisplay() {
+        let window = FakeWindow(frame: Self.onFirstScreen)
+        #expect(WindowTiling.move(window, by: .next, screens: Self.screens) == .tiled)
+        #expect(window.frame == CGRect(x: 1192, y: 101, width: 576, height: 405))
+    }
+
+    @Test func aTiledWindowStaysTiledOnTheOtherDisplay() {
+        let leftHalf = WindowTile.left.frame(in: Self.area, for: .zero)
+        let window = FakeWindow(frame: leftHalf)
+        _ = WindowTiling.move(window, by: .next, screens: Self.screens)
+        #expect(window.frame == WindowTile.left.frame(in: Self.screens[1], for: .zero))
+    }
+
+    @Test(arguments: [WindowTile.left, .right, .top, .bottom])
+    func aTileIsTheSameTileOnADisplayOfOddSize(tile: WindowTile) {
+        let odd = CGRect(x: 0, y: 0, width: 1001, height: 801)
+        let other = CGRect(x: 1001, y: 0, width: 1920, height: 1080)
+        let window = FakeWindow(frame: tile.frame(in: odd, for: .zero))
+        _ = WindowTiling.move(window, by: .next, screens: [odd, other])
+        #expect(window.frame == tile.frame(in: other, for: .zero))
+        _ = WindowTiling.move(window, by: .next, screens: [odd, other])
+        #expect(window.frame == tile.frame(in: odd, for: .zero))
+    }
+
+    @Test func aTileAndTheWindowBesideItStillMeetOnTheOtherDisplay() {
+        let odd = CGRect(x: 0, y: 0, width: 1001, height: 800)
+        let other = CGRect(x: 1001, y: 0, width: 1920, height: 800)
+        let left = FakeWindow(frame: WindowTile.left.frame(in: odd, for: .zero))
+        let right = FakeWindow(frame: CGRect(x: 500, y: 0, width: 501, height: 400))
+        _ = WindowTiling.move(left, by: .next, screens: [odd, other])
+        _ = WindowTiling.move(right, by: .next, screens: [odd, other])
+        #expect(left.frame?.maxX == right.frame?.minX)
+        #expect(right.frame?.maxX == other.maxX)
+    }
+
+    @Test(arguments: [DisplayStep.next, .previous])
+    func displaysWrapAroundAtTheEnds(step: DisplayStep) {
+        let window = FakeWindow(frame: Self.screens[1])
+        _ = WindowTiling.move(window, by: step, screens: Self.screens)
+        #expect(window.frame == Self.area)
+    }
+
+    @Test func displaysAreOrderedLeftToRightWhateverTheMainOne() {
+        let left = CGRect(x: -1440, y: 0, width: 1440, height: 900)
+        let screens = [Self.area, Self.screens[1], left]
+        let window = FakeWindow(frame: left)
+        _ = WindowTiling.move(window, by: .next, screens: screens)
+        #expect(window.frame == Self.area)
+        _ = WindowTiling.move(window, by: .previous, screens: screens)
+        #expect(window.frame == left)
+    }
+
+    @Test func aWindowLargerThanTheNextDisplayIsShrunkToFit() {
+        let window = FakeWindow(frame: CGRect(x: 1000, y: 0, width: 1920, height: 1080))
+        _ = WindowTiling.move(window, by: .next, screens: [Self.screens[1], CGRect(x: 2920, y: 0, width: 1000, height: 800)])
+        #expect(window.frame == CGRect(x: 2920, y: 0, width: 1000, height: 800))
+    }
+
+    @Test func aWindowOfFixedSizeMovesToTheOtherDisplayAtItsSize() {
+        let fixed = FakeWindow(frame: Self.onFirstScreen)
+        fixed.refusesResize = true
+        #expect(WindowTiling.move(fixed, by: .next, screens: Self.screens) == .tiled)
+        #expect(fixed.frame == CGRect(x: 1192, y: 101, width: 300, height: 300))
+    }
+
+    @Test func aWindowThatWontMoveStaysOnItsDisplay() {
+        let pinned = FakeWindow(frame: Self.onFirstScreen)
+        pinned.refusesMove = true
+        #expect(WindowTiling.move(pinned, by: .next, screens: Self.screens) == .refused)
+        #expect(pinned.frame == Self.onFirstScreen)
+    }
+
+    @Test func withOneDisplayTheWindowStays() {
+        let window = FakeWindow(frame: Self.onFirstScreen)
+        #expect(WindowTiling.move(window, by: .next, screens: [Self.area]) == .oneDisplay)
+        #expect(window.calls.isEmpty)
+    }
+
+    @Test func aFullScreenOrMissingWindowIsNotMoved() {
+        let fullScreen = FakeWindow(frame: Self.onFirstScreen)
+        fullScreen.isFullScreen = true
+        #expect(WindowTiling.move(fullScreen, by: .next, screens: Self.screens) == .fullScreen)
+        #expect(WindowTiling.move(FakeWindow(frame: nil), by: .next, screens: Self.screens) == .noWindow)
     }
 
     @Test(arguments: [

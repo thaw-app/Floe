@@ -579,7 +579,7 @@
     "A follow-up in Ask AI sends that conversation’s earlier questions and answers again. Floe saves none of it." : {
       "comment" : "Ask AI is the name of the feature that answers a question in the launcher."
     },
-    "A full-screen window can't be tiled" : {
+    "A full-screen window can't be moved" : {
 
     },
     "A search that starts with a program on this Mac and has a flag, a path or a pipe in it gets a Run row under the other results." : {
@@ -2899,6 +2899,12 @@
     "Move Up" : {
 
     },
+    "Move Window to Next Display" : {
+      "comment" : "A command that moves the window in front to the next display."
+    },
+    "Move Window to Previous Display" : {
+      "comment" : "A command that moves the window in front to the previous display."
+    },
     "Move and resize the window in front when you tile it." : {
 
     },
@@ -2921,6 +2927,9 @@
       "comment" : "When a note Floe wrote was moved to the Trash again. The placeholder is a date and time."
     },
     "Moves aliases, hotkeys, favorites, appearance and extension preferences to another Mac." : {
+
+    },
+    "Moving windows needs Accessibility access. Turn it on in System Settings." : {
 
     },
     "Muted" : {
@@ -3163,8 +3172,8 @@
     "No window is active." : {
       "comment" : "Said to an extension that asked for the active window when there is none."
     },
-    "No window to tile" : {
-      "comment" : "Shown when the user asks to tile a window and the app in front has none."
+    "No window to move" : {
+      "comment" : "Shown when the user asks to tile a window or move it to another display, and the app in front has none."
     },
     "No window with the id %@ is open." : {
       "comment" : "Said to an extension. The placeholder is the window id it gave."
@@ -4879,6 +4888,9 @@
         }
       }
     },
+    "There's no other display to move the window to" : {
+      "comment" : "Shown when the user asks to move a window to another display and only one is connected."
+    },
     "This Mac can't run Apple Intelligence." : {
 
     },
@@ -4947,9 +4959,6 @@
     },
     "Tile Window Top" : {
       "comment" : "A command that moves the window in front to the top half of the screen."
-    },
-    "Tiling windows needs Accessibility access. Turn it on in System Settings." : {
-
     },
     "Time" : {
       "comment" : "A kind of unit, named in a calculator error.\nThe kind of a result, shown beside its title. Here the time in another city."
@@ -5768,6 +5777,9 @@
     "new, add, create, quicklink" : {
       "comment" : "Words that find the New Quicklink setting in the settings search, separated by commas."
     },
+    "next display, next screen, other monitor, move to display, window management" : {
+      "comment" : "Words that find the Move Window to Next Display command, separated by commas."
+    },
     "next song, skip, skip song, music, spotify" : {
       "comment" : "Words that find the Next Track command, separated by commas."
     },
@@ -5818,6 +5830,9 @@
     },
     "pop to root, delay, timeout, reset, close, immediately, seconds, minutes" : {
       "comment" : "Words that find the Return to root search setting in the settings search, separated by commas."
+    },
+    "previous display, previous screen, other monitor, move to display, window management" : {
+      "comment" : "Words that find the Move Window to Previous Display command, separated by commas."
     },
     "previous, previous song, last song, go back, music, spotify" : {
       "comment" : "Words that find the Previous Track command, separated by commas."

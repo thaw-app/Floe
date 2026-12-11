@@ -58,6 +58,28 @@ extension SystemCommand {
         default: nil
         }
     }
+
+    /// Which way a system command moves the window between displays. Nil for every other one.
+    nonisolated var displayStep: DisplayStep? {
+        switch self {
+        case .moveWindowToNextDisplay: .next
+        case .moveWindowToPreviousDisplay: .previous
+        default: nil
+        }
+    }
+}
+
+/// Which way a window moves between displays, which are ordered left to right, then top to bottom.
+nonisolated enum DisplayStep: Sendable {
+    case next
+    case previous
+
+    var offset: Int {
+        switch self {
+        case .next: 1
+        case .previous: -1
+        }
+    }
 }
 
 /// The window being tiled, as far as tiling needs it. Frames use Accessibility's coordinates: the origin
@@ -75,14 +97,16 @@ nonisolated enum WindowTiling {
         case noWindow
         case fullScreen
         case refused
+        case oneDisplay
 
         /// The line for the HUD. A window that moved says enough by moving.
         var message: String? {
             switch self {
             case .tiled: nil
-            case .noWindow: String(localized: "No window to tile", bundle: .floe, comment: "Shown when the user asks to tile a window and the app in front has none.")
-            case .fullScreen: String(localized: "A full-screen window can't be tiled", bundle: .floe)
+            case .noWindow: String(localized: "No window to move", bundle: .floe, comment: "Shown when the user asks to tile a window or move it to another display, and the app in front has none.")
+            case .fullScreen: String(localized: "A full-screen window can't be moved", bundle: .floe)
             case .refused: String(localized: "This window can't be moved", bundle: .floe)
+            case .oneDisplay: String(localized: "There's no other display to move the window to", bundle: .floe, comment: "Shown when the user asks to move a window to another display and only one is connected.")
             }
         }
     }
@@ -91,6 +115,42 @@ nonisolated enum WindowTiling {
         guard !window.isFullScreen else { return .fullScreen }
         guard let current = window.frame, let area = area(for: current, among: screens) else { return .noWindow }
         return place(window, at: tile.frame(in: area, for: current.size), from: current, in: area)
+    }
+
+    /// Moves the window to the next or previous display, wrapping around at the ends.
+    static func move(_ window: some TilableWindow, by step: DisplayStep, screens: [CGRect]) -> Outcome {
+        guard !window.isFullScreen else { return .fullScreen }
+        guard let current = window.frame, let own = area(for: current, among: screens) else { return .noWindow }
+        let ordered = screens.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
+        guard ordered.count > 1, let index = ordered.firstIndex(of: own) else { return .oneDisplay }
+        let destination = ordered[(index + step.offset + ordered.count) % ordered.count]
+        let target = frame(of: current, from: own, to: destination)
+        let outcome = place(window, at: target, from: current, in: destination)
+        guard outcome == .refused, target.size != current.size, let now = window.frame else { return outcome }
+        // A window of fixed size keeps it, as near its place on the other display as it fits.
+        let kept = CGRect(origin: onScreenOrigin(for: current.size, at: target.origin, in: destination), size: current.size)
+        return place(window, at: kept, from: now, in: destination)
+    }
+
+    /// Where a window goes on another screen: the same share of its area, with edges on whole points,
+    /// so a tile stays that tile and windows that meet still meet.
+    static func frame(of window: CGRect, from own: CGRect, to destination: CGRect) -> CGRect {
+        let minX = edge(window.minX, from: (own.minX, own.width), to: (destination.minX, destination.width))
+        let maxX = edge(window.maxX, from: (own.minX, own.width), to: (destination.minX, destination.width))
+        let minY = edge(window.minY, from: (own.minY, own.height), to: (destination.minY, destination.height))
+        let maxY = edge(window.maxY, from: (own.minY, own.height), to: (destination.minY, destination.height))
+        return CGRect(x: minX, y: minY, width: min(maxX - minX, destination.width), height: min(maxY - minY, destination.height))
+    }
+
+    /// Where an edge goes when a side of the screen changes length: each half is scaled on its own, split where WindowTile splits it.
+    private static func edge(_ value: CGFloat, from side: (start: CGFloat, length: CGFloat), to other: (start: CGFloat, length: CGFloat)) -> CGFloat {
+        let half = (side.length / 2).rounded(.down)
+        let otherHalf = (other.length / 2).rounded(.down)
+        let offset = value - side.start
+        let mapped = offset < half
+            ? offset * otherHalf / half
+            : otherHalf + (offset - half) * (other.length - otherHalf) / (side.length - half)
+        return other.start + mapped.rounded()
     }
 
     /// Moves and sizes the window from current to target, then keeps it on area.
