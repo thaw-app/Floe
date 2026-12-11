@@ -181,6 +181,19 @@ struct PanelKeyMapTests {
         #expect(file.setKeys(commandOne, for: .copyName, of: .file, among: [], panelKeys: inForce) == nil)
     }
 
+    /// Two Macs can record the same keys, one for an action and one for a quick pick, and sync brings both together.
+    /// The action keeps them, as with Floe's own quick-pick keys, so a list runs the selected row's action in every view.
+    @Test func aRecordedQuickPickAnActionAlsoHasIsLeftOut() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let commandOptionA = KeyCombination(key: .a, modifiers: [.command, .option])
+        var file = KindActions()
+        file.shortcuts[.copyName] = commandOptionA
+        settings.actionChoices[kind: .file] = file
+        settings.panelKeys.keys[.quickPick(0)] = commandOptionA
+        #expect(settings.panelKeyMap.command(for: commandOptionA) == nil)
+        #expect(settings.panelKeyMap.keys(for: .quickPick(0)) == KeyCombination(key: .one, modifiers: .command), "Floe's keys stand")
+    }
+
     @Test func theSettingsMapLeavesOutQuickPicksActionsHave() {
         let settings = AppSettings(defaults: MemoryDefaults())
         var file = KindActions()

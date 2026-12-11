@@ -21,6 +21,13 @@ nonisolated enum PanelCommand: Hashable, Sendable {
         [.selectNext, .selectPrevious] + quickPickSlots.map { .quickPick($0) }
     }
 
+    var isQuickPick: Bool {
+        if case .quickPick = self {
+            return true
+        }
+        return false
+    }
+
     /// The name it is saved and synced by.
     var rawValue: String {
         switch self {
