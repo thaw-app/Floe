@@ -38,7 +38,7 @@ enum PanelKeyCollisionCheck: Equatable {
             self = .reserved(keys)
         } else if Self.types(keys) {
             self = .typing(keys)
-        } else if let other = PanelCommand.all.first(where: { $0 != command && choices.key(for: $0) == keys }) {
+        } else if let other = PanelCommand.all.first(where: { $0 != command && choices.key(for: $0, on: layout) == keys }) {
             self = .takenByCommand(keys, other)
         } else if let title = actionKeys[keys] {
             self = .takenByAction(keys, title: title)
@@ -50,6 +50,12 @@ enum PanelKeyCollisionCheck: Equatable {
     private static let functionKeys: Set<KeyCode> = [
         .f1, .f2, .f3, .f4, .f5, .f6, .f7, .f8, .f9, .f10, .f11, .f12, .f13, .f14, .f15, .f16, .f17, .f18, .f19, .f20,
     ]
+
+    /// Keys no command can have whatever else is set: ones that type into the search field, or that the panel keeps.
+    /// The key map leaves them out also when they come from a settings file edited by hand.
+    static func refuses(_ keys: KeyCombination, on layout: KeyLayout) -> Bool {
+        types(keys) || isReserved(keys, on: layout)
+    }
 
     /// Keys that type into the search field: any but a function key, with no modifier or only Shift.
     private static func types(_ keys: KeyCombination) -> Bool {

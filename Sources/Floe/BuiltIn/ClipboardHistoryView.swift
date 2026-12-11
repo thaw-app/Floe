@@ -19,6 +19,8 @@ struct ClipboardHistoryView: View {
     let launcher: LauncherModel
     let focusToken: Int
     @ObservedObject var history: ClipboardHistoryStore
+    /// The quick-pick keys of the first nine rows.
+    var hints: [KeyCombination?] = []
     @ObservedObject var settings = AppSettings.shared
     @Environment(\.displayScale) private var displayScale
     /// The selected image's preview, loaded off the main actor, with the copy it is for.
@@ -102,6 +104,7 @@ struct ClipboardHistoryView: View {
             title: entry.title.isEmpty ? kindName(for: entry.kind) : entry.title,
             subtitle: rowSubtitle(for: entry),
             selected: index == clipboard.selection,
+            hint: hints.hint(at: index),
             clipboard: clipboard
         )
         .id(entry.id)
@@ -282,6 +285,7 @@ private struct ClipboardRow: View {
     let title: String
     let subtitle: String
     let selected: Bool
+    let hint: KeyCombination?
     let clipboard: ClipboardHistoryModel
     @State private var isHovering = false
 
@@ -311,6 +315,7 @@ private struct ClipboardRow: View {
                 Image(systemName: "pin.fill").font(ThawType.caption).foregroundStyle(.secondary)
                     .accessibilityLabel("Pinned")
             }
+            QuickPickCap(keys: hint)
         }
         .font(ThawType.body)
         .modifier(RowBackground(selected: selected))

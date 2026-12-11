@@ -284,6 +284,16 @@
         }
       }
     },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
     "%@, all day" : {
       "comment" : "Beside an event that fills a day. The placeholder is the day, such as Fri 9 Oct."
     },
@@ -841,6 +851,12 @@
     },
     "Also use arrow keys" : {
 
+    },
+    "Also use in extensions" : {
+
+    },
+    "Always" : {
+      "comment" : "When the quick-pick keys are shown beside the results."
     },
     "An OpenAI-compatible API" : {
 
@@ -2587,10 +2603,13 @@
     "Keys" : {
       "comment" : "Spoken for the control that records the keys that run an action."
     },
+    "Keys that move the selection and run a result by its place." : {
+
+    },
     "Keys that move the selection up or down." : {
 
     },
-    "Keys that move the selection." : {
+    "Keys that run one of the first nine results in the search, Clipboard History, Search Files and the menu bar search." : {
 
     },
     "Keyword" : {
@@ -2939,6 +2958,9 @@
     },
     "Network Access" : {
 
+    },
+    "Never" : {
+      "comment" : "When the quick-pick keys are shown beside the results."
     },
     "New" : {
       "comment" : "A label before the button that creates a new extension."
@@ -3622,6 +3644,9 @@
     "Quick Look %@" : {
       "comment" : "Quick Look is the macOS preview. The placeholder is the name of a file."
     },
+    "Quick Pick" : {
+
+    },
     "Quicklink" : {
       "comment" : "The heading of the form that edits one quicklink.\nThe kind of a result, shown beside its title. A quicklink is a saved link or search."
     },
@@ -3909,8 +3934,14 @@
     "Run Command" : {
 
     },
+    "Run Result %lld" : {
+      "comment" : "A launcher command: run the result at this place in the list, such as Run Result 3."
+    },
     "Run Shortcut" : {
       "comment" : "A button that runs the Shortcut the user named for Focus."
+    },
+    "Run a row's main action in an extension's list or grid. An extension's own shortcuts come first. Extensions are made for Raycast, which doesn't do this, so some may not behave as expected." : {
+
     },
     "Run a shell command" : {
 
@@ -4327,6 +4358,9 @@
 
     },
     "Show in the Actions menu" : {
+
+    },
+    "Show keys beside results" : {
 
     },
     "Show larger" : {
@@ -5329,6 +5363,12 @@
     "Which extension commands have an item in the menu bar." : {
 
     },
+    "While Held" : {
+      "comment" : "When the quick-pick keys are shown beside the results: only while their modifier keys are held."
+    },
+    "While Held shows them while their modifier keys are down." : {
+
+    },
     "While a command is typed, the end of your shell’s history file is read to suggest earlier commands. Nothing from it is copied or kept." : {
 
     },
@@ -5584,6 +5624,9 @@
     "extensions, install, raycast" : {
       "comment" : "Words that find the Extension Store row in the launcher's search, separated by commas. Lowercase."
     },
+    "extensions, raycast, list, grid, quick pick" : {
+      "comment" : "Words that find the setting that lets quick-pick keys run extension rows in the settings search, separated by commas."
+    },
     "extensions, record, access, hosts, folders, programs, network, reached, forget" : {
       "comment" : "Words that find the Record what extensions reach setting in the settings search, separated by commas."
     },
@@ -5625,6 +5668,9 @@
     },
     "hide, hide other apps, hide others" : {
       "comment" : "Words that find the Hide Other Apps command, separated by commas."
+    },
+    "hints, labels, show, hide, hold" : {
+      "comment" : "Words that find the setting that shows quick-pick keys in the settings search, separated by commas."
     },
     "history, completion, autocomplete, tab, suggestions, zsh history, programs, paths" : {
       "comment" : "Words that find the Suggest while typing a command setting in the settings search, separated by commas."
@@ -5799,6 +5845,9 @@
     },
     "punkto, menu bar, hide apps" : {
       "comment" : "Words that find the Hide the Apps Again command of the app Punkto, separated by commas."
+    },
+    "quick pick, command 1, number, digit, run result" : {
+      "comment" : "Words that find the quick-pick keys in the settings search, separated by commas."
     },
     "quicklink, keyword, link, name, url, list, edit, delete" : {
       "comment" : "Words that find the Quicklinks setting in the settings search, separated by commas."

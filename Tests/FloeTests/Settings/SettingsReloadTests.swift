@@ -39,10 +39,12 @@ struct SettingsReloadTests {
 
     @Test func panelKeysSurviveASaveAndReload() {
         window.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
+        window.quickPickHints = .whileHeld
         window.save()
 
         launcher.reload()
         #expect(launcher.panelKeys.key(for: .selectNext) == KeyCombination(key: .j, modifiers: .control))
+        #expect(launcher.quickPickHints == .whileHeld)
     }
 
     @Test func aReloadIsNotAnEditSoNothingEchoesBack() {

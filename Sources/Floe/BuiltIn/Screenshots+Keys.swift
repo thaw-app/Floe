@@ -16,7 +16,7 @@ extension Screenshots {
         switch keys.command(for: pressed) {
         case .selectNext: return .down
         case .selectPrevious: return .up
-        case nil: break
+        case .quickPick, nil: break
         }
         guard flags.isDisjoint(with: [.command, .option, .control]), let move = move(keyCode) else { return nil }
         return (move == .up || move == .down) && keys.navigationDelta(for: pressed) == nil ? nil : move

@@ -88,4 +88,14 @@ import Testing
         }
         #expect(model.query.isEmpty, "once the form is gone, the next try lets go")
     }
+
+    /// ⌘ let go while a modal window such as a file chooser had the keys never reached the panel. Becoming key again,
+    /// the panel reads what is held, so While Held's hints go.
+    @Test func becomingKeyAgainReadsTheModifiersStillHeld() {
+        let (launcher, model) = launcher()
+        model.settings.quickPickHints = .whileHeld
+        model.heldModifiers = .command
+        launcher.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
+        #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))
+    }
 }

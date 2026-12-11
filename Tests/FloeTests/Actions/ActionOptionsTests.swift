@@ -287,6 +287,14 @@ struct ActionChoiceEditingTests {
         #expect(choices == KindActions())
     }
 
+    @Test func anActionCantTakeAQuickPickKey() {
+        var choices = KindActions()
+        let commandTwo = KeyCombination(key: .two, modifiers: .command)
+        #expect(choices.setKeys(commandTwo, for: .copyName, of: .file, among: rows, panelKeys: [commandTwo: .quickPick(1)]) == .takenByPanel(commandTwo, .quickPick(1)))
+        #expect(choices == KindActions())
+        #expect(KeyRefusal.takenByPanel(commandTwo, .quickPick(1)).message.contains(commandTwo.displayValue))
+    }
+
     @Test func anActionCantTakeANavigationKey() {
         var choices = KindActions()
         let commandJ = KeyCombination(key: .j, modifiers: .command)

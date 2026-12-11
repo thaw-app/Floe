@@ -27,7 +27,7 @@ struct PanelKeyCollisionCheckTests {
     }
 
     @Test func optionLettersAreAccepted() {
-        #expect(refusal(KeyCombination(key: .j, modifiers: .option)) == nil)
+        #expect(refusal(KeyCombination(key: .a, modifiers: .option), for: .quickPick(0)) == nil)
     }
 
     @Test func f5WithoutModifiersIsAccepted() {
@@ -53,11 +53,9 @@ struct PanelKeyCollisionCheckTests {
     }
 
     @Test func twoCommandsCantShareAKey() {
-        let controlJ = KeyCombination(key: .j, modifiers: .control)
-        var choices = PanelKeyChoices()
-        choices.set(controlJ, for: .selectNext)
-        #expect(refusal(controlJ, for: .selectPrevious, in: choices) == .takenByCommand(controlJ, .selectNext))
-        #expect(refusal(controlJ, for: .selectNext, in: choices) == nil, "a command keeps its own keys")
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        #expect(refusal(commandOne, for: .quickPick(1)) == .takenByCommand(commandOne, .quickPick(0)))
+        #expect(refusal(commandOne, for: .quickPick(0)) == nil, "a command keeps its own keys")
     }
 
     @Test func anActionsKeyIsRefused() {
@@ -79,7 +77,7 @@ struct PanelKeyCollisionCheckTests {
 
     @Test func everyRefusalSaysWhy() {
         let keys = KeyCombination(key: .j, modifiers: .control)
-        let refusals: [PanelKeyCollisionCheck] = [.hotkey(keys), .typing(keys), .reserved(keys), .takenByCommand(keys, .selectNext), .takenByAction(keys, title: "Copy Path")]
+        let refusals: [PanelKeyCollisionCheck] = [.hotkey(keys), .typing(keys), .reserved(keys), .takenByCommand(keys, .quickPick(0)), .takenByAction(keys, title: "Copy Path")]
         for refusal in refusals {
             #expect(refusal.message.contains(keys.displayValue))
         }
