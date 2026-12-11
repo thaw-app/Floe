@@ -25,7 +25,7 @@ these four.
 
 ### New
 
-- **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search. The keys show beside the results, always, only while you hold them, or never; change them on the Keyboard page in Settings, where you can also let them run the rows of extensions. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
+- **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
 
 ## [0.7.0] - 2026-12-10
 
