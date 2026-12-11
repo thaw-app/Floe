@@ -122,9 +122,9 @@ struct ShortcutsTests {
         #expect(Shortcuts.matches(["modifiers": ["cmd"], "key": "1"], keys: KeyCombination(key: .one, modifiers: .command), layout: us))
     }
 
-    /// The Mac's layout gives the capital with Shift, whichever letter the key types there.
+    /// The Mac's layout gives the capital with Shift. The key is the one that types a there, Q's on AZERTY and A's on
+    /// Dvorak, as not every layout puts a letter on a given key.
     @Test func theCurrentLayoutTypesTheCapitalWithShift() {
-        let letter = KeyLayout.current.text(.q)
-        #expect(KeyLayout.current.shifted(.q) == letter.uppercased())
+        #expect(KeyLayout.current.shifted(KeyLayout.current.key(typing: "a")) == "A")
     }
 }
