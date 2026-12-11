@@ -48,6 +48,12 @@ struct PanelKeyMap {
         commands[pressed]
     }
 
+    /// The keys in force on each command, for the Actions page, which refuses them to rows. A key Floe gave a command
+    /// that an action already has is the action's, so it is not among them.
+    var inForce: [KeyCombination: PanelCommand] {
+        commands
+    }
+
     func keys(for command: PanelCommand) -> KeyCombination? {
         keysByCommand[command]
     }

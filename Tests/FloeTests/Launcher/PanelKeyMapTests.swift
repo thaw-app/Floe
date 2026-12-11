@@ -167,6 +167,20 @@ struct PanelKeyMapTests {
         #expect(map.usesArrows, "a direction without keys keeps the arrows")
     }
 
+    /// The Actions page refuses the panel's keys that are in force. ⌘1 an action already has is not Run Result 1's, so
+    /// recording it again on that action is not refused.
+    @Test func theKeysInForceLeaveOutAQuickPickAnActionHas() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        var file = KindActions()
+        file.shortcuts[.copyName] = commandOne
+        settings.actionChoices[kind: .file] = file
+        let inForce = settings.panelKeyMap.inForce
+        #expect(inForce[commandOne] == nil)
+        #expect(inForce[KeyCombination(key: .two, modifiers: .command)] == .quickPick(1))
+        #expect(file.setKeys(commandOne, for: .copyName, of: .file, among: [], panelKeys: inForce) == nil)
+    }
+
     @Test func theSettingsMapLeavesOutQuickPicksActionsHave() {
         let settings = AppSettings(defaults: MemoryDefaults())
         var file = KindActions()

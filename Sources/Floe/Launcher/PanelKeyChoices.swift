@@ -175,18 +175,6 @@ extension PanelKeyChoices {
         let moves = commands.contains(.selectNext) || commands.contains(.selectPrevious)
         return commands.allSatisfy { keys[$0] == nil && !cleared.contains($0) } && !(moves && arrowsOff)
     }
-
-    /// The keys in force on each command, for the Actions page, which refuses them to rows.
-    @MainActor
-    var inForce: [KeyCombination: PanelCommand] {
-        var keys: [KeyCombination: PanelCommand] = [:]
-        for command in PanelCommand.all {
-            if let key = key(for: command) {
-                keys[key] = command
-            }
-        }
-        return keys
-    }
 }
 
 extension QuickPickHints {
