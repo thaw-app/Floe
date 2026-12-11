@@ -21,6 +21,12 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [Unreleased]
+
+### New
+
+- **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search. The keys show beside the results, always, only while you hold them, or never; change them on the Keyboard page in Settings, where you can also let them run the rows of extensions. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
+
 ## [0.7.0] - 2026-12-10
 
 **macOS 26 and later · Build 16**
@@ -34,7 +40,6 @@ these four.
 - **Clipboard History finds an image by the text in it**, shows that text under the preview, and copies it with Copy Text.
 - **Emoji search knows the words people use**, so "lol" finds 😂, and it now finds flags, families and every other emoji made of several characters. The names and words come from the Unicode CLDR and Google's emoji-metadata.
 - **Quick Look in Clipboard History**: press ⌘Y, or Space after moving with the arrow keys, to preview copied files.
-- **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search. The keys show beside the results, always, only while you hold them, or never; change them on the Keyboard page in Settings, where you can also let them run the rows of extensions.
 - **Move the selection with keys of your own**, such as ⌃J and ⌃K, beside the arrow keys or in their place, on the new Keyboard page in Settings. By @milch in [#139](https://github.com/thaw-app/Floe/pull/139).
 - **Search finds apps in folders of your own**, added in Settings › Applications ([#125](https://github.com/thaw-app/Floe/issues/125)). By @pedro-correia-tech in [#138](https://github.com/thaw-app/Floe/pull/138).
 - **A Raycast link from a web page or another app runs its command in Floe** when Raycast isn't installed, once you agree.
