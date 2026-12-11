@@ -184,6 +184,28 @@ struct WindowTilingTests {
         #expect(window.frame == WindowTile.left.frame(in: Self.screens[1], for: .zero))
     }
 
+    @Test(arguments: [WindowTile.left, .right, .top, .bottom])
+    func aTileIsTheSameTileOnADisplayOfOddSize(tile: WindowTile) {
+        let odd = CGRect(x: 0, y: 0, width: 1001, height: 801)
+        let other = CGRect(x: 1001, y: 0, width: 1920, height: 1080)
+        let window = FakeWindow(frame: tile.frame(in: odd, for: .zero))
+        _ = WindowTiling.move(window, by: .next, screens: [odd, other])
+        #expect(window.frame == tile.frame(in: other, for: .zero))
+        _ = WindowTiling.move(window, by: .next, screens: [odd, other])
+        #expect(window.frame == tile.frame(in: odd, for: .zero))
+    }
+
+    @Test func aTileAndTheWindowBesideItStillMeetOnTheOtherDisplay() {
+        let odd = CGRect(x: 0, y: 0, width: 1001, height: 800)
+        let other = CGRect(x: 1001, y: 0, width: 1920, height: 800)
+        let left = FakeWindow(frame: WindowTile.left.frame(in: odd, for: .zero))
+        let right = FakeWindow(frame: CGRect(x: 500, y: 0, width: 501, height: 400))
+        _ = WindowTiling.move(left, by: .next, screens: [odd, other])
+        _ = WindowTiling.move(right, by: .next, screens: [odd, other])
+        #expect(left.frame?.maxX == right.frame?.minX)
+        #expect(right.frame?.maxX == other.maxX)
+    }
+
     @Test(arguments: [DisplayStep.next, .previous])
     func displaysWrapAroundAtTheEnds(step: DisplayStep) {
         let window = FakeWindow(frame: Self.screens[1])

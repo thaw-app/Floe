@@ -132,19 +132,25 @@ nonisolated enum WindowTiling {
         return place(window, at: kept, from: now, in: destination)
     }
 
-    /// Where a window goes on another screen: the same share of its area, so a tiled or maximized
-    /// window stays tiled or maximized. Edges are whole points.
+    /// Where a window goes on another screen: the same share of its area, with edges on whole points,
+    /// so a tile stays that tile and windows that meet still meet.
     static func frame(of window: CGRect, from own: CGRect, to destination: CGRect) -> CGRect {
-        let scaleX = destination.width / own.width
-        let scaleY = destination.height / own.height
-        let width = min((window.width * scaleX).rounded(), destination.width)
-        let height = min((window.height * scaleY).rounded(), destination.height)
-        return CGRect(
-            x: destination.minX + ((window.minX - own.minX) * scaleX).rounded(),
-            y: destination.minY + ((window.minY - own.minY) * scaleY).rounded(),
-            width: width,
-            height: height
-        )
+        let minX = edge(window.minX, from: (own.minX, own.width), to: (destination.minX, destination.width))
+        let maxX = edge(window.maxX, from: (own.minX, own.width), to: (destination.minX, destination.width))
+        let minY = edge(window.minY, from: (own.minY, own.height), to: (destination.minY, destination.height))
+        let maxY = edge(window.maxY, from: (own.minY, own.height), to: (destination.minY, destination.height))
+        return CGRect(x: minX, y: minY, width: min(maxX - minX, destination.width), height: min(maxY - minY, destination.height))
+    }
+
+    /// Where an edge goes when a side of the screen changes length: each half is scaled on its own, split where WindowTile splits it.
+    private static func edge(_ value: CGFloat, from side: (start: CGFloat, length: CGFloat), to other: (start: CGFloat, length: CGFloat)) -> CGFloat {
+        let half = (side.length / 2).rounded(.down)
+        let otherHalf = (other.length / 2).rounded(.down)
+        let offset = value - side.start
+        let mapped = offset < half
+            ? offset * otherHalf / half
+            : otherHalf + (offset - half) * (other.length - otherHalf) / (side.length - half)
+        return other.start + mapped.rounded()
     }
 
     /// Moves and sizes the window from current to target, then keeps it on area.
