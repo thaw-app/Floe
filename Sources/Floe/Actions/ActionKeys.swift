@@ -193,7 +193,7 @@ struct KeyLayout {
                     UInt16(kUCKeyActionDisplay),
                     UInt32(shiftKey >> 8) & 0xFF,
                     UInt32(LMGetKbdType()),
-                    OptionBits(kUCKeyTranslateNoDeadKeysBit),
+                    OptionBits(kUCKeyTranslateNoDeadKeysMask),
                     &deadKeys,
                     characters.count,
                     &count,
