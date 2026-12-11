@@ -10,7 +10,7 @@ import ThawUI
 /// ⌘1 to ⌘9, or the keys recorded in their place, run a row of Floe's own lists by its place, as Return on it would.
 extension LauncherModel {
     /// True when the keys are a quick pick on a list that has them: the row at that place runs, or, with no row
-    /// there, the Mac beeps. Notes and Ask AI leave the keys alone; extension views have `handleQuickPick(_:in:)`.
+    /// there, the Mac beeps. Notes and Ask AI leave the keys alone; extension views have handleQuickPick(_:in:).
     func handleQuickPick(_ pressed: KeyCombination, on screen: OnScreen) -> Bool {
         guard case let .quickPick(slot)? = settings.panelKeyMap.command(for: pressed) else { return false }
         let ran: Bool

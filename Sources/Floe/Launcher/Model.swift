@@ -319,7 +319,7 @@ final class LauncherModel: ObservableObject {
     }
 
     /// Cancels the deferred reset. What is read again for the search waits for panelDidShow.
-    /// `held` are the modifier keys already down as the panel opens, such as ⌘ still held after ⌘Space: their press
+    /// held are the modifier keys already down as the panel opens, such as ⌘ still held after ⌘Space: their press
     /// came before the panel could see it.
     func panelWillShow(held: NSEvent.ModifierFlags = []) {
         isPanelShown = true

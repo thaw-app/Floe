@@ -174,7 +174,7 @@ struct KeyLayout {
         KeyLayout(text: { $0.keyEquivalent }, shifted: { typedWithShift($0) ?? $0.keyEquivalent })
     }
 
-    /// What the key types with Shift on the Mac's layout, read as AppKit reads `charactersIgnoringModifiers`.
+    /// What the key types with Shift on the Mac's layout, read as AppKit reads charactersIgnoringModifiers.
     private static func typedWithShift(_ key: KeyCode) -> String? {
         guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
               let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)

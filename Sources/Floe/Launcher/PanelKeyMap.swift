@@ -17,8 +17,8 @@ struct PanelKeyMap {
     /// Whether the arrows move the selection: as the user chose, or on again while a direction has no key that works.
     let usesArrows: Bool
 
-    /// `taken` are keys the user gave actions. Before quick picks, an action could have ⌘1: it keeps it, and the
-    /// quick pick Floe gave the same keys has none, in every list alike. Keys that are now one of Floe's `hotkeys`
+    /// taken are keys the user gave actions. Before quick picks, an action could have ⌘1: it keeps it, and the
+    /// quick pick Floe gave the same keys has none, in every list alike. Keys that are now one of Floe's hotkeys
     /// are left out: the Mac takes those before the panel sees them. The arrows come back while a direction has no
     /// key left, so the selection can always move.
     init(choices: PanelKeyChoices, layout: KeyLayout = .current, taken: Set<KeyCombination> = [], hotkeys: Set<KeyCombination> = []) {
