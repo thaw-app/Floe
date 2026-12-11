@@ -14,7 +14,7 @@ import ThawUI
 /// ⌘1 to ⌘9, or the keys recorded for them, run a row by its place in Floe's own lists.
 @MainActor
 struct QuickPickTests {
-    private let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+    private let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
 
     /// ⌘ and a digit: key codes 18 to 26 type 1 to 9 on a US keyboard, with 22 and 23 swapped.
     private func commandDigit(_ digit: Int) throws -> NSEvent {
@@ -87,7 +87,7 @@ struct QuickPickTests {
 
 @MainActor
 struct QuickPickListTests {
-    private let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+    private let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
 
     @Test(arguments: [LauncherMode.Kind.clipboardHistory, .fileSearch, .menuBarSearch])
     func aPlacePastAListsRowsBeeps(_ kind: LauncherMode.Kind) throws {
@@ -107,7 +107,7 @@ struct QuickPickListTests {
 @MainActor
 struct QuickPickRenameTests {
     @Test func renamingInTheMenuBarSearchKeepsItsKeys() {
-        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
         model.enter(.menuBarSearch)
         model.menuBarSearch.renamingItem = "com.example.item"
         #expect(!model.handleQuickPick(KeyCombination(key: .one, modifiers: .command), on: model.onScreen))
