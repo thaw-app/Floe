@@ -93,6 +93,7 @@ import Testing
     /// the panel reads what is held, so While Held's hints go.
     @Test func becomingKeyAgainReadsTheModifiersStillHeld() {
         let (launcher, model) = launcher()
+        model.settings.quickPickHints = .whileHeld
         model.heldModifiers = .command
         launcher.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
         #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))

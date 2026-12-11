@@ -29,15 +29,10 @@ enum QuickPickHint {
 }
 
 extension LauncherModel {
-    /// The quick-pick keys the row at this place shows, as Settings asks.
-    func quickPickHint(forRow index: Int) -> KeyCombination? {
-        QuickPickHint.keys(forRow: index, map: settings.panelKeyMap, mode: settings.quickPickHints, held: heldModifiers)
-    }
-
     /// Notes the modifier keys that are down, for the quick-pick keys shown while held. Other flags, such as Caps
-    /// Lock, are left out.
+    /// Lock, are left out. With the keys shown always or never, nothing is noted: each change draws the panel again.
     func hold(_ flags: NSEvent.ModifierFlags) {
-        let held = flags.intersection([.command, .shift, .option, .control])
+        let held = settings.quickPickHints == .whileHeld ? flags.intersection([.command, .shift, .option, .control]) : []
         if heldModifiers != held {
             heldModifiers = held
         }

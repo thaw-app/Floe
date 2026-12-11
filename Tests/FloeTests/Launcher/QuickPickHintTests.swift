@@ -49,11 +49,11 @@ struct QuickPickHintTests {
 
     @Test func theModelReadsTheSettingAndWhatIsHeld() {
         let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
-        #expect(model.quickPickHint(forRow: 0) != nil)
+        #expect(model.quickPickHints()[0] != nil)
         model.settings.quickPickHints = .whileHeld
-        #expect(model.quickPickHint(forRow: 0) == nil)
+        #expect(model.quickPickHints()[0] == nil)
         model.heldModifiers = .command
-        #expect(model.quickPickHint(forRow: 0) != nil)
+        #expect(model.quickPickHints()[0] != nil)
     }
 
     /// Opened with ⌘Space and ⌘ still down: the press came before the panel could see it, so the panel reads what
@@ -63,6 +63,19 @@ struct QuickPickHintTests {
         model.settings.quickPickHints = .whileHeld
         model.panelWillShow(held: [.command, .capsLock])
         #expect(model.heldModifiers == .command)
-        #expect(model.quickPickHint(forRow: 0) != nil)
+        #expect(model.quickPickHints()[0] != nil)
+    }
+
+    /// Each change of what is held draws the panel again, so it is noted only while the keys show while held.
+    @Test func modifiersAreNotedOnlyWhileTheKeysShowWhileHeld() {
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.hold(.command)
+        #expect(model.heldModifiers.isEmpty)
+        model.settings.quickPickHints = .whileHeld
+        model.hold(.command)
+        #expect(model.heldModifiers == .command)
+        model.settings.quickPickHints = .never
+        model.hold([.command, .shift])
+        #expect(model.heldModifiers.isEmpty)
     }
 }
