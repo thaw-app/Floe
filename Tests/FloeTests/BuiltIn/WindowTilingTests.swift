@@ -207,6 +207,20 @@ struct WindowTilingTests {
         #expect(window.frame == CGRect(x: 2920, y: 0, width: 1000, height: 800))
     }
 
+    @Test func aWindowOfFixedSizeMovesToTheOtherDisplayAtItsSize() {
+        let fixed = FakeWindow(frame: Self.onFirstScreen)
+        fixed.refusesResize = true
+        #expect(WindowTiling.move(fixed, by: .next, screens: Self.screens) == .tiled)
+        #expect(fixed.frame == CGRect(x: 1192, y: 101, width: 300, height: 300))
+    }
+
+    @Test func aWindowThatWontMoveStaysOnItsDisplay() {
+        let pinned = FakeWindow(frame: Self.onFirstScreen)
+        pinned.refusesMove = true
+        #expect(WindowTiling.move(pinned, by: .next, screens: Self.screens) == .refused)
+        #expect(pinned.frame == Self.onFirstScreen)
+    }
+
     @Test func withOneDisplayTheWindowStays() {
         let window = FakeWindow(frame: Self.onFirstScreen)
         #expect(WindowTiling.move(window, by: .next, screens: [Self.area]) == .oneDisplay)

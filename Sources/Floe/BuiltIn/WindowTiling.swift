@@ -124,7 +124,12 @@ nonisolated enum WindowTiling {
         let ordered = screens.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
         guard ordered.count > 1, let index = ordered.firstIndex(of: own) else { return .oneDisplay }
         let destination = ordered[(index + step.offset + ordered.count) % ordered.count]
-        return place(window, at: frame(of: current, from: own, to: destination), from: current, in: destination)
+        let target = frame(of: current, from: own, to: destination)
+        let outcome = place(window, at: target, from: current, in: destination)
+        guard outcome == .refused, target.size != current.size, let now = window.frame else { return outcome }
+        // A window of fixed size keeps it, as near its place on the other display as it fits.
+        let kept = CGRect(origin: onScreenOrigin(for: current.size, at: target.origin, in: destination), size: current.size)
+        return place(window, at: kept, from: now, in: destination)
     }
 
     /// Where a window goes on another screen: the same share of its area, so a tiled or maximized
