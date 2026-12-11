@@ -34,11 +34,16 @@ final class LauncherModel: ObservableObject {
         didSet { tellTheSelectedRow() }
     }
 
+    /// The modifiers held while the panel is key, for quick-pick keys shown only while theirs are down.
+    @Published var heldModifiers: NSEvent.ModifierFlags = []
+
     /// Counts every new list of results, so the list view knows one from the next without comparing rows.
     private(set) var resultsVersion = 0
     let rowSelection = RowSelection()
     let pointerRest = PointerRest()
     let refusal = ReturnRefusal()
+    /// The alert sound, for a key that has nothing to act on. Tests count it instead.
+    var beep: () -> Void = { NSSound.beep() }
 
     private func tellTheSelectedRow() {
         rowSelection.select(results.indices.contains(selection) ? results[selection].id : nil)
@@ -259,6 +264,7 @@ final class LauncherModel: ObservableObject {
 
     /// The panel closed. The open command survives for the configured delay, so reopening resumes it.
     func panelDidHide() {
+        heldModifiers = []
         isPanelShown = false
         // Closing the panel is no answer to go ahead on, and closes its Actions menu as a click outside a menu does.
         question = nil
@@ -313,11 +319,14 @@ final class LauncherModel: ObservableObject {
     }
 
     /// Cancels the deferred reset. What is read again for the search waits for panelDidShow.
-    func panelWillShow() {
+    /// held are the modifier keys already down as the panel opens, such as ⌘ still held after ⌘Space: their press
+    /// came before the panel could see it.
+    func panelWillShow(held: NSEvent.ModifierFlags = []) {
         isPanelShown = true
         pendingReset?.cancel()
         pendingReset = nil
         isHeldUntilShown = false
+        hold(held)
     }
 
     /// Back to the root search, ending any open command.

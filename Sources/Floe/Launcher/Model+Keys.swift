@@ -9,7 +9,7 @@ import AppKit
 
 /// The panel's keys, for whichever view is on screen.
 extension LauncherModel {
-    /// Return, Tab, the keys that move the selection, and anything held with Command or Control.
+    /// Return, Tab, the keys that move the selection or pick a row, and anything held with Command or Control.
     static func actsOnResults(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
         LauncherPanelState.isRowKey(keyCode, flags: flags, keys: keys) || [48, 76].contains(keyCode) || !flags.isDisjoint(with: [.command, .control])
     }
@@ -27,7 +27,7 @@ extension LauncherModel {
         settleTyping(before: event.keyCode, flags: flags)
         pointerRest.rest()
         let screen = onScreen
-        if openSettings(event, flags, over: screen) {
+        if openSettings(event, flags, over: screen) || quickPickInAList(event, flags, on: screen) {
             return true
         }
         switch screen {
@@ -54,6 +54,11 @@ extension LauncherModel {
         case let .askAI(asking): asking.handleKey(event, flags)
         case .setup, .command, .rootSearch: false
         }
+    }
+
+    /// A quick pick in one of Floe's lists. The root search asks its selected row first, so it picks in handleRootKey.
+    private func quickPickInAList(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, on screen: OnScreen) -> Bool {
+        !screen.isRootSearch && handleQuickPick(ActionKeys.pressed(event.keyCode, flags), on: screen)
     }
 
     /// Command-Comma opens Settings from any view but a setup form, which keeps every key while it is on screen.
@@ -148,6 +153,9 @@ extension LauncherModel {
         if handleRowKey(event, flags) {
             return true
         }
+        if handleQuickPick(ActionKeys.pressed(event.keyCode, flags), on: .rootSearch) {
+            return true
+        }
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
             selection = max(0, min(selection + delta, results.count - 1))
             typing.browsed()
@@ -183,12 +191,7 @@ extension LauncherModel {
         if let formKey = handleFormKey(event, flags, session) {
             return formKey
         }
-        // A shortcut an action declared is its own, menu open or not: ⇧↵ with the Actions menu on
-        // screen runs the action that declared it, and not the one the menu happens to highlight.
-        if !flags.isEmpty, runDeclaredShortcut(event, flags, session) {
-            return true
-        }
-        if session.actionMenuOpen, session.handleActionPanelKey(event, flags, keys: settings.panelKeyMap, arrowsAlways: true) {
+        if handleSessionKeyFirst(event, flags, session) {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event, arrowsAlways: true) {
@@ -210,6 +213,20 @@ extension LauncherModel {
             return false
         }
         return true
+    }
+
+    /// The keys that come before the selection moves: an action's own shortcut, the open Actions menu, then a quick
+    /// pick when Settings lets one reach extensions.
+    private func handleSessionKeyFirst(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, _ session: ExtensionSession) -> Bool {
+        // A shortcut an action declared is its own, menu open or not: ⇧↵ with the Actions menu on
+        // screen runs the action that declared it, and not the one the menu happens to highlight.
+        if !flags.isEmpty, runDeclaredShortcut(event, flags, session) {
+            return true
+        }
+        if session.actionMenuOpen, session.handleActionPanelKey(event, flags, keys: settings.panelKeyMap, arrowsAlways: true) {
+            return true
+        }
+        return handleQuickPick(ActionKeys.pressed(event.keyCode, flags), in: session)
     }
 
     /// A form's own keys, when the view on screen is one: arrows and Return belong to the fields,

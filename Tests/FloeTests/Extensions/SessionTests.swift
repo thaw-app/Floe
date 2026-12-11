@@ -978,6 +978,115 @@ struct ExtensionSessionTests {
         #expect(session.selection == 1)
     }
 
+    // MARK: Quick pick in extensions
+
+    private func commandDigit(_ digit: Int) throws -> NSEvent {
+        let codes: [Int: UInt16] = [1: 18, 2: 19, 9: 25]
+        return try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\(digit)", charactersIgnoringModifiers: "\(digit)", isARepeat: false, keyCode: codes[digit] ?? 0
+        ))
+    }
+
+    private func quickPickModel(inExtensions: Bool) -> LauncherModel {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.quickPickInExtensions = inExtensions
+        return LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+    }
+
+    /// Extensions are made for Raycast, which has no quick picks, so they keep ⌘1 to ⌘9 unless the user opts in.
+    @Test func quickPickLeavesExtensionsAloneByDefault() throws {
+        let model = quickPickModel(inExtensions: false)
+        render(planets)
+        #expect(!(try model.handleSessionKey(commandDigit(2), .command, session)))
+        #expect(recorder.sentEvents("onAction").isEmpty)
+        #expect(model.extensionQuickPickHints(for: session).isEmpty, "and shows no keys beside the rows")
+    }
+
+    @Test func quickPickRunsTheMainActionOfTheRowAtItsPlace() throws {
+        let model = quickPickModel(inExtensions: true)
+        render(planets)
+        session.selection = 0
+        #expect(try model.handleSessionKey(commandDigit(2), .command, session))
+        #expect(session.selection == 1)
+        #expect(recorder.sentEvents("onAction").map { $0["id"] as? Int } == [21], "Venus's main action, as Return runs")
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 1) == KeyCombination(key: KeyLayout.current.key(typing: "2"), modifiers: .command))
+    }
+
+    /// An action the extension gave the same keys comes first, as with the keys that move.
+    @Test func anExtensionsOwnShortcutBeatsAQuickPick() throws {
+        let model = quickPickModel(inExtensions: true)
+        render(Fixture.node("List", id: 60, children: [
+            Fixture.item("Mercury", id: 1, actions: [Fixture.action("Show", id: 11), Fixture.action("Second", id: 12, shortcut: ["modifiers": ["cmd"], "key": "2"])]),
+            Fixture.item("Venus", id: 2, actions: [Fixture.action("Show", id: 21)]),
+        ]))
+        session.selection = 0
+        #expect(try model.handleSessionKey(commandDigit(2), .command, session))
+        #expect(recorder.sentEvents("onAction").map { $0["id"] as? Int } == [12])
+        #expect(session.selection == 0)
+    }
+
+    /// A key the selected row's action has runs that action, so no row shows it as its quick pick while it is selected.
+    @Test func aQuickPickTheSelectedRowsActionHasShowsNoHint() {
+        let model = quickPickModel(inExtensions: true)
+        // The key Floe gives the second quick pick, declared by what it types: on AZERTY that is é, not 2.
+        let commandTwo = KeyCombination(key: KeyLayout.current.key(typing: "2"), modifiers: .command)
+        let typed = KeyLayout.current.text(commandTwo.key).lowercased()
+        render(Fixture.node("List", id: 60, children: [
+            Fixture.item("Mercury", id: 1, actions: [Fixture.action("Show", id: 11), Fixture.action("Second", id: 12, shortcut: ["modifiers": ["cmd"], "key": typed])]),
+            Fixture.item("Venus", id: 2, actions: [Fixture.action("Show", id: 21)]),
+        ]))
+        session.selection = 0
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 1) == nil)
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 0) != nil, "the other keys still show")
+        session.selection = 1
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 1) == commandTwo, "back once the row is no longer selected")
+    }
+
+    /// With Shift, a key press reads as what the key types shifted, ! for ⌘⇧1 on a US keyboard. The hint reads the
+    /// keys the same way, so the action that runs and the hint that hides agree.
+    @Test func aShiftedQuickPickTheSelectedRowsActionHasRunsItAndShowsNoHint() throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.panelKeys.quickPickInExtensions = true
+        let one = KeyLayout.current.key(typing: "1")
+        let shiftCommandOne = KeyCombination(key: one, modifiers: [.command, .shift])
+        settings.panelKeys.set(shiftCommandOne, for: .quickPick(0))
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let shifted = KeyLayout.current.shifted(one)
+        render(Fixture.node("List", id: 60, children: [
+            Fixture.item("Mercury", id: 1, actions: [Fixture.action("Show", id: 11), Fixture.action("Bang", id: 12, shortcut: ["modifiers": ["cmd", "shift"], "key": shifted])]),
+            Fixture.item("Venus", id: 2, actions: [Fixture.action("Show", id: 21)]),
+        ]))
+        session.selection = 1
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 0) == shiftCommandOne, "Venus has no action on the keys")
+        session.selection = 0
+        #expect(model.extensionQuickPickHints(for: session).hint(at: 0) == nil)
+        let press = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
+            context: nil, characters: shifted, charactersIgnoringModifiers: shifted, isARepeat: false, keyCode: UInt16(one.rawValue)
+        ))
+        #expect(model.handleSessionKey(press, [.command, .shift], session))
+        #expect(recorder.sentEvents("onAction").map { $0["id"] as? Int } == [12], "the row's own action, not the quick pick")
+    }
+
+    @Test func aQuickPickPastAnExtensionsRowsBeeps() throws {
+        let model = quickPickModel(inExtensions: true)
+        var beeps = 0
+        model.beep = { beeps += 1 }
+        render(planets)
+        #expect(try model.handleSessionKey(commandDigit(9), .command, session))
+        #expect(beeps == 1)
+        #expect(recorder.sentEvents("onAction").isEmpty)
+    }
+
+    /// A detail or a form has no rows to pick.
+    @Test func quickPickLeavesAnExtensionsDetailAlone() throws {
+        let model = quickPickModel(inExtensions: true)
+        render(Fixture.node("Detail", id: 60, props: ["markdown": "# Mercury"]))
+        #expect(!(try model.handleSessionKey(commandDigit(1), .command, session)))
+        #expect(model.extensionQuickPickHints(for: session).isEmpty)
+    }
+
     @Test func returnWithAModifierRunsTheActionThatDeclaredIt() throws {
         renderPasswordActions()
         _ = model.handleSessionKey(try returnKey(.shift), .shift, session)

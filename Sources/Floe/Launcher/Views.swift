@@ -31,13 +31,13 @@ struct LauncherView: View {
             case let .command(session):
                 SessionContainer(model: model, session: session)
             case .menuBarSearch:
-                MenuBarSearchView(search: model.menuBarSearch, launcher: model, focusToken: model.focusToken)
+                MenuBarSearchView(search: model.menuBarSearch, launcher: model, focusToken: model.focusToken, hints: model.quickPickHints())
             case let .menuItemSearch(menuItems):
                 MenuItemSearchView(search: menuItems, launcher: model, focusToken: model.focusToken)
             case .clipboardHistory:
-                ClipboardHistoryView(clipboard: model.clipboardHistory, launcher: model, focusToken: model.focusToken, history: model.clipboard)
+                ClipboardHistoryView(clipboard: model.clipboardHistory, launcher: model, focusToken: model.focusToken, history: model.clipboard, hints: model.quickPickHints())
             case .fileSearch:
-                FileSearchView(search: model.fileSearch, spotlight: model.fileSearch.spotlight, launcher: model, focusToken: model.focusToken)
+                FileSearchView(search: model.fileSearch, spotlight: model.fileSearch.spotlight, launcher: model, focusToken: model.focusToken, hints: model.quickPickHints())
             case let .screenshotSearch(search):
                 ScreenshotSearchView(search: search, launcher: model, focusToken: model.focusToken)
             case let .noteDesk(desk):
@@ -250,10 +250,12 @@ struct RootRow: View, Equatable {
     let isInMenuBar: Bool
     let isFavorite: Bool
     let alias: String?
+    let hint: KeyCombination?
 
-    init(model: LauncherModel, item: RootItem, selected: Bool) {
+    init(model: LauncherModel, item: RootItem, selected: Bool, hint: KeyCombination? = nil) {
         self.item = item
         self.selected = selected
+        self.hint = hint
         if case let .file(file) = item, !file.matched.isEmpty {
             // The index matched the name itself, also when the query began with a scope's word.
             matched = file.matched
@@ -272,7 +274,7 @@ struct RootRow: View, Equatable {
     static func == (lhs: RootRow, rhs: RootRow) -> Bool {
         lhs.item.id == rhs.item.id && lhs.item.title == rhs.item.title && lhs.item.rowLabel == rhs.item.rowLabel
             && lhs.selected == rhs.selected && lhs.matched == rhs.matched && lhs.isInMenuBar == rhs.isInMenuBar
-            && lhs.isFavorite == rhs.isFavorite && lhs.alias == rhs.alias
+            && lhs.isFavorite == rhs.isFavorite && lhs.alias == rhs.alias && lhs.hint == rhs.hint
     }
 
     var body: some View {
@@ -297,6 +299,7 @@ struct RootRow: View, Equatable {
                 if let alias {
                     KeyCap(alias)
                 }
+                QuickPickCap(keys: hint)
             }
         }
     }

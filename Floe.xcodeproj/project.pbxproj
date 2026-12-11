@@ -254,6 +254,7 @@
 		7E6BE34495E0D03B075CB14B /* Calculator+Number.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F35DCDFDC5103E5DEB5019 /* Calculator+Number.swift */; };
 		7EDD573D86501A052DF1E49F /* SyncFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A662B47335183D15C7CE8F /* SyncFile.swift */; };
 		7EDEBC2C1E4F97E1E88B84C9 /* IncomingLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C885054C138C2731794B68B3 /* IncomingLink.swift */; };
+		7F7216F42FEA28F7B877D81D /* QuickPickHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFE2D9E5FA7592F177EB768 /* QuickPickHint.swift */; };
 		806D93EDFEDA6D9ABA6D3B18 /* Model+MenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF6B799E39D0FE2587889128 /* Model+MenuBar.swift */; };
 		80E8738DFB5FD954E0772C36 /* PickerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86E75CA857F09B39C42C79BE /* PickerPanel.swift */; };
 		812D7F552D2AFB08DB00480E /* SettingsMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12590EA11A0CFF4478B99322 /* SettingsMerge.swift */; };
@@ -347,6 +348,7 @@
 		B089842F3DF43385F3F9BF26 /* Settings+Stored.swift in Sources */ = {isa = PBXBuildFile; fileRef = B009C61BCEA637D7BACFBD23 /* Settings+Stored.swift */; };
 		B0C7B0ED72C47326386545B6 /* Model+Mode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06391789AE6E9BFA64329D65 /* Model+Mode.swift */; };
 		B1D4EE76DC76E637D007B610 /* ExtensionSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3093D2F53465270315B2B310 /* ExtensionSettingsView.swift */; };
+		B2D32C002D022641AD73017E /* Model+QuickPick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CA5FD869131365321F53DE1 /* Model+QuickPick.swift */; };
 		B3623FB037BED74B6AFD2E03 /* ActionsSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B5C54BF5DCACD6EEAADD221 /* ActionsSettingsSection.swift */; };
 		B380258D2291ED8D81B562B1 /* Manifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF3BB2338E4948152EECAA1 /* Manifest.swift */; };
 		B389BBB066F80AD6C479A3A5 /* ScreenshotSearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8EB1E626353B7004DE6621 /* ScreenshotSearchModel.swift */; };
@@ -616,6 +618,7 @@
 		3A095A949E191252E89F6A9A /* PermissionsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsWindow.swift; sourceTree = "<group>"; };
 		3A377A245ADAADBB93B3084B /* MenuBarGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarGlyph.swift; sourceTree = "<group>"; };
 		3A4690CBF6FD48F469CE38F1 /* runtime */ = {isa = PBXFileReference; lastKnownFileType = folder; path = runtime; sourceTree = SOURCE_ROOT; };
+		3AFE2D9E5FA7592F177EB768 /* QuickPickHint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPickHint.swift; sourceTree = "<group>"; };
 		3B06E75582B03937BF646829 /* FloeRust */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FloeRust; path = Vendor/FloeRust; sourceTree = SOURCE_ROOT; };
 		3BACEDACC6B12A4DCEF77FDE /* SettingsPageHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPageHeader.swift; sourceTree = "<group>"; };
 		3BFA016FEFEB0A2491945A30 /* CalculatorSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorSearch.swift; sourceTree = "<group>"; };
@@ -647,6 +650,7 @@
 		4B8715FA86F9D19269F6FF46 /* PanelKeyCollisionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelKeyCollisionCheck.swift; sourceTree = "<group>"; };
 		4C111C74FE8C998059BB71F9 /* Calculator+Result.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Calculator+Result.swift"; sourceTree = "<group>"; };
 		4C187D386A4232E01E22B780 /* BrowserExtensionBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionBridge.swift; sourceTree = "<group>"; };
+		4CA5FD869131365321F53DE1 /* Model+QuickPick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model+QuickPick.swift"; sourceTree = "<group>"; };
 		4F0249DC6940E1049818D55E /* SnippetsSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetsSettingsPage.swift; sourceTree = "<group>"; };
 		4F258F443B0715319BB464D8 /* ReceiptRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptRows.swift; sourceTree = "<group>"; };
 		4F3FC87CB8661B6367471C15 /* Focus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Focus.swift; sourceTree = "<group>"; };
@@ -1476,6 +1480,7 @@
 				06391789AE6E9BFA64329D65 /* Model+Mode.swift */,
 				0C79EAD93A4B7A60D278A13D /* Model+Modes.swift */,
 				D0EA4ECB6D97EA3CD01DC029 /* Model+Notes.swift */,
+				4CA5FD869131365321F53DE1 /* Model+QuickPick.swift */,
 				A0125C5A6869D3F1DBC17EF7 /* Model+RowKeys.swift */,
 				F1DAF12F434B6E09FED35160 /* Model+RowOwners.swift */,
 				AA6533F2690F10F633F4E840 /* Model+Runner.swift */,
@@ -1494,6 +1499,7 @@
 				F0DE6204FF40A0272CD6A9F8 /* PlaceRows.swift */,
 				D1BC40BEE768748F7B61C338 /* QRCodeRows.swift */,
 				64DBFEFC7F120CD40ACAD9AF /* QuickLookPresenter.swift */,
+				3AFE2D9E5FA7592F177EB768 /* QuickPickHint.swift */,
 				4F258F443B0715319BB464D8 /* ReceiptRows.swift */,
 				ACEA04274E0B77D710CBC5AC /* ReminderRows.swift */,
 				460AA22765A6962697DA6E1B /* ReturnRefusal.swift */,
@@ -2138,6 +2144,7 @@
 				B0C7B0ED72C47326386545B6 /* Model+Mode.swift in Sources */,
 				032B04028211B1932FD13B7E /* Model+Modes.swift in Sources */,
 				B77C9BC4369A43E4E8BCFFDF /* Model+Notes.swift in Sources */,
+				B2D32C002D022641AD73017E /* Model+QuickPick.swift in Sources */,
 				78E48285BBC07E7630EFC732 /* Model+RowKeys.swift in Sources */,
 				2F3F9827F777B4EEE63793FB /* Model+RowOwners.swift in Sources */,
 				0512C3A3F82B9D244E961191 /* Model+Runner.swift in Sources */,
@@ -2196,6 +2203,7 @@
 				B0701BC27F0EEAF3637FF478 /* PunktoIntegration.swift in Sources */,
 				0284C1D4664682D4DA46FFF9 /* QRCodeRows.swift in Sources */,
 				38E1E18D8A29DCF06F8B4986 /* QuickLookPresenter.swift in Sources */,
+				7F7216F42FEA28F7B877D81D /* QuickPickHint.swift in Sources */,
 				8A0998E7319702AEFF6A134E /* QuicklinkImport.swift in Sources */,
 				CDE74309EC132C23B1265C0C /* QuicklinkSearchProvider.swift in Sources */,
 				5C55A27900A00117F2B90700 /* Quicklinks.swift in Sources */,

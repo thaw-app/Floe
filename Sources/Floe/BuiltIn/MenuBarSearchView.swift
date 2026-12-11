@@ -14,6 +14,8 @@ struct MenuBarSearchView: View {
     /// For the gear and the Actions menu. Not observed: nothing here is drawn from it.
     let launcher: LauncherModel
     let focusToken: Int
+    /// The quick-pick keys of the first nine rows.
+    var hints: [KeyCombination?] = []
     @ObservedObject var settings: AppSettings = .shared
 
     var body: some View {
@@ -76,6 +78,8 @@ struct MenuBarSearchView: View {
                                 extra: result.extra,
                                 name: search.displayName(for: result.extra),
                                 selected: index == search.selection,
+                                // A rename takes the keys from quick picks, so no row shows them meanwhile.
+                                hint: search.renamingItem == nil ? hints.hint(at: index) : nil,
                                 renameDraft: search.renamingItem == result.extra.id ? $search.renameDraft : nil
                             )
                             .onTapGesture(count: 2) { search.open(result.extra) }
@@ -134,6 +138,7 @@ struct MenuBarItemRow: View {
     let extra: MenuBarExtra
     let name: String
     let selected: Bool
+    var hint: KeyCombination?
     /// Set while this row is being renamed; the field takes the title's place.
     var renameDraft: Binding<String>?
     @FocusState private var isEditing: Bool
@@ -158,11 +163,14 @@ struct MenuBarItemRow: View {
             PaletteRow(title: name, subtitle: nil, selected: selected) {
                 icon
             } trailing: {
-                if extra.ownerName != name {
-                    Text(verbatim: extra.ownerName)
-                        .font(ThawType.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                HStack(spacing: ThawSpacing.compact) {
+                    if extra.ownerName != name {
+                        Text(verbatim: extra.ownerName)
+                            .font(ThawType.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    QuickPickCap(keys: hint)
                 }
             }
             .accessibilityElement(children: .combine)

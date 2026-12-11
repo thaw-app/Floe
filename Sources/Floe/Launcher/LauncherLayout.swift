@@ -77,7 +77,7 @@ struct LauncherPanelState: Equatable {
         return NSPoint(x: visibleFrame.midX - panelSize.width / 2, y: top - panelSize.height)
     }
 
-    /// Return, the keys that move the selection, and Command-K act on the rows. The keys of the selected
+    /// Return, the keys that move the selection or pick a row, and Command-K act on the rows. The keys of the selected
     /// row's actions are held back where they are looked up (ActionKeys.handle).
     static func isRowKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, keys: PanelKeyMap) -> Bool {
         let pressed = ActionKeys.pressed(keyCode, flags)

@@ -19,6 +19,8 @@ struct FileSearchView: View {
     /// For the gear and the Actions menu. Not observed: nothing here is drawn from it.
     let launcher: LauncherModel
     let focusToken: Int
+    /// The quick-pick keys of the first nine rows.
+    var hints: [KeyCombination?] = []
 
     var body: some View {
         PanelSections {
@@ -55,7 +57,7 @@ struct FileSearchView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(results.enumerated()), id: \.element.id) { index, file in
-                                FileSearchRow(file: file, selected: index == search.selection)
+                                FileSearchRow(file: file, selected: index == search.selection, hint: hints.hint(at: index))
                                     .id(file.id)
                                     .onTapGesture(count: 2) { search.openSelectedFile() }
                                     .onTapGesture { search.selection = index }
@@ -104,18 +106,23 @@ struct FileSearchView: View {
 struct FileSearchRow: View {
     let file: FileResult
     let selected: Bool
+    var hint: KeyCombination?
 
     var body: some View {
         PaletteRow(title: file.name, subtitle: nil, selected: selected, matched: file.matched) {
             AppIconView(path: file.url.path, size: 24)
         } trailing: {
-            Text(file.folderName())
-                .font(ThawType.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            HStack(spacing: ThawSpacing.compact) {
+                Text(file.folderName())
+                    .font(ThawType.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                QuickPickCap(keys: hint)
+            }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(file.name), \(file.folderName())")
+        // The label stands for the row's text, so it names the quick-pick keys the row shows too.
+        .accessibilityLabel(hint.map { keys in Text("\(file.name), \(file.folderName()), \(keys.displayValue)") } ?? Text("\(file.name), \(file.folderName())"))
     }
 }
 

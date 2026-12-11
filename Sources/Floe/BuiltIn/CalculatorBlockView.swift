@@ -15,6 +15,8 @@ struct CalculatorBlockView: View {
     var attributedResult: AttributedString?
     var error: String?
     var selected: Bool = false
+    /// The quick-pick keys that run the result, when they are shown.
+    var hint: KeyCombination?
 
     private var badgeTitle: String {
         var expr = expression.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -131,6 +133,9 @@ struct CalculatorBlockView: View {
                 .overlay {
                     shape.stroke(selected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selected ? 2 : 1)
                 }
+        }
+        .overlay(alignment: .topTrailing) {
+            QuickPickCap(keys: hint).padding(ThawSpacing.base)
         }
         .padding(.horizontal, ThawSpacing.row)
     }

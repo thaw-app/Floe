@@ -59,7 +59,7 @@ struct ExtensionView: View {
         Group {
             if let view {
                 switch view.type {
-                case "List", "Grid": ListBody(session: session, view: view)
+                case "List", "Grid": ListBody(session: session, view: view, hints: model.extensionQuickPickHints(for: session))
                 case "Detail": DetailBody(node: view, assetsPath: session.command.assetsPath).equatable()
                 case "Form": FormBody(session: session, focusToken: model.focusToken)
                 default: Placeholder(title: String(localized: "Floe can't show this view yet", bundle: .floe, comment: "Shown when an extension command uses a kind of view Floe doesn't draw."), detail: String(localized: "It's a \(view.type) view. Tell us with Report a Bug in Settings › About.", bundle: .floe, comment: "The placeholder is the name of a kind of view from the extension API, such as Grid, and stays as written."), systemImage: "hammer")

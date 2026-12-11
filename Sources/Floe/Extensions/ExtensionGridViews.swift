@@ -17,8 +17,12 @@ struct GridRows: View, Equatable {
     let selectedID: Int?
     let layout: GridLayout
 
+    /// The quick-pick keys the first tiles show, by place; empty when they show none.
+    var hints: [KeyCombination?] = []
+
     static func == (lhs: GridRows, rhs: GridRows) -> Bool {
         lhs.session === rhs.session && lhs.version == rhs.version && lhs.selectedID == rhs.selectedID && lhs.layout == rhs.layout
+            && lhs.hints == rhs.hints
     }
 
     var body: some View {
@@ -50,7 +54,7 @@ struct GridRows: View, Equatable {
     }
 
     private func tile(_ row: Row, at index: Int, in section: GridLayout.Section) -> some View {
-        GridTile(node: row.node, assetsPath: session.command.assetsPath, selected: row.id == selectedID, aspectRatio: section.aspectRatio, fills: section.fills, inset: section.inset)
+        GridTile(node: row.node, assetsPath: session.command.assetsPath, selected: row.id == selectedID, aspectRatio: section.aspectRatio, fills: section.fills, inset: section.inset, hint: hints.hint(at: index))
             .equatable()
             .onTapGesture(count: 2) { session.runFirstAction(at: index) }
             .onTapGesture { session.selection = index }
@@ -71,10 +75,12 @@ struct GridTile: View, Equatable {
     let aspectRatio: Double
     let fills: Bool
     let inset: Double
+    /// The quick-pick keys that run the tile, when they are shown.
+    var hint: KeyCombination?
 
     static func == (lhs: GridTile, rhs: GridTile) -> Bool {
         lhs.node.revision == rhs.node.revision && lhs.selected == rhs.selected && lhs.aspectRatio == rhs.aspectRatio
-            && lhs.fills == rhs.fills && lhs.inset == rhs.inset && lhs.assetsPath == rhs.assetsPath
+            && lhs.fills == rhs.fills && lhs.inset == rhs.inset && lhs.assetsPath == rhs.assetsPath && lhs.hint == rhs.hint
     }
 
     private static let shape = RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
@@ -95,6 +101,9 @@ struct GridTile: View, Equatable {
                 .background(.quinary, in: Self.shape)
                 .clipShape(Self.shape)
                 .overlay { Self.shape.strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5) }
+                .overlay(alignment: .topTrailing) {
+                    QuickPickCap(keys: hint).padding(ThawSpacing.tight)
+                }
                 .thawSelectionCue(isSelected: selected, in: Self.shape)
                 .help(tooltip ?? "")
             if let title = node.string("title") {

@@ -13,6 +13,8 @@ import ThawUI
 struct ListBody: View {
     @ObservedObject var session: ExtensionSession
     let view: Node
+    /// The quick-pick keys the first rows show, by place; empty when they show none.
+    var hints: [KeyCombination?] = []
 
     var body: some View {
         let rows = session.rows
@@ -27,10 +29,10 @@ struct ListBody: View {
         } else {
             HStack(spacing: 0) {
                 if let grid = session.gridLayout {
-                    GridRows(session: session, rows: rows, version: session.rowsVersion, selectedID: selected?.id, layout: grid)
+                    GridRows(session: session, rows: rows, version: session.rowsVersion, selectedID: selected?.id, layout: grid, hints: hints)
                         .equatable()
                 } else {
-                    ListRows(session: session, rows: rows, version: session.rowsVersion, selectedID: selected?.id, compact: view.bool("isShowingDetail"))
+                    ListRows(session: session, rows: rows, version: session.rowsVersion, selectedID: selected?.id, compact: view.bool("isShowingDetail"), hints: hints)
                         .equatable()
                 }
                 if view.bool("isShowingDetail"), let detail = selected?.node.slot("detail") {
@@ -52,9 +54,11 @@ struct ListRows: View, Equatable {
     let version: Int
     let selectedID: Int?
     let compact: Bool
+    var hints: [KeyCombination?] = []
 
     static func == (lhs: ListRows, rhs: ListRows) -> Bool {
         lhs.session === rhs.session && lhs.version == rhs.version && lhs.selectedID == rhs.selectedID && lhs.compact == rhs.compact
+            && lhs.hints == rhs.hints
     }
 
     var body: some View {
@@ -68,7 +72,7 @@ struct ListRows: View, Equatable {
                             if let section = ViewState.sectionHeading(at: index, in: rows) {
                                 ListSectionHeading(title: section.title, isFirst: index == 0, detail: section.detail)
                             }
-                            ListRow(node: row.node, assetsPath: session.command.assetsPath, selected: row.id == selectedID, compact: compact, hasIconColumn: hasIconColumn)
+                            ListRow(node: row.node, assetsPath: session.command.assetsPath, selected: row.id == selectedID, compact: compact, hasIconColumn: hasIconColumn, hint: hints.hint(at: index))
                                 .equatable()
                                 .onTapGesture(count: 2) { session.runFirstAction(at: index) }
                                 .onTapGesture { session.selection = index }
@@ -101,10 +105,12 @@ struct ListRow: View, Equatable {
     let compact: Bool
     /// Whether any row of the list has an icon: then a row without one keeps the room, so the titles line up.
     var hasIconColumn = true
+    /// The quick-pick keys that run the row, when they are shown.
+    var hint: KeyCombination?
 
     static func == (lhs: ListRow, rhs: ListRow) -> Bool {
         lhs.node.revision == rhs.node.revision && lhs.selected == rhs.selected && lhs.compact == rhs.compact && lhs.assetsPath == rhs.assetsPath
-            && lhs.hasIconColumn == rhs.hasIconColumn
+            && lhs.hasIconColumn == rhs.hasIconColumn && lhs.hint == rhs.hint
     }
 
     static func icon(of node: Node) -> Any? {
@@ -128,6 +134,7 @@ struct ListRow: View, Equatable {
                     AccessoryView(accessory: accessory, assetsPath: assetsPath)
                 }
             }
+            QuickPickCap(keys: hint)
         }
         .font(ThawType.body)
         .modifier(RowBackground(selected: selected))
