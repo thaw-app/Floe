@@ -202,6 +202,27 @@ struct PanelKeyMapTests {
         #expect(settings.panelKeyMap.keys(for: .quickPick(0)) == nil)
     }
 
+    /// A quick pick the user left as it was can still have no keys, when an action or another command has Floe's. The
+    /// Keyboard page says which, and looks up the actions' titles only then.
+    @Test func theKeyboardPageSaysWhoHasAQuickPicksKeys() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let commandOne = KeyCombination(key: .one, modifiers: .command)
+        let commandTwo = KeyCombination(key: .two, modifiers: .command)
+        #expect(settings.quickPicksGivenAway {
+            Issue.record("every quick pick has its keys, so no title is looked up")
+            return [:]
+        }.isEmpty)
+        var file = KindActions()
+        file.shortcuts[.copyName] = commandOne
+        settings.actionChoices[kind: .file] = file
+        settings.panelKeys.set(commandTwo, for: .selectNext)
+        settings.panelKeys.set(nil, for: .quickPick(2))
+        #expect(settings.quickPicksGivenAway { [commandOne: "Copy Name"] } == [
+            .quickPick(0): .takenByAction(commandOne, title: "Copy Name"),
+            .quickPick(1): .takenByCommand(commandTwo, .selectNext),
+        ], "Run Result 3, which the user took off, needs no word")
+    }
+
     @Test func extensionViewsAlwaysMoveWithTheArrows() {
         var keys = choices(next: controlJ, previous: controlK)
         keys.arrowsOff = true

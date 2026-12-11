@@ -130,4 +130,26 @@ extension AppSettings {
         guard let key = panelKeys.key(for: command), floeHotkeys.contains(key) else { return nil }
         return .hotkey(key)
     }
+
+    /// Why quick picks the user left as they were have none of Floe's keys: another command or an action has them.
+    /// actionKeys gives the titles of the actions' keys, and is read only when a quick pick has lost its keys.
+    @MainActor
+    func quickPicksGivenAway(actionKeys: () -> [KeyCombination: String]) -> [PanelCommand: PanelKeyCollisionCheck] {
+        let map = panelKeyMap
+        let lost = PanelCommand.quickPickSlots.map(PanelCommand.quickPick).filter { map.keys(for: $0) == nil && panelKeys.isDefault([$0]) }
+        guard !lost.isEmpty else { return [:] }
+        let floes = PanelKeyChoices.defaults()
+        let titles = actionKeys()
+        var reasons: [PanelCommand: PanelKeyCollisionCheck] = [:]
+        // A hotkey that took Floe's keys has its own line, from panelKeyLostToHotkey.
+        for pick in lost {
+            guard let keys = floes[pick], !floeHotkeys.contains(keys) else { continue }
+            if let other = PanelCommand.all.first(where: { map.keys(for: $0) == keys }) {
+                reasons[pick] = .takenByCommand(keys, other)
+            } else if let title = titles[keys] {
+                reasons[pick] = .takenByAction(keys, title: title)
+            }
+        }
+        return reasons
+    }
 }
