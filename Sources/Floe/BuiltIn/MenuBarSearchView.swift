@@ -78,7 +78,8 @@ struct MenuBarSearchView: View {
                                 extra: result.extra,
                                 name: search.displayName(for: result.extra),
                                 selected: index == search.selection,
-                                hint: hints.hint(at: index),
+                                // A rename takes the keys from quick picks, so no row shows them meanwhile.
+                                hint: search.renamingItem == nil ? hints.hint(at: index) : nil,
                                 renameDraft: search.renamingItem == result.extra.id ? $search.renameDraft : nil
                             )
                             .onTapGesture(count: 2) { search.open(result.extra) }
