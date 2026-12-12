@@ -32,7 +32,7 @@ struct PathListingTests {
         PathListing(home: { [home] in home }, asked: { _ in asked }, list: { folder in
             calls.record(folder)
             return disk[folder]
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) }, now: { Date(timeIntervalSince1970: 0) })
+        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
     }
 
     private func answer(_ late: PathListing, for query: String) async -> PathListing.Answer? {
@@ -132,7 +132,7 @@ struct PathListingRaceTests {
             calls.record(folder)
             gate.wait()
             return []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "~/")) {}
         for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
             try? await Task.sleep(for: .milliseconds(5))
@@ -156,7 +156,7 @@ struct PathListingRaceTests {
                 gate.wait()
             }
             return folder == home ? [desktop] : []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "/hung/x")) {}
         // The share is being read before the next path is typed.
         for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
@@ -177,7 +177,7 @@ struct PathListingRaceTests {
                 gate.wait()
             }
             return folder == home ? [desktop] : []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) }, now: { Date(timeIntervalSince1970: 0) })
+        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
         late.start(SearchContext(query: "~/D")) {}
         await late.settled()
         var changes = 0
@@ -203,7 +203,7 @@ struct PathListingRaceTests {
                 return nil
             }
             return []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "/x/a")) {}
         late.forget()
         gate.open()
@@ -215,6 +215,18 @@ struct PathListingRaceTests {
 }
 
 @MainActor
+struct PathListingAreaTests {
+    @Test func fullDiskAccessIsNeverAskedOnlyRefused() async {
+        let late = PathListing(home: { "/Users/me" }, list: { _ in nil }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
+        late.start(SearchContext(query: "~/Library/Mail/x")) {
+            // Read once settled.
+        }
+        await late.settled()
+        #expect(late.answer?.state == .needsAccess(.fullDiskAccess, refused: true))
+    }
+}
+
+@MainActor
 struct PathListingSpotlightTests {
     @Test func entriesShowBeforeSpotlightAnswers() async {
         let gate = Gate()
@@ -222,7 +234,7 @@ struct PathListingSpotlightTests {
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { _ in [.init(name: "a", isFolder: false), .init(name: "b", isFolder: false)] }, lastUsed: { _, _ in
             gate.wait()
             return ["a": day]
-        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         var changes = 0
         late.start(SearchContext(query: "~/")) { changes += 1 }
         await late.settled()
@@ -241,7 +253,7 @@ struct PathListingSpotlightTests {
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { _ in many }, lastUsed: { folder, _ in
             asked.record(folder)
             return [:]
-        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "~/")) {}
         await late.settled()
         try? await Task.sleep(for: .milliseconds(50))
@@ -253,7 +265,7 @@ struct PathListingSpotlightTests {
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { _ in [.init(name: "a", isFolder: false)] }, lastUsed: { folder, _ in
             asked.record(folder)
             return [:]
-        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) }, now: { Date(timeIntervalSince1970: 0) })
+        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
         late.start(SearchContext(query: "~/a")) {}
         await late.settled()
         late.start(SearchContext(query: "~/ab")) {}
@@ -274,7 +286,7 @@ struct PathListingProtectedPathTests {
             calls.record(folder)
             return []
         }, lastUsed: { _, _ in [:] }, area: { path, home, _ in
-            readsLinks ? ProtectedArea.area(resolving: path, home: home) : ProtectedArea.area(resolving: path, home: home, link: { _ in nil })
+            readsLinks ? ProtectedArea.area(resolving: path, home: home) : ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { _ in nil })
         })
         late.start(SearchContext(query: query)) {}
         await late.settled()
@@ -510,7 +522,7 @@ struct PathListingRankingTests {
 
     /// Access was just given: what was shown for the folder before goes, until it is listed again.
     @Test func forgettingDropsTheAnswer() async {
-        let late = PathListing(home: { "/Users/me" }, asked: { _ in false }, list: { _ in [] }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in false }, list: { _ in [] }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "~/Desktop/")) {}
         await late.settled()
         #expect(late.answer?.state == .needsAccess(.homeFolders, refused: false))
@@ -521,6 +533,22 @@ struct PathListingRankingTests {
 
 @MainActor
 struct PathListingAllowedAreaTests {
+    /// Documents was allowed; the cloud folder a link in it leads to was not, so it is asked about before it is read.
+    @Test func aLinkFromAnAllowedAreaIntoAnotherAsksFirst() async {
+        let calls = Calls()
+        let links = ["/Users/me/Documents/work": "/Users/me/Library/CloudStorage/Dropbox"]
+        let late = PathListing(home: { "/Users/me" }, asked: { $0 == .homeFolders }, list: { folder in
+            calls.record(folder)
+            return []
+        }, lastUsed: { _, _ in [:] }, area: { path, home, allowed in
+            ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: allowed.contains)
+        })
+        late.start(SearchContext(query: "~/Documents/work/")) {}
+        await late.settled()
+        #expect(late.answer?.state == .needsAccess(.cloudStorage("Dropbox"), refused: false))
+        #expect(calls.folders.withLock { $0 }.isEmpty)
+    }
+
     /// A folder listed again once its listing is old shows nothing from before while it is read.
     @Test(arguments: [false, true])
     func anOldListingIsNotShownWhileTheFolderIsReadAgain(switchFolders: Bool) async {

@@ -12,32 +12,107 @@ import Testing
 struct ProtectedAreaTests {
     private let home = "/Users/me"
 
-    private func area(_ path: String) -> ProtectedArea? {
-        ProtectedArea.area(containing: path, home: home)
+    private func area(_ path: String, volume: ProtectedArea.VolumeKind? = nil) -> ProtectedArea? {
+        ProtectedArea.area(containing: path, home: home, volumeKind: { _ in volume })
     }
 
-    @Test(arguments: ["/Users/me/Desktop/x", "/Users/me/Documents", "/Users/me/Downloads/a/b"])
-    func theHomeFoldersAskForFolders(path: String) {
-        #expect(area(path) == .homeFolders)
+    @Test(arguments: [
+        ("/Users/me/Library/Mobile Documents/com~apple~CloudDocs/x", ProtectedArea.iCloudDrive),
+        ("/Users/me/Library/Mobile Documents", .iCloudDrive),
+        ("/Users/me/Library/CloudStorage/Dropbox/a", .cloudStorage("Dropbox")),
+        ("/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive", .cloudStorage("GoogleDrive-me@example.com")),
+        ("/Users/me/Library/Containers/com.x.app/Data", .otherAppsData),
+        ("/Users/me/Library/Mail/V10", .fullDiskAccess),
+        ("/Users/me/Library/Messages", .fullDiskAccess),
+        ("/Users/me/Library/Safari", .fullDiskAccess),
+        ("/Users/me/Desktop/x", .homeFolders),
+    ])
+    func areasByPath(path: String, expected: ProtectedArea) {
+        #expect(area(path) == expected)
     }
 
-    @Test(arguments: ["/Users/me", "/Users/me/Library", "/Users/me/Desktopped", "/Users/other/Documents", "/Applications"])
+    @Test(arguments: ["/Users/me/Library", "/Users/me/Library/CloudStorage", "/Users/me/Library/Containers", "/Users/me/Library/Mailbox", "/Applications", "/Volumes"])
     func listedWithoutAsking(path: String) {
         #expect(area(path) == nil)
+    }
+
+    @Test func volumesByKind() {
+        #expect(area("/Volumes/Share/x", volume: .network) == .networkVolume)
+        #expect(area("/Volumes/Stick", volume: .local) == .removableVolume)
+        #expect(area("/Volumes/Macintosh HD/Users", volume: nil) == nil, "the startup disk is not mounted there")
+    }
+
+    @Test func fullDiskAccessIsNeverAskedFor() {
+        #expect(!ProtectedArea.fullDiskAccess.asksMacOS)
+        let asked: [ProtectedArea] = [.homeFolders, .iCloudDrive, .cloudStorage("Dropbox"), .removableVolume, .networkVolume, .otherAppsData]
+        // Worked out before #expect: a key path passed to a call inside it does not compile.
+        let allAsk = asked.allSatisfy(\.asksMacOS)
+        #expect(allAsk)
+    }
+
+    @Test func eachAreaHasItsOwnFlag() {
+        let areas: [ProtectedArea] = [.homeFolders, .iCloudDrive, .cloudStorage("Dropbox"), .cloudStorage("Box"), .removableVolume, .networkVolume, .otherAppsData]
+        #expect(Set(areas.map(\.askedKey)).count == areas.count)
+        #expect(ProtectedArea.homeFolders.askedKey == "permissions.folders.asked")
+        #expect(ProtectedArea.iCloudDrive.askedKey == "permissions.paths.iCloudDrive.asked")
+    }
+
+    @Test func everyAreaOpensAPageInSystemSettings() {
+        let areas: [ProtectedArea] = [.homeFolders, .iCloudDrive, .cloudStorage("Dropbox"), .removableVolume, .networkVolume, .otherAppsData, .fullDiskAccess]
+        #expect(areas.allSatisfy { $0.settingsURL?.scheme == "x-apple.systempreferences" })
+        #expect(ProtectedArea.fullDiskAccess.settingsURL?.query == "Privacy_AllFiles")
+    }
+
+    /// macOS mounts /home on demand and asks before an app reaches it, as it does for a share: a mount that is not on this
+    /// Mac's own disks is a network volume wherever it is.
+    @Test func aMountOffThisMacIsANetworkVolumeWhereverItIs() {
+        let kinds: [String: ProtectedArea.VolumeKind] = ["/System/Volumes/Data": .local, "/System/Volumes/Data/home": .network]
+        #expect(ProtectedArea.area(containing: "/System/Volumes/Data/home", home: home, volumeKind: { kinds[$0] }) == .networkVolume)
+        #expect(ProtectedArea.area(containing: "/System/Volumes/Data", home: home, volumeKind: { kinds[$0] }) == nil)
+        var looked: [String] = []
+        let found = ProtectedArea.area(resolving: "/home/me/x", home: home, volumeKind: { kinds[$0] }, link: { path in
+            looked.append(path)
+            return path == "/home" ? "/System/Volumes/Data/home" : nil
+        })
+        #expect(found == .networkVolume)
+        #expect(!looked.contains { $0.hasPrefix("/System/Volumes/Data/home") }, "nothing on the mount is looked at")
+    }
+
+    @Test func theMountTableKnowsTheStartupDiskIsNoVolume() {
+        #expect(ProtectedArea.mountedVolumeKind("/Volumes/Floe-no-such-volume") == nil)
     }
 
     // MARK: Case and links
 
     /// The startup disk ignores case, so ~/documents is Documents, and opening it would make macOS ask.
-    @Test(arguments: ["/Users/me/documents/x", "/Users/me/DESKTOP", "/users/ME/Downloads"])
-    func aDifferentCaseIsTheSameFolder(path: String) {
-        #expect(area(path) == .homeFolders)
+    @Test(arguments: [
+        ("/Users/me/documents/x", ProtectedArea.homeFolders),
+        ("/Users/me/DESKTOP", .homeFolders),
+        ("/users/ME/Library/mobile documents/x", .iCloudDrive),
+        ("/Users/me/library/containers/com.x.app", .otherAppsData),
+        ("/Users/me/Library/MAIL", .fullDiskAccess),
+    ])
+    func aDifferentCaseIsTheSameFolder(path: String, expected: ProtectedArea) {
+        #expect(area(path) == expected)
+    }
+
+    @Test func aVolumeIsFoundWhateverItsCase() {
+        var asked: [String] = []
+        // The table names the mount as macOS wrote it; the path typed may spell it in another case.
+        let found = ProtectedArea.area(containing: "/volumes/share/x", home: home, volumeKind: { asked.append($0); return $0.lowercased() == "/volumes/share" ? .network : nil })
+        #expect(found == .networkVolume)
+        #expect(asked.map { $0.lowercased() }.contains("/volumes/share"))
+    }
+
+    @Test(arguments: ["/Network", "/Network/Servers/nas", "/network/x"])
+    func theNetworkFolderIsANetworkVolume(path: String) {
+        #expect(area(path) == .networkVolume)
     }
 
     /// Where each path's links lead, as `readlink` would say; a path missing from it is no link.
     private func resolving(_ path: String, links: [String: String], looked: inout [String]) -> ProtectedArea? {
         var seen: [String] = []
-        let found = ProtectedArea.area(resolving: path, home: home, link: { seen.append($0); return links[$0] })
+        let found = ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { seen.append($0); return links[$0] })
         looked = seen
         return found
     }
@@ -63,7 +138,7 @@ struct ProtectedAreaTests {
     /// A home folder reached through a link is still the home folder once the path's links are followed.
     @Test func aHomeFolderBehindALinkIsStillFound() {
         let links = ["/var": "private/var"]
-        let found = ProtectedArea.area(resolving: "/var/home/me/Documents/x", home: "/var/home/me", link: { links[$0] })
+        let found = ProtectedArea.area(resolving: "/var/home/me/Documents/x", home: "/var/home/me", volumeKind: { _ in nil }, link: { links[$0] })
         #expect(found == .homeFolders)
     }
 
@@ -78,18 +153,9 @@ struct ProtectedAreaTests {
         #expect(resolving("/Users/me/l0/x", links: links, looked: &looked) == .homeFolders)
     }
 
-    /// macOS mounts /home on demand and asks before an app reaches it, as it does for a share: a path onto a mount off
-    /// this Mac is found where it is mounted, and nothing on the mount is looked at.
-    @Test func aPathOntoAMountOffThisMacIsFoundWithoutLookingAtTheMount() {
-        let kinds: [String: ProtectedArea.VolumeKind] = ["/System/Volumes/Data": .local, "/System/Volumes/Data/home": .network]
-        var looked: [String] = []
-        let onNetwork = ProtectedArea.isOnNetworkMount("/home/me/x", volumeKind: { kinds[$0] }, link: { path in
-            looked.append(path)
-            return path == "/home" ? "/System/Volumes/Data/home" : nil
-        })
-        #expect(onNetwork)
-        #expect(!looked.contains { $0.hasPrefix("/System/Volumes/Data/home") }, "nothing on the mount is looked at")
-        #expect(!ProtectedArea.isOnNetworkMount("/System/Volumes/Data/x", volumeKind: { kinds[$0] }, link: { _ in nil }))
+    /// Folder names are compared in any case, so one cloud folder typed two ways is asked about once.
+    @Test func aCloudFolderTypedInAnotherCaseSharesItsFlag() {
+        #expect(ProtectedArea.cloudStorage("Dropbox").askedKey == ProtectedArea.cloudStorage("dropbox").askedKey)
     }
 
     /// Inside an area the user allowed, links are followed on; one the user did not allow is not looked into.
@@ -104,11 +170,31 @@ struct ProtectedAreaTests {
         #expect(looked.contains("/Users/me/Documents/work"))
     }
 
+    /// An area the user allowed is looked through to the next one: a link in Documents may lead into a cloud folder
+    /// that was never asked about.
+    @Test func anAllowedAreaIsLookedThroughToTheNextOne() {
+        let links = ["/Users/me/Documents/work": "/Users/me/Library/CloudStorage/Dropbox"]
+        let path = "/Users/me/Documents/work/x"
+        #expect(ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }) == .homeFolders)
+        #expect(ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: { $0 == .homeFolders }) == .cloudStorage("Dropbox"))
+        #expect(ProtectedArea.areas(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: { _ in true }) == [.homeFolders, .cloudStorage("Dropbox")])
+        // With nothing further along, the area that decides is the allowed one the path is in.
+        #expect(ProtectedArea.area(resolving: "/Users/me/Documents/a", home: home, volumeKind: { _ in nil }, link: { _ in nil }, allows: { $0 == .homeFolders }) == .homeFolders)
+    }
+
     @Test func aLoopOfLinksEnds() {
         var looked: [String] = []
         let found = resolving("/Users/me/a/x", links: ["/Users/me/a": "/Users/me/b", "/Users/me/b": "/Users/me/a"], looked: &looked)
         #expect(found == nil)
         // Each of the disk's 32 links is asked about with the parts before it.
         #expect(looked.count < 200)
+    }
+
+    /// `getmntinfo` hands every caller the same buffer; a listing and the search may read the table at once.
+    @Test func theMountTableCanBeReadFromManyThreadsAtOnce() {
+        DispatchQueue.concurrentPerform(iterations: 200) { index in
+            _ = ProtectedArea.mountedVolumeKind("/Volumes/Floe-no-such-volume-\(index)")
+        }
+        #expect(ProtectedArea.mountedVolumeKind("/Volumes/Floe-no-such-volume") == nil)
     }
 }

@@ -12,7 +12,8 @@ import AppKit
 struct PathEnvironment {
     /// Whether the user asked for the area from Floe: until then nothing in it is listed.
     var asked: (ProtectedArea) -> Bool = { _ in false }
-    /// Asks for the area.
+    /// Asks for the area. Listing a folder in it afterwards is what makes macOS ask, for an area with no permission of
+    /// its own.
     var request: (ProtectedArea) -> Void = { _ in
         // Asks for nothing.
     }
@@ -23,12 +24,24 @@ struct PathEnvironment {
     }
 
     /// Desktop, Documents and Downloads go through `folders`, the permission the welcome and Settings show, which keeps
-    /// its flag in `defaults`.
-    static func live(folders: Permission?, defaults: UserDefaults) -> Self {
+    /// its own flag. Every other area keeps its flag in `defaults`, and its page is opened with `open`.
+    static func live(folders: Permission?, defaults: UserDefaults, open: @escaping (URL) -> Void) -> Self {
         Self(
             asked: { defaults.bool(forKey: $0.askedKey) },
-            request: { _ in folders?.performRequest() },
-            openSettings: { _ in folders?.openSettingsPane() }
+            request: { area in
+                if area == .homeFolders {
+                    folders?.performRequest()
+                } else {
+                    defaults.set(true, forKey: area.askedKey)
+                }
+            },
+            openSettings: { area in
+                if area == .homeFolders {
+                    folders?.openSettingsPane()
+                } else if let url = area.settingsURL {
+                    open(url)
+                }
+            }
         )
     }
 }

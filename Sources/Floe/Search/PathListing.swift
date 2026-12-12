@@ -127,11 +127,12 @@ final class PathListing {
             // followed through to the next, which may not be.
             var allowed: Set<ProtectedArea> = []
             var found = await Task.detached { [allowed] in area(folder, home, allowed) }.value
-            while let next = found, !allowed.contains(next), asked(next) {
+            while let next = found, !allowed.contains(next), !next.asksMacOS || asked(next) {
                 allowed.insert(next)
                 found = await Task.detached { [allowed] in area(folder, home, allowed) }.value
             }
-            if let found, !asked(found) {
+            // Full Disk Access has no prompt: its folders are listed, and refused unless it was switched on.
+            if let found, found.asksMacOS, !asked(found) {
                 // Nothing in the area is read until the user asks for it.
                 self?.finish(folder, state: .needsAccess(found, refused: false), generation: generation)
                 return

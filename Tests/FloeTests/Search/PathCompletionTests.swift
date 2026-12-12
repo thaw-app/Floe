@@ -144,13 +144,14 @@ struct PathProtectionTests {
     private func protection(listing folder: String) -> (String) -> Bool {
         let links = links
         return PathCompletion.protection(listing: folder) { path, allows in
-            ProtectedArea.areas(resolving: path, home: "/Users/me", link: { links[$0] }, allows: allows)
+            ProtectedArea.areas(resolving: path, home: "/Users/me", volumeKind: { $0 == "/Volumes/NAS" ? .network : nil }, link: { links[$0] }, allows: allows)
         }
     }
 
     @Test func anotherAreaIsProtectedFromWhereverItIsReached() {
         #expect(protection(listing: "/Users/me")("/Users/me/Desktop"))
         #expect(!protection(listing: "/Users/me")("/Users/me/work"))
+        #expect(protection(listing: "/Users/me/Documents")("/Users/me/Documents/cloud"))
         #expect(protection(listing: "/Volumes/NAS/dir")("/Volumes/NAS/dir/desk"))
     }
 
@@ -170,7 +171,7 @@ struct PathProtectionTests {
 struct PathLastUsedTests {
     private let now = Date(timeIntervalSince1970: 100 * 86400)
     /// The protected areas of a home folder at /Users/me, with no disk read.
-    private let protected: (String) -> Bool = { ProtectedArea.area(containing: $0, home: "/Users/me") != nil }
+    private let protected: (String) -> Bool = { ProtectedArea.area(containing: $0, home: "/Users/me", volumeKind: { _ in nil }) != nil }
 
     @Test func eachEntryIsReadAndOldUseIsLeftOut() {
         var read: [String] = []

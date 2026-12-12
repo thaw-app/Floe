@@ -43,7 +43,7 @@ nonisolated struct FileResult: Identifiable, Equatable, Sendable {
         return path == home || path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }
 
-    private static var iCloudDriveName: String {
+    static var iCloudDriveName: String {
         String(localized: "iCloud Drive", bundle: .floe)
     }
 

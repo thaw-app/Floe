@@ -177,16 +177,7 @@ nonisolated enum PathCompletion {
         areas: @escaping Areas = { ProtectedArea.areas(resolving: $0, home: FileManager.default.homeDirectoryForCurrentUser.path, allows: $1) }
     ) -> (String) -> Bool {
         let inside = Set(areas(folder) { _ in true })
-        // The network has no area to allow yet: a path on it is protected, unless the folder listed is on it too.
-        let listsTheNetwork = isOnTheNetwork(folder)
-        return { path in areas(path, inside.contains).contains { !inside.contains($0) } || (!listsTheNetwork && isOnTheNetwork(path)) }
-    }
-
-    /// Whether a path, its links followed, is on the network: under /Volumes, /Network or mounted anywhere else, as
-    /// /home is. macOS asks before an app reaches one.
-    private static func isOnTheNetwork(_ path: String) -> Bool {
-        let lower = path.lowercased()
-        return lower.hasPrefix("/volumes/") || lower == "/network" || lower.hasPrefix("/network/") || ProtectedArea.isOnNetworkMount(path)
+        return { path in areas(path, inside.contains).contains { !inside.contains($0) } }
     }
 
     /// Use older than this is left out, as it says little about what the user opens now.

@@ -20,7 +20,7 @@ struct PathTabTests {
     private func makeModel(_ entries: [PathCompletion.Entry]) -> LauncherModel {
         let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
         let home = home
-        model.pathListing = PathListing(home: { home }, asked: { _ in true }, list: { $0 == home ? entries : nil }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        model.pathListing = PathListing(home: { home }, asked: { _ in true }, list: { $0 == home ? entries : nil }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         return model
     }
 
@@ -49,7 +49,7 @@ struct PathTabTests {
             spotlight.wait()
             answered.withLock { $0 = true }
             return ["FloeHold 9": Date()]
-        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home) })
+        }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         await type("~/FloeHold", in: model)
         try pick(model)
         let picked = model.selectedRootItem?.id
@@ -214,4 +214,54 @@ struct PathTabTests {
         #expect(PathCompletion.completion(of: "invoice", with: file, home: "/Users/me") == nil)
         #expect(PathCompletion.completion(of: "~/inv", with: file, home: "/Users/me") == "~/invoice.pdf")
     }
+
+    /// The environment `LauncherWindow` hands the launcher, with defaults and System Settings of the test's own.
+    private func live(_ defaults: UserDefaults, opened: Opened) -> PathEnvironment {
+        .live(folders: nil, defaults: defaults) { opened.urls.append($0) }
+    }
+
+    @Test func returnOnTheAccessRowSetsItsFlagThenListsAgain() async {
+        let defaults = MemoryDefaults()
+        let opened = Opened()
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.features.paths.environment = live(defaults, opened: opened)
+        let home = home
+        let drive = home + "/Library/Mobile Documents"
+        let paths = model.features.paths
+        model.pathListing = PathListing(home: { home }, asked: { paths.environment.asked($0) }, list: { $0 == drive ? [PathCompletion.Entry(name: "Notes", isFolder: true)] : nil }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
+        await type("~/Library/Mobile Documents/No", in: model)
+        #expect(model.results.contains { $0.id == "path-access:iCloudDrive" })
+
+        model.openScopeResult(.pathAccess(.iCloudDrive, refused: false))
+        await model.pathListing.settled()
+        #expect(defaults.bool(forKey: ProtectedArea.iCloudDrive.askedKey))
+        #expect(model.results.contains { $0.id == "file:\(drive)/Notes" })
+        #expect(opened.urls.isEmpty)
+    }
+
+    @Test func returnOnARefusedAreaOpensItsPageInSystemSettings() {
+        let defaults = MemoryDefaults()
+        let opened = Opened()
+        let model = makeModel([])
+        model.features.paths.environment = live(defaults, opened: opened)
+        model.openScopeResult(.pathAccess(.networkVolume, refused: true))
+        #expect(opened.urls == [ProtectedArea.networkVolume.settingsURL].compactMap(\.self))
+        #expect(!defaults.bool(forKey: ProtectedArea.networkVolume.askedKey), "only asking sets the flag")
+    }
+
+    /// The home folders are asked for by the Folders permission, which keeps its own flag.
+    @Test func theHomeFoldersAreLeftToTheirPermission() {
+        let defaults = MemoryDefaults()
+        let opened = Opened()
+        let environment = live(defaults, opened: opened)
+        environment.request(.homeFolders)
+        environment.openSettings(.homeFolders)
+        #expect(!defaults.bool(forKey: ProtectedArea.homeFolders.askedKey))
+        #expect(opened.urls.isEmpty)
+    }
+}
+
+/// The pages of System Settings a test's environment was asked to open.
+private final class Opened {
+    var urls: [URL] = []
 }

@@ -13,6 +13,16 @@ import Foundation
 nonisolated enum ProtectedArea: Hashable, Sendable {
     /// Desktop, Documents and Downloads, which the Folders permission asks for together.
     case homeFolders
+    case iCloudDrive
+    /// One cloud provider's files, by the name of its folder in ~/Library/CloudStorage, such as `Dropbox`.
+    case cloudStorage(String)
+    /// A disk plugged into this Mac, mounted in /Volumes.
+    case removableVolume
+    case networkVolume
+    /// The folders other apps keep their data in.
+    case otherAppsData
+    /// Mail, Messages and Safari's data. macOS never asks for these: only Full Disk Access opens them.
+    case fullDiskAccess
 
     /// How a volume is stored, as the mount table says: on this Mac's own disks, or off it.
     enum VolumeKind: Sendable {
@@ -20,14 +30,38 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     }
 
     private static let homeFolderNames: Set<String> = ["desktop", "documents", "downloads"]
+    private static let fullDiskAccessNames: Set<String> = ["mail", "messages", "safari"]
 
     /// The area a path is in, or nil when macOS lets Floe list it without asking. Names are compared in any case, as
-    /// the startup disk compares them: ~/documents is Documents. Nothing here reads the disk.
-    static func area(containing path: String, home: String) -> ProtectedArea? {
-        let lower = path.split(separator: "/").map { $0.lowercased() }
+    /// the startup disk compares them: ~/documents is Documents. Nothing here reads the disk; a volume's kind comes
+    /// from the mount table, which answers without waiting on a share that is out of reach.
+    static func area(containing path: String, home: String, volumeKind: (String) -> VolumeKind? = mountedVolumeKind) -> ProtectedArea? {
+        let parts = path.split(separator: "/").map(String.init)
+        let lower = parts.map { $0.lowercased() }
+        // The network's servers are mounted under /Network as they are asked for. Any other mount that is not on this
+        // Mac's own disks is a network volume too, wherever it is, as /home, which macOS mounts on demand, is. It is
+        // found where it is mounted: following a path's links checks each part on the way.
+        if lower.first == "network" || volumeKind(path) == .network {
+            return .networkVolume
+        }
+        if parts.count >= 2, lower[0] == "volumes" {
+            return volumeKind("/Volumes/" + parts[1]).map { $0 == .network ? .networkVolume : .removableVolume }
+        }
         let homeParts = home.split(separator: "/").map { $0.lowercased() }
         guard lower.count > homeParts.count, Array(lower.prefix(homeParts.count)) == homeParts else { return nil }
-        return homeFolderNames.contains(lower[homeParts.count]) ? .homeFolders : nil
+        let inside = Array(parts.dropFirst(homeParts.count))
+        let insideLower = Array(lower.dropFirst(homeParts.count))
+        if homeFolderNames.contains(insideLower[0]) {
+            return .homeFolders
+        }
+        guard insideLower[0] == "library", inside.count >= 2 else { return nil }
+        switch insideLower[1] {
+        case "mobile documents": return .iCloudDrive
+        case "cloudstorage": return inside.count >= 3 ? .cloudStorage(inside[2]) : nil
+        case "containers": return inside.count >= 3 ? .otherAppsData : nil
+        case let name where fullDiskAccessNames.contains(name): return .fullDiskAccess
+        default: return nil
+        }
     }
 
     /// The area that decides whether a path may be read, once its links are followed: ~/work, a link to
@@ -36,10 +70,11 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     static func area(
         resolving path: String,
         home: String,
+        volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
     ) -> ProtectedArea? {
-        let met = areas(resolving: path, home: home, link: link, allows: allows)
+        let met = areas(resolving: path, home: home, volumeKind: volumeKind, link: link, allows: allows)
         return met.first { !allows($0) } ?? met.last
     }
 
@@ -51,35 +86,20 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     static func areas(
         resolving path: String,
         home: String,
+        volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
     ) -> [ProtectedArea] {
         let home = walk(home, link: link) { _ in false } ?? home
         var met: [ProtectedArea] = []
         _ = walk(path, link: link) { part in
-            guard let found = area(containing: part, home: home) else { return false }
+            guard let found = area(containing: part, home: home, volumeKind: volumeKind) else { return false }
             if met.last != found {
                 met.append(found)
             }
             return !allows(found)
         }
         return met
-    }
-
-    /// Whether a path, its links followed, leads onto a mount that is not on this Mac's own disks, such as a share or
-    /// /home, which macOS mounts on demand. macOS asks before an app reaches one, so nothing on it is looked at: the
-    /// path is followed only as far as where it is mounted.
-    static func isOnNetworkMount(
-        _ path: String,
-        volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
-        link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) }
-    ) -> Bool {
-        var found = false
-        _ = walk(path, link: link) { part in
-            found = volumeKind(part) == .network
-            return found
-        }
-        return found
     }
 
     /// Follows the links in a path part by part, until `stops` holds for the path so far, and answers where it ended.
@@ -136,10 +156,22 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
         return nil
     }
 
+    /// Whether macOS shows a prompt for the area. Full Disk Access is only ever switched on in System Settings.
+    var asksMacOS: Bool {
+        self != .fullDiskAccess
+    }
+
     /// The area as a sentence names it.
     var name: String {
         switch self {
         case .homeFolders: String(localized: "Desktop, Documents and Downloads", bundle: .floe, comment: "Three folders, in a sentence such as: Allow access to Desktop, Documents and Downloads.")
+        case .iCloudDrive: FileResult.iCloudDriveName
+        // A provider's folder is its name, then a dash and the account: GoogleDrive-me@example.com.
+        case let .cloudStorage(folder): String(folder.prefix { $0 != "-" })
+        case .removableVolume: String(localized: "this disk", bundle: .floe, comment: "A disk plugged into the Mac, in a sentence such as: Allow access to this disk.")
+        case .networkVolume: String(localized: "this network share", bundle: .floe, comment: "In a sentence such as: Allow access to this network share.")
+        case .otherAppsData: String(localized: "other apps' data", bundle: .floe, comment: "In a sentence such as: Allow access to other apps' data.")
+        case .fullDiskAccess: String(localized: "this folder without Full Disk Access", bundle: .floe, comment: "Full Disk Access is the name of a permission in System Settings. In a sentence such as: Floe can't read this folder without Full Disk Access.")
         }
     }
 
@@ -147,6 +179,23 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     var askedKey: String {
         switch self {
         case .homeFolders: "permissions.folders.asked"
+        case .iCloudDrive: "permissions.paths.iCloudDrive.asked"
+        // Folder names are compared in any case, so the flag is too.
+        case let .cloudStorage(folder): "permissions.paths.cloudStorage.\(folder.lowercased()).asked"
+        case .removableVolume: "permissions.paths.removableVolume.asked"
+        case .networkVolume: "permissions.paths.networkVolume.asked"
+        case .otherAppsData: "permissions.paths.otherAppsData.asked"
+        case .fullDiskAccess: "permissions.paths.fullDiskAccess.asked"
         }
+    }
+
+    /// The page of Privacy & Security where the user allows the area after refusing it.
+    var settingsURL: URL? {
+        let pane = switch self {
+        case .fullDiskAccess: "Privacy_AllFiles"
+        case .otherAppsData: "Privacy"
+        default: "Privacy_FilesAndFolders"
+        }
+        return URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")
     }
 }
