@@ -49,3 +49,18 @@ extension CalculatorSearch: LateAnswer {
         context.calculation = row
     }
 }
+
+extension PathListing: LateAnswer {
+    /// A local folder lists in a moment, and the search bar waits before it shows the spinner; a network share may not.
+    var showsProgress: Bool {
+        isListing
+    }
+
+    func start(_ context: SearchContext, onChange: @escaping () -> Void) {
+        search(context, onChange: onChange)
+    }
+
+    func answer(into context: inout SearchContext) {
+        context.pathListing = answer
+    }
+}

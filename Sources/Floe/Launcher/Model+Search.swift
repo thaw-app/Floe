@@ -10,7 +10,8 @@ import Foundation
 extension LauncherModel {
     /// An untouched selection follows the new pinned answer, the dictionary's or the calculator's; an explicitly selected row stays selected.
     func showLateAnswers() {
-        let followsFirst = selection == 0
+        // A first row the user moved to with the arrows was picked as surely as any other.
+        let followsFirst = selection == 0 && !typing.isBrowsing
         rootAnswer?.update { [lateAnswers] context in
             lateAnswers.forEach { $0.answer(into: &context) }
         }
@@ -18,6 +19,17 @@ extension LauncherModel {
         if followsFirst {
             selection = 0
         }
+    }
+
+    func tellTheSelectedRow() {
+        rowSelection.select(results.indices.contains(selection) ? results[selection].id : nil)
+    }
+
+    func selectionMoved() {
+        tellTheSelectedRow()
+        // A picked row stays where it is, the first one too once the arrows moved: a late ranking of the completions
+        // waits for the next key. A new query clears both before it resets the selection.
+        pathListing.holdsOrder = typing.isBrowsing || selection != 0
     }
 
     /// Everything the search providers may know, read once per search.

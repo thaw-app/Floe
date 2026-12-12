@@ -83,6 +83,10 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             .sink { [weak self] size in self?.panel?.resizeKeepingTop(to: size) }
             .store(in: &cancellables)
         followSearchSettings()
+        model.features.paths.environment = .live(
+            folders: AppPermissions.shared.others.first { $0.key == FeaturePermissions.foldersKey },
+            defaults: .standard
+        )
         AppPermissions.shared.onPermissionTransition = { [weak self] permission, granted in
             guard granted, permission === AppPermissions.shared.accessibility else { return }
             self?.model.accessibilityWasGranted()

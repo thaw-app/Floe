@@ -15,7 +15,7 @@ extension LauncherModel {
     }
 
     /// A key that means something only on the selected row: its owner's keys, then the keys of the rows of its
-    /// Actions menu, then Tab, which completes a shell suggestion or lists an application's recently used files,
+    /// Actions menu, then Tab, which completes a shell suggestion or a typed path or lists an application's recently used files,
     /// and Space, which shows a file in Quick Look once the arrows have moved to it. False for any other key.
     func handleRowKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
         let item = selectedRootItem

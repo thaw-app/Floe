@@ -217,18 +217,7 @@ nonisolated enum ShellSuggestions {
     static func entriesOnDisk(_ folder: String) -> [String] {
         let path = (folder as NSString).expandingTildeInPath
         let base = path.hasPrefix("/") ? path : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(path).path
-        // Each entry's kind arrives with the listing, so no entry is asked about one by one.
-        let listed = (try? FileManager.default.contentsOfDirectory(
-            at: URL(fileURLWithPath: base, isDirectory: true),
-            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]
-        )) ?? []
-        return listed.map { url in
-            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            // A link says it is no folder, so the link is followed: /tmp is one.
-            let target = values?.isSymbolicLink == true ? try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]) : values
-            let isFolder = target?.isDirectory == true
-            return isFolder ? url.lastPathComponent + "/" : url.lastPathComponent
-        }
+        return PathCompletion.list(base)?.map { $0.isFolder ? $0.name + "/" : $0.name } ?? []
     }
 
     private static let programNames = TimedCache<Int, [String]>()

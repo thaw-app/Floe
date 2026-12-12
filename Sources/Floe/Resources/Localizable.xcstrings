@@ -846,6 +846,9 @@
     "Allow access" : {
 
     },
+    "Allow access to %@ to complete paths here" : {
+      "comment" : "The placeholder names folders, such as: Desktop, Documents and Downloads."
+    },
     "Allow it in System Settings, Privacy and Security, Automation." : {
 
     },
@@ -1736,6 +1739,9 @@
         }
       }
     },
+    "Desktop, Documents and Downloads" : {
+      "comment" : "Three folders, in a sentence such as: Allow access to Desktop, Documents and Downloads."
+    },
     "Desktop, Documents and Downloads, for fast file search. macOS asks per folder." : {
       "comment" : "One line on a permission card in the welcome."
     },
@@ -2085,6 +2091,9 @@
     },
     "Floe can't fill {%@}." : {
       "comment" : "Why a quicklink was left out of an import. The placeholder is a Raycast placeholder such as clipboard."
+    },
+    "Floe can't read %@. Allow it in System Settings" : {
+      "comment" : "The placeholder names folders, such as: Desktop, Documents and Downloads."
     },
     "Floe can't show this view yet" : {
       "comment" : "Shown when an extension command uses a kind of view Floe doesn't draw."
@@ -3496,6 +3505,9 @@
     },
     "Path" : {
       "comment" : "A label before the place of a command line tool on disk."
+    },
+    "Paths" : {
+      "comment" : "The title over the files and folders that complete a typed path."
     },
     "People" : {
 

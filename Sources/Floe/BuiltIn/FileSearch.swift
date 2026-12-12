@@ -17,6 +17,9 @@ nonisolated struct FileResult: Identifiable, Equatable, Sendable {
     let lastUsed: Date?
     /// The offsets of the letters of the name that the query matched, when the index found the file.
     var matched: [Int] = []
+    /// The type whose icon the row shows in place of the file's own, which is read from the file and, for a folder, from
+    /// inside it. Set for a typed path's completions, whose entries Floe never looks into.
+    var iconKind: String?
     var id: String {
         url.path
     }

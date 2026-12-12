@@ -164,7 +164,7 @@ extension LauncherModel {
     static func keepsItsPlace(_ item: RootItem) -> Bool {
         switch item {
         case .calculator, .emoji, .searchFiles, .event, .quicklink: false
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess: false
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess: false
         case .browserTab: false
         case let .focus(request, _): request == .toggle
         case .askAI, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: false

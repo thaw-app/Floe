@@ -31,6 +31,7 @@ enum RootSearch {
         AppleShortcutSearchProvider(),
         QuicklinkSearchProvider(),
         TypedLocationSearchProvider(),
+        PathSearchProvider(),
         CalculatorSearchProvider(),
         ScriptArgumentsSearchProvider(),
         AskAISearchProvider(),
@@ -83,6 +84,7 @@ extension DefinitionSearchProvider: LateSearchProvider {}
 extension CalculatorSearchProvider: LateSearchProvider {}
 /// It gives way to the calculator's answer.
 extension TypedLocationSearchProvider: LateSearchProvider {}
+extension PathSearchProvider: LateSearchProvider {}
 
 /// What the providers answered for one search, asked and ranked once. Rows that arrive later join it without the
 /// providers being asked again, so a row made fresh each time it is asked for, such as a UUID or a password, keeps its value.

@@ -17,6 +17,13 @@ extension LauncherModel {
         openAsFloeDoes(item, flags: flags)
     }
 
+    /// A scope's row is found just now and gone next time: opening one records no frecency entry. A completion of the
+    /// typed path is the exception, as its feature decides.
+    private func openFoundJustNow(_ item: RootItem, flags: NSEvent.ModifierFlags) {
+        features.paths.opened(item)
+        (scopeResultOpener ?? { self.openScopeResult($0, flags: flags) })(item)
+    }
+
     /// Executes the selected root result, including routing Settings rows to their requested page. The keys held
     /// reach the emoji and shell rows, which give them a meaning.
     func openAsFloeDoes(_ item: RootItem, flags: NSEvent.ModifierFlags = []) {
@@ -25,8 +32,7 @@ extension LauncherModel {
             return
         }
         if item.isScopeResult {
-            // Found just now and gone next time: opening one records no frecency entry.
-            (scopeResultOpener ?? { self.openScopeResult($0, flags: flags) })(item)
+            openFoundJustNow(item, flags: flags)
             return
         }
         if case let .askAI(question) = item {

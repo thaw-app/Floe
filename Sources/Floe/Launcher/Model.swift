@@ -31,7 +31,7 @@ final class LauncherModel: ObservableObject {
     }
 
     @Published var selection = 0 {
-        didSet { tellTheSelectedRow() }
+        didSet { selectionMoved() }
     }
 
     /// The modifiers held while the panel is key, for quick-pick keys shown only while theirs are down.
@@ -44,10 +44,6 @@ final class LauncherModel: ObservableObject {
     let refusal = ReturnRefusal()
     /// The alert sound, for a key that has nothing to act on. Tests count it instead.
     var beep: () -> Void = { NSSound.beep() }
-
-    private func tellTheSelectedRow() {
-        rowSelection.select(results.indices.contains(selection) ? results[selection].id : nil)
-    }
 
     /// Runs extension commands and keeps the one on screen.
     let runner = ExtensionRunner()
@@ -110,9 +106,10 @@ final class LauncherModel: ObservableObject {
     var rootAnswer: RootSearchAnswer?
     lazy var definitionSearch = DefinitionSearch()
     lazy var calculatorSearch = CalculatorSearch()
+    lazy var pathListing = PathListing(asked: { [weak self] in self?.features.paths.environment.asked($0) ?? false })
     /// The work each ordinary search starts that answers after the list is shown.
     var lateAnswers: [any LateAnswer] {
-        [definitionSearch, calculatorSearch]
+        [definitionSearch, calculatorSearch, pathListing]
     }
 
     let settings: AppSettings
