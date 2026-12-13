@@ -39,6 +39,8 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case tileWindowRight
     case tileWindowTop
     case tileWindowBottom
+    case moveWindowToNextDisplay
+    case moveWindowToPreviousDisplay
     case maximizeWindow
     case centerWindow
 
@@ -77,6 +79,8 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .tileWindowRight: return String(localized: "Tile Window Right", bundle: .floe, comment: "A command that moves the window in front to the right half of the screen.")
         case .tileWindowTop: return String(localized: "Tile Window Top", bundle: .floe, comment: "A command that moves the window in front to the top half of the screen.")
         case .tileWindowBottom: return String(localized: "Tile Window Bottom", bundle: .floe, comment: "A command that moves the window in front to the bottom half of the screen.")
+        case .moveWindowToNextDisplay: return String(localized: "Move Window to Next Display", bundle: .floe, comment: "A command that moves the window in front to the next display.")
+        case .moveWindowToPreviousDisplay: return String(localized: "Move Window to Previous Display", bundle: .floe, comment: "A command that moves the window in front to the previous display.")
         case .maximizeWindow: return String(localized: "Maximize Window", bundle: .floe, comment: "A command that makes the window in front fill the screen, without entering full screen.")
         case .centerWindow: return String(localized: "Center Window", bundle: .floe, comment: "A command that moves the window in front to the middle of its screen, keeping its size.")
         }
@@ -113,6 +117,8 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .tileWindowRight: return "rectangle.righthalf.filled"
         case .tileWindowTop: return "rectangle.tophalf.filled"
         case .tileWindowBottom: return "rectangle.bottomhalf.filled"
+        case .moveWindowToNextDisplay: return "inset.filled.righthalf.arrow.right.rectangle"
+        case .moveWindowToPreviousDisplay: return "inset.filled.lefthalf.arrow.left.rectangle"
         case .maximizeWindow: return "rectangle.fill"
         case .centerWindow: return "rectangle.center.inset.filled"
         }
@@ -149,6 +155,8 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .tileWindowRight: String(localized: "right half, snap right, window right, window management", bundle: .floe, comment: "Words that find the Tile Window Right command, separated by commas.")
         case .tileWindowTop: String(localized: "top half, snap top, window top, window management", bundle: .floe, comment: "Words that find the Tile Window Top command, separated by commas.")
         case .tileWindowBottom: String(localized: "bottom half, snap bottom, window bottom, window management", bundle: .floe, comment: "Words that find the Tile Window Bottom command, separated by commas.")
+        case .moveWindowToNextDisplay: String(localized: "next display, next screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Next Display command, separated by commas.")
+        case .moveWindowToPreviousDisplay: String(localized: "previous display, previous screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Previous Display command, separated by commas.")
         case .maximizeWindow: String(localized: "maximize, maximise, fullscreen, fill screen, window management", bundle: .floe, comment: "Words that find the Maximize Window command, separated by commas.")
         case .centerWindow: String(localized: "center, centre, middle, window center, window management", bundle: .floe, comment: "Words that find the Center Window command, separated by commas.")
         }
@@ -201,6 +209,10 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         }
         if let tile {
             WindowTiling.tileFrontWindow(to: tile, say: say)
+            return
+        }
+        if let displayStep {
+            WindowTiling.moveFrontWindow(by: displayStep, say: say)
             return
         }
         performBuiltIn(say: say)
