@@ -384,6 +384,16 @@ struct IconThumbnailTests {
         #expect(loaded.image(for: first) != nil)
         #expect(loaded.image(for: second) == nil)
         #expect(loaded.image(for: Self.key(.workspace(path: "/Applications/First.app"), scale: 1)) == nil)
+        #expect(loaded.standIn(for: second) == nil, "only an image an extension redraws stands in for the next")
+    }
+
+    @Test func aRedrawnInlineIconStandsInForTheNextOnlyAtTheSameSize() {
+        let ring = LoadedIcon(key: Self.key(.data(uri: "data:image/svg+xml;base64,AAAA")), image: Self.solidImage(width: 48, height: 48))
+        #expect(ring.standIn(for: Self.key(.data(uri: "data:image/svg+xml;base64,BBBB"))) != nil)
+        #expect(ring.standIn(for: Self.key(.data(uri: "data:image/svg+xml;base64,BBBB"), scale: 1)) == nil)
+        #expect(ring.standIn(for: Self.key(.workspace(path: "/Applications/First.app"))) == nil)
+        let app = LoadedIcon(key: Self.key(.workspace(path: "/Applications/First.app")), image: Self.solidImage(width: 48, height: 48))
+        #expect(app.standIn(for: Self.key(.data(uri: "data:image/svg+xml;base64,BBBB"))) == nil)
     }
 }
 

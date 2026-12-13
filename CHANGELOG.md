@@ -32,6 +32,7 @@ these four.
 ### Fixed
 
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
+- **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 
 ## [0.7.0] - 2026-12-10
 
