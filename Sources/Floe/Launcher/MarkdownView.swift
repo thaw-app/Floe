@@ -26,6 +26,12 @@ struct MarkdownView: View {
     }
 }
 
+extension EnvironmentValues {
+    /// How tall an image can be and still be seen whole without scrolling, where the text sits in a pane that scrolls.
+    /// Raycast extensions size their charts to fit Raycast's pane, so one drawn taller is shrunk to this.
+    @Entry var markdownVisibleHeight: CGFloat = .infinity
+}
+
 /// Markdown that arrives as text and seldom changes, parsed once per text and not once per evaluation.
 struct MarkdownTextView: View {
     let text: String
@@ -93,7 +99,8 @@ private struct MarkdownBlocks: View {
                         .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: ThawRadius.row))
                 case let .image(url):
                     if loadsImages {
-                        MarkdownImage(url: url)
+                        // Centered in the pane, as Raycast draws an image.
+                        MarkdownImage(url: url).frame(maxWidth: .infinity)
                     } else {
                         paragraph(MarkdownContent.link(to: url))
                     }
@@ -105,31 +112,55 @@ private struct MarkdownBlocks: View {
     }
 }
 
-/// A picture in the text, decoded no larger than it can be drawn: the panel's width, and 260 pt high.
+/// An image in the text, decoded no larger than it can be drawn. It is drawn at the size the extension asks for
+/// with `raycast-width` and `raycast-height`, else across the panel and 260 pt high at most; never wider than the panel.
 private struct MarkdownImage: View {
     let url: URL
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.markdownVisibleHeight) private var visibleHeight
     @State private var image: CGImage?
 
     private static let maxHeight: CGFloat = 260
-    /// Wider than the launcher's panel, so a wide picture is still sharp across it.
+    /// Wider than the launcher's panel, so a wide image is still sharp across it.
     private static let maxWidth: CGFloat = 900
 
+    private var size: RaycastImageSize {
+        RaycastImageSize(url)
+    }
+
+    /// The room the image may fill, in points. A size asked for lifts the 260 pt limit.
+    private var room: (width: CGFloat, height: CGFloat) {
+        let size = size
+        if size.isEmpty {
+            return (Self.maxWidth, Self.maxHeight)
+        }
+        return (min(size.width ?? Self.maxWidth, Self.maxWidth), min(size.height ?? Self.maxWidth, Self.maxWidth))
+    }
+
     var body: some View {
+        let size = size
         Group {
             if let image {
                 Image(decorative: image, scale: displayScale).resizable().scaledToFit()
             } else {
-                Color.primary.opacity(0.05)
+                // Until the first image is ready its height is not known, unless the extension gave it.
+                Color.primary.opacity(0.05).frame(height: size.isEmpty ? nil : min(size.height ?? Self.maxHeight, Self.maxHeight))
             }
         }
-        .frame(maxHeight: Self.maxHeight)
+        // A size asked for is kept within the height that shows without scrolling, as it would be in Raycast.
+        .frame(maxWidth: size.width ?? .infinity, maxHeight: size.isEmpty ? Self.maxHeight : min(size.height ?? .infinity, visibleHeight))
         .task(id: url) {
-            image = nil
-            let picture = await RemoteImage.picture(at: url, maxPixels: Int(Self.maxWidth * displayScale))
-            // A fetch for an address no longer shown must not replace the picture of the one that is.
+            // The image shown stays until the next one is ready, so a chart an extension redraws does not flash.
+            let room = room
+            let maxWidth = Int(room.width * displayScale)
+            let maxHeight = Int(room.height * displayScale)
+            // An image written into the text is decoded here; only one on the web is fetched.
+            let decoded = url.scheme?.lowercased() == "data"
+                ? await InlineImage.image(at: url, maxWidth: maxWidth, maxHeight: maxHeight)
+                : await RemoteImage.image(at: url, maxWidth: maxWidth, maxHeight: maxHeight)
+            // A fetch for an address no longer shown must not replace the image of the one that is.
             guard !Task.isCancelled else { return }
-            image = picture
+            image = decoded
         }
     }
 }

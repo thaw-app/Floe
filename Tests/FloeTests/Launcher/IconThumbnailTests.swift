@@ -101,13 +101,63 @@ struct IconThumbnailTests {
         #expect(cache.image(for: key) == nil)
     }
 
-    @Test func aMarkdownPictureIsDecodedNoLargerThanItsLongerSideAllows() throws {
-        let image = try #require(RemoteImage.image(from: Self.pngData(width: 4000, height: 1000), maxPixels: 800))
+    @Test func raycastsSizeOptionsAreCutFromTheEndOfAnInlineImage() {
+        #expect(InlineImage.withoutRaycastOptions("data:image/png;base64,AAAA?raycast-width=200") == "data:image/png;base64,AAAA")
+        #expect(InlineImage.withoutRaycastOptions("data:image/png;base64,AAAA?raycast-width=200&raycast-height=100") == "data:image/png;base64,AAAA")
+        #expect(InlineImage.withoutRaycastOptions("data:image/png;base64,AAAA") == "data:image/png;base64,AAAA")
+        // A question mark that belongs to the image stays.
+        #expect(InlineImage.withoutRaycastOptions("data:image/svg+xml,<?xml version='1.0'?><svg/>") == "data:image/svg+xml,<?xml version='1.0'?><svg/>")
+        #expect(InlineImage.withoutRaycastOptions("data:text/plain,a?b=1&raycast-width=2") == "data:text/plain,a?b=1&raycast-width=2")
+    }
+
+    @Test func theSizeAnExtensionAsksForIsReadFromTheEndOfTheImagesAddress() throws {
+        let both = try #require(URL(string: "https://example.com/a.png?raycast-width=200&raycast-height=150"))
+        #expect(RaycastImageSize(both) == RaycastImageSize(width: 200, height: 150))
+        let width = try #require(URL(string: "data:image/svg+xml;base64,AAAA?raycast-width=560"))
+        #expect(RaycastImageSize(width) == RaycastImageSize(width: 560, height: nil))
+        let tint = try #require(URL(string: "https://example.com/a.png?raycast-tint-color=red&raycast-height=40"))
+        #expect(RaycastImageSize(tint) == RaycastImageSize(width: nil, height: 40))
+        for unsized in ["https://example.com/a.png", "https://example.com/a.png?width=200", "https://example.com/a.png?raycast-width=-5&raycast-height=abc"] {
+            #expect(try RaycastImageSize(#require(URL(string: unsized))).isEmpty, "\(unsized)")
+        }
+    }
+
+    @Test func anInlineSVGWithRaycastsWidthIsDrawnToFillTheSpaceItHas() throws {
+        let svg = ##"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 300 240"><circle cx="150" cy="120" r="100" fill="#228CF6"/></svg>"##
+        let url = try #require(URL(string: "data:image/svg+xml;base64,\(Data(svg.utf8).base64EncodedString())?raycast-width=200"))
+        let data = try #require(InlineImage.data(from: url))
+        let image = try #require(RemoteImage.image(from: data, maxWidth: 1800, maxHeight: 520))
+        #expect(image.width == 650)
+        #expect(image.height == 520)
+    }
+
+    @Test func anInlineBitmapIsDecodedNoWiderThanItsSpace() throws {
+        let url = try #require(URL(string: "data:image/png;base64,\(Self.pngData(width: 4000, height: 1000).base64EncodedString())"))
+        let image = try #require(InlineImage.data(from: url).flatMap { RemoteImage.image(from: $0, maxWidth: 800, maxHeight: 520) })
         #expect(image.width == 800)
         #expect(image.height == 200)
-        let small = try #require(RemoteImage.image(from: Self.pngData(width: 300, height: 100), maxPixels: 800))
-        #expect(small.width == 300, "a small picture is not scaled up")
-        #expect(RemoteImage.image(from: Data("not an image".utf8), maxPixels: 800) == nil)
+        #expect(RemoteImage.image(from: Data("not an image".utf8), maxWidth: 800, maxHeight: 520) == nil)
+        #expect(try InlineImage.data(from: #require(URL(string: "https://example.com/a.png"))) == nil, "only a data: address is read here")
+    }
+
+    @Test func aTallImageIsDecodedToFillItsBoxNotToItsWidthAlone() throws {
+        // 1000 × 3000 in a 200 × 1800 box: the width limits it, so the longer side ends at 600, not 200.
+        let tall = try #require(RemoteImage.image(from: Self.pngData(width: 1000, height: 3000), maxWidth: 200, maxHeight: 1800))
+        #expect(tall.width == 200)
+        #expect(tall.height == 600)
+        let wide = try #require(RemoteImage.image(from: Self.pngData(width: 4000, height: 1000), maxWidth: 800, maxHeight: 520))
+        #expect(wide.width == 800)
+        #expect(wide.height == 200)
+        let small = try #require(RemoteImage.image(from: Self.pngData(width: 300, height: 100), maxWidth: 800, maxHeight: 520))
+        #expect(small.width == 300, "a small bitmap is not scaled up")
+        #expect(RemoteImage.image(from: Data("not an image".utf8), maxWidth: 800, maxHeight: 520) == nil)
+    }
+
+    @Test func anSVGFromTheWebIsDrawnLikeOneInTheText() throws {
+        let svg = ##"<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240" viewBox="0 0 300 240"><rect width="300" height="240" fill="#228CF6"/></svg>"##
+        let image = try #require(RemoteImage.image(from: Data(svg.utf8), maxWidth: 600, maxHeight: 520))
+        #expect(image.width == 600)
+        #expect(image.height == 480)
     }
 
     @Test func onlyAnAbsoluteWebAddressIsFetched() async throws {

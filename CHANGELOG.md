@@ -29,6 +29,10 @@ these four.
 - **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
 - **Move Window to Next Display** and **Move Window to Previous Display** send the window in front to another display, where a tiled window keeps its tile. By @unsecretised in [#144](https://github.com/thaw-app/Floe/pull/144).
 
+### Fixed
+
+- **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
+
 ## [0.7.0] - 2026-12-10
 
 **macOS 26 and later · Build 16**

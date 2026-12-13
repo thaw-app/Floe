@@ -262,7 +262,7 @@ nonisolated enum IconThumbnail {
     }
 
     /// The context is scaled, so a workspace icon picks the artwork it has for this point size on this display.
-    private static func draw(_ image: NSImage, width: Int, height: Int, scale: CGFloat) -> CGImage? {
+    static func draw(_ image: NSImage, width: Int, height: Int, scale: CGFloat) -> CGImage? {
         guard scale > 0 else { return nil }
         return bitmap(width: width, height: height) { context in
             context.scaleBy(x: scale, y: scale)
@@ -387,14 +387,8 @@ nonisolated enum RemoteImage {
 
     /// Fetches and decodes off the main actor.
     @concurrent
-    static func picture(at url: URL, maxPixels: Int) async -> CGImage? {
+    static func image(at url: URL, maxWidth: Int, maxHeight: Int) async -> CGImage? {
         guard let data = await data(at: url), !Task.isCancelled else { return nil }
-        return image(from: data, maxPixels: maxPixels)
-    }
-
-    /// A picture decoded with its longer side at most `maxPixels`, so a large photo never exists at full size.
-    static func image(from data: Data, maxPixels: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-        return source.thumbnail(at: CGImageSourceGetPrimaryImageIndex(source), maxPixelSize: maxPixels)
+        return image(from: data, maxWidth: maxWidth, maxHeight: maxHeight)
     }
 }

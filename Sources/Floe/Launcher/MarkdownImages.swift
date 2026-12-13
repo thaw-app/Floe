@@ -1,0 +1,103 @@
+//
+//  MarkdownImages.swift
+//  Project: Floe
+//
+//  Copyright (Floe) © 2026 René Jiménez
+//  Licensed under the GNU AGPLv3
+
+import AppKit
+import ImageIO
+
+/// Images written into the text itself as a data: address, the way Raycast extensions draw their charts and gauges.
+nonisolated enum InlineImage {
+    /// The image's bytes, or nil for an address that is not data: or that does not decode.
+    static func data(from url: URL) -> Data? {
+        IconThumbnail.data(fromURI: withoutRaycastOptions(url.absoluteString))
+    }
+
+    /// Raycast reads `?raycast-width=200`, `raycast-height` and `raycast-tint-color` off the end of an image's
+    /// address, a data: address too. They are not part of the image, so they are cut off before it is decoded.
+    /// A question mark that belongs to the image stays.
+    static func withoutRaycastOptions(_ uri: String) -> String {
+        raycastOptions(uri).map { String($0.rest) } ?? uri
+    }
+
+    /// The address before Raycast's options, and the options as `name=value`, when every option at the end is Raycast's.
+    static func raycastOptions(_ uri: String) -> (rest: Substring, options: [Substring])? {
+        guard let mark = uri.lastIndex(of: "?") else { return nil }
+        let options = uri[uri.index(after: mark)...].split(separator: "&")
+        guard !options.isEmpty, options.allSatisfy({ $0.hasPrefix("raycast-") }) else { return nil }
+        return (uri[..<mark], options)
+    }
+
+    /// Decodes off the main actor.
+    @concurrent
+    static func image(at url: URL, maxWidth: Int, maxHeight: Int) async -> CGImage? {
+        guard let data = data(from: url), !Task.isCancelled else { return nil }
+        return RemoteImage.image(from: data, maxWidth: maxWidth, maxHeight: maxHeight)
+    }
+}
+
+nonisolated extension RemoteImage {
+    /// An image fitted to `maxWidth` by `maxHeight` pixels, from the web or from the text itself. A bitmap is
+    /// decoded no larger than the box allows, by its own shape, so a large photo never exists at full size and a tall
+    /// one is not cut to the width; it is never scaled up. A vector such as SVG, which ImageIO does not read, is drawn
+    /// to fill the box, so it is sharp at any size.
+    static func image(from data: Data, maxWidth: Int, maxHeight: Int) -> CGImage? {
+        guard maxWidth > 0, maxHeight > 0 else { return nil }
+        let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        if let source, let size = pixelSize(of: source) {
+            let factor = min(1, CGFloat(maxWidth) / size.width, CGFloat(maxHeight) / size.height)
+            let longer = max(1, Int((max(size.width, size.height) * factor).rounded()))
+            return source.thumbnail(at: CGImageSourceGetPrimaryImageIndex(source), maxPixelSize: longer)
+        }
+        // As in `IconThumbnail.drawn`: a size that is zero or not finite would make a bitmap of no size or a crash.
+        guard let vector = NSImage(data: data), vector.size.width > 0, vector.size.height > 0,
+              vector.size.width.isFinite, vector.size.height.isFinite
+        else { return nil }
+        let factor = min(CGFloat(maxWidth) / vector.size.width, CGFloat(maxHeight) / vector.size.height)
+        let width = max(1, Int((vector.size.width * factor).rounded()))
+        let height = max(1, Int((vector.size.height * factor).rounded()))
+        return IconThumbnail.draw(vector, width: width, height: height, scale: factor)
+    }
+
+    /// The bitmap's size as it is shown: a photo the camera stored on its side is turned upright first.
+    private static func pixelSize(of source: CGImageSource) -> CGSize? {
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int, let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0
+        else { return nil }
+        // Orientations 5 to 8 are turned a quarter, so width and height trade places.
+        let turned = (5 ... 8).contains(properties[kCGImagePropertyOrientation] as? Int ?? 1)
+        return turned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+    }
+}
+
+/// The size, in points, an extension asks an image in its text to be drawn at, with `?raycast-width=200` and
+/// `raycast-height` at the end of its address. Either may be missing; an image is never drawn wider than it has room for.
+nonisolated struct RaycastImageSize: Equatable {
+    var width: CGFloat?
+    var height: CGFloat?
+
+    init(width: CGFloat?, height: CGFloat?) {
+        self.width = width
+        self.height = height
+    }
+
+    init(_ url: URL) {
+        var values: [Substring: CGFloat] = [:]
+        for option in InlineImage.raycastOptions(url.absoluteString)?.options ?? [] {
+            let pair = option.split(separator: "=", maxSplits: 1)
+            if pair.count == 2, let value = Double(pair[1]), value.isFinite, value > 0 {
+                values[pair[0]] = CGFloat(value)
+            }
+        }
+        self.init(width: values["raycast-width"], height: values["raycast-height"])
+    }
+
+    /// Whether the extension asked for no size, so the image is fitted to the room it has.
+    var isEmpty: Bool {
+        width == nil && height == nil
+    }
+}
