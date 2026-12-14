@@ -130,7 +130,9 @@ struct PathListingRaceTests {
         let gate = Gate()
         let late = PathListing(home: { "/Users/me" }, asked: { _ in false }, list: { folder in
             calls.record(folder)
-            gate.wait()
+            if folder == "/Users/me" {
+                gate.wait()
+            }
             return []
         }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "~/")) {}
@@ -141,8 +143,7 @@ struct PathListingRaceTests {
         await late.settled()
         #expect(late.answer?.state == .needsAccess(.homeFolders, refused: false))
         gate.open()
-        await late.settled()
-        try? await Task.sleep(for: .milliseconds(50))
+        await late.settled(in: home)
         #expect(calls.folders.withLock { $0 } == [home])
         #expect(late.answer?.state == .needsAccess(.homeFolders, refused: false))
     }

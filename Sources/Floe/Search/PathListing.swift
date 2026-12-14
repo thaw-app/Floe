@@ -244,7 +244,11 @@ final class PathListing {
 
     /// Waits for the listing of the wanted query's folder, for a test or the terminal search to read its answer.
     func settled() async {
-        guard let wanted, let task = tasks[wanted.folder] else { return }
-        await task.value
+        guard let wanted else { return }
+        await settled(in: wanted.folder)
+    }
+
+    func settled(in folder: String) async {
+        await tasks[folder]?.value
     }
 }
