@@ -34,8 +34,9 @@ struct PathSearchProvider: SearchProvider, Sendable {
             let now = Date()
             let base = listing.folder == "/" ? "" : listing.folder
             // The typed path's own row is already there, above.
-            let typed = TypedPath.standardized(context.pathQuery ?? context.trimmed, home: home)
-            let candidates = entries.filter { base + "/" + $0.name != typed }
+            let candidates = entries.filter { entry in
+                listing.caseSensitive ? entry.name != listing.rest : entry.name.caseInsensitiveCompare(listing.rest) != .orderedSame
+            }
             // Only the rows shown are made: a folder may hold thousands of entries.
             let found = PathCompletion.matches(candidates, rest: listing.rest, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
             let shown = displayPath(listing.folder, home)

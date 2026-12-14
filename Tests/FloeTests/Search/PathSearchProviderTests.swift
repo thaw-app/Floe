@@ -86,6 +86,15 @@ struct PathSearchProviderTests {
         #expect(asked.withLock { $0 } == 1)
     }
 
+    @Test(arguments: [true, false])
+    func aDifferentCaseOnlyCountsAsAnotherNameOnCaseSensitiveDisks(caseSensitive: Bool) {
+        var query = context("~/Downloads", folder: home, rest: "Downloads", .entries([entry("downloads", folder: true), entry("Downloads old", folder: true)]))
+        query.pathListing?.caseSensitive = caseSensitive
+        let found = rows(query)
+        #expect(found.contains("Paths|file:/Users/someone/downloads") == caseSensitive)
+        #expect(found.contains("Paths|file:/Users/someone/Downloads old"))
+    }
+
     @Test func theTypedPathIsNotListedTwice() {
         let found = rows(context("~/Downloads", folder: home, rest: "Downloads", .entries([entry("Downloads", folder: true), entry("Downloads old", folder: true)])))
         #expect(found == ["Paths|file:/Users/someone/Downloads", "Paths|file:/Users/someone/Downloads old"])

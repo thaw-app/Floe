@@ -16,6 +16,7 @@ final class PathListing {
         let folder: String
         let rest: String
         let state: State
+        var caseSensitive = true
     }
 
     enum State: Equatable {
@@ -46,6 +47,7 @@ final class PathListing {
         let serial: Int
         var ranked: Bool
         let resolved: String?
+        let caseSensitive: Bool
     }
 
     private var listings: [String: Listing] = [:]
@@ -155,13 +157,13 @@ final class PathListing {
                 return
             }
             // Kept by name, as Finder sorts, once here: the search on each key keeps that order for a tie.
-            let (resolved, entries) = await Task.detached {
+            let (resolved, entries, caseSensitive) = await Task.detached {
                 let resolved = Self.resolveParent(in: folder)
                 let path = resolved ?? folder
                 let entries = list(path)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return (resolved, entries)
+                return (resolved, entries, entries?.isEmpty != false || pathconf(path, _PC_CASE_SENSITIVE) != 0)
             }.value
-            self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved)
+            self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved, caseSensitive: caseSensitive)
         }
     }
 
@@ -172,7 +174,7 @@ final class PathListing {
         return String(validatingCString: path)
     }
 
-    private func finish(_ folder: String, state: State, generation: Int, resolved: String? = nil) {
+    private func finish(_ folder: String, state: State, generation: Int, resolved: String? = nil, caseSensitive: Bool = true) {
         guard generation == self.generation else { return }
         tasks[folder] = nil
         serial += 1
@@ -181,7 +183,7 @@ final class PathListing {
         // A listing that ends once no path is typed, as when the launcher has closed, is not kept.
         if wanted != nil {
             listings = listings.filter { $0.key == wanted?.folder || now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
-            listings[folder] = Listing(taken: now(), state: state, serial: serial, ranked: entries == nil, resolved: resolved)
+            listings[folder] = Listing(taken: now(), state: state, serial: serial, ranked: entries == nil, resolved: resolved, caseSensitive: caseSensitive)
         }
         let settledWanted = wanted?.folder == folder && settle(state)
         // A listing that ends tells the launcher even when nothing on screen changes, so the spinner can stop.
@@ -243,7 +245,7 @@ final class PathListing {
     @discardableResult
     private func settle(_ state: State) -> Bool {
         guard let wanted, let listing = listings[wanted.folder] else { return false }
-        let next = Answer(query: wanted.query, folder: listing.resolved ?? wanted.folder, rest: wanted.rest, state: state)
+        let next = Answer(query: wanted.query, folder: listing.resolved ?? wanted.folder, rest: wanted.rest, state: state, caseSensitive: listing.caseSensitive)
         guard next != answer else { return false }
         answer = next
         onChange()
