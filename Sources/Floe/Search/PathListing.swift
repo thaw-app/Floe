@@ -151,7 +151,7 @@ final class PathListing {
         let entries: [PathCompletion.Entry]? = if case let .entries(found) = state, !found.isEmpty, found.count <= PathCompletion.spotlightLimit { found } else { nil }
         // A listing that ends once no path is typed, as when the launcher has closed, is not kept.
         if wanted != nil {
-            listings = listings.filter { now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
+            listings = listings.filter { $0.key == wanted?.folder || now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
             listings[folder] = (now(), state, serial, entries == nil)
         }
         let settledWanted = wanted?.folder == folder && settle(state)

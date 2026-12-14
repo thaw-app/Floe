@@ -422,6 +422,31 @@ struct PathListingRankingTests {
         }
     }
 
+    @Test func aSlowListingDoesNotEvictTheDisplayedRanking() async {
+        let listing = Gate()
+        let ranking = Gate()
+        var clock = Date(timeIntervalSince1970: 0)
+        let late = PathListing(list: { folder in
+            if folder == "/slow" {
+                listing.wait()
+            }
+            return [.init(name: "a", isFolder: false)]
+        }, lastUsed: { [day] _, _ in
+            ranking.wait()
+            return ["a": day]
+        }, area: { _, _, _ in nil }, now: { clock })
+        late.start(SearchContext(query: "/slow/")) {}
+        late.start(SearchContext(query: "/current/")) {}
+        await late.settled()
+        clock += PathListing.cacheLifetime + 1
+        listing.open()
+        await late.settled(in: "/slow")
+        ranking.open()
+        let dated = PathListing.State.entries([.init(name: "a", isFolder: false, lastUsed: day)])
+        await waitUntil { late.answer?.state == dated }
+        #expect(late.answer?.state == dated)
+    }
+
     /// A ranking stopped by moving away starts again on coming back while the listing is kept.
     @Test func aStoppedRankingResumesOnComingBack() async {
         // A clock that stands still: the listing stays kept however slow the run is.
