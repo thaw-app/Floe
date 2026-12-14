@@ -72,6 +72,24 @@ struct PathCompletionTests {
 
     // MARK: The disk
 
+    @Test func aReadErrorDiscardsThePartialListing() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data().write(to: folder.appendingPathComponent("first"))
+        var sawFile = false
+        let result = PathCompletion.list(folder.path, read: { directory in
+            if sawFile {
+                errno = EIO
+                return nil
+            }
+            let record = readdir(directory)
+            sawFile = record?.pointee.d_type == UInt8(DT_REG)
+            return record
+        })
+        #expect(sawFile)
+        #expect(result == nil)
+    }
+
     @Test func aLinkToAFolderIsAFolder() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

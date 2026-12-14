@@ -127,7 +127,8 @@ nonisolated enum PathCompletion {
     static func list(
         _ folder: String,
         isProtected: ((String) -> Bool)? = nil,
-        kind: (String) -> TypedPath.Kind? = TypedPath.kindOnDisk
+        kind: (String) -> TypedPath.Kind? = TypedPath.kindOnDisk,
+        read: (UnsafeMutablePointer<DIR>) -> UnsafeMutablePointer<dirent>? = readdir
     ) -> [Entry]? {
         let isProtected = isProtected ?? protection(listing: folder)
         guard let directory = opendir(folder) else {
@@ -136,7 +137,13 @@ nonisolated enum PathCompletion {
         }
         defer { closedir(directory) }
         var found: [(name: String, type: UInt8)] = []
-        while let record = readdir(directory) {
+        while true {
+            // End of directory and a failed read both return nil. Only the latter sets errno.
+            errno = 0
+            guard let record = read(directory) else {
+                guard errno == 0 else { return nil }
+                break
+            }
             var raw = record.pointee.d_name
             let name = withUnsafeBytes(of: &raw) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) } ?? ""
             if !name.isEmpty, name != ".", name != ".." {
