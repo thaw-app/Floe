@@ -226,8 +226,8 @@ final class LauncherFeatures {
             floeActions: { model?.floeActions(for: $0) ?? [] },
             floeTitle: { model?.floeActionTitle(for: $0) ?? "" },
             openAsFloeDoes: { model?.openAsFloeDoes($0) },
-            used: { item in
-                // As Floe's own Return does: a result found just now and gone next time is not counted.
+            used: { [paths] item in
+                paths.opened(item)
                 guard !item.isScopeResult else { return }
                 model?.usage.recordUse(of: item.id)
                 model?.rememberQuery()

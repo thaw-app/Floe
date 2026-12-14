@@ -129,6 +129,24 @@ struct PathTabTests {
     }
 
     /// Opening a completion counts as using it, as Tab into a folder does, so it ranks higher next time.
+    @Test func aConfiguredReturnCountsTheCompletion() async throws {
+        let model = makeModel([.init(name: "FloeOpened.md", isFolder: false)])
+        await type("~/FloeOpe", in: model)
+        let row = try #require(model.results.first { $0.id == "file:\(home)/FloeOpened.md" })
+        var choices = KindActions()
+        choices.defaults = [.quickLook]
+        model.settings.actionChoices = [SubjectKind.file.rawValue: choices]
+        model.features.actions.kindOf = { _ in .file }
+        var opened = false
+        model.features.actions.host.floeActions = { _ in
+            [ItemAction(title: "Quick Look", symbol: "eye", id: .quickLook) { opened = true }]
+        }
+        model.scopeResultOpener = { _ in Issue.record("Unexpected fallback") }
+        model.activate(row.item)
+        #expect(opened)
+        #expect(usage.records[row.id]?.count == 1)
+    }
+
     @Test func returnOnACompletionCountsAsUse() async throws {
         let model = makeModel([PathCompletion.Entry(name: "FloeOpened.md", isFolder: false)])
         var opened: [String] = []
