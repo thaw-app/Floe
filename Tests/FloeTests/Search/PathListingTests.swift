@@ -45,6 +45,52 @@ struct PathListingTests {
         return context.pathListing
     }
 
+    @Test func aParentAfterALinkListsTheTargetsParent() async throws {
+        let disk = FileManager.default
+        let root = disk.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let work = root.appendingPathComponent("work", isDirectory: true)
+        try disk.createDirectory(at: work.appendingPathComponent("nested"), withIntermediateDirectories: true)
+        defer { try? disk.removeItem(at: root) }
+        try disk.createSymbolicLink(atPath: root.path + "/alias", withDestinationPath: "work/nested")
+        try Data().write(to: work.appendingPathComponent("report"))
+        let late = PathListing(home: { root.path }, lastUsed: { _, _ in [:] })
+        let found = try #require(await answer(late, for: "~/alias/../rep"))
+        let parent = URL(filePath: found.folder, directoryHint: .isDirectory)
+        #expect(parent.resolvingSymlinksInPath() == work.resolvingSymlinksInPath())
+        var context = SearchContext(query: found.query)
+        late.answer(into: &context)
+        let row = try #require(PathSearchProvider().contribution(for: context).pinned.first)
+        guard case let .file(file) = row.item else {
+            Issue.record("Missing file completion")
+            return
+        }
+        let query = try #require(context.pathQuery)
+        #expect(PathCompletion.completion(of: query, with: file) == found.folder + "/report")
+        let exact = "~/alias/../report"
+        _ = await answer(late, for: exact)
+        var typed = SearchContext(query: exact)
+        late.answer(into: &typed)
+        #expect(TypedLocationSearchProvider().contribution(for: typed).pinned.first?.id == row.id)
+        #expect(PathSearchProvider().contribution(for: typed).pinned.isEmpty)
+        let ordinary = await answer(late, for: "~/work/nested/../rep")
+        #expect(ordinary?.folder == found.folder)
+        let address = root.absoluteString + "alias/../rep"
+        _ = await answer(late, for: address)
+        #expect(PathCompletion.completion(of: late.pathQuery(address), with: file) == file.url.absoluteString)
+    }
+
+    @Test func aParentComponentWaitsForAccessToTheFolderBeforeIt() async {
+        let calls = Calls()
+        let late = listing(asked: false, calls: calls)
+        let query = "~/Desktop/../rep"
+        late.start(SearchContext(query: query)) {}
+        #expect(late.pathQuery(query).isEmpty)
+        await late.settled()
+        #expect(late.answer?.state == .needsAccess(.homeFolders, refused: false))
+        #expect(late.pathQuery(query).isEmpty)
+        #expect(calls.folders.withLock { $0.isEmpty })
+    }
+
     @Test func listsTheFolderAndAnswersForItsQuery() async {
         let late = listing(disk: [home: [desktop]])
         let found = await answer(late, for: "~/De")

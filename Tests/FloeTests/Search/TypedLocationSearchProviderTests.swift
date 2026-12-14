@@ -208,7 +208,7 @@ struct TypedLocationSearchProviderTests {
         #expect(model.rootActions(for: row).compactMap { $0?.title } == ["Open", "Copy Address"])
     }
 
-    @Test func returnOpensATypedFolderOrFileAsAFileRowDoes() throws {
+    @Test func returnOpensATypedFolderOrFileAsAFileRowDoes() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe typed \(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -222,13 +222,21 @@ struct TypedLocationSearchProviderTests {
                 opened.append(found.url)
             }
         }
-        // The temporary directory is reached through a symlink; the row keeps the path as it was typed.
+        // Ordinary paths keep the spelling of the temporary folder. A parent step waits for the disk to resolve it.
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("sub"), withIntermediateDirectories: false)
         for (typed, isFolder) in [(folder.path + "/", true), (file.path, false), (folder.path + "/sub/../notes.txt", false)] {
             model.query = typed
+            if typed.contains("/../") {
+                await model.pathListing.settled()
+            }
             let row = try #require(model.results.first?.item)
             #expect(row.kind == "File" && row.title == (isFolder ? folder.lastPathComponent : "notes.txt"))
             model.activate(row)
-            #expect(opened.last?.path == (isFolder ? folder.path : file.path))
+            if typed.contains("/../") {
+                #expect(opened.last?.resolvingSymlinksInPath() == file.resolvingSymlinksInPath())
+            } else {
+                #expect(opened.last?.path == (isFolder ? folder.path : file.path))
+            }
             #expect(opened.last?.hasDirectoryPath == isFolder)
             model.toggleFavorite(row)
             let actions = model.rootActions(for: row).compactMap { $0?.title }

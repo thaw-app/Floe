@@ -209,7 +209,10 @@ final class LauncherFeatures {
             model?.query = $0
             model?.focusToken += 1
         }
-        paths.query = { model?.query ?? "" }
+        paths.query = {
+            guard let model else { return "" }
+            return model.pathListing.pathQuery(model.query.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
         paths.complete = found.typeQuery
         paths.recordUse = { model?.usage.recordUse(of: $0) }
         paths.relist = {

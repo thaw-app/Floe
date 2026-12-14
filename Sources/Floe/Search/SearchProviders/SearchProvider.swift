@@ -20,6 +20,7 @@ struct SearchContext {
     var calculation: CalculatorRow?
     /// The folder a typed path is in, listed off the main thread (see `PathListing`).
     var pathListing: PathListing.Answer?
+    var pathQuery: String?
     var favorites: [String] = []
     /// Results the user took out of the search, by `RootItem.id`.
     var hidden: Set<String> = []

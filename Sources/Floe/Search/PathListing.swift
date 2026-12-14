@@ -40,7 +40,15 @@ final class PathListing {
     private var wanted: (query: String, folder: String, rest: String)?
     /// What each folder listed lately holds, or that it is in an area the user was not asked about yet, and whether
     /// Spotlight's ranking of it is done, or not wanted.
-    private var listings: [String: (taken: Date, state: State, serial: Int, ranked: Bool)] = [:]
+    private struct Listing {
+        let taken: Date
+        var state: State
+        let serial: Int
+        var ranked: Bool
+        let resolved: String?
+    }
+
+    private var listings: [String: Listing] = [:]
     /// Counts the listings, so Spotlight's answer for one that was since listed again is dropped.
     private var serial = 0
     /// Set while the user has moved the selection: Spotlight's answer then waits for the next key, so the row they
@@ -84,9 +92,18 @@ final class PathListing {
         wanted.map { tasks[$0.folder] != nil } ?? false
     }
 
+    /// The typed row and Tab must use the same parent as the listing. While the disk is working it out,
+    /// a path guessed by removing the component before .. could open a different file.
+    func pathQuery(_ query: String) -> String {
+        guard let wanted, wanted.query == query, wanted.folder.split(separator: "/").contains("..") else { return query }
+        guard let folder = listings[wanted.folder]?.resolved else { return "" }
+        let path = (folder == "/" ? "" : folder) + "/" + wanted.rest
+        return query.lowercased().hasPrefix("file://") ? "file://" + (path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path) : path
+    }
+
     func search(_ context: SearchContext, onChange: @escaping () -> Void) {
         let query = context.trimmed
-        guard let (folder, rest) = PathCompletion.split(query, home: home()).map({ ($0.folder, $0.rest) }) else {
+        guard let (folder, rest) = PathCompletion.split(query, home: home(), keepingParents: true).map({ ($0.folder, $0.rest) }) else {
             cancel()
             return
         }
@@ -138,12 +155,24 @@ final class PathListing {
                 return
             }
             // Kept by name, as Finder sorts, once here: the search on each key keeps that order for a tie.
-            let entries = await Task.detached { list(folder)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }.value
-            self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation)
+            let (resolved, entries) = await Task.detached {
+                let resolved = Self.resolveParent(in: folder)
+                let path = resolved ?? folder
+                let entries = list(path)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                return (resolved, entries)
+            }.value
+            self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved)
         }
     }
 
-    private func finish(_ folder: String, state: State, generation: Int) {
+    /// Only a parent component needs the disk to decide which folder it means. Keep ordinary aliases as typed.
+    private nonisolated static func resolveParent(in folder: String) -> String? {
+        guard folder.split(separator: "/").contains(".."), let path = realpath(folder, nil) else { return nil }
+        defer { free(path) }
+        return String(validatingCString: path)
+    }
+
+    private func finish(_ folder: String, state: State, generation: Int, resolved: String? = nil) {
         guard generation == self.generation else { return }
         tasks[folder] = nil
         serial += 1
@@ -152,7 +181,7 @@ final class PathListing {
         // A listing that ends once no path is typed, as when the launcher has closed, is not kept.
         if wanted != nil {
             listings = listings.filter { $0.key == wanted?.folder || now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
-            listings[folder] = (now(), state, serial, entries == nil)
+            listings[folder] = Listing(taken: now(), state: state, serial: serial, ranked: entries == nil, resolved: resolved)
         }
         let settledWanted = wanted?.folder == folder && settle(state)
         // A listing that ends tells the launcher even when nothing on screen changes, so the spinner can stop.
@@ -168,8 +197,9 @@ final class PathListing {
     private func rank(_ folder: String, entries: [PathCompletion.Entry], serial: Int) {
         ranking?.task.cancel()
         let lastUsed = lastUsed
+        let path = listings[folder]?.resolved ?? folder
         let task = Task.detached { [weak self] in
-            let used = lastUsed(folder, entries)
+            let used = lastUsed(path, entries)
             await self?.ranked(folder, used: used, serial: serial)
         }
         ranking = (folder, serial, task)
@@ -194,7 +224,8 @@ final class PathListing {
             entry.lastUsed = used[entry.name] ?? entry.lastUsed
             return entry
         })
-        listings[folder] = (kept.taken, dated, serial, true)
+        listings[folder]?.state = dated
+        listings[folder]?.ranked = true
         if wanted?.folder == folder, !holdsOrder {
             settle(dated)
         }
@@ -211,8 +242,8 @@ final class PathListing {
     /// Puts the state in the answer for the wanted query; true when the answer changed and the launcher was told.
     @discardableResult
     private func settle(_ state: State) -> Bool {
-        guard let wanted else { return false }
-        let next = Answer(query: wanted.query, folder: wanted.folder, rest: wanted.rest, state: state)
+        guard let wanted, let listing = listings[wanted.folder] else { return false }
+        let next = Answer(query: wanted.query, folder: listing.resolved ?? wanted.folder, rest: wanted.rest, state: state)
         guard next != answer else { return false }
         answer = next
         onChange()

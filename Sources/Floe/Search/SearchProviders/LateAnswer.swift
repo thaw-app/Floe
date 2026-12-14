@@ -62,5 +62,6 @@ extension PathListing: LateAnswer {
 
     func answer(into context: inout SearchContext) {
         context.pathListing = answer
+        context.pathQuery = pathQuery(context.trimmed)
     }
 }

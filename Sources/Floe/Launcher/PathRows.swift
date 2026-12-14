@@ -77,8 +77,10 @@ final class PathRows {
     /// A completion of the typed path, opened, counts as used, so it ranks higher next time. Other file rows, the
     /// typed path's own among them, are found once and gone next time, and count nothing.
     func opened(_ item: RootItem, home: String = FileManager.default.homeDirectoryForCurrentUser.path) {
-        guard case let .file(file) = item, PathCompletion.completion(of: query(), with: file, home: home) != nil,
-              file.url.standardizedFileURL.path != TypedPath.standardized(query(), home: home)
+        guard case let .file(file) = item else { return }
+        let text = query()
+        guard PathCompletion.completion(of: text, with: file, home: home) != nil,
+              file.url.path != TypedPath.standardized(text, home: home)
         else { return }
         recordUse(item.id)
     }

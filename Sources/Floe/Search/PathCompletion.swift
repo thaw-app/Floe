@@ -48,7 +48,7 @@ nonisolated enum PathCompletion {
 
     /// The folder the text names up to its last slash, and the start of a name after it. Nil for text with no folder
     /// in it, such as `~` alone or a word.
-    static func split(_ text: String, home: String) -> (folder: String, rest: String)? {
+    static func split(_ text: String, home: String, keepingParents: Bool = false) -> (folder: String, rest: String)? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // The path as typed, the tilde expanded and a file address decoded; `..` is worked out once it is split.
         let raw: String
@@ -61,7 +61,12 @@ nonisolated enum PathCompletion {
         } else {
             return nil
         }
-        guard let slash = raw.lastIndex(of: "/"), let folder = TypedPath.standardized(String(raw[...slash]), home: home) else { return nil }
+        guard let slash = raw.lastIndex(of: "/") else { return nil }
+        let prefix = String(raw[...slash])
+        if keepingParents, prefix.split(separator: "/").contains("..") {
+            return (String(raw[..<slash]), String(raw[raw.index(after: slash)...]))
+        }
+        guard let folder = TypedPath.standardized(prefix, home: home) else { return nil }
         return (folder, String(raw[raw.index(after: slash)...]))
     }
 
@@ -93,7 +98,7 @@ nonisolated enum PathCompletion {
             // `~` alone: its own row goes into the home folder.
             return text == "~" && file.url.standardizedFileURL.path == home ? "~/" : nil
         }
-        guard file.url.deletingLastPathComponent().standardizedFileURL.path == split.folder, file.url.path != split.folder else { return nil }
+        guard file.url.deletingLastPathComponent().path == split.folder, file.url.path != split.folder else { return nil }
         return completed(text, with: file.name, isFolder: file.url.hasDirectoryPath, home: home)
     }
 

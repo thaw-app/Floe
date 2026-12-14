@@ -29,7 +29,7 @@ struct TypedLocationSearchProvider: SearchProvider, Sendable {
     }
 
     private func item(for context: SearchContext) -> RootItem? {
-        let text = context.trimmed
+        let text = context.pathQuery ?? context.trimmed
         let found: RootItem? = if text.hasPrefix("/") || text.hasPrefix("~") || TypedPath.fileAddressPath(text) != nil {
             TypedPath.file(for: text, home: home(), kind: kind).map(RootItem.file)
         } else {
