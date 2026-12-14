@@ -404,7 +404,7 @@ struct PathListingWorkTests {
         }
         late.start(SearchContext(query: "")) {}
         gate.open()
-        try? await Task.sleep(for: .milliseconds(50))
+        await late.settled(in: home)
         late.start(SearchContext(query: "~/f")) {}
         await late.settled()
         #expect(calls.folders.withLock { $0 } == [home, home])
