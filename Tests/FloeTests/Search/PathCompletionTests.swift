@@ -90,6 +90,15 @@ struct PathCompletionTests {
         #expect(result == nil)
     }
 
+    @Test func anUnreadableKindStaysUnknown() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createSymbolicLink(atPath: folder.path + "/link", withDestinationPath: "missing")
+        for (name, type) in [("link", DT_LNK), ("other", DT_UNKNOWN)] {
+            #expect(PathCompletion.entryKind(name, type: UInt8(type), in: folder.path, isProtected: { _ in false }, kind: { _ in nil }) == .unknown)
+        }
+    }
+
     @Test func aLinkToAFolderIsAFolder() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

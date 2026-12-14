@@ -154,22 +154,20 @@ nonisolated enum PathCompletion {
     }
 
     static func entryKind(_ name: String, type: UInt8, in folder: String, isProtected: (String) -> Bool, kind: (String) -> TypedPath.Kind?) -> Kind {
+        let target: String
         switch Int32(type) {
         case DT_DIR: return .folder
         case DT_LNK:
-            let link = (folder as NSString).appendingPathComponent(name)
-            guard let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: link) else { return .unknown }
-            let target = destination.hasPrefix("/") ? destination : (folder as NSString).appendingPathComponent(destination)
-            // Looking where a link leads into a protected area would make macOS ask, so it stays unknown.
-            guard !isProtected(target) else { return .unknown }
-            return kind(target) == .folder ? .folder : .file
+            let path = (folder as NSString).appendingPathComponent(name)
+            guard let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: path) else { return .unknown }
+            target = destination.hasPrefix("/") ? destination : (folder as NSString).appendingPathComponent(destination)
         case DT_UNKNOWN:
             // Some disks, network shares among them, do not say: the entry is looked at, unless that would make macOS ask.
-            let path = (folder as NSString).appendingPathComponent(name)
-            guard !isProtected(path) else { return .unknown }
-            return kind(path) == .folder ? .folder : .file
+            target = (folder as NSString).appendingPathComponent(name)
         default: return .file
         }
+        guard !isProtected(target), let found = kind(target) else { return .unknown }
+        return found == .folder ? .folder : .file
     }
 
     /// The areas a path passes through, its links followed, going on only through those `allows` lets through.
