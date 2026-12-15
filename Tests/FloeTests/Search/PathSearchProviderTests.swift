@@ -71,12 +71,35 @@ struct PathSearchProviderTests {
         #expect(typedRow.iconKind == nil, "the folder typed in keeps its own icon")
     }
 
+    /// A folder holding a link to a folder beside it, as a share would be, and the link's completion row, as the
+    /// listing leaves a link it did not follow.
+    private func unfollowedLink() throws -> (folder: String, row: RootItem) {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "floe-unfollowed-\(UUID().uuidString)", directoryHint: .notDirectory).path(percentEncoded: false)
+        try FileManager.default.createDirectory(atPath: folder + "/target", withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: folder + "/share", withDestinationPath: "target")
+        let pinned = provider.contribution(for: context(folder + "/", folder: folder, rest: "", .entries([PathCompletion.Entry(name: "share", kind: .unknown)]))).pinned
+        return try (folder, #require(pinned.first).item)
+    }
+
     /// A link Floe did not follow has a file's actions without a look at where it leads: drawing the selected row asks
-    /// for its kind, and the link may lead to a share that stopped answering. Here it leads nowhere, so a look finds none.
+    /// for its kind, and the link may lead to a share that stopped answering.
     @Test func aLinkNotFollowedHasAFilesActionsWithoutALook() throws {
-        let pinned = provider.contribution(for: context("~/", folder: home, rest: "", .entries([PathCompletion.Entry(name: "share", kind: .unknown)]))).pinned
-        let row = try #require(pinned.first)
-        #expect(SubjectKind.of(row.item) == .file)
+        let (folder, row) = try unfollowedLink()
+        defer { try? FileManager.default.removeItem(atPath: folder) }
+        var looked: [URL] = []
+        #expect(SubjectKind.of(row) { looked.append($0); return .folder } == .file)
+        #expect(looked.isEmpty, "where the link leads is not looked at")
+        #expect(SubjectKind.of(row) == .file, "a look would find the folder it leads to")
+    }
+
+    /// A link gone since it was listed has no kind, as any file that is gone, and where it led is still not looked at.
+    @Test func aLinkNotFollowedThatIsGoneHasNoKind() throws {
+        let (folder, row) = try unfollowedLink()
+        defer { try? FileManager.default.removeItem(atPath: folder) }
+        try FileManager.default.removeItem(atPath: folder + "/share")
+        var looked: [URL] = []
+        #expect(SubjectKind.of(row) { looked.append($0); return .file } == nil)
+        #expect(looked.isEmpty)
     }
 
     /// Only the rows shown are made: a folder of thousands would otherwise be gone through on each key.

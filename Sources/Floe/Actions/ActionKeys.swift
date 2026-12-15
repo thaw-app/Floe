@@ -18,19 +18,27 @@ nonisolated enum SubjectKind: String, CaseIterable, Sendable {
     case url
     case text
 
-    /// The kind of a result, or nil for one that has none, such as a command. A file is read where it is now:
-    /// an app found as a file is an app, a link to a folder is a folder, and a file that is gone is nothing. A file
-    /// whose kind is already known is not read. A text is a clipboard entry that holds one, or a snippet.
-    static func of(_ item: RootItem) -> SubjectKind? {
+    /// The kind of a result, or nil for one that has none, such as a command. A file is read where it is now with
+    /// `read`: an app found as a file is an app, a link to a folder is a folder, and a file that is gone is nothing.
+    /// A text is a clipboard entry that holds one, or a snippet.
+    static func of(_ item: RootItem, read: (URL) -> SubjectKind? = { of($0) }) -> SubjectKind? {
         switch item {
         case .app: .app
-        case let .file(file): file.subjectKind ?? of(file.url)
+        case let .file(file): of(file, read: read)
         // A browser's tab is switched to, not opened, so it is not a link.
         case .webAddress, .bookmark: .url
         case let .clipboardEntry(entry): entry.kind == .text && entry.text != nil ? .text : nil
         case .snippet: .text
         default: nil
         }
+    }
+
+    /// A file whose kind its row already knows keeps it while it is there. Only the file itself is looked for, not
+    /// where a link leads: a link its row did not follow may lead to a share that stopped answering.
+    private static func of(_ file: FileResult, read: (URL) -> SubjectKind?) -> SubjectKind? {
+        guard let known = file.subjectKind else { return read(file.url) }
+        var entry = stat()
+        return lstat(file.url.path(percentEncoded: false), &entry) == 0 ? known : nil
     }
 
     static func of(_ url: URL) -> SubjectKind? {

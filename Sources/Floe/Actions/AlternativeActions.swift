@@ -45,7 +45,7 @@ final class AlternativeActions {
     }
 
     var host = Host()
-    var kindOf: (RootItem) -> SubjectKind? = SubjectKind.of
+    var kindOf: (RootItem) -> SubjectKind? = { SubjectKind.of($0) }
     /// The last result's kind: the bottom bar asks on every draw, and a file's is read from the disk.
     private var lastKind: (id: String, kind: SubjectKind?)?
     /// The last Return title, for the same reason: working it out builds the result's rows.
