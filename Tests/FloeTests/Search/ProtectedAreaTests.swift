@@ -84,6 +84,15 @@ struct ProtectedAreaTests {
         #expect(ProtectedArea.mountedVolumeKind("/Volumes/Floe-no-such-volume") == nil)
     }
 
+    /// One read of the table answers for every part of a path, in any case, as the single lookup does.
+    @Test func oneReadOfTheMountTableAnswersForEveryPath() {
+        let kinds = ProtectedArea.mountedVolumeKinds()
+        #expect(kinds("/") == .local)
+        #expect(kinds("/") == ProtectedArea.mountedVolumeKind("/"))
+        #expect(kinds("/Volumes/Floe-no-such-volume") == nil)
+        #expect(kinds("/Users") == ProtectedArea.mountedVolumeKind("/Users"))
+    }
+
     // MARK: Case and links
 
     /// The startup disk ignores case, so ~/documents is Documents, and opening it would make macOS ask.

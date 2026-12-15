@@ -35,7 +35,7 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     /// The area a path is in, or nil when macOS lets Floe list it without asking. Names are compared in any case, as
     /// the startup disk compares them: ~/documents is Documents. Nothing here reads the disk; a volume's kind comes
     /// from the mount table, which answers without waiting on a share that is out of reach.
-    static func area(containing path: String, home: String, volumeKind: (String) -> VolumeKind? = mountedVolumeKind) -> ProtectedArea? {
+    static func area(containing path: String, home: String, volumeKind: (String) -> VolumeKind? = mountedVolumeKinds()) -> ProtectedArea? {
         let parts = path.split(separator: "/").map(String.init)
         let lower = parts.map { $0.lowercased() }
         // The network's servers are mounted under /Network as they are asked for. Any other mount that is not on this
@@ -72,7 +72,7 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     static func area(
         resolving path: String,
         home: String,
-        volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
+        volumeKind: (String) -> VolumeKind? = mountedVolumeKinds(),
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
     ) -> ProtectedArea? {
@@ -89,7 +89,7 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     static func areas(
         resolving path: String,
         home: String,
-        volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
+        volumeKind: (String) -> VolumeKind? = mountedVolumeKinds(),
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
     ) -> [ProtectedArea]? {
@@ -140,23 +140,29 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     /// As many links as the disk follows in one path: a path it can open is followed to its end.
     private static let maxLinkHops = Int(MAXSYMLINKS)
 
-    /// The kind of the volume mounted right at the path, or nil when none is. `MNT_NOWAIT` reads the table the kernel
+    /// The kind of the volume mounted right at the path, or nil when none is.
+    static func mountedVolumeKind(_ path: String) -> VolumeKind? {
+        mountedVolumeKinds()(path)
+    }
+
+    /// The kind of each volume mounted, by where it is mounted in any case, from one read of the mount table: a path
+    /// is checked part by part, and each part would read the whole table again. `MNT_NOWAIT` reads the table the kernel
     /// keeps, so a network share that stopped answering does not hold the search up. The table is copied into a buffer
     /// of this call's own: `getmntinfo` shares one between callers, and a listing may read it while the search does.
-    static func mountedVolumeKind(_ path: String) -> VolumeKind? {
+    static func mountedVolumeKinds() -> (String) -> VolumeKind? {
         var table: UnsafeMutablePointer<statfs>?
         let count = getmntinfo_r_np(&table, MNT_NOWAIT)
-        guard let table else { return nil }
+        guard let table else { return { _ in nil } }
         defer { free(table) }
-        let wanted = path.lowercased()
+        var kinds: [String: VolumeKind] = [:]
         for mount in UnsafeBufferPointer(start: table, count: Int(max(0, count))) {
             var name = mount.f_mntonname
-            let point = withUnsafeBytes(of: &name) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) }
-            if point?.lowercased() == wanted {
-                return mount.f_flags & UInt32(MNT_LOCAL) != 0 ? .local : .network
-            }
+            guard let point = withUnsafeBytes(of: &name, { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) })?.lowercased(),
+                  kinds[point] == nil
+            else { continue }
+            kinds[point] = mount.f_flags & UInt32(MNT_LOCAL) != 0 ? .local : .network
         }
-        return nil
+        return { kinds[$0.lowercased()] }
     }
 
     /// Whether macOS shows a prompt for the area. Full Disk Access is only ever switched on in System Settings.
