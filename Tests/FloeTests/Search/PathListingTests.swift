@@ -249,6 +249,16 @@ struct PathListingRaceTests {
         for _ in 0 ..< 1000 where calls.folders.withLock({ $0.count }) < hung {
             try? await Task.sleep(for: .milliseconds(5))
         }
+        // Every read is stuck before the next listing starts, or the test would show nothing about them: with fewer,
+        // it fails and lets the ones that started go.
+        let started = calls.folders.withLock { $0.count }
+        guard started >= hung else {
+            Issue.record("only \(started) of \(hung) reads started")
+            for _ in 0 ..< hung {
+                gate.open()
+            }
+            return
+        }
         late.start(SearchContext(query: "~/De")) {}
         await late.settled()
         #expect(late.answer?.state == .entries([desktop]))
