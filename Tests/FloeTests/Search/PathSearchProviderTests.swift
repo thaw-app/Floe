@@ -92,13 +92,14 @@ struct PathSearchProviderTests {
         #expect(SubjectKind.of(row) == .file, "a look would find the folder it leads to")
     }
 
-    /// A link gone since it was listed has no kind, as any file that is gone, and where it led is still not looked at.
-    @Test func aLinkNotFollowedThatIsGoneHasNoKind() throws {
+    /// A link gone since it was listed keeps its kind: looking for it would read the folder it is in, which may be a
+    /// share that stopped answering, on every draw of the selected row.
+    @Test func aLinkNotFollowedIsNotLookedForOnceGone() throws {
         let (folder, row) = try unfollowedLink()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         try FileManager.default.removeItem(atPath: folder + "/share")
         var looked: [URL] = []
-        #expect(SubjectKind.of(row) { looked.append($0); return .file } == nil)
+        #expect(SubjectKind.of(row) { looked.append($0); return nil } == .file, "a look for the link would find it gone")
         #expect(looked.isEmpty)
     }
 
