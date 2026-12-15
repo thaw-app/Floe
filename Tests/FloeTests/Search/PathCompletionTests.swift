@@ -166,7 +166,10 @@ struct PathEntryKindTests {
 /// What is protected depends on the folder listed: inside an area the user allowed, its entries are looked at as the
 /// folder is; only reaching another area would make macOS ask.
 struct PathProtectionTests {
-    private let links = ["/Users/me/Documents/cloud": "/Users/me/Library/CloudStorage/Dropbox", "/Volumes/NAS/dir/desk": "/Users/me/Desktop"]
+    private let links = [
+        "/Users/me/Documents/cloud": "/Users/me/Library/CloudStorage/Dropbox", "/Volumes/NAS/dir/desk": "/Users/me/Desktop",
+        "/Users/me/Documents/loop": "/Users/me/Documents/round", "/Users/me/Documents/round": "/Users/me/Documents/loop",
+    ]
 
     private func protection(listing folder: String) -> (String) -> Bool {
         let links = links
@@ -185,6 +188,11 @@ struct PathProtectionTests {
     @Test func entriesInTheListedFolderAreaAreNot() {
         #expect(!protection(listing: "/Users/me/Documents")("/Users/me/Documents/a"))
         #expect(!protection(listing: "/Volumes/NAS/dir")("/Volumes/NAS/dir/sub"))
+    }
+
+    /// Links that loop inside the listed folder's own area lead nowhere that can be judged, so they are not looked at.
+    @Test func aLinkThatLoopsIsNotLookedAt() {
+        #expect(protection(listing: "/Users/me/Documents")("/Users/me/Documents/loop"))
     }
 
     /// A share that does not say what its entries are still completes its folders with a slash once it was allowed.

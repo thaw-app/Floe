@@ -175,19 +175,21 @@ nonisolated enum PathCompletion {
         return found == .folder ? .folder : .file
     }
 
-    /// The areas a path passes through, its links followed, going on only through those `allows` lets through.
-    typealias Areas = (_ path: String, _ allows: (ProtectedArea) -> Bool) -> [ProtectedArea]
+    /// The areas a path passes through, its links followed, going on only through those `allows` lets through. Nil
+    /// when its links loop.
+    typealias Areas = (_ path: String, _ allows: (ProtectedArea) -> Bool) -> [ProtectedArea]?
 
     /// Whether looking at a path from inside the folder being listed could make macOS ask: whether its links lead into
     /// an area the folder is not in itself. The folder was allowed, or it would not be listed, so the rest of its own
     /// areas are looked at as it is: every entry of an allowed share or of Documents, but not a link from Documents
-    /// into a cloud folder that was never asked about.
+    /// into a cloud folder that was never asked about. A path whose links loop is not looked at: where it leads is not
+    /// known.
     static func protection(
         listing folder: String,
         areas: @escaping Areas = { ProtectedArea.areas(resolving: $0, home: FileManager.default.homeDirectoryForCurrentUser.path, allows: $1) }
     ) -> (String) -> Bool {
-        let inside = Set(areas(folder) { _ in true })
-        return { path in areas(path, inside.contains).contains { !inside.contains($0) } }
+        let inside = Set(areas(folder) { _ in true } ?? [])
+        return { path in areas(path, inside.contains)?.contains { !inside.contains($0) } ?? true }
     }
 
     /// Use older than this is left out, as it says little about what the user opens now.

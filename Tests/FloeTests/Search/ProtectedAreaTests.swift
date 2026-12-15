@@ -192,6 +192,15 @@ struct ProtectedAreaTests {
         #expect(looked.count < 200)
     }
 
+    /// A loop inside an allowed Documents ends the walk early: the areas met by then are not reported as the path's.
+    @Test func aLoopInsideAnAllowedAreaIsInNoArea() {
+        let links = ["/Users/me/Documents/a": "/Users/me/Documents/b", "/Users/me/Documents/b": "/Users/me/Documents/a"]
+        let path = "/Users/me/Documents/a/x"
+        #expect(ProtectedArea.areas(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: { _ in true }) == nil)
+        #expect(ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: { $0 == .homeFolders }) == nil)
+        #expect(ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }) == .homeFolders, "an area not allowed is still asked for first")
+    }
+
     /// `getmntinfo` hands every caller the same buffer; a listing and the search may read the table at once.
     @Test func theMountTableCanBeReadFromManyThreadsAtOnce() {
         DispatchQueue.concurrentPerform(iterations: 200) { index in

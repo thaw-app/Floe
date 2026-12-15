@@ -647,6 +647,18 @@ struct PathListingAllowedAreaTests {
         #expect(calls.folders.withLock { $0 }.isEmpty)
     }
 
+    /// Links that loop inside an allowed Documents cannot be opened: that is nothing to list, not access refused.
+    @Test func aLoopInAnAllowedAreaListsNothingAndIsNotRefused() async {
+        let links = ["/Users/me/Documents/a": "/Users/me/Documents/b", "/Users/me/Documents/b": "/Users/me/Documents/a"]
+        // Opening the path fails, as it does for a loop.
+        let late = PathListing(home: { "/Users/me" }, asked: { $0 == .homeFolders }, list: { _ in nil }, lastUsed: { _, _ in [:] }, area: { path, home, allowed in
+            ProtectedArea.area(resolving: path, home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: allowed.contains)
+        })
+        late.start(SearchContext(query: "~/Documents/a/")) {}
+        await late.settled()
+        #expect(late.answer?.state == .entries([]))
+    }
+
     /// A folder listed again once its listing is old shows nothing from before while it is read.
     @Test(arguments: [false, true])
     func anOldListingIsNotShownWhileTheFolderIsReadAgain(switchFolders: Bool) async {

@@ -67,7 +67,8 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
 
     /// The area that decides whether a path may be read, once its links are followed: ~/work, a link to
     /// ~/Documents/Work, is in Documents. That is the first area on the way that `allows` does not let through, or the
-    /// last one when it lets all through.
+    /// last one when it lets all through. A path whose links loop is in none: there is nothing there to read, and
+    /// opening it fails as the walk did.
     static func area(
         resolving path: String,
         home: String,
@@ -75,7 +76,7 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
     ) -> ProtectedArea? {
-        let met = areas(resolving: path, home: home, volumeKind: volumeKind, link: link, allows: allows)
+        guard let met = areas(resolving: path, home: home, volumeKind: volumeKind, link: link, allows: allows) else { return nil }
         return met.first { !allows($0) } ?? met.last
     }
 
@@ -83,24 +84,25 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
     /// only while the path so far is in no area, or in one that `allows` lets through, as one the user allowed: nothing
     /// in any other area is looked at, so the list ends with it. A link in an allowed Documents may lead into a cloud
     /// folder that was never asked about. The home folder's own links are followed too, so a home reached through a
-    /// link still matches the path.
+    /// link still matches the path. Nil when the links loop before the walk ends: the areas met by then are not all of
+    /// the path's.
     static func areas(
         resolving path: String,
         home: String,
         volumeKind: (String) -> VolumeKind? = mountedVolumeKind,
         link: (String) -> String? = { try? FileManager.default.destinationOfSymbolicLink(atPath: $0) },
         allows: (ProtectedArea) -> Bool = { _ in false }
-    ) -> [ProtectedArea] {
+    ) -> [ProtectedArea]? {
         let home = walk(home, link: link) { _ in false } ?? home
         var met: [ProtectedArea] = []
-        _ = walk(path, link: link) { part in
+        let end = walk(path, link: link) { part in
             guard let found = area(containing: part, home: home, volumeKind: volumeKind) else { return false }
             if met.last != found {
                 met.append(found)
             }
             return !allows(found)
         }
-        return met
+        return end == nil ? nil : met
     }
 
     /// Follows the links in a path part by part, until `stops` holds for the path so far, and answers where it ended.
