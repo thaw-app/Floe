@@ -326,8 +326,12 @@ struct PathListingRaceTests {
         let calls = Calls()
         let old = PathCompletion.Entry(name: "old", isFolder: false)
         let new = PathCompletion.Entry(name: "new", isFolder: false)
+        // Each read says it began, so the test waits for the read itself.
+        let (reads, began) = AsyncStream.makeStream(of: Void.self)
+        var read = reads.makeAsyncIterator()
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
             calls.record(folder)
+            began.yield()
             if calls.folders.withLock({ $0.count }) == 1 {
                 first.wait()
                 return [old]
@@ -337,16 +341,12 @@ struct PathListingRaceTests {
         }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
         late.start(SearchContext(query: "/x/a")) {}
         // The folder is being read when the listings are forgotten: one forgotten before it reads reads nothing.
-        for _ in 0 ..< 200 where calls.folders.withLock({ $0.isEmpty }) {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        await read.next(isolation: #isolation)
         late.forget()
         late.start(SearchContext(query: "/x/a")) {}
         first.open()
         // The next listing reads once the forgotten one has ended, so its end was dealt with by now.
-        for _ in 0 ..< 200 where calls.folders.withLock({ $0.count }) < 2 {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        await read.next(isolation: #isolation)
         #expect(calls.folders.withLock { $0 } == ["/x", "/x"])
         #expect(late.answer == nil)
         #expect(late.showsProgress)
@@ -361,17 +361,19 @@ struct PathListingRaceTests {
     @Test func aForgottenReadIsNotStartedAgainWhileItHangs() async {
         let gate = Gate()
         let calls = Calls()
+        let (reads, began) = AsyncStream.makeStream(of: Void.self)
+        var read = reads.makeAsyncIterator()
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
             calls.record(folder)
+            began.yield()
             if calls.folders.withLock({ $0.count }) == 1 {
                 gate.wait()
             }
             return []
         }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
         late.start(SearchContext(query: "/hung/x")) {}
-        for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        // The share is being read when the listings are forgotten.
+        await read.next(isolation: #isolation)
         late.forget()
         late.start(SearchContext(query: "/hung/x")) {}
         try? await Task.sleep(for: .milliseconds(50))
