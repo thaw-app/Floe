@@ -311,4 +311,27 @@ struct AlternativeActionsTests {
         kind = .folder
         #expect(!actions.rows([], for: item).contains { $0?.id == upload.actionID })
     }
+
+    /// A link's completion that Floe did not follow and the typed path's own row share a path. The kind kept for the
+    /// completion is not the row's that takes its place, so a folder's choices show on the folder's row.
+    @Test func aKindKeptForALinksCompletionIsNotTheTypedRowsKind() {
+        var reveal = KindActions()
+        reveal.defaults = [.showInFinder]
+        let actions = AlternativeActions()
+        actions.kindOf = { item in
+            guard case let .file(file) = item else { return nil }
+            return file.subjectKind ?? .folder
+        }
+        actions.host = AlternativeActions.Host(
+            choices: { [SubjectKind.folder.rawValue: reveal] },
+            floeActions: { _ in [ItemAction(title: "Show in Finder", symbol: "folder", id: .showInFinder) {}] },
+            floeTitle: { _ in "Open" }
+        )
+        let url = URL(fileURLWithPath: "/tmp/share")
+        var completion = FileResult(url: url, name: "share", displayPath: "/tmp", contentType: nil, lastUsed: nil)
+        completion.subjectKind = .file
+        let typed = FileResult(url: url, name: "share", displayPath: "/tmp", contentType: nil, lastUsed: nil)
+        #expect(actions.returnTitle(for: .file(completion)) == nil, "the completion has a file's choices, and none were made")
+        #expect(actions.returnTitle(for: .file(typed)) == "Show in Finder", "the typed path's row has its folder's")
+    }
 }
