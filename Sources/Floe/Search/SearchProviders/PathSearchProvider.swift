@@ -14,6 +14,8 @@ struct PathSearchProvider: SearchProvider, Sendable {
     var home: @Sendable () -> String = { FileManager.default.homeDirectoryForCurrentUser.path }
     /// How a row names its folder, worked out once for all the rows shown.
     var displayPath: @Sendable (String, String) -> String = { FileResult.displayPath(of: $0, home: $1) }
+    /// What is at a path, as the typed path's own row finds it.
+    var kind: @Sendable (String) -> TypedPath.Kind? = TypedPath.kindOnDisk
 
     /// The most entries listed, so the rest of the results are not pushed out of sight.
     static let limit = 8
@@ -33,10 +35,13 @@ struct PathSearchProvider: SearchProvider, Sendable {
             let home = home()
             let now = Date()
             let base = listing.folder == "/" ? "" : listing.folder
-            // The typed path's own row is already there, above.
-            let candidates = entries.filter { entry in
-                listing.caseSensitive ? entry.name != listing.rest : entry.name.caseInsensitiveCompare(listing.rest) != .orderedSame
+            let isTyped = { (entry: PathCompletion.Entry) in
+                listing.caseSensitive ? entry.name == listing.rest : entry.name.caseInsensitiveCompare(listing.rest) == .orderedSame
             }
+            // The typed path's own row is already there, above, unless the path leads nowhere, as a link whose target
+            // is gone does: its completion stays, with its actions.
+            let typedRow = entries.contains(where: isTyped) && TypedPath.file(for: context.pathQuery ?? context.trimmed, home: home, kind: kind) != nil
+            let candidates = typedRow ? entries.filter { !isTyped($0) } : entries
             // Only the rows shown are made: a folder may hold thousands of entries.
             let found = PathCompletion.matches(candidates, rest: listing.rest, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
             let shown = displayPath(listing.folder, home)

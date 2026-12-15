@@ -12,11 +12,10 @@ import Testing
 
 struct PathSearchProviderTests {
     private let home = "/Users/someone"
-    private let provider = PathSearchProvider(home: { "/Users/someone" })
-    private let typed = TypedLocationSearchProvider(
-        home: { "/Users/someone" },
-        kind: { ["/Users/someone/Downloads": .folder, "/Users/someone": .folder][$0] }
-    )
+    /// A disk with the home folder and Downloads in it, for both path providers.
+    private static let disk: @Sendable (String) -> TypedPath.Kind? = { ["/Users/someone/Downloads": .folder, "/Users/someone": .folder][$0] }
+    private let provider = PathSearchProvider(home: { "/Users/someone" }, kind: disk)
+    private let typed = TypedLocationSearchProvider(home: { "/Users/someone" }, kind: disk)
 
     private func entry(_ name: String, folder: Bool = false, lastUsed: Date? = nil) -> PathCompletion.Entry {
         PathCompletion.Entry(name: name, isFolder: folder, lastUsed: lastUsed)
@@ -93,6 +92,15 @@ struct PathSearchProviderTests {
         let found = rows(query)
         #expect(found.contains("Paths|file:/Users/someone/downloads") == caseSensitive)
         #expect(found.contains("Paths|file:/Users/someone/Downloads old"))
+    }
+
+    /// A link whose target is gone has no typed row, so typing its whole name keeps its completion, in any case the disk
+    /// ignores.
+    @Test(arguments: [("Li", true), ("li", false), ("Li", false)])
+    func aBrokenLinkTypedInFullKeepsItsCompletion(typed text: String, caseSensitive: Bool) {
+        var query = context("~/" + text, folder: home, rest: text, .entries([PathCompletion.Entry(name: "Li", kind: .unknown)]))
+        query.pathListing?.caseSensitive = caseSensitive
+        #expect(rows(query) == ["Paths|file:/Users/someone/Li"])
     }
 
     @Test func theTypedPathIsNotListedTwice() {
