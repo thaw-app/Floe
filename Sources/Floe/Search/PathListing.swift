@@ -60,6 +60,9 @@ final class PathListing {
     var holdsOrder = false
     /// One listing per folder: a share that stopped answering holds up only its own folder.
     private var tasks: [String: Task<Void, Never>] = [:]
+    /// Listings under way when the listings were forgotten, by folder. Their answers are dropped, but a read of a share
+    /// that stopped answering still holds a thread: the folder's next listing waits for it rather than reading beside it.
+    private var forgotten: [String: (generation: Int, task: Task<Void, Never>)] = [:]
     /// Spotlight reading when one listing's entries were last opened, stopped once the path moves to another folder.
     private var ranking: (folder: String, serial: Int, task: Task<Void, Never>)?
     /// Bumped when the listings are forgotten, so one that was under way then is not kept.
@@ -151,16 +154,23 @@ final class PathListing {
         let asked = asked
         let home = home()
         let generation = generation
+        let before = forgotten[folder]?.task
         tasks[folder] = Task { [weak self] in
+            defer { self?.ended(folder, generation: generation) }
+            // The folder's forgotten listing ends first. A listing forgotten meanwhile starts no other read: its answer
+            // would be dropped.
+            await before?.value
+            guard !Task.isCancelled else { return }
             // A link in the path is followed: a path through one into a protected area is in that area. Following
             // it reads the disk, as listing does, so neither is done on the main thread. An area the user allowed is
             // followed through to the next, which may not be.
             var allowed: Set<ProtectedArea> = []
             var found = await Task.detached(executorPreference: DiskReads.shared) { [allowed] in area(folder, home, allowed) }.value
-            while let next = found, !allowed.contains(next), !next.asksMacOS || asked(next) {
+            while let next = found, !allowed.contains(next), !next.asksMacOS || asked(next), !Task.isCancelled {
                 allowed.insert(next)
                 found = await Task.detached(executorPreference: DiskReads.shared) { [allowed] in area(folder, home, allowed) }.value
             }
+            guard !Task.isCancelled else { return }
             // Full Disk Access has no prompt: its folders are listed, and refused unless it was switched on.
             if let found, found.asksMacOS, !asked(found) {
                 // Nothing in the area is read until the user asks for it.
@@ -175,6 +185,13 @@ final class PathListing {
                 return (resolved, entries, entries?.isEmpty != false || caseSensitive(path))
             }.value
             self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved, caseSensitive: caseSensitive)
+        }
+    }
+
+    /// A listing ended: one forgotten while under way no longer holds up the folder's next.
+    private func ended(_ folder: String, generation: Int) {
+        if forgotten[folder]?.generation == generation {
+            forgotten[folder] = nil
         }
     }
 
@@ -273,8 +290,12 @@ final class PathListing {
         ranking = nil
     }
 
-    /// Drops every listing kept or under way, so the next query reads the disk: access to an area was just given.
+    /// Drops every listing kept or under way, so the next query reads the disk: access to an area was just given. A
+    /// read under way is let end first, so a share that stopped answering is not read a second time beside it.
     func forget() {
+        for (folder, task) in tasks {
+            forgotten[folder] = (generation, task)
+        }
         generation += 1
         tasks.values.forEach { $0.cancel() }
         tasks = [:]

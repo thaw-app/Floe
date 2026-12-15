@@ -330,12 +330,43 @@ struct PathListingRaceTests {
             return []
         }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
         late.start(SearchContext(query: "/x/a")) {}
+        // The folder is being read when the listings are forgotten: one forgotten before it reads reads nothing.
+        for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         late.forget()
         gate.open()
         try? await Task.sleep(for: .milliseconds(50))
         late.start(SearchContext(query: "/x/a")) {}
         await late.settled()
         #expect(calls.folders.withLock { $0 } == ["/x", "/x"])
+    }
+
+    /// Access given to one area forgets every listing, a share's that stopped answering too. Coming back to the share
+    /// waits for its read rather than starting a second one beside it, and reads it again once that one ends.
+    @Test func aForgottenReadIsNotStartedAgainWhileItHangs() async {
+        let gate = Gate()
+        let calls = Calls()
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
+            calls.record(folder)
+            if calls.folders.withLock({ $0.count }) == 1 {
+                gate.wait()
+            }
+            return []
+        }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
+        late.start(SearchContext(query: "/hung/x")) {}
+        for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        late.forget()
+        late.start(SearchContext(query: "/hung/x")) {}
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(calls.folders.withLock { $0 } == ["/hung"])
+        #expect(late.isListing)
+        gate.open()
+        await late.settled()
+        #expect(calls.folders.withLock { $0 } == ["/hung", "/hung"])
+        #expect(late.answer?.state == .entries([]))
     }
 }
 
