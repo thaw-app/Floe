@@ -172,9 +172,9 @@ struct PathProtectionTests {
         "/Users/me/Library/CloudStorage/dropbox/work": "/Users/me/Library/CloudStorage/Dropbox/Work",
     ]
 
-    private func protection(listing folder: String) -> (String) -> Bool {
+    private func protection(listing folder: String, allows: @escaping (ProtectedArea) -> Bool = { _ in false }) -> (String) -> Bool {
         let links = links
-        return PathCompletion.protection(listing: folder) { path, allows in
+        return PathCompletion.protection(listing: folder, allows: allows) { path, allows in
             ProtectedArea.areas(resolving: path, home: "/Users/me", volumeKind: { $0 == "/Volumes/NAS" ? .network : nil }, link: { links[$0] }, allows: allows)
         }
     }
@@ -194,6 +194,13 @@ struct PathProtectionTests {
     /// The folder typed in another case than a link inside it spells it is still the one area it is in.
     @Test func aLinkToTheSameCloudFolderInAnotherCaseIsLookedAt() {
         #expect(!protection(listing: "/Users/me/Library/CloudStorage/dropbox")("/Users/me/Library/CloudStorage/dropbox/work"))
+    }
+
+    /// An area macOS asks nothing more about, as one the user asked for from Floe, is looked into from anywhere; the
+    /// next area a link in it leads to is still protected.
+    @Test func anAreaAlreadyAskedForIsLookedAt() {
+        #expect(!protection(listing: "/Users/me", allows: { $0 == .homeFolders })("/Users/me/Desktop"))
+        #expect(protection(listing: "/Users/me", allows: { $0 == .homeFolders })("/Users/me/Documents/cloud"))
     }
 
     /// Links that loop inside the listed folder's own area lead nowhere that can be judged, so they are not looked at.

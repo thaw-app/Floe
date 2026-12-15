@@ -173,4 +173,20 @@ struct ShellSuggestionsTests {
         #expect(ShellSuggestions.entriesOnDisk("/floe-no-such-folder/").isEmpty)
         #expect(ShellSuggestions.programsOnPath().contains("ls"))
     }
+
+    /// A link into an area the user asked for from Floe, such as Documents, is followed and keeps its slash; one into
+    /// an area not asked for yet is not looked into, since that would make macOS ask.
+    @Test func aLinkIntoAnAreaAlreadyAskedForEndsInASlash() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("floe-asked-\(UUID().uuidString)")
+        let listed = root.appendingPathComponent("listed")
+        // Stands in for a folder in Documents: the areas below say so, and nothing protected is read.
+        let documents = root.appendingPathComponent("documents")
+        try FileManager.default.createDirectory(at: listed, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createSymbolicLink(atPath: listed.appendingPathComponent("work").path, withDestinationPath: documents.path)
+        let areas: PathCompletion.Areas = { path, _ in path.hasPrefix(documents.path) ? [.homeFolders] : [] }
+        #expect(ShellSuggestions.entriesOnDisk(listed.path + "/", asked: { $0 == .homeFolders }, areas: areas) == ["work/"])
+        #expect(ShellSuggestions.entriesOnDisk(listed.path + "/", asked: { _ in false }, areas: areas) == ["work"])
+    }
 }

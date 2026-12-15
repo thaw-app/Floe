@@ -31,7 +31,10 @@ final nonisolated class ShellSnapshots: Sendable {
         now: @escaping @Sendable () -> Date = { Date() },
         readHistory: @escaping @Sendable () -> [String] = { ShellHistory.commands() },
         readPrograms: @escaping @Sendable () -> [String] = ShellSuggestions.programsOnPath,
-        readEntries: @escaping @Sendable (String) -> [String] = ShellSuggestions.entriesOnDisk
+        readEntries: @escaping @Sendable (String) -> [String] = { folder in
+            // The flags the launcher keeps for each area the user asked for from it, as its path completion reads them.
+            ShellSuggestions.entriesOnDisk(folder) { UserDefaults.standard.bool(forKey: $0.askedKey) }
+        }
     ) {
         self.lifetime = lifetime
         self.now = now
