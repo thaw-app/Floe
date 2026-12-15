@@ -58,7 +58,8 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
         switch insideLower[1] {
         case "mobile documents": return .iCloudDrive
         case "cloudstorage": return inside.count >= 3 ? .cloudStorage(inside[2]) : nil
-        case "containers": return inside.count >= 3 ? .otherAppsData : nil
+        // An app group's folder is another app's data as much as its container is, and macOS asks the same way.
+        case "containers", "group containers": return inside.count >= 3 ? .otherAppsData : nil
         case let name where fullDiskAccessNames.contains(name): return .fullDiskAccess
         default: return nil
         }

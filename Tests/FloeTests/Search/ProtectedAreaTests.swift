@@ -22,6 +22,8 @@ struct ProtectedAreaTests {
         ("/Users/me/Library/CloudStorage/Dropbox/a", .cloudStorage("Dropbox")),
         ("/Users/me/Library/CloudStorage/GoogleDrive-me@example.com/My Drive", .cloudStorage("GoogleDrive-me@example.com")),
         ("/Users/me/Library/Containers/com.x.app/Data", .otherAppsData),
+        ("/Users/me/Library/Group Containers/group.com.x.app/Library", .otherAppsData),
+        ("/Users/me/library/group containers/group.com.x.app", .otherAppsData),
         ("/Users/me/Library/Mail/V10", .fullDiskAccess),
         ("/Users/me/Library/Messages", .fullDiskAccess),
         ("/Users/me/Library/Safari", .fullDiskAccess),
@@ -31,7 +33,7 @@ struct ProtectedAreaTests {
         #expect(area(path) == expected)
     }
 
-    @Test(arguments: ["/Users/me/Library", "/Users/me/Library/CloudStorage", "/Users/me/Library/Containers", "/Users/me/Library/Mailbox", "/Applications", "/Volumes"])
+    @Test(arguments: ["/Users/me/Library", "/Users/me/Library/CloudStorage", "/Users/me/Library/Containers", "/Users/me/Library/Group Containers", "/Users/me/Library/Mailbox", "/Applications", "/Volumes"])
     func listedWithoutAsking(path: String) {
         #expect(area(path) == nil)
     }
