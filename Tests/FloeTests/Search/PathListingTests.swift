@@ -318,28 +318,42 @@ struct PathListingRaceTests {
         #expect(changes == before + 1)
     }
 
+    /// A listing forgotten while under way ends after the next one for its folder started: it neither shows its
+    /// entries nor stops the progress of the next, whose own entries show once it ends.
     @Test func aListingFromBeforeForgetIsNotKept() async {
-        let gate = Gate()
+        let first = Gate()
+        let second = Gate()
         let calls = Calls()
+        let old = PathCompletion.Entry(name: "old", isFolder: false)
+        let new = PathCompletion.Entry(name: "new", isFolder: false)
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
             calls.record(folder)
             if calls.folders.withLock({ $0.count }) == 1 {
-                gate.wait()
-                return nil
+                first.wait()
+                return [old]
             }
-            return []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
+            second.wait()
+            return [new]
+        }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
         late.start(SearchContext(query: "/x/a")) {}
         // The folder is being read when the listings are forgotten: one forgotten before it reads reads nothing.
-        for _ in 0 ..< 100 where calls.folders.withLock({ $0.isEmpty }) {
+        for _ in 0 ..< 200 where calls.folders.withLock({ $0.isEmpty }) {
             try? await Task.sleep(for: .milliseconds(5))
         }
         late.forget()
-        gate.open()
-        try? await Task.sleep(for: .milliseconds(50))
         late.start(SearchContext(query: "/x/a")) {}
-        await late.settled()
+        first.open()
+        // The next listing reads once the forgotten one has ended, so its end was dealt with by now.
+        for _ in 0 ..< 200 where calls.folders.withLock({ $0.count }) < 2 {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         #expect(calls.folders.withLock { $0 } == ["/x", "/x"])
+        #expect(late.answer == nil)
+        #expect(late.showsProgress)
+        second.open()
+        await late.settled()
+        #expect(late.answer?.state == .entries([new]))
+        #expect(!late.showsProgress)
     }
 
     /// Access given to one area forgets every listing, a share's that stopped answering too. Coming back to the share
