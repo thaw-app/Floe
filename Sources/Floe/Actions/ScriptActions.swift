@@ -110,12 +110,16 @@ extension ActionSubject {
         }
     }
 
-    /// The result with a symbolic link read through to what it points at, as its kind is: what the script acts on.
-    /// Its path and its facts then name the same item. Off the main actor, since it asks the disk.
+    /// The result with a symbolic link read through to what it points at: what the script acts on. Its kind, path and
+    /// facts then name the same item. A file or folder's kind is read again here: a link that its row did not follow,
+    /// such as one into a folder macOS protects, shows as a file and may lead to a folder. Off the main actor, since it
+    /// asks the disk.
     @concurrent
     func resolved() async -> ActionSubject {
         guard kind != .url, let url else { return self }
-        return ActionSubject(kind: kind, name: name, url: url.resolvingSymlinksInPath())
+        let target = url.resolvingSymlinksInPath()
+        let read = kind == .file || kind == .folder ? SubjectKind.of(target) : nil
+        return ActionSubject(kind: read ?? kind, name: name, url: target)
     }
 }
 
@@ -194,19 +198,32 @@ extension SubjectFacts {
     /// What a script is told about a result, read when it starts: after it was confirmed, so a running app's
     /// process is the one it acts on. A link is read through first, and its app looked up by both paths. A volume
     /// that stopped answering can keep a read waiting for good, so after `limit` the script is told what the
-    /// result's row knows, and the disk's facts are left unset.
+    /// result's row knows, its kind too, and the disk's facts are left unset. A result that turns out to be a kind
+    /// the script does not act on, as a link shown as a file that leads to a folder, is refused.
     @MainActor
-    static func environment(of subject: ActionSubject, query: String, limit: Duration = .seconds(10)) async -> [String: String] {
+    static func environment(of subject: ActionSubject, query: String, actingOn kinds: Set<SubjectKind> = Set(SubjectKind.allCases), limit: Duration = .seconds(10)) async throws -> [String: String] {
         // Only the disk is asked within the limit, in one piece off the main actor: the limit is for the disk, not
         // for a turn on the main actor. The running app is the main actor's, read after.
         var (target, facts) = await waitAtMost(limit, otherwise: (subject, SubjectFacts())) { @concurrent in
             let target = await subject.resolved()
             return (target, await read(target))
         }
+        guard kinds.contains(target.kind) else {
+            throw NotActedOn(message: String(localized: "It doesn't act on \(target.kind.title)", bundle: .floe, comment: "Why a script did not run on a result: the result turned out to be another kind, such as a link that leads to a folder. The placeholder is a kind of result, such as Folders."))
+        }
         if facts.bundleIdentifier != nil {
             facts.process = process(of: target) ?? process(of: subject)
         }
         return target.environment(facts: facts, query: query)
+    }
+}
+
+/// A script that does not act on the kind its result turned out to be, said in a sentence for its failure HUD.
+nonisolated struct NotActedOn: LocalizedError {
+    let message: String
+
+    var errorDescription: String? {
+        message
     }
 }
 
