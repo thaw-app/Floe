@@ -169,6 +169,17 @@ struct ProtectedAreaTests {
         #expect(ProtectedArea.cloudStorage("Dropbox").askedKey == ProtectedArea.cloudStorage("dropbox").askedKey)
     }
 
+    /// The flag is the area's identity, so a cloud folder in another case is the same area, and another provider is not.
+    @Test func aCloudFolderInAnotherCaseIsTheSameArea() {
+        #expect(ProtectedArea.cloudStorage("dropbox") == .cloudStorage("Dropbox"))
+        #expect(Set<ProtectedArea>([.cloudStorage("dropbox"), .cloudStorage("Dropbox")]).count == 1)
+        #expect(ProtectedArea.cloudStorage("Dropbox") != .cloudStorage("Box"))
+        #expect(ProtectedArea.cloudStorage("dropbox").name == "dropbox", "the name keeps the spelling it was found with")
+        let links = ["/Users/me/Library/CloudStorage/dropbox/work": "/Users/me/Library/CloudStorage/Dropbox/Work"]
+        let met = ProtectedArea.areas(resolving: "/Users/me/Library/CloudStorage/dropbox/work/x", home: home, volumeKind: { _ in nil }, link: { links[$0] }, allows: { $0 == .cloudStorage("dropbox") })
+        #expect(met == [.cloudStorage("dropbox")], "the link stays in the folder the listing is in")
+    }
+
     /// Inside an area the user allowed, links are followed on; one the user did not allow is not looked into.
     @Test func anAllowedAreaIsLookedThrough() {
         let links = ["/Users/me/Documents/work": "/Users/me/Desktop/work"]

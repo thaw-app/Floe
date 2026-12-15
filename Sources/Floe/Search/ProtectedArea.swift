@@ -198,6 +198,17 @@ nonisolated enum ProtectedArea: Hashable, Sendable {
         }
     }
 
+    /// Two areas are one when they share their flag. The startup disk ignores case, so a cloud folder typed as
+    /// CloudStorage/dropbox and reached through a link as CloudStorage/Dropbox is one folder; each keeps the spelling it
+    /// was found with for its name.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.askedKey == rhs.askedKey
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(askedKey)
+    }
+
     /// The page of Privacy & Security where the user allows the area after refusing it.
     var settingsURL: URL? {
         let pane = switch self {

@@ -169,6 +169,7 @@ struct PathProtectionTests {
     private let links = [
         "/Users/me/Documents/cloud": "/Users/me/Library/CloudStorage/Dropbox", "/Volumes/NAS/dir/desk": "/Users/me/Desktop",
         "/Users/me/Documents/loop": "/Users/me/Documents/round", "/Users/me/Documents/round": "/Users/me/Documents/loop",
+        "/Users/me/Library/CloudStorage/dropbox/work": "/Users/me/Library/CloudStorage/Dropbox/Work",
     ]
 
     private func protection(listing folder: String) -> (String) -> Bool {
@@ -188,6 +189,11 @@ struct PathProtectionTests {
     @Test func entriesInTheListedFolderAreaAreNot() {
         #expect(!protection(listing: "/Users/me/Documents")("/Users/me/Documents/a"))
         #expect(!protection(listing: "/Volumes/NAS/dir")("/Volumes/NAS/dir/sub"))
+    }
+
+    /// The folder typed in another case than a link inside it spells it is still the one area it is in.
+    @Test func aLinkToTheSameCloudFolderInAnotherCaseIsLookedAt() {
+        #expect(!protection(listing: "/Users/me/Library/CloudStorage/dropbox")("/Users/me/Library/CloudStorage/dropbox/work"))
     }
 
     /// Links that loop inside the listed folder's own area lead nowhere that can be judged, so they are not looked at.
