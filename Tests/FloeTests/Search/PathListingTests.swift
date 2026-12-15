@@ -91,19 +91,19 @@ struct PathListingTests {
         #expect(calls.folders.withLock { $0.isEmpty })
     }
 
-    /// A parent component the disk cannot resolve, after a folder that is not there, leaves the path as typed rather
-    /// than no path at all.
-    @Test func aParentComponentTheDiskCannotResolveKeepsThePathAsTyped() async {
+    /// A parent the disk cannot resolve, after a folder that is not there, names nothing to open. Removing the component
+    /// from the text would make a row for /tmp, which is not what was typed.
+    @Test func aParentComponentTheDiskCannotResolveHasNoTypedRow() async {
         let query = "/floe-no-such-folder/../tmp"
         let late = listing()
         late.start(SearchContext(query: query)) {}
-        #expect(late.pathQuery(query).isEmpty, "nothing is guessed while the disk works it out")
         await late.settled()
         #expect(late.answer?.state == .entries([]))
-        #expect(late.pathQuery(query) == query)
         var context = SearchContext(query: query)
         late.answer(into: &context)
-        #expect(context.pathQuery == query)
+        #expect(context.pathQuery?.isEmpty == true)
+        let typed = TypedLocationSearchProvider(home: { "/Users/me" }, kind: { _ in .folder })
+        #expect(typed.contribution(for: context).pinned.isEmpty)
     }
 
     @Test func listsTheFolderAndAnswersForItsQuery() async {
