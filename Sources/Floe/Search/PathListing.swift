@@ -94,11 +94,13 @@ final class PathListing {
         wanted.map { tasks[$0.folder] != nil } ?? false
     }
 
-    /// The typed row and Tab must use the same parent as the listing. While the disk is working it out,
-    /// a path guessed by removing the component before .. could open a different file.
+    /// The typed row and Tab must use the same parent as the listing. While the disk is working it out, or waits for
+    /// access to read it, a path guessed by removing the component before .. could open a different file. Once the disk
+    /// could not resolve it, as for a folder that is not there, the path stays as typed.
     func pathQuery(_ query: String) -> String {
         guard let wanted, wanted.query == query, wanted.folder.split(separator: "/").contains("..") else { return query }
-        guard let folder = listings[wanted.folder]?.resolved else { return "" }
+        guard let listing = listings[wanted.folder], case .entries = listing.state else { return "" }
+        guard let folder = listing.resolved else { return query }
         let path = (folder == "/" ? "" : folder) + "/" + wanted.rest
         return query.lowercased().hasPrefix("file://") ? "file://" + (path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path) : path
     }
