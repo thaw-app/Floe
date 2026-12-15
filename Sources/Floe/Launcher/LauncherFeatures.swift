@@ -33,6 +33,8 @@ final class LauncherFeatures {
     let screenshots: ScreenshotFeature
     let notes: NoteRows
     let found = FoundRows()
+    /// The rows that complete a typed path, and the one that asks for a protected folder.
+    let paths = PathRows()
     /// What Return, the Actions menu and keys do on apps, files, folders and links, as the user chose.
     let actions = AlternativeActions()
 
@@ -43,7 +45,7 @@ final class LauncherFeatures {
         shell = ShellRows(settings: model.settings)
         notes = NoteRows(settings: model.settings)
         screenshots = ScreenshotFeature(settings: model.settings)
-        rowOwners = [shell, checkpoints, timers, reminders, events, receipts, contacts, focus, emoji, windows, menuItems, brew, sound, places, qrCodes, shortcuts, scripts, system, notes, found]
+        rowOwners = [shell, checkpoints, timers, reminders, events, receipts, contacts, focus, emoji, windows, menuItems, brew, sound, places, qrCodes, shortcuts, scripts, system, notes, found, paths]
         let links = Links(model: model)
         connectShell(links)
         connectKept(links)
@@ -207,6 +209,20 @@ final class LauncherFeatures {
             model?.query = $0
             model?.focusToken += 1
         }
+        paths.query = {
+            guard let model else { return "" }
+            return model.pathListing.pathQuery(model.query.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        paths.complete = found.typeQuery
+        // Which folders and files were reached by typing is search history, kept only while searches are remembered.
+        paths.recordUse = { id in
+            guard let model, model.settings.remembersSearches else { return }
+            model.usage.recordPathUse(of: id)
+        }
+        paths.relist = {
+            model?.pathListing.forget()
+            model?.refresh()
+        }
     }
 
     /// The user's choices of actions, which stand in front of what Floe does on a result.
@@ -217,8 +233,8 @@ final class LauncherFeatures {
             floeActions: { model?.floeActions(for: $0) ?? [] },
             floeTitle: { model?.floeActionTitle(for: $0) ?? "" },
             openAsFloeDoes: { model?.openAsFloeDoes($0) },
-            used: { item in
-                // As Floe's own Return does: a result found just now and gone next time is not counted.
+            used: { [paths] item in
+                paths.opened(item)
                 guard !item.isScopeResult else { return }
                 model?.usage.recordUse(of: item.id)
                 model?.rememberQuery()

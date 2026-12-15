@@ -213,22 +213,18 @@ nonisolated enum ShellSuggestions {
         }
     }
 
-    /// The names in a folder as they are on disk, a folder's with a slash after it. Empty for what cannot be read.
-    static func entriesOnDisk(_ folder: String) -> [String] {
+    /// The names in a folder as they are on disk, a folder's with a slash after it. Empty for what cannot be read. A
+    /// link is followed to tell a folder, unless it leads into an area macOS would still ask about: one `asked` says the
+    /// user asked for from Floe, or one only Full Disk Access opens, asks nothing more, so its links get their slash.
+    static func entriesOnDisk(
+        _ folder: String,
+        asked: @escaping (ProtectedArea) -> Bool = { _ in false },
+        areas: @escaping PathCompletion.Areas = PathCompletion.areasOnDisk
+    ) -> [String] {
         let path = (folder as NSString).expandingTildeInPath
         let base = path.hasPrefix("/") ? path : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(path).path
-        // Each entry's kind arrives with the listing, so no entry is asked about one by one.
-        let listed = (try? FileManager.default.contentsOfDirectory(
-            at: URL(fileURLWithPath: base, isDirectory: true),
-            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]
-        )) ?? []
-        return listed.map { url in
-            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            // A link says it is no folder, so the link is followed: /tmp is one.
-            let target = values?.isSymbolicLink == true ? try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]) : values
-            let isFolder = target?.isDirectory == true
-            return isFolder ? url.lastPathComponent + "/" : url.lastPathComponent
-        }
+        let isProtected = PathCompletion.protection(listing: base, allows: { !$0.asksMacOS || asked($0) }, areas: areas)
+        return PathCompletion.list(base, isProtected: isProtected)?.map { $0.isFolder ? $0.name + "/" : $0.name } ?? []
     }
 
     private static let programNames = TimedCache<Int, [String]>()

@@ -15,21 +15,27 @@ struct TypedLocationSearchProvider: SearchProvider, Sendable {
 
     func contribution(for context: SearchContext) -> SearchContribution {
         guard let item = item(for: context) else { return SearchContribution() }
-        return SearchContribution(pinned: [RootResult(item: item, section: nil)])
+        // A path leads the rows that complete it, under one title.
+        let section: String? = if case .file = item { PathSearchProvider.section } else { nil }
+        return SearchContribution(pinned: [RootResult(item: item, section: section)])
+    }
+
+    /// A keyword's text, a script's arguments and the calculator's answer keep the top from a typed address or path.
+    /// Asked last: it is rarely needed.
+    static func keepsTheTop(_ context: SearchContext) -> Bool {
+        QuicklinkSearchProvider.keywordSearchResult(query: context.trimmed, links: context.quicklinks) != nil
+            || context.scripts.contains { $0.argumentsText(in: context.query) != nil }
+            || context.calculation != nil
     }
 
     private func item(for context: SearchContext) -> RootItem? {
-        let text = context.trimmed
+        let text = context.pathQuery ?? context.trimmed
         let found: RootItem? = if text.hasPrefix("/") || text.hasPrefix("~") || TypedPath.fileAddressPath(text) != nil {
             TypedPath.file(for: text, home: home(), kind: kind).map(RootItem.file)
         } else {
             WebAddress(typed: text).map(RootItem.webAddress)
         }
-        // A keyword's text and the calculator's answer keep the top. Asked last: it is rarely needed.
-        guard let found, QuicklinkSearchProvider.keywordSearchResult(query: text, links: context.quicklinks) == nil,
-              !context.scripts.contains(where: { $0.argumentsText(in: context.query) != nil }),
-              context.calculation == nil
-        else { return nil }
+        guard let found, !Self.keepsTheTop(context) else { return nil }
         return found
     }
 }

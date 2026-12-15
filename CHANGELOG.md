@@ -25,6 +25,7 @@ these four.
 
 ### New
 
+- **Typing a path, such as `~/Desk`, completes it**, and Tab fills in the selected file or folder.
 - **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
 - **Move Window to Next Display** and **Move Window to Previous Display** send the window in front to another display, where a tiled window keeps its tile. By @unsecretised in [#144](https://github.com/thaw-app/Floe/pull/144).
 

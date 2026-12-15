@@ -24,9 +24,19 @@ final class UsageStore {
         defaults.stringArray(forKey: Self.queriesKey) ?? []
     }
 
+    /// The completions of a typed path that were opened or gone into, as `records` keeps other rows. They tell which
+    /// folders and files the user reached by typing, so they are search history: kept only while searches are
+    /// remembered, forgotten with them, and read from the defaults each time for the same reason.
+    var pathUses: [String: Record] {
+        defaults.data(forKey: Self.pathUsesKey).flatMap { try? JSONDecoder().decode([String: Record].self, from: $0) } ?? [:]
+    }
+
     static let queryLimit = 50
+    /// The most completions kept, the latest used: the search reads them all on each key typed in a path.
+    static let pathUseLimit = 200
     private static let defaultsKey = "usage"
     private static let queriesKey = "queries"
+    private static let pathUsesKey = "pathUses"
     /// How long a burst of uses is gathered before the map is written once.
     static let saveDelay: TimeInterval = 1
     private let defaults: UserDefaults
@@ -60,8 +70,26 @@ final class UsageStore {
         defaults.set(queries, forKey: Self.queriesKey)
     }
 
+    /// Forgets the search history: the searches and the completions of typed paths.
     func forgetQueries() {
         defaults.removeObject(forKey: Self.queriesKey)
+        defaults.removeObject(forKey: Self.pathUsesKey)
+    }
+
+    /// Counts a completion of a typed path as used. Written at once: there are few, and Settings forgets them in
+    /// another process.
+    func recordPathUse(of id: String) {
+        var uses = pathUses
+        var record = uses[id] ?? Record(count: 0, lastUsed: .distantPast)
+        record.count += 1
+        record.lastUsed = now()
+        uses[id] = record
+        if uses.count > Self.pathUseLimit {
+            uses = Dictionary(uniqueKeysWithValues: uses.sorted { $0.value.lastUsed > $1.value.lastUsed }.prefix(Self.pathUseLimit).map { ($0.key, $0.value) })
+        }
+        if let data = try? JSONEncoder().encode(uses) {
+            defaults.set(data, forKey: Self.pathUsesKey)
+        }
     }
 
     /// Counts the use at once and writes it down later, in one save per burst: recording what was
@@ -87,8 +115,9 @@ final class UsageStore {
         }
     }
 
-    func frecency(of id: String) -> Double {
-        guard let record = records[id] else { return 0 }
+    /// How much the row was used. `pathUses` is the search's own reading of them, taken once for all its rows.
+    func frecency(of id: String, pathUses: [String: Record] = [:]) -> Double {
+        guard let record = records[id] ?? pathUses[id] else { return 0 }
         return Ranking.frecency(count: record.count, age: now().timeIntervalSince(record.lastUsed))
     }
 }

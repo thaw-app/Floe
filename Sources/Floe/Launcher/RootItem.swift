@@ -66,6 +66,8 @@ enum RootItem: Identifiable {
     case menuBarItem(MenuBarExtra, name: String)
     /// Stands in for the menu bar items until Floe may read them.
     case menuBarAccess
+    /// Stands in for a folder's entries until Floe may list the protected area it is in.
+    case pathAccess(ProtectedArea, refused: Bool)
     /// A question for the chosen AI source. Its id leaves the question out, so nothing stores it.
     case askAI(String)
     case webAddress(WebAddress)
@@ -160,6 +162,7 @@ enum RootItem: Identifiable {
         case let .clipboardEntry(entry): "clipboard-entry:\(entry.id.uuidString)"
         case let .menuBarItem(extra, _): "menubar-item:\(extra.id)"
         case .menuBarAccess: "menubar-access"
+        case let .pathAccess(area, _): "path-access:\(area)"
         case .askAI: "ask-ai"
         case .webAddress: "web-address"
         case let .sshHost(host, _): host.id
@@ -229,6 +232,10 @@ enum RootItem: Identifiable {
         case let .clipboardEntry(entry): entry.title.isEmpty ? entry.kind.rawValue.capitalized : entry.title
         case let .menuBarItem(_, name): name
         case .menuBarAccess: String(localized: "Floe needs Accessibility to list your menu bar items", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings.")
+        case let .pathAccess(area, refused: true):
+            String(localized: "Floe can't read \(area.name). Allow it in System Settings", bundle: .floe, comment: "The placeholder names folders, such as: Desktop, Documents and Downloads.")
+        case let .pathAccess(area, refused: false):
+            String(localized: "Allow access to \(area.name) to complete paths here", bundle: .floe, comment: "The placeholder names folders, such as: Desktop, Documents and Downloads.")
         case let .askAI(question): String(localized: "Ask AI \u{201C}\(question)\u{201D}", bundle: .floe, comment: "The placeholder is the question the user typed.")
         case let .webAddress(address): String(localized: "Open \(address.text)", bundle: .floe, comment: "The placeholder is a web address.")
         case let .sshHost(host, _): host.alias
@@ -294,7 +301,7 @@ enum RootItem: Identifiable {
         case let .script(script): script.id
         case let .focus(request, _): request == .toggle ? id : nil
         case .settings, .extensionStore, .settingsPane, .note, .thaw, .punkto, .finderSelection, .calculator, .emoji, .quicklink, .searchFiles, .event, .fallbackCommand: nil
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
         }
     }
 }
@@ -324,6 +331,7 @@ extension RootItem {
         case .browserTab: String(localized: "Browser Tab", bundle: .floe)
         case .clipboardEntry: String(localized: "Clipboard", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .menuBarItem, .menuBarAccess: String(localized: "Menu Bar", bundle: .floe, comment: "The kind of a result, shown beside its title.")
+        case .pathAccess: String(localized: "File", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .askAI: String(localized: "AI", bundle: .floe, comment: "The kind of a result, shown beside its title. Short for artificial intelligence.")
         case .webAddress: String(localized: "Web Address", bundle: .floe)
         case .sshHost: "SSH"

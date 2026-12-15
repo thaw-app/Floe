@@ -157,8 +157,9 @@ extension LauncherModel {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
-            selection = max(0, min(selection + delta, results.count - 1))
+            // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
             typing.browsed()
+            selection = max(0, min(selection + delta, results.count - 1))
             return true
         }
         switch event.keyCode {

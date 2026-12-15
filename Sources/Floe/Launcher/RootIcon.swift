@@ -8,6 +8,7 @@
 import AppKit
 import SwiftUI
 import ThawUI
+import UniformTypeIdentifiers
 
 struct RootIcon: View {
     let item: RootItem
@@ -70,7 +71,12 @@ struct RootIcon: View {
                 .background(.quinary, in: RoundedRectangle(cornerRadius: 24 * 0.22, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: 24 * 0.22, style: .continuous))
         case let .file(file):
-            AppIconView(path: file.url.path, size: 24)
+            if let kind = file.iconKind {
+                // A type's icon is drawn from the system's own, without looking at a file.
+                Image(nsImage: NSWorkspace.shared.icon(for: UTType(kind) ?? .data)).resizable().frame(width: 24, height: 24)
+            } else {
+                AppIconView(path: file.url.path, size: 24)
+            }
         case let .browserTab(row):
             // The browser's icon says where the tab is; a browser that refused shows the raised hand.
             if case .tab = row, let path = row.browser.applicationURL?.path {
@@ -115,7 +121,7 @@ struct RootIcon: View {
                 SymbolTile(symbol: "filemenu.and.selection")
             }
         case .extensionStore, .system, .note, .snippet, .event, .clipboardEntry,
-             .menuBarAccess, .askAI, .webAddress, .checkpoint, .checkpointDraft,
+             .menuBarAccess, .pathAccess, .askAI, .webAddress, .checkpoint, .checkpointDraft,
              .reminderDraft, .eventDraft, .contact, .outgoing, .focus, .keyword,
              .definition, .answer, .bookmark, .brew, .soundDevice, .qrCode, .place, .timer, .receipt, .shell:
             symbolIcon
@@ -138,6 +144,8 @@ struct RootIcon: View {
         case let .clipboardEntry(entry):
             SymbolTile(symbol: entry.kind.symbol)
         case .menuBarAccess:
+            SymbolTile(symbol: "hand.raised")
+        case .pathAccess:
             SymbolTile(symbol: "hand.raised")
         case .askAI:
             SymbolTile(symbol: AskAI.symbol)

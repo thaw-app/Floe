@@ -41,7 +41,9 @@ enum FeaturePermissions {
 
     /// The folders fast file search walks first. macOS asks for each one on its own.
     private nonisolated static let folderNames = ["Desktop", "Documents", "Downloads"]
-    private static let foldersAskedKey = "permissions.folders.asked"
+    private static let foldersAskedKey = ProtectedArea.homeFolders.askedKey
+    /// The Folders permission's key, by which the launcher finds it to ask for Desktop, Documents and Downloads.
+    static let foldersKey = "folders"
     /// A read waits while macOS's prompt is up, so the poll leaves the folders alone until the asking is done.
     private static var askingForFolders = false
 
@@ -57,7 +59,7 @@ enum FeaturePermissions {
 
     private static var folders: Permission {
         Permission(
-            key: "folders",
+            key: foldersKey,
             title: String(localized: "Folders", bundle: .floe, comment: "The title of a permission: access to the Desktop, Documents and Downloads folders."),
             iconName: "folder",
             iconColor: .cyan,
