@@ -214,7 +214,11 @@ final class LauncherFeatures {
             return model.pathListing.pathQuery(model.query.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         paths.complete = found.typeQuery
-        paths.recordUse = { model?.usage.recordUse(of: $0) }
+        // Which folders and files were reached by typing is search history, kept only while searches are remembered.
+        paths.recordUse = { id in
+            guard let model, model.settings.remembersSearches else { return }
+            model.usage.recordPathUse(of: id)
+        }
         paths.relist = {
             model?.pathListing.forget()
             model?.refresh()

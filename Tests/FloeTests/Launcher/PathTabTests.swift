@@ -144,7 +144,7 @@ struct PathTabTests {
         model.scopeResultOpener = { _ in Issue.record("Unexpected fallback") }
         model.activate(row.item)
         #expect(opened)
-        #expect(usage.records[row.id]?.count == 1)
+        #expect(usage.pathUses[row.id]?.count == 1)
     }
 
     @Test func returnOnACompletionCountsAsUse() async throws {
@@ -155,7 +155,7 @@ struct PathTabTests {
         let row = try #require(model.results.first { $0.id == "file:\(home)/FloeOpened.md" })
         model.openAsFloeDoes(row.item)
         #expect(opened == [row.id])
-        #expect(usage.frecency(of: row.id) > 0)
+        #expect(usage.frecency(of: row.id, pathUses: usage.pathUses) > 0)
     }
 
     /// A file found some other way than by completing the typed path is not counted: it is gone next time.
@@ -165,7 +165,7 @@ struct PathTabTests {
         model.query = "invoice"
         let file = FileResult(url: URL(fileURLWithPath: "\(home)/FloeElsewhere.pdf"), name: "FloeElsewhere.pdf", displayPath: "~", contentType: nil, lastUsed: nil)
         model.openAsFloeDoes(.file(file))
-        #expect(usage.frecency(of: RootItem.file(file).id) == 0)
+        #expect(usage.frecency(of: RootItem.file(file).id, pathUses: usage.pathUses) == 0)
     }
 
     @Test func tabOnAFolderCompletesWithASlashAndCountsAsUse() async throws {
@@ -175,7 +175,45 @@ struct PathTabTests {
         model.selection = index
         #expect(try model.handleRowKey(tab(), []))
         #expect(model.query == "~/FloeTabFolder/")
-        #expect(usage.frecency(of: "file:\(home)/FloeTabFolder") > 0)
+        #expect(usage.frecency(of: "file:\(home)/FloeTabFolder", pathUses: usage.pathUses) > 0)
+    }
+
+    /// The folders gone into and files opened from a typed path are search history: forgetting the searches in
+    /// Privacy forgets them too, and the next launch reads them from the same place.
+    @Test func forgettingTheSearchesForgetsWhereTabWent() async throws {
+        let defaults = MemoryDefaults()
+        let usage = UsageStore(defaults: defaults)
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let home = home
+        model.pathListing = PathListing(home: { home }, asked: { _ in true }, list: { $0 == home ? [.init(name: "FloeTabFolder", isFolder: true)] : nil }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
+        await type("~/FloeTab", in: model)
+        model.selection = try #require(model.results.firstIndex { $0.id == "file:\(home)/FloeTabFolder" })
+        #expect(try model.handleRowKey(tab(), []))
+        #expect(usage.records.isEmpty, "nothing joins the use kept for good")
+        #expect(UsageStore(defaults: defaults).pathUses["file:\(home)/FloeTabFolder"]?.count == 1)
+        // Settings forgets them in its own process, with its own store.
+        UsageStore(defaults: defaults).forgetQueries()
+        #expect(usage.pathUses.isEmpty)
+        #expect(usage.frecency(of: "file:\(home)/FloeTabFolder", pathUses: usage.pathUses) == 0)
+    }
+
+    @Test func nothingIsKeptWhileSearchesAreNotRemembered() async throws {
+        let model = makeModel([PathCompletion.Entry(name: "FloeTabFolder", isFolder: true)])
+        model.settings.remembersSearches = false
+        await type("~/FloeTab", in: model)
+        model.selection = try #require(model.results.firstIndex { $0.id == "file:\(home)/FloeTabFolder" })
+        #expect(try model.handleRowKey(tab(), []))
+        #expect(model.query == "~/FloeTabFolder/")
+        #expect(usage.pathUses.isEmpty)
+    }
+
+    /// The completions are ranked by their use, read once for the search.
+    @Test func aCompletionGoneIntoBeforeRanksFirst() async throws {
+        let model = makeModel([.init(name: "FloeRankA", isFolder: true), .init(name: "FloeRankB", isFolder: true)])
+        usage.recordPathUse(of: "file:\(home)/FloeRankB")
+        await type("~/FloeRank", in: model)
+        let completions = model.results.filter { $0.id.hasPrefix("file:\(home)/FloeRank") }.map(\.id)
+        #expect(completions == ["file:\(home)/FloeRankB", "file:\(home)/FloeRankA"])
     }
 
     @Test func tabOnAFileCompletesWithoutASlashAndCountsNothing() async throws {
@@ -184,7 +222,7 @@ struct PathTabTests {
         model.selection = try #require(model.results.firstIndex { $0.id == "file:\(home)/FloeTab notes.md" })
         #expect(try model.handleRowKey(tab(), []))
         #expect(model.query == "~/FloeTab notes.md")
-        #expect(usage.frecency(of: "file:\(home)/FloeTab notes.md") == 0)
+        #expect(usage.pathUses.isEmpty)
     }
 
     @Test func tabOnAFileCompletesWithoutASlash() {
