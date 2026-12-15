@@ -116,6 +116,11 @@ final class PathListing {
         }
         listings = listings.filter { now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
         if query == wanted?.query, listings[folder] != nil || tasks[folder] != nil {
+            // An edit that leaves the same query, such as a space typed, lets go of the order the user held: a ranking
+            // that came meanwhile shows now.
+            if !holdsOrder, let kept = listings[folder] {
+                settle(kept.state)
+            }
             return
         }
         self.onChange = onChange

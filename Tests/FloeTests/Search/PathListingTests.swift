@@ -758,6 +758,21 @@ struct PathListingOrderTests {
         #expect(entries.map(\.name) == ["a", "b1", "B2", "b10"])
     }
 
+    /// Spotlight's answer waits while the user browses the rows. A space typed then leaves the same query, and lets the
+    /// answer show.
+    @Test func aRankingHeldWhileBrowsingShowsOnAnEditThatKeepsTheQuery() async {
+        let day = Date(timeIntervalSince1970: 86400)
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { _ in [.init(name: "Documents", isFolder: true)] }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil }, now: { Date(timeIntervalSince1970: 0) })
+        late.start(SearchContext(query: "~/D")) {}
+        await late.settled()
+        late.holdsOrder = true
+        late.ranked("/Users/me", used: ["Documents": day], serial: 1)
+        #expect(late.answer?.state == .entries([.init(name: "Documents", isFolder: true)]))
+        late.holdsOrder = false
+        late.start(SearchContext(query: "~/D ")) {}
+        #expect(late.answer?.state == .entries([.init(name: "Documents", isFolder: true, lastUsed: day)]))
+    }
+
     /// A folder listed again once its five seconds are up asks Spotlight again; the older answer, if it comes last, is dropped.
     @Test func anOlderRankingDoesNotReplaceANewerOne() async {
         let gate = Gate()
