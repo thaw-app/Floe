@@ -216,6 +216,32 @@ struct PathListingRaceTests {
         gate.open()
     }
 
+    /// More shares stopped answering than Swift's tasks have threads to share: the next listing still gets one.
+    @Test func moreHungListingsThanSharedThreadsDoNotHoldUpTheNext() async {
+        let gate = Gate()
+        let hung = ProcessInfo.processInfo.activeProcessorCount + 1
+        let calls = Calls()
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { [home, desktop] folder in
+            calls.record(folder)
+            if folder.hasPrefix("/hung") {
+                gate.wait()
+            }
+            return folder == home ? [desktop] : []
+        }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
+        for share in 0 ..< hung {
+            late.start(SearchContext(query: "/hung\(share)/x")) {}
+        }
+        for _ in 0 ..< 1000 where calls.folders.withLock({ $0.count }) < hung {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        late.start(SearchContext(query: "~/De")) {}
+        await late.settled()
+        #expect(late.answer?.state == .entries([desktop]))
+        for _ in 0 ..< hung {
+            gate.open()
+        }
+    }
+
     @Test func aListingThatEndsAlwaysTellsTheLauncherSoTheSpinnerStops() async {
         let gate = Gate()
         // The clock stands still, so the home folder's listing stays kept however slow the run is.

@@ -145,10 +145,10 @@ final class PathListing {
             // it reads the disk, as listing does, so neither is done on the main thread. An area the user allowed is
             // followed through to the next, which may not be.
             var allowed: Set<ProtectedArea> = []
-            var found = await Task.detached { [allowed] in area(folder, home, allowed) }.value
+            var found = await Task.detached(executorPreference: DiskReads.shared) { [allowed] in area(folder, home, allowed) }.value
             while let next = found, !allowed.contains(next), !next.asksMacOS || asked(next) {
                 allowed.insert(next)
-                found = await Task.detached { [allowed] in area(folder, home, allowed) }.value
+                found = await Task.detached(executorPreference: DiskReads.shared) { [allowed] in area(folder, home, allowed) }.value
             }
             // Full Disk Access has no prompt: its folders are listed, and refused unless it was switched on.
             if let found, found.asksMacOS, !asked(found) {
@@ -157,7 +157,7 @@ final class PathListing {
                 return
             }
             // Kept by name, as Finder sorts, once here: the search on each key keeps that order for a tie.
-            let (resolved, entries, caseSensitive) = await Task.detached {
+            let (resolved, entries, caseSensitive) = await Task.detached(executorPreference: DiskReads.shared) {
                 let resolved = Self.resolveParent(in: folder)
                 let path = resolved ?? folder
                 let entries = list(path)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -200,7 +200,7 @@ final class PathListing {
         ranking?.task.cancel()
         let lastUsed = lastUsed
         let path = listings[folder]?.resolved ?? folder
-        let task = Task.detached { [weak self] in
+        let task = Task.detached(executorPreference: DiskReads.shared) { [weak self] in
             let used = lastUsed(path, entries)
             await self?.ranked(folder, used: used, serial: serial)
         }
@@ -283,5 +283,20 @@ final class PathListing {
 
     func settled(in folder: String) async {
         await tasks[folder]?.value
+    }
+}
+
+/// Where the listing reads the disk and asks Spotlight: on Dispatch's threads, which it adds to while one waits, not on
+/// the few that Swift's tasks share. A read of a share that stopped answering never ends, and a few stuck on the shared
+/// threads would hold up every task in the process. Work run here is still a task, so it sees its cancellation.
+nonisolated final class DiskReads: TaskExecutor {
+    static let shared = DiskReads()
+
+    func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        let executor = asUnownedTaskExecutor()
+        DispatchQueue.global(qos: .userInitiated).async {
+            job.runSynchronously(on: executor)
+        }
     }
 }
