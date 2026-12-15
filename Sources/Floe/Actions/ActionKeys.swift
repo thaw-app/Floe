@@ -19,12 +19,12 @@ nonisolated enum SubjectKind: String, CaseIterable, Sendable {
     case text
 
     /// The kind of a result, or nil for one that has none, such as a command. A file is read where it is now:
-    /// an app found as a file is an app, a link to a folder is a folder, and a file that is gone is nothing. A text
-    /// is a clipboard entry that holds one, or a snippet.
+    /// an app found as a file is an app, a link to a folder is a folder, and a file that is gone is nothing. A file
+    /// whose kind is already known is not read. A text is a clipboard entry that holds one, or a snippet.
     static func of(_ item: RootItem) -> SubjectKind? {
         switch item {
         case .app: .app
-        case let .file(file): of(file.url)
+        case let .file(file): file.subjectKind ?? of(file.url)
         // A browser's tab is switched to, not opened, so it is not a link.
         case .webAddress, .bookmark: .url
         case let .clipboardEntry(entry): entry.kind == .text && entry.text != nil ? .text : nil

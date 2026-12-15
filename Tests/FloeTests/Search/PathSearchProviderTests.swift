@@ -71,6 +71,14 @@ struct PathSearchProviderTests {
         #expect(typedRow.iconKind == nil, "the folder typed in keeps its own icon")
     }
 
+    /// A link Floe did not follow has a file's actions without a look at where it leads: drawing the selected row asks
+    /// for its kind, and the link may lead to a share that stopped answering. Here it leads nowhere, so a look finds none.
+    @Test func aLinkNotFollowedHasAFilesActionsWithoutALook() throws {
+        let pinned = provider.contribution(for: context("~/", folder: home, rest: "", .entries([PathCompletion.Entry(name: "share", kind: .unknown)]))).pinned
+        let row = try #require(pinned.first)
+        #expect(SubjectKind.of(row.item) == .file)
+    }
+
     /// Only the rows shown are made: a folder of thousands would otherwise be gone through on each key.
     @Test func onlyTheRowsShownAreMade() {
         let asked = Mutex(0)

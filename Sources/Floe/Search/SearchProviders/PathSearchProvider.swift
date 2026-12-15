@@ -72,6 +72,10 @@ struct PathSearchProvider: SearchProvider, Sendable {
         case .unknown: UTType.symbolicLink.identifier
         case .file: (UTType(filenameExtension: url.pathExtension) ?? .data).identifier
         }
+        // Its actions are a file's, as its row is: following the link to tell would read where it leads.
+        if entry.kind == .unknown {
+            row.subjectKind = .file
+        }
         return row
     }
 }
