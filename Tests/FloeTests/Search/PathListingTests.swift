@@ -28,11 +28,12 @@ struct PathListingTests {
     private let home = "/Users/me"
     private let desktop = PathCompletion.Entry(name: "Desktop", isFolder: true)
 
-    private func listing(asked: Bool = true, calls: Calls = Calls(), disk: [String: [PathCompletion.Entry]] = [:]) -> PathListing {
+    /// The volume's case is the fake disk's too: asking the real one about a made-up path would answer for this Mac.
+    private func listing(asked: Bool = true, calls: Calls = Calls(), disk: [String: [PathCompletion.Entry]] = [:], caseSensitive: Bool = true) -> PathListing {
         PathListing(home: { [home] in home }, asked: { _ in asked }, list: { folder in
             calls.record(folder)
             return disk[folder]
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
+        }, caseSensitive: { _ in caseSensitive }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
     }
 
     private func answer(_ late: PathListing, for query: String) async -> PathListing.Answer? {
@@ -110,6 +111,11 @@ struct PathListingTests {
         let late = listing(disk: [home: [desktop]])
         let found = await answer(late, for: "~/De")
         #expect(found == PathListing.Answer(query: "~/De", folder: home, rest: "De", state: .entries([desktop])))
+    }
+
+    @Test func aFolderOnACaseInsensitiveVolumeSaysSo() async {
+        let found = await answer(listing(disk: [home: [desktop]], caseSensitive: false), for: "~/De")
+        #expect(found?.caseSensitive == false)
     }
 
     @Test func anUnaskedAreaIsNotRead() async {

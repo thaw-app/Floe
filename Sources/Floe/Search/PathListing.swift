@@ -33,6 +33,8 @@ final class PathListing {
     private let home: () -> String
     private let asked: (ProtectedArea) -> Bool
     private let list: List
+    /// Whether the folder's names differ by case alone, as on a case-sensitive volume.
+    private let caseSensitive: @Sendable (String) -> Bool
     private let lastUsed: @Sendable (String, [PathCompletion.Entry]) -> [String: Date]
     private let area: @Sendable (String, String, Set<ProtectedArea>) -> ProtectedArea?
     private let now: () -> Date
@@ -70,6 +72,7 @@ final class PathListing {
         home: @escaping () -> String = { FileManager.default.homeDirectoryForCurrentUser.path },
         asked: @escaping (ProtectedArea) -> Bool = { _ in false },
         list: @escaping List = { PathCompletion.list($0) },
+        caseSensitive: @escaping @Sendable (String) -> Bool = { pathconf($0, _PC_CASE_SENSITIVE) != 0 },
         lastUsed: @escaping @Sendable (String, [PathCompletion.Entry]) -> [String: Date] = { folder, entries in
             PathCompletion.lastUsed(in: folder, of: entries, read: PathCompletion.spotlightLastUsed)
         },
@@ -79,6 +82,7 @@ final class PathListing {
         self.home = home
         self.asked = asked
         self.list = list
+        self.caseSensitive = caseSensitive
         self.lastUsed = lastUsed
         self.area = area
         self.now = now
@@ -137,6 +141,7 @@ final class PathListing {
 
     private func start(_ folder: String) {
         let list = list
+        let caseSensitive = caseSensitive
         let area = area
         let asked = asked
         let home = home()
@@ -162,7 +167,7 @@ final class PathListing {
                 let resolved = Self.resolveParent(in: folder)
                 let path = resolved ?? folder
                 let entries = list(path)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return (resolved, entries, entries?.isEmpty != false || pathconf(path, _PC_CASE_SENSITIVE) != 0)
+                return (resolved, entries, entries?.isEmpty != false || caseSensitive(path))
             }.value
             self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved, caseSensitive: caseSensitive)
         }
