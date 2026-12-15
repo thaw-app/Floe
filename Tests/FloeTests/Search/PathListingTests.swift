@@ -80,6 +80,27 @@ struct PathListingTests {
         #expect(PathCompletion.completion(of: late.pathQuery(address), with: file) == file.url.absoluteString)
     }
 
+    /// A final `..` leads where `../` does: up from the link's target, not from the folder the link is in.
+    @Test func aFinalParentAfterALinkIsTheTargetsParent() async throws {
+        let disk = FileManager.default
+        let root = disk.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let work = root.appendingPathComponent("work", isDirectory: true)
+        try disk.createDirectory(at: work.appendingPathComponent("nested"), withIntermediateDirectories: true)
+        defer { try? disk.removeItem(at: root) }
+        try disk.createSymbolicLink(atPath: root.path + "/alias", withDestinationPath: "work/nested")
+        let late = PathListing(home: { root.path }, lastUsed: { _, _ in [:] })
+        let query = "~/alias/.."
+        let found = try #require(await answer(late, for: query))
+        #expect(URL(filePath: found.folder, directoryHint: .isDirectory).resolvingSymlinksInPath() == work.resolvingSymlinksInPath())
+        var context = SearchContext(query: query)
+        late.answer(into: &context)
+        guard case let .file(file)? = TypedLocationSearchProvider(home: { root.path }).contribution(for: context).pinned.first?.item else {
+            Issue.record("no typed row")
+            return
+        }
+        #expect(file.url.resolvingSymlinksInPath() == work.resolvingSymlinksInPath())
+    }
+
     @Test func aParentComponentWaitsForAccessToTheFolderBeforeIt() async {
         let calls = Calls()
         let late = listing(asked: false, calls: calls)
