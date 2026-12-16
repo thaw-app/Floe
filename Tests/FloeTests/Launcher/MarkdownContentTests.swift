@@ -7,6 +7,7 @@
 
 @testable import Floe
 import Foundation
+import SwiftUI
 import Testing
 
 struct MarkdownContentTests {
@@ -43,6 +44,15 @@ struct MarkdownContentTests {
 
     private func styled(_ markdown: String) throws -> AttributedString {
         try AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+    }
+
+    @Test(arguments: [(400, 350, 350), (400, 500, 400), (120, 350, 120)])
+    func anImagePlaceholderReservesTheRequestedHeightWithinThePane(requested: Int, visible: Int, expected: Int) throws {
+        let content = MarkdownContent("![Chart](data:image/png;base64,AAAA?raycast-height=\(requested))")
+        let renderer = ImageRenderer(content: MarkdownView(content: content).environment(\.markdownVisibleHeight, CGFloat(visible)))
+        renderer.proposedSize = ProposedViewSize(width: 394, height: nil)
+        let image = try #require(renderer.cgImage)
+        #expect(image.height == expected)
     }
 
     @Test(arguments: [document, AskAI.sampleAnswer, "", "plain", "```\nunfinished", "> a\n> > b"])

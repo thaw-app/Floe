@@ -120,44 +120,40 @@ private struct MarkdownImage: View {
     @Environment(\.markdownVisibleHeight) private var visibleHeight
     @State private var image: CGImage?
 
+    private struct DecodeRequest: Equatable {
+        let url: URL
+        let maxWidth: Int
+        let maxHeight: Int
+    }
+
     private static let maxHeight: CGFloat = 260
     /// Wider than the launcher's panel, so a wide image is still sharp across it.
     private static let maxWidth: CGFloat = 900
 
-    private var size: RaycastImageSize {
-        RaycastImageSize(url)
-    }
-
-    /// The room the image may fill, in points. A size asked for lifts the 260 pt limit.
-    private var room: (width: CGFloat, height: CGFloat) {
-        let size = size
-        if size.isEmpty {
-            return (Self.maxWidth, Self.maxHeight)
-        }
-        return (min(size.width ?? Self.maxWidth, Self.maxWidth), min(size.height ?? Self.maxWidth, Self.maxWidth))
-    }
-
     var body: some View {
-        let size = size
+        let size = RaycastImageSize(url)
+        // A requested size may use the whole visible pane without scrolling.
+        let heightLimit = size.isEmpty ? Self.maxHeight : min(size.height ?? .infinity, visibleHeight)
+        let request = DecodeRequest(
+            url: url,
+            maxWidth: Int(min(size.width ?? Self.maxWidth, Self.maxWidth) * displayScale),
+            maxHeight: Int(min(heightLimit, Self.maxWidth) * displayScale)
+        )
         Group {
             if let image {
                 Image(decorative: image, scale: displayScale).resizable().scaledToFit()
             } else {
                 // Until the first image is ready its height is not known, unless the extension gave it.
-                Color.primary.opacity(0.05).frame(height: size.isEmpty ? nil : min(size.height ?? Self.maxHeight, Self.maxHeight))
+                Color.primary.opacity(0.05).frame(height: size.isEmpty ? nil : min(size.height ?? Self.maxHeight, heightLimit))
             }
         }
-        // A size asked for is kept within the height that shows without scrolling, as it would be in Raycast.
-        .frame(maxWidth: size.width ?? .infinity, maxHeight: size.isEmpty ? Self.maxHeight : min(size.height ?? .infinity, visibleHeight))
-        .task(id: url) {
+        .frame(maxWidth: size.width ?? .infinity, maxHeight: heightLimit)
+        .task(id: request) {
             // The image shown stays until the next one is ready, so a chart an extension redraws does not flash.
-            let room = room
-            let maxWidth = Int(room.width * displayScale)
-            let maxHeight = Int(room.height * displayScale)
             // An image written into the text is decoded here; only one on the web is fetched.
             let decoded = url.scheme?.lowercased() == "data"
-                ? await InlineImage.image(at: url, maxWidth: maxWidth, maxHeight: maxHeight)
-                : await RemoteImage.image(at: url, maxWidth: maxWidth, maxHeight: maxHeight)
+                ? await InlineImage.image(at: url, maxWidth: request.maxWidth, maxHeight: request.maxHeight)
+                : await RemoteImage.image(at: url, maxWidth: request.maxWidth, maxHeight: request.maxHeight)
             // A fetch for an address no longer shown must not replace the image of the one that is.
             guard !Task.isCancelled else { return }
             image = decoded
