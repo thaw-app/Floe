@@ -382,7 +382,7 @@ nonisolated enum RemoteImage {
     /// Fetches and decodes off the main actor.
     @concurrent
     static func image(at url: URL, maxWidth: Int, maxHeight: Int) async -> CGImage? {
-        guard let data = await data(at: url), !Task.isCancelled else { return nil }
+        guard let data = await data(at: markdownURL(url)), !Task.isCancelled else { return nil }
         return image(from: data, maxWidth: maxWidth, maxHeight: maxHeight)
     }
 }

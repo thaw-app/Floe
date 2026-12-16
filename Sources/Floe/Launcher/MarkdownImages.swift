@@ -75,6 +75,17 @@ nonisolated extension IconThumbnail {
 }
 
 nonisolated extension RemoteImage {
+    /// Keep the server's query spelling and order, since its signature may depend on both.
+    static func markdownURL(_ url: URL) -> URL {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+              let items = components.percentEncodedQueryItems
+        else { return url }
+        let serverItems = items.filter { !RaycastImageSize.isDisplayOption($0.name.removingPercentEncoding ?? $0.name) }
+        guard serverItems.count != items.count else { return url }
+        components.percentEncodedQueryItems = serverItems.isEmpty ? nil : serverItems
+        return components.url ?? url
+    }
+
     /// An image fitted to `maxWidth` by `maxHeight` pixels, from the web or from the text itself. A bitmap is
     /// decoded no larger than the box allows, by its own shape, so a large photo never exists at full size and a tall
     /// one is not cut to the width; it is never scaled up. A vector such as SVG, which ImageIO does not read, is drawn
@@ -111,7 +122,7 @@ nonisolated extension RemoteImage {
 }
 
 /// The size, in points, an extension asks an image in its text to be drawn at, with `?raycast-width=200` and
-/// `raycast-height` at the end of its address. Either may be missing; an image is never drawn wider than it has room for.
+/// `raycast-height` in its address. Either may be missing.
 nonisolated struct RaycastImageSize: Equatable {
     var width: CGFloat?
     var height: CGFloat?
@@ -122,14 +133,28 @@ nonisolated struct RaycastImageSize: Equatable {
     }
 
     init(_ url: URL) {
-        var values: [Substring: CGFloat] = [:]
-        for option in InlineImage.raycastOptions(url.absoluteString)?.options ?? [] {
-            let pair = option.split(separator: "=", maxSplits: 1)
-            if pair.count == 2, let value = Double(pair[1]), value.isFinite, value > 0 {
-                values[pair[0]] = CGFloat(value)
+        var values: [String: CGFloat] = [:]
+        for option in Self.options(in: url) {
+            if let text = option.value, let value = Double(text), value.isFinite, value > 0 {
+                values[option.name] = CGFloat(value)
             }
         }
         self.init(width: values["raycast-width"], height: values["raycast-height"])
+    }
+
+    static func isDisplayOption(_ name: String) -> Bool {
+        name == "raycast-width" || name == "raycast-height" || name == "raycast-tint-color"
+    }
+
+    private static func options(in url: URL) -> [URLQueryItem] {
+        guard url.scheme?.lowercased() == "data" else {
+            return URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
+        }
+        return (InlineImage.raycastOptions(url.absoluteString)?.options ?? []).compactMap { option in
+            let pair = option.split(separator: "=", maxSplits: 1)
+            guard pair.count == 2 else { return nil }
+            return URLQueryItem(name: String(pair[0]), value: String(pair[1]))
+        }
     }
 
     /// Whether the extension asked for no size, so the image is fitted to the room it has.

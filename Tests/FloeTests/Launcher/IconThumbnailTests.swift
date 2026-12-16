@@ -113,6 +113,8 @@ struct IconThumbnailTests {
     @Test func theSizeAnExtensionAsksForIsReadFromTheEndOfTheImagesAddress() throws {
         let both = try #require(URL(string: "https://example.com/a.png?raycast-width=200&raycast-height=150"))
         #expect(RaycastImageSize(both) == RaycastImageSize(width: 200, height: 150))
+        let mixed = try #require(URL(string: "https://example.com/a.png?sig=a%2fb+%20&raycast-width=200&token=abc%26%3D&raycast-height=150#anchor"))
+        #expect(RaycastImageSize(mixed) == RaycastImageSize(width: 200, height: 150))
         let width = try #require(URL(string: "data:image/svg+xml;base64,AAAA?raycast-width=560"))
         #expect(RaycastImageSize(width) == RaycastImageSize(width: 560, height: nil))
         let tint = try #require(URL(string: "https://example.com/a.png?raycast-tint-color=red&raycast-height=40"))
@@ -129,6 +131,16 @@ struct IconThumbnailTests {
         let image = try #require(RemoteImage.image(from: data, maxWidth: 1800, maxHeight: 520))
         #expect(image.width == 650)
         #expect(image.height == 520)
+    }
+
+    @Test func onlyDisplayOptionsAreRemovedFromTheMarkdownRequest() throws {
+        let url = try #require(URL(string: "https://example.com/a.png?sig=a%2fb+%20&%72aycast-width=200&token=abc%26%3D&flag&blank=&token=z&raycast-tint-color=red#anchor"))
+        #expect(RaycastImageSize(url) == RaycastImageSize(width: 200, height: nil))
+        #expect(RemoteImage.markdownURL(url).absoluteString == "https://example.com/a.png?sig=a%2fb+%20&token=abc%26%3D&flag&blank=&token=z#anchor")
+        let optionsOnly = try #require(URL(string: "https://example.com/a.png?raycast-height=50#anchor"))
+        #expect(RemoteImage.markdownURL(optionsOnly).absoluteString == "https://example.com/a.png#anchor")
+        let serverOnly = try #require(URL(string: "https://example.com/a.png?token=abc&raycast-key=value"))
+        #expect(RemoteImage.markdownURL(serverOnly) == serverOnly)
     }
 
     @Test func anInlineBitmapIsDecodedNoWiderThanItsSpace() throws {
