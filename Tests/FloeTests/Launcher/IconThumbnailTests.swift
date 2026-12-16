@@ -152,6 +152,15 @@ struct IconThumbnailTests {
         #expect(try InlineImage.data(from: #require(URL(string: "https://example.com/a.png"))) == nil, "only a data: address is read here")
     }
 
+    @Test(arguments: ["data:", "DATA:", "DaTa:"])
+    func theDataSchemeIsCaseInsensitive(scheme: String) throws {
+        let png = Self.pngData(width: 40, height: 20)
+        let uri = "\(scheme)image/png;base64,\(png.base64EncodedString())"
+        let url = try #require(URL(string: "\(uri)?raycast-width=20"))
+        #expect(InlineImage.data(from: url) == png)
+        #expect(IconThumbnail.render(Self.key(.data(uri: uri)))?.width == 40)
+    }
+
     @Test func aPercentEncodedPNGIsDecodedAsBytes() throws {
         let png = Self.pngData(width: 40, height: 20)
         let payload = png.map { String(format: "%%%02X", $0) }.joined()

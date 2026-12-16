@@ -39,8 +39,12 @@ nonisolated enum InlineImage {
 }
 
 nonisolated extension IconThumbnail {
+    static func isDataURI(_ uri: String) -> Bool {
+        uri.prefix("data:".count).lowercased() == "data:"
+    }
+
     static func data(fromURI uri: String) -> Data? {
-        guard uri.hasPrefix("data:"), let comma = uri.firstIndex(of: ",") else { return nil }
+        guard isDataURI(uri), let comma = uri.firstIndex(of: ",") else { return nil }
         let payload = uri[uri.index(after: comma)...]
         if uri[..<comma].contains(";base64") {
             return Data(base64Encoded: String(payload))
