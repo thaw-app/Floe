@@ -272,6 +272,7 @@ struct IconThumbnailTests {
             return
         }
         #expect(IconThumbnail.image(from: png as Data, pixels: 48) == nil)
+        #expect(RemoteImage.image(from: png as Data, maxWidth: 48, maxHeight: 48) == nil)
     }
 
     @Test func aSmallImageIsNotScaledUp() throws {

@@ -217,7 +217,7 @@ nonisolated enum IconThumbnail {
         let longer = max(sizes[best].width, sizes[best].height)
         let shorter = min(sizes[best].width, sizes[best].height)
         guard shorter > 0 else { return .unusable }
-        guard longer <= maxSourcePixels / shorter else { return .tooLarge }
+        guard fitsSourcePixelLimit(width: longer, height: shorter) else { return .tooLarge }
         // Twice the size wanted: the last halving is drawn at high quality, which ImageIO's own scaling is not. The
         // longer side stops at `longestSide` times that, so a long thin image is not decoded into a long bitmap.
         let limit = Int(CGFloat(pixels * 2) * longestSide)
@@ -242,6 +242,11 @@ nonisolated enum IconThumbnail {
     /// The most pixels an image may hold to be decoded at all, a 10,000 by 10,000 picture: ImageIO may decode more
     /// than the thumbnail it hands back, and a file can claim any size in a few bytes.
     static let maxSourcePixels = 100_000_000
+
+    static func fitsSourcePixelLimit(width: Int, height: Int) -> Bool {
+        let shorter = min(width, height)
+        return shorter > 0 && max(width, height) <= maxSourcePixels / shorter
+    }
 
     /// For what ImageIO does not downsample, SVG above all: drawn so its shorter side is `pixels`,
     /// unless that would make the longer side more than `longestSide` times as long.

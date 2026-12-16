@@ -87,15 +87,15 @@ nonisolated extension RemoteImage {
     }
 
     /// An image fitted to `maxWidth` by `maxHeight` pixels, from the web or from the text itself. A bitmap is
-    /// decoded no larger than the box allows, by its own shape, so a large photo never exists at full size and a tall
-    /// one is not cut to the width; it is never scaled up. A vector such as SVG, which ImageIO does not read, is drawn
-    /// to fill the box, so it is sharp at any size.
+    /// downsampled to fit without cropping or scaling up. A vector such as SVG is drawn to fit the box.
     static func image(from data: Data, maxWidth: Int, maxHeight: Int) -> CGImage? {
         guard maxWidth > 0, maxHeight > 0 else { return nil }
         let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
         if let source, let size = pixelSize(of: source) {
-            let factor = min(1, CGFloat(maxWidth) / size.width, CGFloat(maxHeight) / size.height)
-            let longer = max(1, Int((max(size.width, size.height) * factor).rounded()))
+            // ImageIO can decode more than the thumbnail requires. Do not hand oversized sources to NSImage either.
+            guard IconThumbnail.fitsSourcePixelLimit(width: size.width, height: size.height) else { return nil }
+            let factor = min(1, CGFloat(maxWidth) / CGFloat(size.width), CGFloat(maxHeight) / CGFloat(size.height))
+            let longer = max(1, Int((CGFloat(max(size.width, size.height)) * factor).rounded()))
             return source.thumbnail(at: CGImageSourceGetPrimaryImageIndex(source), maxPixelSize: longer)
         }
         // As in `IconThumbnail.drawn`: a size that is zero or not finite would make a bitmap of no size or a crash.
@@ -109,7 +109,7 @@ nonisolated extension RemoteImage {
     }
 
     /// The bitmap's size as it is shown: a photo the camera stored on its side is turned upright first.
-    private static func pixelSize(of source: CGImageSource) -> CGSize? {
+    private static func pixelSize(of source: CGImageSource) -> (width: Int, height: Int)? {
         let index = CGImageSourceGetPrimaryImageIndex(source)
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int, let height = properties[kCGImagePropertyPixelHeight] as? Int,
@@ -117,7 +117,7 @@ nonisolated extension RemoteImage {
         else { return nil }
         // Orientations 5 to 8 are turned a quarter, so width and height trade places.
         let turned = (5 ... 8).contains(properties[kCGImagePropertyOrientation] as? Int ?? 1)
-        return turned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+        return turned ? (height, width) : (width, height)
     }
 }
 
