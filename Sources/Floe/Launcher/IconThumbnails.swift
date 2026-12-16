@@ -200,12 +200,6 @@ nonisolated enum IconThumbnail {
         }
     }
 
-    static func data(fromURI uri: String) -> Data? {
-        guard uri.hasPrefix("data:"), let comma = uri.firstIndex(of: ",") else { return nil }
-        let payload = String(uri[uri.index(after: comma)...])
-        return uri[..<comma].contains(";base64") ? Data(base64Encoded: payload) : (payload.removingPercentEncoding ?? payload).data(using: .utf8)
-    }
-
     /// ImageIO decodes at a reduced size, so a 1024 px asset never exists in memory at full size.
     /// The shorter side ends at `pixels`, since the icon fills its square, unless that would make the longer side
     /// more than `longestSide` times as long; nothing is scaled up.
@@ -223,7 +217,7 @@ nonisolated enum IconThumbnail {
         let longer = max(sizes[best].width, sizes[best].height)
         let shorter = min(sizes[best].width, sizes[best].height)
         guard shorter > 0 else { return .unusable }
-        guard longer <= maxSourcePixels / shorter else { return .tooLarge }
+        guard fitsSourcePixelLimit(width: longer, height: shorter) else { return .tooLarge }
         // Twice the size wanted: the last halving is drawn at high quality, which ImageIO's own scaling is not. The
         // longer side stops at `longestSide` times that, so a long thin image is not decoded into a long bitmap.
         let limit = Int(CGFloat(pixels * 2) * longestSide)
@@ -249,6 +243,11 @@ nonisolated enum IconThumbnail {
     /// than the thumbnail it hands back, and a file can claim any size in a few bytes.
     static let maxSourcePixels = 100_000_000
 
+    static func fitsSourcePixelLimit(width: Int, height: Int) -> Bool {
+        let shorter = min(width, height)
+        return shorter > 0 && max(width, height) <= maxSourcePixels / shorter
+    }
+
     /// For what ImageIO does not downsample, SVG above all: drawn so its shorter side is `pixels`,
     /// unless that would make the longer side more than `longestSide` times as long.
     private static func drawn(_ image: NSImage, pixels: Int) -> CGImage? {
@@ -262,7 +261,7 @@ nonisolated enum IconThumbnail {
     }
 
     /// The context is scaled, so a workspace icon picks the artwork it has for this point size on this display.
-    private static func draw(_ image: NSImage, width: Int, height: Int, scale: CGFloat) -> CGImage? {
+    static func draw(_ image: NSImage, width: Int, height: Int, scale: CGFloat) -> CGImage? {
         guard scale > 0 else { return nil }
         return bitmap(width: width, height: height) { context in
             context.scaleBy(x: scale, y: scale)
@@ -387,14 +386,8 @@ nonisolated enum RemoteImage {
 
     /// Fetches and decodes off the main actor.
     @concurrent
-    static func picture(at url: URL, maxPixels: Int) async -> CGImage? {
-        guard let data = await data(at: url), !Task.isCancelled else { return nil }
-        return image(from: data, maxPixels: maxPixels)
-    }
-
-    /// A picture decoded with its longer side at most `maxPixels`, so a large photo never exists at full size.
-    static func image(from data: Data, maxPixels: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-        return source.thumbnail(at: CGImageSourceGetPrimaryImageIndex(source), maxPixelSize: maxPixels)
+    static func image(at url: URL, maxWidth: Int, maxHeight: Int) async -> CGImage? {
+        guard let data = await data(at: markdownURL(url)), !Task.isCancelled else { return nil }
+        return image(from: data, maxWidth: maxWidth, maxHeight: maxHeight)
     }
 }

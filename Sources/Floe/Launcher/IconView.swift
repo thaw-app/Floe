@@ -91,7 +91,7 @@ struct IconView: View {
         if string.hasPrefix("http"), let url = URL(string: string) {
             return .remote(url)
         }
-        if string.hasPrefix("data:") {
+        if IconThumbnail.isDataURI(string) {
             return .thumbnail(.data(uri: string))
         }
         // Asset names repeat across extensions (most ship an "icon.png"), so the thumbnail is keyed by the full path.

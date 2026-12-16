@@ -181,14 +181,26 @@ struct DetailBody: View, Equatable {
         lhs.node.revision == rhs.node.revision && lhs.assetsPath == rhs.assetsPath
     }
 
+    /// The text's height that shows without scrolling, inside its padding.
+    @State private var visibleHeight = CGFloat.infinity
+    private static let markdownPadding: CGFloat = 18
+
     var body: some View {
         HStack(spacing: 0) {
             ScrollView {
                 MarkdownTextView(text: node.string("markdown") ?? "")
-                    .padding(18)
+                    // Another item's detail, or a view pushed in, starts afresh: an image from the one before must not
+                    // show beside its text. The same detail drawn again keeps its images while new ones load.
+                    .id(node.id)
+                    .padding(Self.markdownPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollEdgeEffectStyle(.soft, for: .vertical)
+            .environment(\.markdownVisibleHeight, visibleHeight)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                let inside = height - Self.markdownPadding * 2
+                visibleHeight = inside > 0 ? inside : .infinity
+            }
             if let metadata = node.slot("metadata") {
                 Divider()
                 ScrollView {

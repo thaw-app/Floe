@@ -37,7 +37,8 @@ struct IconThumbnailView<Content: View>: View {
     var body: some View {
         let cache = IconThumbnailCache.shared
         let key = IconKey(source: source, points: size, scale: displayScale)
-        let image = cache.image(for: key) ?? loaded?.image(for: key) ?? (waitsForImage ? cache.imageRenderingNow(for: key) : nil)
+        let current = cache.image(for: key) ?? loaded?.image(for: key) ?? (waitsForImage ? cache.imageRenderingNow(for: key) : nil)
+        let image = current ?? loaded?.standIn(for: key)
         Group {
             if let image {
                 content(Image(decorative: image, scale: displayScale))
@@ -46,9 +47,26 @@ struct IconThumbnailView<Content: View>: View {
             }
         }
         // Missing is part of the identity, so an icon the cache dropped while its row was showing loads again.
-        .task(id: Wanted(key: key, isMissing: image == nil)) {
-            guard image == nil, let made = await cache.load(key), !Task.isCancelled else { return }
-            loaded = LoadedIcon(key: key, image: made)
+        .task(id: Wanted(key: key, isMissing: current == nil)) {
+            if let current {
+                // Kept as the icon to show while a later one loads, even when it came from the cache.
+                loaded = LoadedIcon(key: key, image: current)
+                return
+            }
+            let made = await cache.load(key)
+            guard !Task.isCancelled else { return }
+            // An icon that fails to load clears the one kept from before.
+            loaded = made.map { LoadedIcon(key: key, image: $0) }
         }
+    }
+}
+
+extension LoadedIcon {
+    /// The image to keep showing while `wanted` loads, so an icon an extension redraws, such as a progress ring,
+    /// does not flash. Only one data: image stands in for another at the same size: an app, a file or an image
+    /// from the web never shows in place of another's.
+    func standIn(for wanted: IconKey) -> CGImage? {
+        guard case .data = key.source, case .data = wanted.source, key.points == wanted.points, key.scale == wanted.scale else { return nil }
+        return image
     }
 }
