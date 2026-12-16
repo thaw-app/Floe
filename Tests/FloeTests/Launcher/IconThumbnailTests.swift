@@ -140,6 +140,16 @@ struct IconThumbnailTests {
         #expect(try InlineImage.data(from: #require(URL(string: "https://example.com/a.png"))) == nil, "only a data: address is read here")
     }
 
+    @Test func aPercentEncodedPNGIsDecodedAsBytes() throws {
+        let png = Self.pngData(width: 40, height: 20)
+        let payload = png.map { String(format: "%%%02X", $0) }.joined()
+        let url = try #require(URL(string: "data:image/png,\(payload)?raycast-width=20"))
+        let data = try #require(InlineImage.data(from: url))
+        #expect(data == png)
+        let image = try #require(RemoteImage.image(from: data, maxWidth: 20, maxHeight: 20))
+        #expect(image.width == 20 && image.height == 10)
+    }
+
     @Test func aTallImageIsDecodedToFillItsBoxNotToItsWidthAlone() throws {
         // 1000 × 3000 in a 200 × 1800 box: the width limits it, so the longer side ends at 600, not 200.
         let tall = try #require(RemoteImage.image(from: Self.pngData(width: 1000, height: 3000), maxWidth: 200, maxHeight: 1800))
@@ -279,6 +289,8 @@ struct IconThumbnailTests {
         #expect(image.width == 32)
         #expect(IconThumbnail.render(Self.key(.data(uri: "data:image/png;base64,not an image"))) == nil)
         #expect(IconThumbnail.data(fromURI: "data:text/plain,a%20b") == Data("a b".utf8))
+        #expect(IconThumbnail.data(fromURI: "data:image/svg+xml,%3csvg%3Eé+%23%3C/svg%3e") == Data("<svg>é+#</svg>".utf8))
+        #expect(IconThumbnail.data(fromURI: "data:text/plain,a%20b%Q") == Data("a%20b%Q".utf8))
     }
 
     @Test func aMissingFileHasNoThumbnail() {

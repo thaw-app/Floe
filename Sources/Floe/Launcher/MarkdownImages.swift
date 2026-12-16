@@ -38,6 +38,42 @@ nonisolated enum InlineImage {
     }
 }
 
+nonisolated extension IconThumbnail {
+    static func data(fromURI uri: String) -> Data? {
+        guard uri.hasPrefix("data:"), let comma = uri.firstIndex(of: ",") else { return nil }
+        let payload = uri[uri.index(after: comma)...]
+        if uri[..<comma].contains(";base64") {
+            return Data(base64Encoded: String(payload))
+        }
+        return percentDecoded(payload) ?? Data(payload.utf8)
+    }
+
+    /// Percent escapes encode bytes, including values that cannot appear in UTF-8 text.
+    private static func percentDecoded(_ payload: Substring) -> Data? {
+        guard payload.utf8.contains(0x25) else { return Data(payload.utf8) }
+        var bytes = payload.utf8.makeIterator()
+        var decoded = Data()
+        while let byte = bytes.next() {
+            if byte == 0x25 {
+                guard let high = bytes.next().flatMap(hexDigit), let low = bytes.next().flatMap(hexDigit) else { return nil }
+                decoded.append(high * 16 + low)
+            } else {
+                decoded.append(byte)
+            }
+        }
+        return decoded
+    }
+
+    private static func hexDigit(_ byte: UInt8) -> UInt8? {
+        switch byte {
+        case 0x30 ... 0x39: byte - 0x30
+        case 0x41 ... 0x46: byte - 0x41 + 10
+        case 0x61 ... 0x66: byte - 0x61 + 10
+        default: nil
+        }
+    }
+}
+
 nonisolated extension RemoteImage {
     /// An image fitted to `maxWidth` by `maxHeight` pixels, from the web or from the text itself. A bitmap is
     /// decoded no larger than the box allows, by its own shape, so a large photo never exists at full size and a tall

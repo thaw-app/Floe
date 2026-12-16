@@ -200,12 +200,6 @@ nonisolated enum IconThumbnail {
         }
     }
 
-    static func data(fromURI uri: String) -> Data? {
-        guard uri.hasPrefix("data:"), let comma = uri.firstIndex(of: ",") else { return nil }
-        let payload = String(uri[uri.index(after: comma)...])
-        return uri[..<comma].contains(";base64") ? Data(base64Encoded: payload) : (payload.removingPercentEncoding ?? payload).data(using: .utf8)
-    }
-
     /// ImageIO decodes at a reduced size, so a 1024 px asset never exists in memory at full size.
     /// The shorter side ends at `pixels`, since the icon fills its square, unless that would make the longer side
     /// more than `longestSide` times as long; nothing is scaled up.
