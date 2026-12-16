@@ -171,6 +171,18 @@ struct IconThumbnailTests {
         #expect(image.width == 20 && image.height == 10)
     }
 
+    @Test func escapesInABase64DataURIApplyToTheBase64Payload() throws {
+        #expect(IconThumbnail.data(fromURI: "data:application/octet-stream;base64,%2b%2F8%3D") == Data([251, 255]))
+        #expect(IconThumbnail.data(fromURI: "data:application/octet-stream;base64,Zg%3D%3g") == nil)
+        #expect(IconThumbnail.data(fromURI: "data:application/octet-stream;base64,Zg%253D%253D") == nil)
+
+        let png = Self.pngData(width: 40, height: 20)
+        let payload = png.base64EncodedString().utf8.map { String(format: "%%%02X", $0) }.joined()
+        let url = try #require(URL(string: "data:image/png;base64,\(payload)?raycast-width=20"))
+        let data = try #require(InlineImage.data(from: url))
+        #expect(data == png)
+    }
+
     @Test func aTallImageIsDecodedToFillItsBoxNotToItsWidthAlone() throws {
         // 1000 × 3000 in a 200 × 1800 box: the width limits it, so the longer side ends at 600, not 200.
         let tall = try #require(RemoteImage.image(from: Self.pngData(width: 1000, height: 3000), maxWidth: 200, maxHeight: 1800))

@@ -46,10 +46,11 @@ nonisolated extension IconThumbnail {
     static func data(fromURI uri: String) -> Data? {
         guard isDataURI(uri), let comma = uri.firstIndex(of: ",") else { return nil }
         let payload = uri[uri.index(after: comma)...]
+        let decoded = percentDecoded(payload)
         if uri[..<comma].contains(";base64") {
-            return Data(base64Encoded: String(payload))
+            return decoded.flatMap { Data(base64Encoded: $0) }
         }
-        return percentDecoded(payload) ?? Data(payload.utf8)
+        return decoded ?? Data(payload.utf8)
     }
 
     /// Percent escapes encode bytes, including values that cannot appear in UTF-8 text.
