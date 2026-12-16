@@ -47,7 +47,7 @@ nonisolated enum PathCompletion {
     }
 
     /// The folder the text names up to its last slash, and the start of a name after it. Nil for text with no folder
-    /// in it, such as `~` alone or a word.
+    /// in it, such as `~` alone or a word. `keepingParents` leaves `..` for the disk to work out, a final one too.
     static func split(_ text: String, home: String, keepingParents: Bool = false) -> (folder: String, rest: String)? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // The path as typed, the tilde expanded and a file address decoded; `..` is worked out once it is split.
@@ -63,11 +63,16 @@ nonisolated enum PathCompletion {
         }
         guard let slash = raw.lastIndex(of: "/") else { return nil }
         let prefix = String(raw[...slash])
+        let rest = String(raw[raw.index(after: slash)...])
+        // A final `..` goes up as `../` does, from where a link before it leads, so it is the folder with no name after it.
+        if keepingParents, rest == ".." {
+            return (raw, "")
+        }
         if keepingParents, prefix.split(separator: "/").contains("..") {
-            return (String(raw[..<slash]), String(raw[raw.index(after: slash)...]))
+            return (String(raw[..<slash]), rest)
         }
         guard let folder = TypedPath.standardized(prefix, home: home) else { return nil }
-        return (folder, String(raw[raw.index(after: slash)...]))
+        return (folder, rest)
     }
 
     /// The text with the name after its last slash in place of what was typed there, and a slash after a folder's, so

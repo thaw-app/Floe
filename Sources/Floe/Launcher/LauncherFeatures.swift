@@ -259,7 +259,7 @@ final class LauncherFeatures {
             // hotkey has none, whatever the closed panel still holds.
             runScript: { [scripts] script, subject, fromHotkey in
                 let query = fromHotkey ? "" : model.map { $0.isSearchingFiles ? $0.fileSearch.query : $0.query } ?? ""
-                scripts.run(script) { await SubjectFacts.environment(of: subject, query: query) }
+                scripts.run(script) { try await SubjectFacts.environment(of: subject, query: query, actingOn: script.subjects) }
             }
         )
     }

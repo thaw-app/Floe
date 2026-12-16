@@ -28,11 +28,12 @@ struct PathListingTests {
     private let home = "/Users/me"
     private let desktop = PathCompletion.Entry(name: "Desktop", isFolder: true)
 
-    private func listing(asked: Bool = true, calls: Calls = Calls(), disk: [String: [PathCompletion.Entry]] = [:]) -> PathListing {
+    /// The volume's case is the fake disk's too: asking the real one about a made-up path would answer for this Mac.
+    private func listing(asked: Bool = true, calls: Calls = Calls(), disk: [String: [PathCompletion.Entry]] = [:], caseSensitive: Bool = true) -> PathListing {
         PathListing(home: { [home] in home }, asked: { _ in asked }, list: { folder in
             calls.record(folder)
             return disk[folder]
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
+        }, caseSensitive: { _ in caseSensitive }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }, now: { Date(timeIntervalSince1970: 0) })
     }
 
     private func answer(_ late: PathListing, for query: String) async -> PathListing.Answer? {
@@ -79,6 +80,27 @@ struct PathListingTests {
         #expect(PathCompletion.completion(of: late.pathQuery(address), with: file) == file.url.absoluteString)
     }
 
+    /// A final `..` leads where `../` does: up from the link's target, not from the folder the link is in.
+    @Test func aFinalParentAfterALinkIsTheTargetsParent() async throws {
+        let disk = FileManager.default
+        let root = disk.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let work = root.appendingPathComponent("work", isDirectory: true)
+        try disk.createDirectory(at: work.appendingPathComponent("nested"), withIntermediateDirectories: true)
+        defer { try? disk.removeItem(at: root) }
+        try disk.createSymbolicLink(atPath: root.path + "/alias", withDestinationPath: "work/nested")
+        let late = PathListing(home: { root.path }, lastUsed: { _, _ in [:] })
+        let query = "~/alias/.."
+        let found = try #require(await answer(late, for: query))
+        #expect(URL(filePath: found.folder, directoryHint: .isDirectory).resolvingSymlinksInPath() == work.resolvingSymlinksInPath())
+        var context = SearchContext(query: query)
+        late.answer(into: &context)
+        guard case let .file(file)? = TypedLocationSearchProvider(home: { root.path }).contribution(for: context).pinned.first?.item else {
+            Issue.record("no typed row")
+            return
+        }
+        #expect(file.url.resolvingSymlinksInPath() == work.resolvingSymlinksInPath())
+    }
+
     @Test func aParentComponentWaitsForAccessToTheFolderBeforeIt() async {
         let calls = Calls()
         let late = listing(asked: false, calls: calls)
@@ -110,6 +132,11 @@ struct PathListingTests {
         let late = listing(disk: [home: [desktop]])
         let found = await answer(late, for: "~/De")
         #expect(found == PathListing.Answer(query: "~/De", folder: home, rest: "De", state: .entries([desktop])))
+    }
+
+    @Test func aFolderOnACaseInsensitiveVolumeSaysSo() async {
+        let found = await answer(listing(disk: [home: [desktop]], caseSensitive: false), for: "~/De")
+        #expect(found?.caseSensitive == false)
     }
 
     @Test func anUnaskedAreaIsNotRead() async {
@@ -291,24 +318,71 @@ struct PathListingRaceTests {
         #expect(changes == before + 1)
     }
 
+    /// A listing forgotten while under way ends after the next one for its folder started: it neither shows its
+    /// entries nor stops the progress of the next, whose own entries show once it ends.
     @Test func aListingFromBeforeForgetIsNotKept() async {
-        let gate = Gate()
+        let first = Gate()
+        let second = Gate()
         let calls = Calls()
+        let old = PathCompletion.Entry(name: "old", isFolder: false)
+        let new = PathCompletion.Entry(name: "new", isFolder: false)
+        // Each read says it began, so the test waits for the read itself.
+        let (reads, began) = AsyncStream.makeStream(of: Void.self)
+        var read = reads.makeAsyncIterator()
         let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
             calls.record(folder)
+            began.yield()
+            if calls.folders.withLock({ $0.count }) == 1 {
+                first.wait()
+                return [old]
+            }
+            second.wait()
+            return [new]
+        }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
+        late.start(SearchContext(query: "/x/a")) {}
+        // The folder is being read when the listings are forgotten: one forgotten before it reads reads nothing.
+        await read.next(isolation: #isolation)
+        late.forget()
+        late.start(SearchContext(query: "/x/a")) {}
+        first.open()
+        // The next listing reads once the forgotten one has ended, so its end was dealt with by now.
+        await read.next(isolation: #isolation)
+        #expect(calls.folders.withLock { $0 } == ["/x", "/x"])
+        #expect(late.answer == nil)
+        #expect(late.showsProgress)
+        second.open()
+        await late.settled()
+        #expect(late.answer?.state == .entries([new]))
+        #expect(!late.showsProgress)
+    }
+
+    /// Access given to one area forgets every listing, a share's that stopped answering too. Coming back to the share
+    /// waits for its read rather than starting a second one beside it, and reads it again once that one ends.
+    @Test func aForgottenReadIsNotStartedAgainWhileItHangs() async {
+        let gate = Gate()
+        let calls = Calls()
+        let (reads, began) = AsyncStream.makeStream(of: Void.self)
+        var read = reads.makeAsyncIterator()
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { folder in
+            calls.record(folder)
+            began.yield()
             if calls.folders.withLock({ $0.count }) == 1 {
                 gate.wait()
-                return nil
             }
             return []
-        }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
-        late.start(SearchContext(query: "/x/a")) {}
+        }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil })
+        late.start(SearchContext(query: "/hung/x")) {}
+        // The share is being read when the listings are forgotten.
+        await read.next(isolation: #isolation)
         late.forget()
-        gate.open()
+        late.start(SearchContext(query: "/hung/x")) {}
         try? await Task.sleep(for: .milliseconds(50))
-        late.start(SearchContext(query: "/x/a")) {}
+        #expect(calls.folders.withLock { $0 } == ["/hung"])
+        #expect(late.isListing)
+        gate.open()
         await late.settled()
-        #expect(calls.folders.withLock { $0 } == ["/x", "/x"])
+        #expect(calls.folders.withLock { $0 } == ["/hung", "/hung"])
+        #expect(late.answer?.state == .entries([]))
     }
 }
 
@@ -729,6 +803,21 @@ struct PathListingOrderTests {
             return
         }
         #expect(entries.map(\.name) == ["a", "b1", "B2", "b10"])
+    }
+
+    /// Spotlight's answer waits while the user browses the rows. A space typed then leaves the same query, and lets the
+    /// answer show.
+    @Test func aRankingHeldWhileBrowsingShowsOnAnEditThatKeepsTheQuery() async {
+        let day = Date(timeIntervalSince1970: 86400)
+        let late = PathListing(home: { "/Users/me" }, asked: { _ in true }, list: { _ in [.init(name: "Documents", isFolder: true)] }, lastUsed: { _, _ in [:] }, area: { _, _, _ in nil }, now: { Date(timeIntervalSince1970: 0) })
+        late.start(SearchContext(query: "~/D")) {}
+        await late.settled()
+        late.holdsOrder = true
+        late.ranked("/Users/me", used: ["Documents": day], serial: 1)
+        #expect(late.answer?.state == .entries([.init(name: "Documents", isFolder: true)]))
+        late.holdsOrder = false
+        late.start(SearchContext(query: "~/D ")) {}
+        #expect(late.answer?.state == .entries([.init(name: "Documents", isFolder: true, lastUsed: day)]))
     }
 
     /// A folder listed again once its five seconds are up asks Spotlight again; the older answer, if it comes last, is dropped.

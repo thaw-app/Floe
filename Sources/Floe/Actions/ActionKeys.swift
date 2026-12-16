@@ -18,19 +18,27 @@ nonisolated enum SubjectKind: String, CaseIterable, Sendable {
     case url
     case text
 
-    /// The kind of a result, or nil for one that has none, such as a command. A file is read where it is now:
-    /// an app found as a file is an app, a link to a folder is a folder, and a file that is gone is nothing. A text
-    /// is a clipboard entry that holds one, or a snippet.
-    static func of(_ item: RootItem) -> SubjectKind? {
+    /// The kind of a result, or nil for one that has none, such as a command. A file is read where it is now with
+    /// `read`, unless its row knows its kind: an app found as a file is an app, a link to a folder is a folder, and a
+    /// file that is gone is nothing. A text is a clipboard entry that holds one, or a snippet.
+    static func of(_ item: RootItem, read: (URL) -> SubjectKind? = { of($0) }) -> SubjectKind? {
         switch item {
         case .app: .app
-        case let .file(file): of(file.url)
+        case let .file(file): of(file, read: read)
         // A browser's tab is switched to, not opened, so it is not a link.
         case .webAddress, .bookmark: .url
         case let .clipboardEntry(entry): entry.kind == .text && entry.text != nil ? .text : nil
         case .snippet: .text
         default: nil
         }
+    }
+
+    /// A file whose kind its row already knows keeps it, and nothing is read: the bottom bar asks on every draw, and a
+    /// link its row did not follow may lead to, or sit on, a share that stopped answering. Even looking for the link
+    /// itself reads the folder it is in. So one deleted since it was listed keeps its kind while its row is shown, and
+    /// an action on it fails as on any file that is gone.
+    private static func of(_ file: FileResult, read: (URL) -> SubjectKind?) -> SubjectKind? {
+        file.subjectKind ?? read(file.url)
     }
 
     static func of(_ url: URL) -> SubjectKind? {

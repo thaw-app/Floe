@@ -205,11 +205,42 @@ struct ScriptActionsTests {
             try? FileManager.default.removeItem(at: link)
             try? FileManager.default.removeItem(at: file)
         }
-        let told = await SubjectFacts.environment(of: ActionSubject(kind: .file, name: link.lastPathComponent, url: link), query: "")
+        let told = try await SubjectFacts.environment(of: ActionSubject(kind: .file, name: link.lastPathComponent, url: link), query: "")
         #expect(told["FLOE_PATH"] == file.resolvingSymlinksInPath().path(percentEncoded: false))
         #expect(told["FLOE_SIZE"] == "11")
         #expect(told["FLOE_CONTENT_TYPE"] == "public.plain-text")
         #expect(told["FLOE_NAME"] == link.lastPathComponent, "the row's name")
+    }
+
+    /// A link that its row did not follow shows as a file. Where it leads is read when a script runs on it, so a
+    /// script told of a folder is told it is one.
+    @Test func aLinkShownAsAFileThatLeadsToAFolderIsAFolder() async throws {
+        let (link, folder) = try linkToFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let told = try await SubjectFacts.environment(of: ActionSubject(kind: .file, name: "share", url: link), query: "", actingOn: [.file, .folder])
+        #expect(told["FLOE_SUBJECT"] == "folder")
+        let target = folder.resolvingSymlinksInPath().path(percentEncoded: false)
+        #expect(told["FLOE_PATH"] == String(target.dropLast()), "the folder's path, with no slash at the end")
+        #expect(told["FLOE_SIZE"] == nil, "a folder has no size")
+    }
+
+    /// A script on files only does not run on a link shown as a file that leads to a folder.
+    @Test func aScriptDoesNotRunOnAKindItDoesNotActOn() async throws {
+        let (link, folder) = try linkToFolder()
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        await #expect(throws: NotActedOn.self) {
+            try await SubjectFacts.environment(of: ActionSubject(kind: .file, name: "share", url: link), query: "", actingOn: [.file])
+        }
+    }
+
+    /// A folder, and a link beside it that leads to it, in a folder of their own.
+    private func linkToFolder() throws -> (link: URL, folder: URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("floe-links-\(UUID().uuidString)", isDirectory: true)
+        let folder = root.appendingPathComponent("target", isDirectory: true)
+        let link = root.appendingPathComponent("share")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+        return (link, folder)
     }
 
     /// A hotkey left on a script that now acts on results runs nothing, and would keep its keys from every row.

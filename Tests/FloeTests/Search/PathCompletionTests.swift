@@ -39,6 +39,14 @@ struct PathCompletionTests {
         #expect(split?.rest == rest)
     }
 
+    /// Kept for the disk, `..` is the folder it ends, as with a slash after it: a link before it decides where it leads.
+    @Test(arguments: [("~/a/..", "/Users/me/a/..", ""), ("~/a/../", "/Users/me/a/..", ""), ("~/a/../b", "/Users/me/a/..", "b"), ("~/a/.", "/Users/me/a", "."), ("~/a/..x", "/Users/me/a", "..x")])
+    func splitsKeepingParents(text: String, folder: String, rest: String) {
+        let split = PathCompletion.split(text, home: "/Users/me", keepingParents: true)
+        #expect(split?.folder == folder)
+        #expect(split?.rest == rest)
+    }
+
     @Test(arguments: ["~", "Desk", "file://server/x/", ""])
     func noSplitWithoutAFolder(text: String) {
         #expect(PathCompletion.split(text, home: "/Users/me") == nil)

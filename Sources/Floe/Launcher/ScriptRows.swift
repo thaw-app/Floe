@@ -36,15 +36,16 @@ final class ScriptRows {
     }
 
     /// Runs a script on the result it acts on. `environment` says what the result is; it is worked out once the
-    /// script is under way, so what it reads from the disk never holds up the launcher.
-    func run(_ script: ScriptCommand, on environment: @escaping @Sendable () async -> [String: String]) {
+    /// script is under way, so what it reads from the disk never holds up the launcher. Its error stops the script
+    /// before it starts, and shows as the script's failure.
+    func run(_ script: ScriptCommand, on environment: @escaping @Sendable () async throws -> [String: String]) {
         start(script, argumentStrings: [], environment: environment)
     }
 
     /// Output follows the script's mode: a window for fullOutput, a HUD for compact and inline, nothing for silent.
     /// Failures show a HUD with the last stderr line. A run is counted as a use once it is confirmed, unless the
     /// script acts on results: it is never searched for, so its use would rank nothing.
-    private func start(_ script: ScriptCommand, argumentStrings: [String], environment: @escaping @Sendable () async -> [String: String]) {
+    private func start(_ script: ScriptCommand, argumentStrings: [String], environment: @escaping @Sendable () async throws -> [String: String]) {
         guard !script.needsConfirmation || confirms(script) else { return }
         if script.subjects.isEmpty {
             recordUse(RootItem.script(script).id)

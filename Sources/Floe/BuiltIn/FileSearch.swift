@@ -20,6 +20,10 @@ nonisolated struct FileResult: Identifiable, Equatable, Sendable {
     /// The type whose icon the row shows in place of the file's own, which is read from the file and, for a folder, from
     /// inside it. Set for a typed path's completions, whose entries Floe never looks into.
     var iconKind: String?
+    /// The kind its actions are offered for, when it is known without reading the disk. Set for a link a typed path's
+    /// listing did not follow: drawing the selected row does not follow it either, as it may lead to a share that
+    /// stopped answering.
+    var subjectKind: SubjectKind?
     var id: String {
         url.path
     }

@@ -45,9 +45,10 @@ final class AlternativeActions {
     }
 
     var host = Host()
-    var kindOf: (RootItem) -> SubjectKind? = SubjectKind.of
-    /// The last result's kind: the bottom bar asks on every draw, and a file's is read from the disk.
-    private var lastKind: (id: String, kind: SubjectKind?)?
+    var kindOf: (RootItem) -> SubjectKind? = { SubjectKind.of($0) }
+    /// The last result's kind: the bottom bar asks on every draw, and a file's is read from the disk. Kept with the
+    /// kind its row knew, if any: a link's completion and the typed path's own row have the same id.
+    private var lastKind: (id: String, known: SubjectKind?, kind: SubjectKind?)?
     /// The last Return title, for the same reason: working it out builds the result's rows.
     private var lastTitle: (id: String, choices: KindActions, state: Int, title: String?)?
 
@@ -147,11 +148,12 @@ final class AlternativeActions {
     }
 
     private func kind(of item: RootItem) -> SubjectKind? {
-        if let lastKind, lastKind.id == item.id {
+        let known = if case let .file(file) = item { file.subjectKind } else { SubjectKind?.none }
+        if let lastKind, lastKind.id == item.id, lastKind.known == known {
             return lastKind.kind
         }
         let kind = kindOf(item)
-        lastKind = (item.id, kind)
+        lastKind = (item.id, known, kind)
         return kind
     }
 
