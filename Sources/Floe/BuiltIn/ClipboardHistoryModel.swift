@@ -28,6 +28,8 @@ final class ClipboardHistoryModel: ObservableObject {
     var host = ModeHost()
     /// Shows files in Quick Look; a test stands in for the system's panel.
     var quickLook: ([URL]) -> Void = { QuickLookPresenter.shared.show($0) }
+    /// Writes the whole entry to the pasteboard.
+    var writeEntry: (ClipboardEntry) -> Bool = { ClipboardHistoryStore.writeToPasteboard($0) }
     /// Puts text on the clipboard; a test keeps the user's own.
     var copyString: (String) -> Void = { NSPasteboard.general.copy($0) }
     private let usage: UsageStore
@@ -91,8 +93,11 @@ final class ClipboardHistoryModel: ObservableObject {
         }
     }
 
-    func copy(_ entry: ClipboardEntry) {
-        guard ClipboardHistoryStore.writeToPasteboard(entry) else { return }
+    func copy(_ entry: ClipboardEntry, dismissPanel: Bool = true) {
+        guard writeEntry(entry) else { return }
+        if dismissPanel {
+            host.dismiss()
+        }
         host.showHUD(String(localized: "Copied", bundle: .floe, comment: "Said after something was copied."))
     }
 
@@ -122,7 +127,10 @@ final class ClipboardHistoryModel: ObservableObject {
     }
 
     /// The panel's keys while the history is on screen. Returns true when the key was consumed.
-    func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
+    func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, textInput: NSTextInputClient? = nil) -> Bool {
+        if flags == .command, Shortcuts.pressed(event) == "c" {
+            return copySelection(textInput: textInput)
+        }
         if let delta = host.panelKeys().navigationDelta(for: event) {
             let count = filteredEntries().count
             selection = max(0, min(selection + delta, count - 1))
@@ -149,6 +157,13 @@ final class ClipboardHistoryModel: ObservableObject {
             }
         default: return false
         }
+        return true
+    }
+
+    private func copySelection(textInput: NSTextInputClient?) -> Bool {
+        // Leave Copy to the focused text view when it has a selection of its own.
+        guard (textInput?.selectedRange().length ?? 0) == 0, let entry = selectedEntry else { return false }
+        copy(entry)
         return true
     }
 

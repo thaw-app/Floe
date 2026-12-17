@@ -33,10 +33,10 @@ final class ClipboardHistoryModelTests {
         return ClipboardHistoryModel(usage: UsageStore(defaults: scratch)) { [store] in store }
     }
 
-    private func key(_ code: UInt16) throws -> NSEvent {
+    private func key(_ code: UInt16, characters: String = "", flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
         ))
     }
 
@@ -157,6 +157,96 @@ final class ClipboardHistoryModelTests {
         #expect(dismissed == 0)
     }
 
+    @Test func commandCCopiesTheSelectedEntryAndDismissesTheHistory() async throws {
+        let model = await makeModel()
+        var copied: [ClipboardEntry] = []
+        model.writeEntry = {
+            copied.append($0)
+            return true
+        }
+        model.query = "a"
+        model.selection = 1
+        var dismissals = 0
+        model.host.dismiss = {
+            #expect(copied.count == 1, "the panel closes after the write")
+            dismissals += 1
+        }
+
+        let commandC = try key(8, characters: "c", flags: .command)
+        let selected = try #require(model.selectedEntry)
+        #expect(selected.text == "beta")
+        #expect(model.handleKey(commandC, .command))
+        #expect(copied == [selected])
+        #expect(dismissals == 1)
+        #expect(model.selection == 1)
+
+        #expect(try !model.handleKey(key(8, characters: "c"), []))
+        #expect(try !model.handleKey(key(8, characters: "C", flags: [.command, .shift]), [.command, .shift]))
+        model.query = "no matching entry"
+        #expect(!model.handleKey(commandC, .command))
+        #expect(copied == [selected])
+        #expect(dismissals == 1)
+    }
+
+    @Test func aFailedCopyLeavesTheHistoryOpen() async throws {
+        let model = await makeModel()
+        model.writeEntry = { _ in false }
+        model.host.dismiss = { Issue.record("A failed copy should leave the history open") }
+        model.host.showHUD = { _ in Issue.record("A failed copy should not show a success message") }
+        #expect(try model.handleKey(key(8, characters: "c", flags: .command), .command))
+    }
+
+    @Test func copyingAHistoryEntryFromRootSearchKeepsTheSearchOpen() async throws {
+        let model = await makeModel()
+        let entry = try #require(model.selectedEntry)
+        let launcher = LauncherModel(
+            settings: AppSettings(defaults: scratch), usage: UsageStore(defaults: scratch),
+            snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [], sources: [], clipboard: store
+        )
+        var copied: [ClipboardEntry] = []
+        launcher.clipboardHistory.writeEntry = {
+            copied.append($0)
+            return true
+        }
+        launcher.panelHost.hidePanel = { Issue.record("Copy in root search should leave the search open") }
+
+        let copy = try #require(launcher.floeActions(for: .clipboardEntry(entry)).compactMap(\.self).first { $0.id == .copy })
+        copy.run()
+        #expect(copied == [entry])
+    }
+
+    @Test func commandCLeavesSelectedTextToTheTextView() async throws {
+        let model = await makeModel()
+        _ = NSApplication.shared
+        let editor = NSTextView(frame: .zero)
+        editor.string = "search text"
+        editor.setSelectedRange(NSRange(location: 0, length: 6))
+        model.writeEntry = { _ in
+            Issue.record("Selected text should have first claim on Copy")
+            return false
+        }
+
+        #expect(try !model.handleKey(key(8, characters: "c", flags: .command), .command, textInput: editor))
+    }
+
+    @Test func copyingAnEntryRenumbersTheQuickPickHintsAcrossDays() async throws {
+        let model = await makeModel((1 ... 10).map { "Copy \($0)" })
+        let digits: [KeyCode] = [.one, .two, .three, .four, .five, .six, .seven, .eight, .nine]
+        let hints: [KeyCombination?] = digits.map { KeyCombination(key: $0, modifiers: .command) }
+        let before = ClipboardHistoryView.rows(for: model.filteredEntries(), hints: hints)
+        let copied = try #require(before.dropFirst(7).first)
+        #expect(copied.hint == KeyCombination(key: .eight, modifiers: .command))
+
+        store.take(.own(copied.id))
+        let after = ClipboardHistoryView.rows(for: model.filteredEntries(), hints: hints)
+        #expect(after.filter { $0.heading != nil }.map(\.index) == [0, 1])
+        #expect(after.first?.id == copied.id)
+        #expect(after.first?.hint == KeyCombination(key: .one, modifiers: .command))
+        #expect(after.dropFirst().first?.id == before.first?.id)
+        #expect(after.dropFirst().first?.hint == KeyCombination(key: .two, modifiers: .command))
+        #expect(after.map(\.hint) == hints + [nil])
+    }
+
     @Test func spacePreviewsCopiedFilesOnceTheArrowsMovedAndCommandYAlways() async throws {
         let model = await makeModel(["note"])
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -233,18 +323,21 @@ final class ClipboardHistoryModelTests {
         #expect(launcher.mode?.kind != .clipboardHistory)
     }
 
-    @Test func theCopiesAreGroupedByDayNewestDayFirstAndKeepTheirOrderInsideADay() {
+    @Test func pinnedCopiesAndNewDaysGetHeadingsWithoutChangingTheRowOrder() {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let copy: (String, Int, TimeInterval) -> ClipboardEntry = { text, daysAgo, seconds in
             let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
             return ClipboardEntry(id: UUID(), kind: .text, text: text, date: day.addingTimeInterval(seconds), pinned: false)
         }
-        let entries = [copy("five days, late", 5, 90), copy("today, early", 0, 1), copy("three days", 3, 5), copy("yesterday", 1, 60), copy("today, late", 0, 2), copy("five days, early", 5, 30)]
-        let groups = ClipboardHistoryView.dayGroups(entries, calendar: calendar)
-        #expect(groups.map { $0.entries.map(\.text) } == [["today, early", "today, late"], ["yesterday"], ["three days"], ["five days, late", "five days, early"]])
-        #expect(groups.prefix(2).map(\.title) == [String(localized: "Today", bundle: .floe), String(localized: "Yesterday", bundle: .floe)])
-        #expect(Set(groups.map(\.title)).count == 4, "each day under its own heading")
-        #expect(ClipboardHistoryView.dayGroups([], calendar: calendar).isEmpty)
+        var pinned = copy("pinned", 5, 30)
+        pinned.pinned = true
+        var pinnedToday = copy("pinned today", 0, 90)
+        pinnedToday.pinned = true
+        let entries = [pinnedToday, pinned, copy("today, late", 0, 2), copy("today, early", 0, 1), copy("yesterday", 1, 60), copy("five days ago", 5, 90)]
+        let rows = ClipboardHistoryView.rows(for: entries, hints: [], calendar: calendar)
+        #expect(rows.map(\.entry) == entries)
+        #expect(rows.filter { $0.heading != nil }.map(\.index) == [0, 2, 4, 5])
+        #expect(rows.compactMap(\.heading).prefix(3) == [String(localized: "Pinned", bundle: .floe), String(localized: "Today", bundle: .floe), String(localized: "Yesterday", bundle: .floe)])
     }
 }
