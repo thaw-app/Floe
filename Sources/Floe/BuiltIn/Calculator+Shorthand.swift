@@ -10,10 +10,29 @@ import Foundation
 /// What people type that fend reads differently, or not at all, rewritten into what fend does read.
 nonisolated extension Calculator {
     func withShorthandExpanded(_ query: String) -> String {
-        var s = withDatesNamed(query)
+        var s = withDatesNamed(withDecimalCommasRead(query))
         s = Self.withTemperatureLetters(s)
         s = Self.withFeetAndInches(s)
         return Self.withPercentOfTheLeftSide(s)
+    }
+
+    /// Where the region writes decimals with a comma, "1,5 + 2" is 17 to fend, which takes a comma for a group.
+    /// One comma is the decimal mark, "1.000,5". Two points or more are groups; one stays a decimal, "1.5".
+    private func withDecimalCommasRead(_ query: String) -> String {
+        guard locale.decimalSeparator == "," else { return query }
+        return CalculatorFormatter.replacePattern(query, pattern: "[0-9][0-9.,]*[0-9]") { groups in
+            let number = groups[0]
+            let parts = number.split(separator: ",", omittingEmptySubsequences: false)
+            let isGrouped: (Substring) -> Bool = { $0.wholeMatch(of: /[0-9]{1,3}(\.[0-9]{3})+/) != nil }
+            switch parts.count {
+            case 1 where number.count(where: { $0 == "." }) > 1 && isGrouped(parts[0]):
+                return number.replacing(".", with: "")
+            case 2 where parts[1].allSatisfy(\.isNumber) && (parts[0].allSatisfy(\.isNumber) || isGrouped(parts[0])):
+                return String(parts[0].replacing(".", with: "") + "." + parts[1])
+            default:
+                return number
+            }
+        }
     }
 
     /// fend 1.5.8 cannot be told what day it is, so "today" is written as the date itself: @2026-10-06.

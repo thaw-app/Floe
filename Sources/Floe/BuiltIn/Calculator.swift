@@ -48,10 +48,13 @@ final nonisolated class Calculator: @unchecked Sendable {
 
     /// What day it is, which a test sets.
     let now: @Sendable () -> Date
+    /// The region, for how it writes numbers. A test sets it.
+    let locale: Locale
 
-    init(now: @escaping @Sendable () -> Date = { Date() }) {
+    init(now: @escaping @Sendable () -> Date = { Date() }, locale: Locale = .autoupdatingCurrent) {
         self.context = try? FendContext()
         self.now = now
+        self.locale = locale
     }
 
     /// Gives the calculator its exchange rates, by currency code against one base currency, or takes them away

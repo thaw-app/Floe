@@ -209,6 +209,21 @@ struct CalculatorTests {
         #expect(calculator.evaluatePreview("5 m") == nil)
     }
 
+    @Test(arguments: [
+        ("1,5 + 2", "3.5"), ("2,5 * 2", "5"), ("10,5 cm to mm", "105 mm"), ("1.000,5 + 1", "1001.5"), ("1.000.002 + 1", "1000003"),
+        ("1.5 + 2", "3.5"), ("1,000.5 + 1", "1001.5"), ("1,000,000 + 1", "1000001"),
+    ])
+    func aCommaIsTheDecimalMarkWhereTheRegionWritesOne(typed: String, answer: String) {
+        let german = Calculator(locale: Locale(identifier: "de_DE"))
+        #expect(german.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test(arguments: [("1,5 + 2", "17"), ("1,000 + 1", "1001"), ("1.5 + 2", "3.5")])
+    func aCommaGroupsDigitsWhereTheRegionWritesAPoint(typed: String, answer: String) {
+        let american = Calculator(locale: Locale(identifier: "en_US"))
+        #expect(american.evaluatePreview(typed)?.result == answer)
+    }
+
     @Test func nonBaseTenPrefixedNumbers() throws {
         // Lone prefixes without digits must not activate
         #expect(calculator.evaluatePreview("0x") == nil)
