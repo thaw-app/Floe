@@ -12,7 +12,7 @@ import ThawUI
 struct MarkdownView: View {
     let content: MarkdownContent
     /// Detail views keep the compact size; an answer that is read at length passes a larger one.
-    var font = Font.system(size: 13)
+    var font = ThawFont(.system(size: 13))
     var lineSpacing: CGFloat = 0
     /// Off for text a model wrote: its picture addresses could carry the conversation away, so they show as links.
     var loadsImages = true

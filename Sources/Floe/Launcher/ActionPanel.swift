@@ -173,6 +173,8 @@ struct ActionPanelCard: View {
             }
         }
         .font(ThawType.body)
+        // The rows sit this far inside the card, so their corners are rounder by as much less.
+        .environment(\.searchRowCornerRadius, ThawRadius.card - ThawSpacing.compact)
         .padding(ThawSpacing.compact)
         .frame(width: Self.width)
         .thawGlass(.borderlessPanel, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))

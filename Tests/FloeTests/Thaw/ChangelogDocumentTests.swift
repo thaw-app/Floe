@@ -28,8 +28,10 @@ struct ChangelogDocumentTests {
     /// same way.
     private func plain(_ block: ChangelogDocument.Block) -> String {
         switch block {
-        case let .text(text):
+        case let .text(text), let .paragraph(text):
             plain(text)
+        case let .badge(badge):
+            badge.alt
         case let .callout(callout):
             plain(callout)
         }
@@ -275,7 +277,7 @@ struct ChangelogDocumentTests {
         #expect(bullets == ["A bullet that wraps onto a second line and a third.", "A following bullet."])
     }
 
-    @Test("a blank line ends a pending bullet; later prose is not appended")
+    @Test("a blank line ends a pending bullet; later prose is not appended to it")
     func blankLineFlushesPendingBullet() {
         let document = ChangelogDocument.parse("""
         ## [1.0.0]
@@ -284,11 +286,11 @@ struct ChangelogDocumentTests {
 
         - A complete bullet.
 
-        Stray prose after a blank line.
+        Prose after a blank line.
         """)
 
         let bullets = document.releases[0].sections[0].themes[0].bullets.map(plain)
-        #expect(bullets == ["A complete bullet."])
+        #expect(bullets == ["A complete bullet.", "Prose after a blank line."])
     }
 
     // MARK: - newestRelease
@@ -491,8 +493,6 @@ struct ChangelogDocumentTests {
         - An intro bullet.
 
         ### Added
-
-        Prose inside a section is still dropped.
 
         - A real bullet.
         """)
