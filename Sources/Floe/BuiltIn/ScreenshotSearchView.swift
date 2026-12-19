@@ -88,7 +88,7 @@ struct ScreenshotSearchView: View {
                                 .id(shot.id)
                                 .onTapGesture(count: 2) { search.paste(shot) }
                                 .onTapGesture { search.selection = index }
-                                .accessibilityAction(named: Text(ScreenshotSearchModel.pasteTitle)) { search.paste(shot) }
+                                .accessibilityAction { search.paste(shot) }
                         }
                     }
                 }

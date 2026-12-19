@@ -132,6 +132,7 @@ struct IconView: View {
                 Image(systemName: name)
                     .font(.system(size: size * 0.55))
                     .foregroundStyle(tint ?? .secondary)
+                    .accessibilityHidden(true)
             case let .thumbnail(source):
                 IconThumbnailView(source: source, size: size, waitsForImage: waitsForImage) { image in
                     // A tint makes the image a template, as Raycast does for monochrome assets.

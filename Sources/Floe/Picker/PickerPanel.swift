@@ -80,6 +80,7 @@ final class PickSession: ObservableObject {
 
     func move(by delta: Int) {
         selection = PickList.selection(selection, movedBy: delta, count: results.count)
+        Spoken.row(selected?.title, selected?.detail)
     }
 
     func select(_ item: PickItem) {
@@ -206,6 +207,7 @@ struct PickView: View {
                             .id(item.id)
                             .onTapGesture { session.select(item) }
                             .simultaneousGesture(TapGesture(count: 2).onEnded { session.finish(item) })
+                            .accessibilityAction { session.finish(item) }
                     }
                 }
             }

@@ -26,6 +26,7 @@ struct SettingsSidebarPaneList: View {
             select: { SettingsSearchNavigation.selectSidebarPane($0, selection: selection, search: search) },
             title: { Text(pages[$0]?.label.title ?? "") },
             isDimmed: { pages[$0]?.isDimmed ?? false },
+            spokenTitle: { pages[$0]?.label.title ?? "" },
             icon: { page in
                 if let label = pages[page]?.label {
                     if let symbol = label.symbol {

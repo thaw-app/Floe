@@ -181,6 +181,8 @@ final class MenuBarSearchModel: ObservableObject {
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
             selection = max(0, min(selection + delta, results.count - 1))
+            let name = selectedExtra.map(displayName)
+            Spoken.row(name, selectedExtra?.ownerName == name ? nil : selectedExtra?.ownerName)
             return true
         }
         switch event.keyCode {

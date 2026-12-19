@@ -118,12 +118,19 @@ struct Placeholder: View {
 struct ToastView: View {
     @ObservedObject var session: ExtensionSession
     let toast: ToastState
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiatesWithoutColor
+
     var body: some View {
+        let failed = toast.style == "failure"
         HStack(spacing: 7) {
             if toast.style == "animated" {
                 ProgressView().controlSize(.small)
+            } else if differentiatesWithoutColor {
+                Image(systemName: failed ? "xmark.circle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(failed ? Color.red : Color.green)
+                    .accessibilityHidden(true)
             } else {
-                Circle().fill(toast.style == "failure" ? Color.red : Color.green).frame(width: 8, height: 8)
+                Circle().fill(failed ? Color.red : Color.green).frame(width: 8, height: 8)
             }
             Text(toast.title).fontWeight(.medium).lineLimit(1)
             if let message = toast.message {
@@ -210,7 +217,11 @@ struct PanelQuestionCard: View {
             .padding(ThawSpacing.gutter)
             .frame(width: 340)
             .background(.background, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
-            .onAppear { confirmFocused = true }
+            .onAppear {
+                confirmFocused = true
+                // Focus lands on the button, which says its own title and not what it answers.
+                Spoken.change(title, message, urgent: true)
+            }
         }
     }
 }

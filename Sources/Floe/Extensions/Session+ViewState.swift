@@ -43,6 +43,7 @@ extension ExtensionSession {
     func stepInGrid(by delta: Int) -> Bool {
         guard !actionMenuOpen, let grid = gridLayout else { return false }
         selection = grid.moved(from: min(selection, rows.count - 1), across: delta)
+        saySelectedRow()
         return true
     }
 
@@ -73,5 +74,9 @@ extension ExtensionSession {
         guard let view, view.handlers.contains("onLoadMore"), view.bool("hasMore"), !view.bool("isLoading"), loadMoreAsked != rows.count else { return }
         loadMoreAsked = rows.count
         event(view, "onLoadMore")
+    }
+
+    func saySelectedRow() {
+        Spoken.row(selectedRow?.node.string("title"), selectedRow?.node.string("subtitle"))
     }
 }

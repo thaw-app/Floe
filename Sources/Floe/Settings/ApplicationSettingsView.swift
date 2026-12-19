@@ -41,6 +41,7 @@ struct ApplicationSettingsView: View {
     private func move(by offset: Int, in apps: [AppEntry]) {
         if let next = apps.item(stepping: offset, from: { $0.url == selection }) {
             selection = next.url
+            Spoken.row(next.name)
         }
     }
 
@@ -181,6 +182,8 @@ private struct ApplicationFoldersSettingsSection: View {
                         }
                         .buttonStyle(.borderless)
                         .help("Remove folder")
+                        .accessibilityLabel("Remove folder")
+                        .accessibilityValue(Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath))
                     }
                 }
                 Button("Add Folder…") { chooseFolders() }

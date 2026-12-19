@@ -117,6 +117,7 @@ struct ExtensionStoreSettingsPage: View {
         }
         if let next = listings.item(stepping: offset, from: { $0.name == selection }) {
             selection = next.name
+            Spoken.row(store.detailsCache[next.name]?.title ?? next.name)
         }
     }
 

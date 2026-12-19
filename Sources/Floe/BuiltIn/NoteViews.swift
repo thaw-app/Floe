@@ -103,7 +103,7 @@ struct NotePlace: View {
             if let icon = store.placeIcon {
                 AppIconView(path: icon, size: 14)
             } else {
-                Image(systemName: "note.text")
+                Image(systemName: "note.text").accessibilityHidden(true)
             }
             Text(verbatim: store.place)
                 .lineLimit(1)

@@ -302,5 +302,8 @@ struct RootRow: View, Equatable {
                 QuickPickCap(keys: hint)
             }
         }
+        // One element per row, as a menu item is, that says whether the arrows are on it.
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }

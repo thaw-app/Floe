@@ -76,6 +76,7 @@ struct ListRows: View, Equatable {
                                 .equatable()
                                 .onTapGesture(count: 2) { session.runFirstAction(at: index) }
                                 .onTapGesture { session.selection = index }
+                                .accessibilityAction { session.runFirstAction(at: index) }
                         }
                         .id(row.id)
                         .onAppear {
@@ -138,6 +139,8 @@ struct ListRow: View, Equatable {
         }
         .font(ThawType.body)
         .modifier(RowBackground(selected: selected))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

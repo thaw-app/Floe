@@ -361,6 +361,7 @@ extension ScreenshotSearchModel {
         guard layout == .grid || (move != .left && move != .right) else { return false }
         selection = Screenshots.moved(selection, move, count: results.count, perRow: layout == .grid ? perRow : 1)
         isBrowsing = true
+        Spoken.row(selectedScreenshot?.name)
         return true
     }
 

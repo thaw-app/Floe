@@ -178,6 +178,7 @@ final class NoteDeskModel: ObservableObject {
                 guard await self.saver.commit() else {
                     if pick == self.picks {
                         self.selection = self.filtered.firstIndex { $0.id == self.saver.saved?.note.id } ?? self.selection
+                        Spoken.row(self.selected?.name)
                     }
                     return
                 }
@@ -355,6 +356,7 @@ extension NoteDeskModel {
             }
             guard !isEditing, let delta = host.panelKeys().navigationDelta(for: event) else { return false }
             select(selection + delta)
+            Spoken.row(selected?.name)
             return true
         }
         if isEditing {
@@ -364,6 +366,7 @@ extension NoteDeskModel {
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
             select(selection + delta)
+            Spoken.row(selected?.name)
             return true
         }
         switch event.keyCode {

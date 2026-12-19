@@ -110,6 +110,7 @@ struct RootResultList: View, Equatable {
                             }
                             SelectableRootRow(flag: model.rowSelection.flag(for: result.id), model: model, item: result.item, hint: hints.hint(at: index))
                                 .onTapGesture { model.activate(result.item) }
+                                .accessibilityAction { model.activate(result.item) }
                         }
                         .id(result.id)
                     }

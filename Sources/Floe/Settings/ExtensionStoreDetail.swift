@@ -246,7 +246,7 @@ struct StoreTag: View {
     var body: some View {
         HStack(spacing: ThawSpacing.capsuleInset) {
             if let symbol {
-                Image(systemName: symbol)
+                Image(systemName: symbol).accessibilityHidden(true)
             }
             Text(text)
                 .lineLimit(1)

@@ -209,13 +209,10 @@ struct ActionPanelCard: View {
     /// The arrows move a highlight, not VoiceOver's cursor, as typing goes to the panel through the key monitor; the
     /// row they land on is said, as a menu says its items.
     private func announceSelection() {
-        guard NSWorkspace.shared.isVoiceOverEnabled, entries.indices.contains(selection) else { return }
+        guard entries.indices.contains(selection) else { return }
         let entry = entries[selection]
         let said = entry.isSubmenu ? String(localized: "\(entry.title), submenu", bundle: .floe, comment: "Said by VoiceOver for a row of the Actions menu that opens a submenu. The placeholder is the row's title.") : entry.title
-        NSAccessibility.post(element: NSApp.keyWindow ?? NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: said,
-            .priority: NSAccessibilityPriorityLevel.high.rawValue,
-        ])
+        Spoken.row(said)
     }
 }
 

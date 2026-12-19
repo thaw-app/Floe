@@ -84,6 +84,7 @@ struct MenuBarSearchView: View {
                             )
                             .onTapGesture(count: 2) { search.open(result.extra) }
                             .onTapGesture { search.selection = index }
+                            .accessibilityAction { search.open(result.extra) }
                         }
                         .id(result.id)
                     }

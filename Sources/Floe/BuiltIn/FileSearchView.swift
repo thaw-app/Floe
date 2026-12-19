@@ -61,6 +61,10 @@ struct FileSearchView: View {
                                     .id(file.id)
                                     .onTapGesture(count: 2) { search.openSelectedFile() }
                                     .onTapGesture { search.selection = index }
+                                    .accessibilityAction {
+                                        search.selection = index
+                                        search.openSelectedFile()
+                                    }
                             }
                         }
                     }
