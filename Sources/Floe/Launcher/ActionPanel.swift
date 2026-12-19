@@ -108,7 +108,7 @@ struct ActionPanelCard: View {
     var room: CGFloat = .infinity
     let activate: (Int) -> Void
 
-    private static let width: CGFloat = 320
+    @ThawScaledMetric private var width: CGFloat = 320
     /// Past this the actions scroll, and the one the arrows are on is kept in sight.
     private static let maxListHeight: CGFloat = 300
     private static let searchHeight: CGFloat = 30
@@ -176,7 +176,7 @@ struct ActionPanelCard: View {
         // The rows sit this far inside the card, so their corners are rounder by as much less.
         .environment(\.searchRowCornerRadius, ThawRadius.card - ThawSpacing.compact)
         .padding(ThawSpacing.compact)
-        .frame(width: Self.width)
+        .frame(width: width)
         .thawGlass(.borderlessPanel, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
         .padding(ThawSpacing.row)
         .modifier(TakesTheSearchFieldsFocus())

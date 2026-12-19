@@ -38,7 +38,7 @@ struct StoreDetail: View {
                 if let details, !details.commands.isEmpty {
                     VStack(alignment: .leading, spacing: ThawSpacing.base) {
                         Text("Commands")
-                            .font(.headline)
+                            .font(ThawType.heading)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(details.commands) { command in
                             StoreCommandCard(store: store, command: command, extensionIcon: details.iconURL)
@@ -96,7 +96,7 @@ private struct StoreDetailHeader: View {
                 StoreIcon(store: store, url: details?.iconURL, size: 64)
                 VStack(alignment: .leading, spacing: ThawSpacing.capsuleInset) {
                     Text(details?.title ?? name)
-                        .font(.title2.bold())
+                        .font(ThawFont(.title2).bold())
                         .lineLimit(2)
                         .accessibilityAddTraits(.isHeader)
                     if let author = details?.author, !author.isEmpty {

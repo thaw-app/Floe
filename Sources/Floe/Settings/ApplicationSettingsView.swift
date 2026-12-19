@@ -166,12 +166,12 @@ private struct ApplicationFoldersSettingsSection: View {
                     HStack(spacing: ThawSpacing.compact) {
                         Image(nsImage: NSWorkspace.shared.smallIcon(forFile: folder))
                         Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath)
-                            .font(.body.monospaced())
+                            .font(ThawType.body.monospaced())
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if !FileManager.default.fileExists(atPath: folder) {
                             Text("Not found")
-                                .font(.caption)
+                                .font(ThawType.caption)
                                 .foregroundStyle(ThawInk.supporting)
                         }
                         Spacer()

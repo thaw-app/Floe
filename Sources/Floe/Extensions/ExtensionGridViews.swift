@@ -132,7 +132,8 @@ struct GridTile: View, Equatable {
             color
         } else {
             let side = fills ? max(size.width, size.height) : min(size.width, size.height) * (1 - 2 * inset)
-            IconView(value: value, assetsPath: assetsPath, size: side, isFramed: false)
+            // Sized by the tile, not by the text.
+            IconView(value: value, assetsPath: assetsPath, size: side, isFramed: false).environment(\.thawTextSize, .default)
                 .frame(width: size.width, height: size.height)
         }
     }

@@ -43,11 +43,17 @@ enum Palette {
 struct IconView: View {
     let value: Any?
     let assetsPath: String
+    /// The side at the default text size: an icon beside text grows with it.
     var size: CGFloat = 18
     /// For an `ImageRenderer`, which draws once: the image is made in that pass instead of in the background.
     var waitsForImage = false
     /// Off inside a Grid tile, which is the frame itself.
     var isFramed = true
+    @Environment(\.thawTextSize) private var textSize
+
+    private var side: CGFloat {
+        textSize.scaled(size)
+    }
 
     private enum Resolved {
         case symbol(String), thumbnail(IconSource), remote(URL), text(String), none
@@ -130,11 +136,11 @@ struct IconView: View {
             switch resolve(value) {
             case let .symbol(name):
                 Image(systemName: name)
-                    .font(.system(size: size * 0.55))
+                    .font(.system(size: side * 0.55))
                     .foregroundStyle(tint ?? .secondary)
                     .accessibilityHidden(true)
             case let .thumbnail(source):
-                IconThumbnailView(source: source, size: size, waitsForImage: waitsForImage) { image in
+                IconThumbnailView(source: source, size: side, waitsForImage: waitsForImage) { image in
                     // A tint makes the image a template, as Raycast does for monochrome assets.
                     if let tint {
                         image.resizable().scaledToFit().foregroundStyle(tint)
@@ -143,21 +149,21 @@ struct IconView: View {
                     }
                 }
             case let .remote(url):
-                IconThumbnailView(source: .remote(url: url), size: size, waitsForImage: waitsForImage) { $0.resizable().scaledToFill() }
+                IconThumbnailView(source: .remote(url: url), size: side, waitsForImage: waitsForImage) { $0.resizable().scaledToFill() }
             case let .text(text):
-                Text(text).font(.system(size: size * 0.55))
+                Text(text).font(.system(size: side * 0.55))
             case .none:
                 Color.clear
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: side, height: side)
         .background(isFramed ? AnyShapeStyle(.quinary) : AnyShapeStyle(.clear), in: squircle)
         .clipShape(squircle)
     }
 
     private func squircle(_ isCircle: Bool) -> RoundedRectangle {
         isCircle
-            ? RoundedRectangle(cornerRadius: size / 2, style: .continuous)
-            : RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+            ? RoundedRectangle(cornerRadius: side / 2, style: .continuous)
+            : RoundedRectangle(cornerRadius: side * 0.22, style: .continuous)
     }
 }

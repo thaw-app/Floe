@@ -108,6 +108,7 @@ struct ListRow: View, Equatable {
     var hasIconColumn = true
     /// The quick-pick keys that run the row, when they are shown.
     var hint: KeyCombination?
+    @ThawScaledMetric private var iconBox = ListStyle.iconBox
 
     static func == (lhs: ListRow, rhs: ListRow) -> Bool {
         lhs.node.revision == rhs.node.revision && lhs.selected == rhs.selected && lhs.compact == rhs.compact && lhs.assetsPath == rhs.assetsPath
@@ -123,7 +124,7 @@ struct ListRow: View, Equatable {
             if let icon = Self.icon(of: node) {
                 ListRowIcon(source: .icon(icon, assetsPath: assetsPath))
             } else if hasIconColumn {
-                Color.clear.frame(width: ListStyle.iconBox, height: ListStyle.iconBox)
+                Color.clear.frame(width: iconBox, height: iconBox)
             }
             Text(node.string("title") ?? "").lineLimit(1)
             if !compact, let subtitle = node.string("subtitle") {

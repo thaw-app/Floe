@@ -144,7 +144,7 @@ struct FilePreview: View {
         VStack(alignment: .leading, spacing: ThawSpacing.inset) {
             FileThumbnail(url: file.url, maxHeight: 180)
             Text(file.name)
-                .font(.system(.title3, weight: .semibold))
+                .font(ThawFont(.system(.title3, weight: .semibold)))
                 .lineLimit(2)
             VStack(alignment: .leading, spacing: ThawSpacing.compact) {
                 if let kind = values.localizedTypeDescription {

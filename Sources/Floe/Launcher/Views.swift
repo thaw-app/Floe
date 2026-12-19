@@ -104,11 +104,12 @@ struct SearchBar<Accessory: View>: View {
 
 struct RowBackground: ViewModifier {
     let selected: Bool
+    @ThawScaledMetric private var height = PanelRow.height
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, ThawSpacing.row)
-            .frame(minHeight: PanelRow.height)
+            .frame(minHeight: height)
             .modifier(SearchRowBackground(selected: selected))
     }
 }

@@ -993,6 +993,9 @@
     "Applies to Settings and the welcome window. Black suits OLED displays." : {
 
     },
+    "Applies to the launcher and every window. The launcher grows with larger text." : {
+      "comment" : "Under the Text size setting."
+    },
     "Apps" : {
       "comment" : "Results that are apps, as one of the kinds of result whose actions are chosen in Settings."
     },
@@ -1665,7 +1668,7 @@
       }
     },
     "Default" : {
-      "comment" : "A skin tone for emoji: the yellow one, with no tone."
+      "comment" : "A skin tone for emoji: the yellow one, with no tone.\nA text size for the whole app: the size macOS draws text at."
     },
     "Default App" : {
       "comment" : "Beside Open with: the quicklink opens as any link of its kind does."
@@ -1966,6 +1969,9 @@
     },
     "Extensions that ask AI a question get their answer from here." : {
 
+    },
+    "Extra Large" : {
+      "comment" : "A text size for the whole app: the largest."
     },
     "Extra folders searched for apps alongside the standard Applications folders." : {
 
@@ -2673,6 +2679,9 @@
           }
         }
       }
+    },
+    "Large" : {
+      "comment" : "A text size for the whole app: two points over the default."
     },
     "Last checked %@" : {
       "comment" : "The placeholder is a date and time."
@@ -4446,6 +4455,9 @@
     "Sleep Displays" : {
       "comment" : "A command that turns the displays off."
     },
+    "Small" : {
+      "comment" : "A text size for the whole app: one point under the default."
+    },
     "Snippet" : {
       "comment" : "The kind of a result, shown beside its title. A snippet is a saved piece of text."
     },
@@ -4643,6 +4655,9 @@
     },
     "Text in Image" : {
       "comment" : "The heading over the text read from a copied image."
+    },
+    "Text size" : {
+      "comment" : "A setting: how large the whole app draws its text."
     },
     "Text you paste or type by keyword." : {
 
@@ -6024,6 +6039,9 @@
     },
     "terminal, shell, command line, open in terminal, preferred app, default app" : {
       "comment" : "Words that find the Terminal setting in the settings search, separated by commas."
+    },
+    "text size, font size, larger text, bigger, smaller, zoom, small, large, extra large, accessibility" : {
+      "comment" : "Words that find the Text size setting in the settings search, separated by commas."
     },
     "thaw, app menus, menus" : {
       "comment" : "Words that find the Toggle Application Menus command of the app Thaw, separated by commas."

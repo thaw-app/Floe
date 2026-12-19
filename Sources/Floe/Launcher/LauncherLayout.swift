@@ -35,10 +35,26 @@ struct LauncherPanelState: Equatable {
     /// The plain root search: no setup, command, menu bar search, clipboard history, file search or answer on screen.
     var isRootSearch = true
     var queryIsEmpty = true
+    var textSize = ThawTextSize.default
 
+    /// The panel at the default text size.
     static let fullSize = NSSize(width: 750, height: 474)
     /// The search bar is 65 tall with less space under it than above; 2 more evens them out.
     static let collapsedHeight: CGFloat = 67
+
+    /// Larger text takes a larger panel, so a row holds as many words and the list as many rows. Smaller text keeps the size.
+    var expandedSize: NSSize {
+        NSSize(width: grown(Self.fullSize.width), height: grown(Self.fullSize.height))
+    }
+
+    var fieldHeight: CGFloat {
+        grown(Self.collapsedHeight)
+    }
+
+    private func grown(_ length: CGFloat) -> CGFloat {
+        max(length, textSize.scaled(length))
+    }
+
     /// Between the two pieces: the step between siblings, so they read as one launcher.
     static let pieceGap = ThawSpacing.base
 
@@ -49,7 +65,7 @@ struct LauncherPanelState: Equatable {
 
     /// The one place the panel's size is decided.
     func contentSize(in layout: LauncherLayout) -> NSSize {
-        return isCollapsed(in: layout) ? NSSize(width: Self.fullSize.width, height: Self.collapsedHeight) : Self.fullSize
+        isCollapsed(in: layout) ? NSSize(width: expandedSize.width, height: fieldHeight) : expandedSize
     }
 
     /// The same height in two pieces. The field's piece is as tall as the collapsed panel,
@@ -57,9 +73,9 @@ struct LauncherPanelState: Equatable {
     func pieceHeights(in layout: LauncherLayout) -> PanelPieceHeights {
         let height = contentSize(in: .extended).height
         return PanelPieceHeights(
-            field: Self.collapsedHeight,
+            field: fieldHeight,
             gap: Self.pieceGap,
-            results: height - Self.collapsedHeight - Self.pieceGap,
+            results: height - fieldHeight - Self.pieceGap,
             isCollapsed: isCollapsed(in: layout)
         )
     }
@@ -70,10 +86,10 @@ struct LauncherPanelState: Equatable {
         return NSSize(width: size.width + LauncherView.margin * 2, height: size.height + LauncherView.margin * 2)
     }
 
-    /// Where a panel goes when it is shown. It is placed as if it were at its full height,
-    /// so the search bar is at the same spot on screen whether or not the panel is collapsed.
+    /// Where a panel goes when it is shown: as if it were at its full height, so the search bar is at the same spot
+    /// whether or not the panel is collapsed. A panel grown for larger text stops at the top of a small screen.
     func origin(in visibleFrame: NSRect, panelSize: NSSize) -> NSPoint {
-        let top = visibleFrame.minY + visibleFrame.height * 0.62 + windowSize(in: .extended).height / 2
+        let top = min(visibleFrame.minY + visibleFrame.height * 0.62 + windowSize(in: .extended).height / 2, visibleFrame.maxY + LauncherView.margin)
         return NSPoint(x: visibleFrame.midX - panelSize.width / 2, y: top - panelSize.height)
     }
 
@@ -91,7 +107,7 @@ struct LauncherPanelState: Equatable {
 
 extension LauncherModel {
     var panelState: LauncherPanelState {
-        LauncherPanelState(setup: setup, session: runner.session, mode: mode, question: question, queryIsEmpty: query.isEmpty)
+        LauncherPanelState(setup: setup, session: runner.session, mode: mode, question: question, queryIsEmpty: query.isEmpty, textSize: settings.textSize)
     }
 
     /// The panel's window size, sent again whenever the view on screen, the query or the layout changes it.
@@ -99,9 +115,9 @@ extension LauncherModel {
         // Published values arrive before they are stored, so the state is built from what is sent, the same way
         // panelState builds it from what is stored.
         $setup.combineLatest(runner.$session, $modes, $question)
-            .combineLatest($query.map(\.isEmpty), settings.$launcherLayout)
-            .map { views, queryIsEmpty, layout in
-                LauncherPanelState(setup: views.0, session: views.1, mode: views.2.top, question: views.3, queryIsEmpty: queryIsEmpty)
+            .combineLatest($query.map(\.isEmpty), settings.$launcherLayout, settings.$textSize)
+            .map { views, queryIsEmpty, layout, textSize in
+                LauncherPanelState(setup: views.0, session: views.1, mode: views.2.top, question: views.3, queryIsEmpty: queryIsEmpty, textSize: textSize)
                     .windowSize(in: layout)
             }
             .removeDuplicates()
@@ -183,7 +199,7 @@ extension LauncherModel {
 extension LauncherPanelState {
     /// Any view but the root search fills the panel, whichever of them is on top. The menu searches size the panel
     /// for their rows even with a setup form or a command's view in front.
-    init(setup: SetupRequest?, session: ExtensionSession?, mode: LauncherMode?, question: PanelQuestion?, queryIsEmpty: Bool) {
+    init(setup: SetupRequest?, session: ExtensionSession?, mode: LauncherMode?, question: PanelQuestion?, queryIsEmpty: Bool, textSize: ThawTextSize = .default) {
         let kind = mode?.kind
         self.init(
             showingSetup: setup != nil,
@@ -192,7 +208,8 @@ extension LauncherPanelState {
             clipboardHistory: kind == .clipboardHistory,
             fileSearch: kind == .fileSearch || kind == .screenshotSearch || kind == .noteDesk,
             queryIsEmpty: queryIsEmpty,
-            askingAI: kind == .askAI || question != nil
+            askingAI: kind == .askAI || question != nil,
+            textSize: textSize
         )
     }
 
@@ -203,12 +220,14 @@ extension LauncherPanelState {
         clipboardHistory: Bool,
         fileSearch: Bool,
         queryIsEmpty: Bool,
-        askingAI: Bool = false
+        askingAI: Bool = false,
+        textSize: ThawTextSize = .default
     ) {
         self.init(
             menuBarSearch: menuBarSearch,
             isRootSearch: !(showingSetup || showingCommand || menuBarSearch || clipboardHistory || fileSearch || askingAI),
-            queryIsEmpty: queryIsEmpty
+            queryIsEmpty: queryIsEmpty,
+            textSize: textSize
         )
     }
 }

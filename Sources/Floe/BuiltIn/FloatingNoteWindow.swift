@@ -79,7 +79,7 @@ final class FloatingNoteWindowController: NSObject, NSWindowDelegate {
         self.model = model
         let panel = panel ?? makePanel()
         self.panel = panel
-        panel.contentView = NSHostingView(rootView: FloatingNoteView(model: model, titleBarHeight: panel.frame.height - panel.contentLayoutRect.height).thawTheme(.floe))
+        panel.contentView = NSHostingView(rootView: FloatingNoteView(model: model, titleBarHeight: panel.frame.height - panel.contentLayoutRect.height).heldToTextSize().thawTheme(.floe))
         panel.makeKeyAndOrderFront(nil)
         watchKeys()
         model.start()
