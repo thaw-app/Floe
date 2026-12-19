@@ -98,7 +98,7 @@ final class FoundRowsTests {
         rows.canPaste = { true }
         rows.pressPaste = { pressed += 1 }
         let actions = try #require(rows.actions(for: .calculator(expression: "5 ft 10 in to cm =", result: "177.8 cm"))).compactMap(\.self)
-        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation"])
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field"])
 
         actions[0].run()
         #expect(board.string(forType: .string) == "177.8 cm")
@@ -114,10 +114,29 @@ final class FoundRowsTests {
         rows.canPaste = { false }
         rows.pressPaste = { Issue.record("pressed Command-V without Accessibility") }
         let actions = try #require(rows.actions(for: .calculator(expression: "2+2", result: "4")))
-        #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation"], "a bare number has no unit to leave out")
+        #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation", "Put Answer in Search Field"], "a bare number has no unit to leave out")
         actions.first??.run()
         #expect(board.string(forType: .string) == "4")
         #expect(asked.all == ["hud: Copied. Press ⌘V to paste."])
+    }
+
+    @Test func theCalculatorsMenuTypesTheAnswerOrTheConversionTurnedRound() throws {
+        let actions = try #require(rows.actions(for: .calculator(expression: "5 km to miles", result: "≈ 3.1068559612 miles"))).compactMap(\.self)
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field", "Swap Units"])
+        actions[2].run()
+        #expect(board.string(forType: .string) == "5 km to miles ≈ 3.1068559612 miles")
+        actions.dropFirst(3).forEach { $0.run() }
+        #expect(asked.all.suffix(2) == ["type: 3.1068559612 miles", "type: 3.1068559612 miles to km"])
+    }
+
+    @Test(arguments: [
+        ("5 km to miles", "≈ 3.1068559612 miles", "3.1068559612 miles to km"), ("23 C to F", "73.4 °F", "73.4 °F to C"), ("2rem in px", "32 px", "32 px to rem"),
+        ("100 usd in gbp", "≈ 78.7037037037 GBP", "78.7037037037 GBP to usd"), ("1E3 m to cm", "100000 cm", "100000 cm to m"),
+        ("5 ft 10 in to cm", "177.8 cm", String?.none), ("5 as % of 20", "25%", nil), ("90 seconds to mixed", "1 minute 30 seconds", nil),
+        ("2 + 2", "4", nil), ("255 to base 7", "513₇", nil), ("5 km", "5 km", nil),
+    ])
+    func aConversionOfOneNumberIsAskedTheOtherWay(typed: String, answer: String, swapped: String?) {
+        #expect(Calculator().swapped(typed, result: answer) == swapped)
     }
 
     @Test func aCalculationWithoutAnAnswerHasNoMenu() {

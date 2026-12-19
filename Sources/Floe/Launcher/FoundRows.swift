@@ -77,20 +77,42 @@ final class FoundRows {
         pressPaste()
     }
 
-    /// The calculator's rows after Return's copy. Copy Number is there only when the answer has a unit to leave out.
+    /// The calculator's rows after Return's copy: the ones that take the answer, then the ones that type into the search.
     private func calculatorActions(for expression: String, result: String) -> [ItemAction?] {
         let typed = expression.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "=")))
+        return takingActions(for: typed, result: result) + [nil] + typingActions(for: typed, result: result)
+    }
+
+    /// Copy Number is there only when the answer has a unit to leave out.
+    private func takingActions(for typed: String, result: String) -> [ItemAction?] {
         let number = Calculator.numberAlone(in: result).map { number in
-            ItemAction(title: String(localized: "Copy Number", bundle: .floe, comment: "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."), symbol: "number") { [weak self] in
+            ItemAction(title: String(localized: "Copy Number", bundle: .floe, comment: "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."), symbol: "number", id: .copyNumber) { [weak self] in
                 self?.copy(number)
             }
         }
         return [
-            ItemAction(title: String(localized: "Paste Answer", bundle: .floe), symbol: "doc.on.clipboard") { [weak self] in self?.paste(result) },
-            number,
-            ItemAction(title: String(localized: "Copy Calculation", bundle: .floe, comment: "An action on a calculator answer: it copies what was typed and the answer, such as 2 + 2 = 4."), symbol: "equal") { [weak self] in
-                self?.copy("\(typed) = \(result)")
+            ItemAction(title: String(localized: "Paste Answer", bundle: .floe), symbol: "doc.on.clipboard", id: .pasteAnswer) { [weak self] in
+                self?.paste(result)
             },
+            number,
+            ItemAction(title: String(localized: "Copy Calculation", bundle: .floe, comment: "An action on a calculator answer: it copies what was typed and the answer, such as 2 + 2 = 4."), symbol: "equal", id: .copyCalculation) { [weak self] in
+                self?.copy(Calculator.equation(typed, result))
+            },
+        ].compactMap(\.self)
+    }
+
+    /// Swap Units is there only on a conversion.
+    private func typingActions(for typed: String, result: String) -> [ItemAction?] {
+        let swap = Calculator.shared.swapped(typed, result: result).map { swapped in
+            ItemAction(title: String(localized: "Swap Units", bundle: .floe, comment: "An action on a conversion, such as 5 km to miles: it asks the other way, miles to km."), symbol: "arrow.left.arrow.right") { [weak self] in
+                self?.typeQuery(swapped)
+            }
+        }
+        return [
+            ItemAction(title: String(localized: "Put Answer in Search Field", bundle: .floe, comment: "An action on a calculator answer: it replaces what was typed with the answer, to go on calculating with it."), symbol: "arrow.up.left", id: .answerToSearch) { [weak self] in
+                self?.typeQuery(String(result.trimmingPrefix("≈ ")))
+            },
+            swap,
         ].compactMap(\.self)
     }
 }

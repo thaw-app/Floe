@@ -3664,6 +3664,9 @@
     "Put %@ back" : {
       "comment" : "The placeholder is a file name."
     },
+    "Put Answer in Search Field" : {
+      "comment" : "An action on a calculator answer: it replaces what was typed with the answer, to go on calculating with it."
+    },
     "Put Back" : {
       "comment" : "A verb on a button: take a file out of the Trash and put it where it was."
     },
@@ -4592,6 +4595,9 @@
     },
     "Swap Shown and Hidden Items" : {
 
+    },
+    "Swap Units" : {
+      "comment" : "An action on a conversion, such as 5 km to miles: it asks the other way, miles to km."
     },
     "Switch to Tab" : {
 

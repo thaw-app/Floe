@@ -32,7 +32,7 @@ these four.
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
 - **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
 - **The calculator converts an amount of money on its own**, such as `500 yen` or `$20`, to your region's currency when exchange rates are on in Settings > Privacy.
-- **A calculator answer has actions:** paste it into the app in front, copy its number without the unit, or copy the whole calculation.
+- **A calculator answer has actions:** paste it into the app in front (⌘↩), copy its number without the unit, copy the whole calculation, put the answer in the search field, or swap the units of a conversion.
 - **The calculator reads sums in words**, such as `2 plus 2`, `square root of 625`, `20% off 80` and `5 as % of 20`.
 - **The calculator answers questions about dates**, such as `days until 25 dec`, `35 days ago`, `monday in 3 weeks` and `10pm to 2am`.
 - **More calculator functions and units**, such as `round(2.345, 2)`, `max`, `gcd`, `3.3 to nearest quarter`, `2rem in px` and `100 months in years and months`.
