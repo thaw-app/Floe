@@ -330,6 +330,7 @@
 		A2354990CC49B38386F33165 /* Model+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0454DDF1AC4E2934C468C3A3 /* Model+Search.swift */; };
 		A2FEBC84E77CC2922152AB65 /* SettingsTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5EC6727B5DF3909FF4BE5B /* SettingsTheme.swift */; };
 		A31CA4A5723901F2F47665C6 /* ItemActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B395B312CE9AFB208F23F69 /* ItemActions.swift */; };
+		A436A88BD5245FD1D06A8733 /* Calculator+Dates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0029EBBFD0DF213892049E54 /* Calculator+Dates.swift */; };
 		A48B203D236A4DC4E1BC47FF /* Bookmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC32C86FE1E2384F4C5452DB /* Bookmarks.swift */; };
 		A4F63DF512CFD729C4C1C774 /* ThawUIWords+Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF82F110485EAF0110112262 /* ThawUIWords+Permissions.swift */; };
 		A512A9A3CBFFC1CE74F27616 /* ProtectedArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39767ECD001BD0EB11441E25 /* ProtectedArea.swift */; };
@@ -508,6 +509,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0029EBBFD0DF213892049E54 /* Calculator+Dates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Calculator+Dates.swift"; sourceTree = "<group>"; };
 		005087DC701DB4768699889F /* DiagnosticLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLogger.swift; sourceTree = "<group>"; };
 		00BD4AB165EA8BF5EDA5CABA /* Receipts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receipts.swift; sourceTree = "<group>"; };
 		0145A156F10BC11291C239F3 /* AnswerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerRow.swift; sourceTree = "<group>"; };
@@ -1146,6 +1148,7 @@
 				EC32C86FE1E2384F4C5452DB /* Bookmarks.swift */,
 				D8527BDAB44BF2D98CE3BD42 /* BrowserTabs.swift */,
 				4574A846E9C8BB4F4E79B76B /* Calculator.swift */,
+				0029EBBFD0DF213892049E54 /* Calculator+Dates.swift */,
 				29F35DCDFDC5103E5DEB5019 /* Calculator+Number.swift */,
 				D42FDDCA67839F91C6BB3A60 /* Calculator+OwnAnswers.swift */,
 				71CDB6BA959F9F36EEF71B54 /* Calculator+Phrases.swift */,
@@ -1984,6 +1987,7 @@
 				9A1BA82D6322FDB780D67251 /* BrowserExtensionBridge.swift in Sources */,
 				2B1A399FDE1939D1D734D098 /* BrowserTabs.swift in Sources */,
 				8D48C584A1FF3B392D7A1754 /* BuiltInCommandsSection.swift in Sources */,
+				A436A88BD5245FD1D06A8733 /* Calculator+Dates.swift in Sources */,
 				7E6BE34495E0D03B075CB14B /* Calculator+Number.swift in Sources */,
 				9A4E173F030A18C6EDBA9048 /* Calculator+OwnAnswers.swift in Sources */,
 				5943EA1D30643194F177FCB9 /* Calculator+Phrases.swift in Sources */,

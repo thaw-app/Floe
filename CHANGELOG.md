@@ -34,6 +34,7 @@ these four.
 - **The calculator converts an amount of money on its own**, such as `500 yen` or `$20`, to your region's currency when exchange rates are on in Settings > Privacy.
 - **A calculator answer has actions:** paste it into the app in front, copy its number without the unit, or copy the whole calculation.
 - **The calculator reads sums in words**, such as `2 plus 2`, `square root of 625`, `20% off 80` and `5 as % of 20`.
+- **The calculator answers questions about dates**, such as `days until 25 dec`, `35 days ago`, `monday in 3 weeks` and `10pm to 2am`.
 - **More calculator functions and units**, such as `round(2.345, 2)`, `max`, `gcd`, `3.3 to nearest quarter`, `2rem in px` and `100 months in years and months`.
 
 ### Changed

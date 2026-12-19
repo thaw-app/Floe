@@ -12,7 +12,7 @@ import Foundation
 nonisolated extension Calculator {
     func ownAnswer(to query: String) -> CalculationPreview? {
         let typed = query.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "=")))
-        return leastOrGreatest(typed) ?? commonDivisor(typed) ?? inSeveralUnits(typed) ?? Self.remAndPixels(typed)
+        return leastOrGreatest(typed) ?? commonDivisor(typed) ?? inSeveralUnits(typed) ?? Self.remAndPixels(typed) ?? dateAnswer(to: typed)
     }
 
     /// The one number fend answers a sum with. Nil for no answer and for one with several numbers.
