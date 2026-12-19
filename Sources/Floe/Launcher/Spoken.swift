@@ -13,12 +13,20 @@ enum Spoken {
     /// The row the arrows reach. They move a highlight and not VoiceOver's cursor, as typing stays with the search
     /// field, so the row is said as a menu says its items.
     static func row(_ parts: String?...) {
-        ThawAnnouncement.post(text(parts), priority: .high)
+        say(text(parts), urgent: true)
     }
 
     /// Something that is only drawn, such as a toast. An urgent one interrupts what VoiceOver is saying.
     static func change(_ parts: String?..., urgent: Bool = false) {
-        ThawAnnouncement.post(text(parts), priority: urgent ? .high : .medium)
+        say(text(parts), urgent: urgent)
+    }
+
+    /// Where what is said goes. A test replaces it to hear it.
+    static var post: (_ text: String, _ urgent: Bool) -> Void = { ThawAnnouncement.post($0, priority: $1 ? .high : .medium) }
+
+    private static func say(_ text: String, urgent: Bool) {
+        guard !text.isEmpty else { return }
+        post(text, urgent)
     }
 
     /// The parts in the order they are read, without the ones that are missing or empty.

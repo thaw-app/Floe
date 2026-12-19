@@ -720,6 +720,13 @@ struct ClipboardEntryTitleTests {
         #expect(title("first\nsecond") == "first")
     }
 
+    @Test func aFirstLineOfSpacesIsListedByItsKind() {
+        let spaces = ClipboardEntry(id: UUID(), kind: .text, text: "  \nhello", date: .now, pinned: false)
+        #expect(spaces.title == "  ")
+        #expect(spaces.shownTitle == ClipboardEntry.Kind.text.name)
+        #expect(ClipboardEntry(id: UUID(), kind: .text, text: " a", date: .now, pinned: false).shownTitle == " a")
+    }
+
     @Test func emptyLinesBeforeItAreSkipped() {
         #expect(title("\n\n  indented\nnext") == "  indented")
     }

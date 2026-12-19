@@ -101,9 +101,12 @@ final class FileSearchModel: ObservableObject {
             return true
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
+            let before = selection
             selection = max(0, min(selection + delta, spotlight.results.count - 1))
             isBrowsing = true
-            Spoken.row(selectedFile?.name, selectedFile?.folderName())
+            if selection != before {
+                Spoken.row(selectedFile?.name, selectedFile?.folderName())
+            }
             return true
         }
         switch event.keyCode {

@@ -42,8 +42,7 @@ extension ExtensionSession {
     /// ← and → in a Grid step to the item before or after; false when the view is no Grid or the menu is open.
     func stepInGrid(by delta: Int) -> Bool {
         guard !actionMenuOpen, let grid = gridLayout else { return false }
-        selection = grid.moved(from: min(selection, rows.count - 1), across: delta)
-        saySelectedRow()
+        arrowsMoved(to: grid.moved(from: min(selection, rows.count - 1), across: delta))
         return true
     }
 
@@ -76,7 +75,32 @@ extension ExtensionSession {
         event(view, "onLoadMore")
     }
 
-    func saySelectedRow() {
-        Spoken.row(selectedRow?.node.string("title"), selectedRow?.node.string("subtitle"))
+    /// Moves within the action menu when it's open, else the list; large steps stop at the ends.
+    func moveSelection(by delta: Int) {
+        if actionMenuOpen {
+            actionSelection = ViewState.clamp(actionSelection + delta, count: menuEntries.count)
+        } else if let grid = gridLayout {
+            guard !rows.isEmpty else { return }
+            arrowsMoved(to: grid.moved(from: max(0, min(selection, rows.count - 1)), lines: delta))
+        } else {
+            arrowsMoved(to: ViewState.clamp(min(selection, rows.count - 1) + delta, count: rows.count))
+        }
+    }
+
+    /// A double click: the row is selected, then Return's action runs.
+    func runFirstAction(at index: Int) {
+        selection = index
+        if let action = actions.first {
+            run(action)
+        }
+    }
+
+    /// The arrows chose a row. It is said when they moved, and not at the end of a list, where they could not.
+    func arrowsMoved(to index: Int) {
+        let before = selection
+        selection = index
+        if selection != before {
+            Spoken.row(selectedRow?.node.string("title"), selectedRow?.node.string("subtitle"))
+        }
     }
 }

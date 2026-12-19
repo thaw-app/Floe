@@ -36,6 +36,15 @@ struct SessionGridTests {
         #expect(session.selection == 6, "the last line has one item")
     }
 
+    @Test func theArrowsSayTheItemTheyReachAndNothingAtTheEnd() {
+        render("Grid", count: 7)
+        #expect(heard { session.moveSelection(by: 1) } == ["Item 4"])
+        #expect(heard { session.moveSelection(by: 1) } == ["Item 7"])
+        #expect(heard { _ = session.stepInGrid(by: 1) } == [], "the last item again says nothing")
+        #expect(heard { session.moveSelection(by: 1) } == [])
+        #expect(heard { _ = session.stepInGrid(by: -1) } == ["Item 6"])
+    }
+
     @Test func aListLeavesLeftAndRightToTheSearchField() {
         render("List", count: 7)
         #expect(session.gridLayout == nil)

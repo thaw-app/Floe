@@ -48,7 +48,8 @@ struct ErrorView: View {
                             .foregroundStyle(failure.kind == .unresponsive ? Color.orange : Color.red)
                             .accessibilityHidden(true)
                     }
-                    .onAppear { Spoken.change(title, failure.message, urgent: true) }
+                    // A failure can give way to another while this screen is up.
+                    .onChange(of: failure, initial: true) { Spoken.change(title, failure.message, urgent: true) }
                     Text(failure.message).textSelection(.enabled)
                     if !failure.details.isEmpty {
                         Text(failure.details.trimmingCharacters(in: .whitespacesAndNewlines))

@@ -245,7 +245,7 @@ extension ClipboardEntry.Kind {
 extension ClipboardEntry {
     /// What its row is titled: an entry with no text of its own, such as a picture, goes by its kind.
     var shownTitle: String {
-        title.isEmpty ? kind.name : title
+        title.allSatisfy(\.isWhitespace) ? kind.name : title
     }
 }
 

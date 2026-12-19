@@ -73,8 +73,6 @@ final class ExtensionRunner: ObservableObject {
 
     /// The last toast said as a HUD, so the same one is not said twice.
     private var toastLine: (session: ObjectIdentifier, id: Int, line: String)?
-    /// The toast last told to VoiceOver from a footer, kept apart so it holds back no HUD.
-    private var spokenToast: (session: ObjectIdentifier, id: Int, line: String)?
     /// Watches the open command's extension while it is one being developed (see HotReload.swift).
     private var sourceWatcher: DirectoryWatcher?
     /// Starts a session's host. A test leaves it unstarted and plays the host's part.
@@ -206,7 +204,11 @@ final class ExtensionRunner: ObservableObject {
         // A view that failed itself gives way to the newer failure, which is the one worth reading.
         if let failure, current.failure == nil {
             next.stop()
-            current.toast = ToastState(id: 0, style: "failure", title: String(localized: "The change didn't load", bundle: .floe), message: failure.message)
+            let toast = ToastState(id: 0, style: "failure", title: String(localized: "The change didn't load", bundle: .floe), message: failure.message)
+            current.toast = toast
+            if host.isPanelShown() {
+                Spoken.change(toast.line, urgent: true)
+            }
             return
         }
         current.stop(after: 0.5)
@@ -326,10 +328,10 @@ final class ExtensionRunner: ObservableObject {
         // Setting a toast's title and then its message sends it twice.
         let shown = (ObjectIdentifier(session), toast.id, toast.line)
         if session.command.mode == "view", host.isPanelShown() {
-            // The footer only draws it, so VoiceOver is told. A HUD says its own text.
-            guard spokenToast.map({ $0 == shown }) != true else { return }
-            spokenToast = shown
-            Spoken.change(toast.line, urgent: toast.style == "failure")
+            // The footer only draws it, so VoiceOver is told.
+            if toast.isSaid(after: session.toastBefore) {
+                Spoken.change(toast.line, urgent: toast.style == "failure")
+            }
             return
         }
         // A view that is only hidden keeps its progress to itself; what it finished or failed at is said.
