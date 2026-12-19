@@ -63,6 +63,7 @@ struct CalculatorPhrasesTests {
     @Test(arguments: [
         ("min(3, 5)", "3"), ("max(3, 5)", "5"), ("max(2 hours 30 min, 200 min)", "200 mins"), ("min(1 km, 500 m)", "500 m"),
         ("gcd(48, 18)", "6"), ("lcm(4, 6)", "12"), ("GCD(12, 18, 24) =", "6"), ("gcd(16 to base 2, 20)", "4"), ("max(0x10, 12)", "10₁₆"),
+        ("gcd(100 + 100%, 50)", "50"), ("max(100 + 100%, 150)", "200"), ("min(200 - 10%, 185)", "180"),
     ])
     func theLeastTheGreatestAndWhatDividesThemAreWorkedOutHere(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
