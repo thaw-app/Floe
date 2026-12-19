@@ -208,9 +208,9 @@ extension LauncherPanelState {
             clipboardHistory: kind == .clipboardHistory,
             fileSearch: kind == .fileSearch || kind == .screenshotSearch || kind == .noteDesk,
             queryIsEmpty: queryIsEmpty,
-            askingAI: kind == .askAI || question != nil,
-            textSize: textSize
+            askingAI: kind == .askAI || question != nil
         )
+        self.textSize = textSize
     }
 
     init(
@@ -220,14 +220,12 @@ extension LauncherPanelState {
         clipboardHistory: Bool,
         fileSearch: Bool,
         queryIsEmpty: Bool,
-        askingAI: Bool = false,
-        textSize: ThawTextSize = .default
+        askingAI: Bool = false
     ) {
         self.init(
             menuBarSearch: menuBarSearch,
             isRootSearch: !(showingSetup || showingCommand || menuBarSearch || clipboardHistory || fileSearch || askingAI),
-            queryIsEmpty: queryIsEmpty,
-            textSize: textSize
+            queryIsEmpty: queryIsEmpty
         )
     }
 }
