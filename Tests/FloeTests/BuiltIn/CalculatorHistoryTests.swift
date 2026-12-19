@@ -47,8 +47,22 @@ final class CalculatorHistoryTests {
         history.add("3 + 3", result: "6")
         clock.now += 15 * 86400
         #expect(history.all.map(\.expression) == ["3 + 3"])
-        history.add("4 + 4", result: "8")
-        #expect(JSONFile.read([PastCalculation].self, from: file)?.count == 2, "the next write drops it from the file too")
+        #expect(JSONFile.read([PastCalculation].self, from: file)?.count == 1, "reading it took it out of the file")
+        clock.now += 40 * 86400
+        #expect(history.all.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: file.path), "the last one out takes the file with it")
+    }
+
+    @Test func theFileStaysOutOfBackups() throws {
+        history.add("2 + 2", result: "4")
+        #expect(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+    }
+
+    @Test func whileSearchesAreNotRememberedNoneIsKeptAndTheOnesKeptGo() {
+        history.add("2 + 2", result: "4")
+        history.add("3 + 3", result: "6", remembering: false)
+        #expect(history.all.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
     @Test func noMoreThanTheLimitAreKept() {
@@ -78,6 +92,7 @@ final class CalculatorHistoryTests {
         ]
         var scope = CalculatorHistoryScope()
         scope.calculations = { past }
+        scope.remembers = { true }
         #expect(scope.text(in: SearchContext(query: "calc")) == nil, "the word alone still finds the Calculator app")
         #expect(scope.text(in: SearchContext(query: "calc ")) == "")
         #expect(scope.text(in: SearchContext(query: "Calc km")) == "km")
@@ -87,6 +102,8 @@ final class CalculatorHistoryTests {
         #expect(scope.results(for: "miles km", context: context).map(\.title) == ["5 km to miles ≈ 3.1068559612 miles"])
         #expect(scope.results(for: "4", context: context).map(\.title) == ["2 + 2 = 4"])
         #expect(scope.results(for: "yards", context: context).isEmpty)
+        scope.remembers = { false }
+        #expect(scope.results(for: "", context: context).isEmpty, "none is listed while searches are not remembered")
         #expect(RootSearch.standardScopes { [] }.contains { $0.keyword == CalculatorHistoryScope.word })
     }
 }

@@ -210,8 +210,8 @@ final class LauncherFeatures {
             model?.focusToken += 1
         }
         found.remember = { expression, result in
-            guard let model, model.settings.remembersSearches else { return }
-            CalculatorHistory.shared.add(expression, result: result)
+            guard let model else { return }
+            CalculatorHistory.shared.add(expression, result: result, remembering: model.settings.remembersSearches)
         }
         found.forget = { past in
             if let past {
