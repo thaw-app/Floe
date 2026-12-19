@@ -83,6 +83,21 @@ final nonisolated class Calculator: @unchecked Sendable {
         return words.contains { exchange.codes.contains($0) } ? date : nil
     }
 
+    /// What fend answers a sum with, piece by piece. Empty when it has no answer.
+    func spans(of expression: String) -> [FendSpan] {
+        let normalized = normalizeExpressionForEvaluation(expression)
+        return lock.withLock {
+            guard let context else { return [] }
+            let clock = ContinuousClock()
+            let started = clock.now
+            let quick = context.preview(normalized)
+            // A preview says nothing when the answer is what was typed, such as 5: the whole answer is asked for
+            // then, unless the preview ran out of time, or the sum would set a variable for the sums after it.
+            guard quick.isEmpty, clock.now - started < Self.interruptedPreviewFloor, !normalized.contains("=") else { return quick.spans }
+            return (try? context.evaluate(normalized) as FendResult)?.spans ?? []
+        }
+    }
+
     /// Evaluates the query for live preview in the search launcher.
     /// Returns `nil` if the query does not appear to be a calculation request or if it fails evaluation.
     /// Returns `CalculationPreview(result: "", error: ...)` for incomplete expressions, invalid unit conversions, or timeouts so the calculator block stays visible.
@@ -92,7 +107,7 @@ final nonisolated class Calculator: @unchecked Sendable {
             return last.preview
         }
         let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let preview = computePreview(withMoneyConverted(typed) ?? typed)
+        let preview = ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
         rememberedLock.withLock { remembered = (query, preview) }
         return preview
     }
@@ -123,7 +138,7 @@ final nonisolated class Calculator: @unchecked Sendable {
     }
 
     /// An answer as the preview holds it: the text to copy and the text to draw, from the same spans.
-    private static func shown(_ spans: [FendSpan], for query: String) -> CalculationPreview {
+    static func shown(_ spans: [FendSpan], for query: String) -> CalculationPreview {
         CalculationPreview(
             result: formatResult(spans: spans, query: query),
             spans: spans,

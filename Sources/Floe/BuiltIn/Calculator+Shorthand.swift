@@ -11,6 +11,7 @@ import Foundation
 nonisolated extension Calculator {
     func withShorthandExpanded(_ query: String) -> String {
         var s = withDatesNamed(withDecimalCommasRead(query))
+        s = Self.withPhrasesRewritten(s)
         s = Self.withTemperatureLetters(s)
         s = Self.withFeetAndInches(s)
         return Self.withPercentOfTheLeftSide(s)
