@@ -28,11 +28,11 @@ struct ToastState: Equatable {
         [title, message ?? ""].filter { !$0.isEmpty }.joined(separator: ": ")
     }
 
-    /// Whether VoiceOver is told of it. A toast sent again with the same words is not, and its progress is said once.
+    /// Whether VoiceOver is told of it. A toast sent again as it was is not, and its progress is said once.
     func isSaid(after shown: ToastState?) -> Bool {
         guard let shown, shown.id == id else { return true }
         // Progress that opened with no words yet is said when its first words come.
-        return style == "animated" ? shown.style != "animated" || shown.line.isEmpty : shown.line != line
+        return style == "animated" ? shown.style != "animated" || shown.line.isEmpty : shown.line != line || shown.style != style
     }
 }
 

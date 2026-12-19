@@ -46,11 +46,23 @@ struct SessionGridTests {
     }
 
     @Test func aTileWithNoTitleIsSaidByItsTooltipOrItsEmoji() {
-        let contents: [Any] = ["🍎", ["value": "icon:Star", "tooltip": "Favorites"], "icon:Trash", "🍐"]
-        render("Grid", count: 4) { ["content": contents[$0 - 1]] }
+        let contents: [Any] = [
+            "🍎", ["value": "icon:Star", "tooltip": "Favorites"], "icon:Trash", "🍐", ["value": "🍊", "tooltip": ""], ["source": "🍋"],
+        ]
+        render("Grid", count: 6) { ["content": contents[$0 - 1]] }
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["Favorites"])
         #expect(heard { _ = session.stepInGrid(by: 1) } == [], "a symbol's name is not words")
-        #expect(heard { session.moveSelection(by: 1) } == ["🍐"])
+        #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍐"])
+        #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍊"], "an empty tooltip says nothing, so the emoji is said")
+        #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍋"])
+    }
+
+    @Test func aRenderThatLeftFewerRowsDoesNotMakeTheLastOneSaidAgain() {
+        render("List", count: 5)
+        session.selection = 4
+        render("List", count: 3)
+        #expect(heard { session.moveSelection(by: 1) } == [], "the last row was already the one chosen")
+        #expect(heard { session.moveSelection(by: -1) } == ["Item 2"])
     }
 
     @Test func aListLeavesLeftAndRightToTheSearchField() {

@@ -97,9 +97,10 @@ extension ExtensionSession {
 
     /// The arrows chose a row. It is said when they moved, and not at the end of a list, where they could not.
     func arrowsMoved(to index: Int) {
-        let before = selection
+        // The row, not the index: a render that left fewer rows can leave the index past the last one.
+        let before = selectedRow?.id
         selection = index
-        if selection != before, let node = selectedRow?.node {
+        if let node = selectedRow?.node, node.id != before {
             let title = node.string("title") ?? ""
             Spoken.row(title.isEmpty ? node.contentName : title, node.string("subtitle"))
         }
@@ -109,9 +110,17 @@ extension ExtensionSession {
 private extension Node {
     /// What a Grid tile with no title shows, in words: its tooltip, or the emoji it is.
     var contentName: String? {
-        if let tooltip = (props["content"] as? [String: Any])?["tooltip"] as? String {
+        if let tooltip = (props["content"] as? [String: Any])?["tooltip"] as? String, !tooltip.allSatisfy(\.isWhitespace) {
             return tooltip
         }
-        return (props["content"] as? String).flatMap { $0.count <= 2 ? $0 : nil }
+        return Self.emoji(in: props["content"])
+    }
+
+    /// The emoji under the value and source wrappers Raycast allows. A longer string names a file or a symbol.
+    private static func emoji(in content: Any?) -> String? {
+        if let wrapped = content as? [String: Any] {
+            return emoji(in: wrapped["source"] ?? wrapped["value"])
+        }
+        return (content as? String).flatMap { (1 ... 2).contains($0.count) ? $0 : nil }
     }
 }

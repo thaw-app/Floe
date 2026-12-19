@@ -152,7 +152,11 @@ struct AccessoryView: View {
     var body: some View {
         HStack(spacing: ThawSpacing.tight) {
             if let icon = accessory["icon"] {
-                IconView(value: icon, assetsPath: assetsPath, size: 13)
+                if let name = PropFormat.iconName(of: accessory) {
+                    IconView(value: icon, assetsPath: assetsPath, size: 13, isRead: true).accessibilityLabel(name)
+                } else {
+                    IconView(value: icon, assetsPath: assetsPath, size: 13)
+                }
             }
             if let text = PropFormat.text(accessory["text"]) {
                 Text(text).foregroundStyle(Palette.color(PropFormat.color(accessory["text"])) ?? .secondary)
