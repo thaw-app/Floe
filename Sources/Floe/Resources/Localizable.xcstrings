@@ -1814,6 +1814,9 @@
     "Download" : {
       "comment" : "Automatic updates, in a narrow pill: check, and download what is found."
     },
+    "Download Stable" : {
+      "comment" : "A button that opens the page of the latest finished release, to go back to it from a test release."
+    },
     "Download and install updates automatically" : {
 
     },
@@ -2186,6 +2189,17 @@
     },
     "Floe sees only part of what an extension does, files least of all. Extensions run with everything your account may do." : {
 
+    },
+    "Floe stays on %@ until %@ has a newer version." : {
+      "comment" : "Under the update channel picker, when the running build is newer than anything on the chosen channel. The first placeholder is a version such as 0.8.0-rc.1, the second a channel's name, such as Stable.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Floe stays on %1$@ until %2$@ has a newer version."
+          }
+        }
+      }
     },
     "Floe's space in iCloud is full. Changes made on this Mac are not uploaded." : {
 

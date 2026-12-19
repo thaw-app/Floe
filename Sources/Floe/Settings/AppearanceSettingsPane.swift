@@ -124,6 +124,7 @@ struct AppearanceSettingsPane: View {
             }
         }
         .formStyle(.grouped)
+        .thawAnimation(ThawMotion.settle, value: revealed)
     }
 
     private var layoutSection: some View {
@@ -346,6 +347,13 @@ nonisolated enum AppearanceTab: SettingsTab {
         case .glass: "drop"
         case .edges: "square.dashed"
         }
+    }
+}
+
+private extension AppearanceSettingsPane {
+    /// What decides which rows the page shows: a row a switch or a choice brings in settles into place.
+    var revealed: [AnyHashable] {
+        [settings.searchFieldBeam != .off, settings.launcherTintIsDynamic, settings.launcherShowsBorder, settings.launcherTintLight.kind, settings.launcherTintDark.kind]
     }
 }
 

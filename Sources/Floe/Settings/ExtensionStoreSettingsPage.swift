@@ -172,6 +172,7 @@ struct ExtensionStoreSettingsPage: View {
             // A tap and not a Button: the row holds the Install button of its own.
             StoreRow(store: store, name: listing.name, layout: layout)
                 .padding(.horizontal, ThawSpacing.base)
+                .thawRowHover(in: ListStyle.rowShape)
                 .selectedRowBackground(selection == listing.name)
                 .onTapGesture { toggle(listing.name) }
                 .accessibilityAction { toggle(listing.name) }
@@ -255,7 +256,7 @@ struct ExtensionStoreSettingsPage: View {
                         // A tile chosen by the arrow keys stays in sight.
                         .onChange(of: selection) {
                             if let selection {
-                                withAnimation { proxy.scrollTo(selection) }
+                                withThawAnimation(ThawMotion.settle) { proxy.scrollTo(selection) }
                             }
                         }
                         .focusable()

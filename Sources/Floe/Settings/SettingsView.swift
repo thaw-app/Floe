@@ -91,6 +91,7 @@ struct SettingsView: View {
                     .disabled(!settings.aiEnabled)
             }
             .formStyle(.grouped)
+            .thawAnimation(ThawMotion.settle, value: settings.aiSource)
             // The page's switch beside its name, as an extension's page has.
             .settingsPageControls {
                 Toggle("Use AI", isOn: $settings.aiEnabled)

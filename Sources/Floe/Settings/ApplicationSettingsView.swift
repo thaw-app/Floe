@@ -24,7 +24,7 @@ struct ApplicationSettingsView: View {
                 // The app the arrows moved to stays in sight.
                 .onChange(of: selection) {
                     if let selection {
-                        withAnimation { proxy.scrollTo(selection) }
+                        withThawAnimation(ThawMotion.settle) { proxy.scrollTo(selection) }
                     }
                 }
                 // The arrows go from app to app, as in the sidebar. A field being typed in keeps its own.

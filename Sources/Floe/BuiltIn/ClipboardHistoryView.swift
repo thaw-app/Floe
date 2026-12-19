@@ -356,6 +356,7 @@ private struct ClipboardRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
+                .thawRowHover(in: Circle())
         }
         .buttonStyle(.plain)
         .help(title)

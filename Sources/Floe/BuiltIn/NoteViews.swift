@@ -87,6 +87,7 @@ struct MarkdownFormatBar: View {
                 .font(ThawType.symbol)
                 .frame(width: 28, height: 26)
                 .contentShape(Rectangle())
+                .thawRowHover(in: RoundedRectangle(cornerRadius: ThawRadius.row, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(title)

@@ -58,8 +58,10 @@ struct LauncherView: View {
                     dismissTitle: String(localized: "Cancel", bundle: .floe),
                     isDestructive: true
                 ) { model.answer(question, yes: $0) }
+                    .transition(.opacity)
             }
         }
+        .thawAnimation(ThawMotion.quick, value: model.question != nil, reduced: .fade)
         .environment(\.searchFieldCorners, settings.searchFieldCorners)
         .environment(\.searchFieldBeam, settings.searchFieldBeam)
         .environment(\.searchFieldBeamFrameRate, settings.searchFieldBeamFrameRate)

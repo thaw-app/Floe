@@ -355,7 +355,7 @@ private struct StoreScreenshotStrip: View {
                             .overlay { Self.shape.strokeBorder(.separator.opacity(0.5), lineWidth: 0.5) }
                             .contentShape(Self.shape)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .help(Text("Show larger"))
                 }
             }

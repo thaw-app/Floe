@@ -180,7 +180,11 @@ nonisolated extension AboutUpdateStrings {
         lastChecked: { LocalizedStringResource("Last checked \($0)", bundle: .floe, comment: "The placeholder is a date and time.") },
         channelName: { .verbatim($0.title) },
         automaticUpdatesName: { .verbatim($0.title) },
-        automaticUpdatesShortName: { .verbatim($0.shortTitle) }
+        automaticUpdatesShortName: { .verbatim($0.shortTitle) },
+        staysOn: { version, channel in
+            LocalizedStringResource("Floe stays on \(version) until \(channel) has a newer version.", bundle: .floe, comment: "Under the update channel picker, when the running build is newer than anything on the chosen channel. The first placeholder is a version such as 0.8.0-rc.1, the second a channel's name, such as Stable.")
+        },
+        downloadStable: LocalizedStringResource("Download Stable", bundle: .floe, comment: "A button that opens the page of the latest finished release, to go back to it from a test release.")
     )
 }
 

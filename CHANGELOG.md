@@ -29,9 +29,11 @@ these four.
 - **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
 - **Move Window to Next Display** and **Move Window to Previous Display** send the window in front to another display, where a tiled window keeps its tile. By @unsecretised in [#144](https://github.com/thaw-app/Floe/pull/144).
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
+- **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
 
 ### Changed
 
+- **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
 
 ### Fixed

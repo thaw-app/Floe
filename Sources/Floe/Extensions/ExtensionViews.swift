@@ -49,8 +49,10 @@ struct ExtensionView: View {
             }
             if let alert = session.alert {
                 ConfirmAlertOverlay(session: session, alert: alert)
+                    .transition(.opacity)
             }
         }
+        .thawAnimation(ThawMotion.quick, value: session.alert != nil, reduced: .fade)
     }
 
     /// What is under the header: the view's body, then the footer.
@@ -138,14 +140,14 @@ struct ToastView: View {
             }
             if let primary = toast.primaryTitle {
                 Button(primary) { session.runToastAction(primary: true) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .foregroundStyle(.secondary)
                 KeyCapView(text: "⌘")
                 KeyCapView(systemImage: "return")
             }
             if let secondary = toast.secondaryTitle {
                 Button(secondary) { session.runToastAction(primary: false) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .foregroundStyle(.secondary)
             }
         }
