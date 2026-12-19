@@ -46,6 +46,9 @@ final nonisolated class Calculator: @unchecked Sendable {
     /// The currencies the calculator has rates for, what each is called, and the day the rates are from.
     /// Read under rememberedLock.
     private var exchange: (codes: Set<String>, names: [String: Set<String>], date: String?)?
+    /// How many times the rates were set, so an answer worked out with the rates before is not remembered.
+    /// Read under rememberedLock.
+    private var ratesSet = 0
 
     /// What day it is, which a test sets.
     let now: @Sendable () -> Date
@@ -66,6 +69,7 @@ final nonisolated class Calculator: @unchecked Sendable {
         let names = Self.currencyNames(of: codes, locale: locale)
         rememberedLock.withLock {
             remembered = nil
+            ratesSet += 1
             exchange = rates.isEmpty ? nil : (codes, names, date)
         }
     }
@@ -102,7 +106,7 @@ final nonisolated class Calculator: @unchecked Sendable {
     /// Returns `nil` if the query does not appear to be a calculation request or if it fails evaluation.
     /// Returns `CalculationPreview(result: "", error: ...)` for incomplete expressions, invalid unit conversions, or timeouts so the calculator block stays visible.
     func evaluatePreview(_ query: String) -> CalculationPreview? {
-        let last = rememberedLock.withLock { remembered }
+        let (last, rates) = rememberedLock.withLock { (remembered, ratesSet) }
         if let last, last.query == query {
             return last.preview
         }
@@ -110,7 +114,11 @@ final nonisolated class Calculator: @unchecked Sendable {
         // "4:00 PT in UTC" is a clock somewhere else, and four pints to fend.
         let isAClock = WorldTime.rowWithoutKeyword(for: typed) != nil
         let preview = isAClock ? nil : ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
-        rememberedLock.withLock { remembered = (query, preview) }
+        rememberedLock.withLock {
+            if ratesSet == rates {
+                remembered = (query, preview)
+            }
+        }
         return preview
     }
 

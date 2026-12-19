@@ -25,9 +25,20 @@ nonisolated extension Calculator {
     /// "5 km to miles" answered in miles asks the other way, as "3.1 miles to km". Nil when what was typed is no
     /// conversion of one number with one unit after it.
     func swapped(_ typed: String, result: String) -> String? {
-        let from = typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+.+/).map { String($0.1) } ?? (withMoneyConverted(typed) == nil ? nil : typed)
-        guard let from, let unit = from.wholeMatch(of: /\s*[-−]?[0-9][0-9.,]*(?:[eE][+\-]?[0-9]+)?\s*(\D+)/)?.1, Self.numberAlone(in: result) != nil else { return nil }
-        return "\(result.trimmingPrefix("≈ ")) to \(unit.trimmingCharacters(in: .whitespaces))"
+        guard Self.numberAlone(in: result) != nil else { return nil }
+        // The last "to", "in" or "as" parts them, so the unit of "1 in to cm" is the inch. In a chain, "1 m to cm
+        // to mm", the first does, and the answer goes back to where it began.
+        let sources = [typed.wholeMatch(of: /(?i)(.+)\s+(?:to|in|as)\s+.+/)?.1, typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+.+/)?.1]
+        let asked = sources.compactMap { $0.flatMap { Self.unitAlone(in: String($0)) } }.first
+        guard let unit = asked ?? (withMoneyConverted(typed) == nil ? nil : Self.unitAlone(in: typed)) else { return nil }
+        return "\(result.trimmingPrefix("≈ ")) to \(unit)"
+    }
+
+    /// The unit of one number with one unit after it, "km" of "5 km". Nil for anything else.
+    private static func unitAlone(in amount: String) -> String? {
+        guard let unit = amount.wholeMatch(of: /\s*[-−]?[0-9][0-9.,]*(?:[eE][+\-]?[0-9]+)?\s*(\D+)/)?.1 else { return nil }
+        let name = unit.trimmingCharacters(in: .whitespaces)
+        return name.contains(/(?i)\s(?:to|in|as)\s/) ? nil : name
     }
 
     /// The number of an answer that has a unit or a currency after it: 177.8 of "177.8 cm", 1 of "1 second^2".

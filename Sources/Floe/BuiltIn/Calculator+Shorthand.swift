@@ -90,7 +90,7 @@ nonisolated extension Calculator {
 
     /// Where the region writes decimals with a comma, "1,5 + 2" is 17 to fend, which takes a comma for a group.
     /// One comma is the decimal mark, "1.000,5". Two points or more are groups; one stays a decimal, "1.5".
-    private func withDecimalCommasRead(_ query: String) -> String {
+    func withDecimalCommasRead(_ query: String) -> String {
         guard locale.decimalSeparator == "," else { return query }
         return CalculatorFormatter.replacePattern(query, pattern: "[0-9][0-9.,]*[0-9]") { groups in
             let number = groups[0]
@@ -144,12 +144,50 @@ nonisolated extension Calculator {
             return "(\(added.1)) * (1 \(added.2 == "+" ? "+" : "-") \(added.3)/100)"
         }
         if let multiplied = trimmed.wholeMatch(of: /(.+?)\s*[*×]\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(multiplied.1)) {
-            return "(\(multiplied.1)) * (\(multiplied.2)/100)"
+            // Multiplying binds before adding: in "100 + 5 * 10%" the percentage is of the 5.
+            let left = String(multiplied.1)
+            let term = lastTerm(of: left)
+            return "\(left[..<term])(\(left[term...])) * (\(multiplied.2)/100)"
         }
         return CalculatorFormatter.replacePattern(trimmed, pattern: "^" + number + #"\s*%\s*[*×]\s*([^%]+)$"#) { groups in
             "(\(groups[1])/100) * (\(groups[2]))"
         }
     }
+
+    /// Where the last term of a sum starts: after the last plus or minus that is outside every bracket and has
+    /// an amount to its left. The start of the text when there is none.
+    private static func lastTerm(of sum: String) -> String.Index {
+        var depth = 0
+        for index in sum.indices.reversed() {
+            switch sum[index] {
+            case ")": depth += 1
+            case "(": depth -= 1
+            case "+", "-", "−":
+                if depth == 0, endsAnAmount(sum[..<index]) {
+                    return sum.index(after: index)
+                }
+            default: break
+            }
+        }
+        return sum.startIndex
+    }
+
+    /// A number, a unit, a bracket or a percentage ends an amount, and the sign after it adds or takes away. After
+    /// "1e", as in "1e-3", and after a function, as in "cos -1", the sign belongs to the number it stands before.
+    private static func endsAnAmount(_ text: Substring) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        guard let last = text.last else { return false }
+        let word = String(text.reversed().prefix { $0.isLetter || $0.isNumber }.reversed()).lowercased()
+        if word.wholeMatch(of: /[0-9.]*[0-9]e/) != nil || functions.contains(word) {
+            return false
+        }
+        return last.isNumber || last.isLetter || ")%".contains(last)
+    }
+
+    private static let functions: Set = [
+        "sqrt", "cbrt", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+        "ln", "log", "log2", "log10", "exp", "abs", "floor", "ceil", "round",
+    ]
 
     /// Something a percentage can be taken of: no percentage in it, and not cut off at an operator or an open bracket.
     private static func isAmount(_ text: String) -> Bool {

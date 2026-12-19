@@ -11,28 +11,31 @@ import Foundation
 nonisolated extension Calculator {
     static func withPhrasesRewritten(_ query: String) -> String {
         var s = withWordsAsOperators(query)
-        s = withNearestRounded(s)
+        s = withHalfTaken(withNearestRounded(s))
         s = withCallsFendLacks(s)
         s = withPaceAsSpeed(s)
         return withPercentPhrases(s)
     }
 
-    /// "2 plus 2", "4 power 6", "square root of 625", "half of 80". A word is an operator only with a number
-    /// after it, so "new york times" stays a search.
+    /// "2 plus 2", "4 power 6", "square root of 625". A word is an operator only with a number or a call after
+    /// it, so "new york times" stays a search. The roots are written first, so "2 plus square root of 9" has its call.
     private static func withWordsAsOperators(_ query: String) -> String {
         var s = query
-        for (words, sign) in [("plus", "+"), ("minus", "-"), ("times|multiplied by", "*"), ("divided by", "/"), ("to the power of|power", "^")] {
-            s = s.replacingOccurrences(of: #"(?i)(?<=[0-9)%\p{L}])\s+(?:\#(words))\s+(?=[-(.0-9])"#, with: " \(sign) ", options: .regularExpression)
-        }
         for (words, function) in [("square root", "sqrt"), ("cube root", "cbrt")] {
             s = s.replacingOccurrences(of: #"(?i)\b\#(words) of\s+([0-9.]+)"#, with: "\(function)($1)", options: .regularExpression)
             // Before a bracket the word becomes the call, which ends where the bracket does.
             s = s.replacingOccurrences(of: #"(?i)\b\#(words) of\s*(?=\()"#, with: function, options: .regularExpression)
         }
-        if let half = s.wholeMatch(of: /(?i)half of\s+(.+)/) {
-            s = "(\(half.1)) / 2"
+        for (words, sign) in [("plus", "+"), ("minus", "-"), ("times|multiplied by", "*"), ("divided by", "/"), ("to the power of|power", "^")] {
+            s = s.replacingOccurrences(of: #"(?i)(?<=[0-9)%\p{L}])\s+(?:\#(words))\s+(?=[-(.0-9]|\p{L}+\()"#, with: " \(sign) ", options: .regularExpression)
         }
         return s
+    }
+
+    /// "half of 80". It comes after the rounding, which takes the half of "half of 80 to nearest ten" itself.
+    private static func withHalfTaken(_ query: String) -> String {
+        guard let half = query.wholeMatch(of: /(?i)half of\s+(.+)/) else { return query }
+        return "(\(half.1)) / 2"
     }
 
     /// What an answer is rounded to by name: "3.14159 to nearest hundredth", "3.3 to nearest quarter".
@@ -43,14 +46,14 @@ nonisolated extension Calculator {
 
     private static func withNearestRounded(_ query: String) -> String {
         guard let asked = query.wholeMatch(of: /(?i)(.+?)\s+to\s+(?:the\s+)?nearest\s+(\w+)/), let step = steps[asked.2.lowercased()] else { return query }
-        return "round((\(asked.1)) / \(step)) * \(step)"
+        return "round((\(withHalfTaken(String(asked.1)))) / \(step)) * \(step)"
     }
 
     /// fend has no cot, sec or csc, rounds to whole numbers only, and adds with a sign and not with sum().
     private static func withCallsFendLacks(_ query: String) -> String {
         var s = query
         for (name, inverse) in [("cot", "tan"), ("sec", "cos"), ("csc", "sin")] {
-            s = rewritingCalls(of: name, in: s) { $0.count == 1 ? "(1 / \(inverse)(\($0[0])))" : nil }
+            s = rewritingCalls(of: name, in: s) { $0.count == 1 && !$0[0].isEmpty ? "(1 / \(inverse)(\($0[0])))" : nil }
         }
         s = rewritingCalls(of: "round", in: s) { $0.count == 2 ? "(round((\($0[0])) * 10^(\($0[1]))) / 10^(\($0[1])))" : nil }
         return rewritingCalls(of: "sum", in: s) { $0.count > 1 ? "(" + $0.map { "(\($0))" }.joined(separator: " + ") + ")" : nil }

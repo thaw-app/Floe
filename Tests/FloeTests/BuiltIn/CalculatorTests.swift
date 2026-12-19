@@ -824,6 +824,8 @@ struct CalculatorTests {
         ("200 + 10%", "220"), ("200 - 10%", "180"), ("200 * 15%", "30"), ("15% * 200", "30"), ("100 + 50 + 10%", "165"),
         ("50 kg + 10%", "55 kg"), ("15% of 200", "30"),
         ("50% + 50%", "100%"), ("10%", "10%"),
+        ("100 + 5 * 10%", "100.5"), ("100 - 50 * 10%", "95"), ("(100 + 5) * 10%", "10.5"), ("2 * (3 + 1) * 50%", "4"), ("1e-1 * 50%", "0.05"),
+        ("5 km + 2 km * 10%", "5.2 km"), ("cos -0 * 10%", "0.1"),
     ])
     func aPercentageIsOfWhatStandsBesideIt(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)

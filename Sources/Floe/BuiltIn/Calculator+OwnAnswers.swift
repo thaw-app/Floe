@@ -21,8 +21,9 @@ nonisolated extension Calculator {
         return numbers.count == 1 ? Decimal(string: numbers[0].string) : nil
     }
 
+    /// A decimal comma is read first, so "max(1,5; 2,5)" has two numbers where the region writes one.
     private func arguments(of call: Substring) -> [String] {
-        let closed = String(call) + ")"
+        let closed = withDecimalCommasRead(String(call)) + ")"
         return Self.arguments(in: closed, from: closed.startIndex)?.arguments ?? []
     }
 

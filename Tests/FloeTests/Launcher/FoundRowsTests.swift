@@ -162,6 +162,7 @@ final class FoundRowsTests {
         ("100 usd in gbp", "≈ 78.7037037037 GBP", "78.7037037037 GBP to usd"), ("1E3 m to cm", "100000 cm", "100000 cm to m"),
         ("5 ft 10 in to cm", "177.8 cm", String?.none), ("5 as % of 20", "25%", nil), ("90 seconds to mixed", "1 minute 30 seconds", nil),
         ("2 + 2", "4", nil), ("255 to base 7", "513₇", nil), ("5 km", "5 km", nil),
+        ("1 in to cm", "2.54 cm", "2.54 cm to in"), ("3 in in mm", "76.2 mm", "76.2 mm to in"), ("1 m to cm to mm", "1000 mm", "1000 mm to m"),
     ])
     func aConversionOfOneNumberIsAskedTheOtherWay(typed: String, answer: String, swapped: String?) {
         #expect(Calculator().swapped(typed, result: answer) == swapped)

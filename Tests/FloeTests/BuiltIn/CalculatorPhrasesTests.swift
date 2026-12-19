@@ -15,7 +15,8 @@ struct CalculatorPhrasesTests {
     @Test(arguments: [
         ("2 plus 2", "4"), ("5 times 3", "15"), ("10 divided by 4", "2.5"), ("10 minus 4", "6"), ("4 power 6", "4096"),
         ("2 to the power of 10", "1024"), ("square root of 625", "25"), ("cube root of 27", "3"), ("half of 80", "40"),
-        ("square root of (9) + (16)", "19"), ("square root of (9 + 16)", "5"),
+        ("square root of (9) + (16)", "19"), ("square root of (9 + 16)", "5"), ("2 plus square root of 9", "5"), ("10 minus cube root of 27", "7"),
+        ("2 times sqrt(16)", "8"), ("half of 80 to nearest integer", "40"), ("half of 81 to nearest ten", "40"),
     ])
     func aSumInWordsIsReadAsItsSigns(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
@@ -41,6 +42,16 @@ struct CalculatorPhrasesTests {
     ])
     func aCallFendLacksIsWrittenAsOneItHas(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test func aCallWithNothingInItIsLeftAsItIs() {
+        #expect(Calculator.withPhrasesRewritten("cot()") == "cot()")
+        #expect(Calculator.withPhrasesRewritten("cot(1)") == "(1 / tan(1))")
+    }
+
+    @Test(arguments: [("max(1,5; 2,5)", "2.5"), ("min(1,5; 2,5; 0,5)", "0.5"), ("max(3; 5)", "5"), ("max(3, 5)", "5"), ("gcd(48; 18)", "6")])
+    func aDecimalCommaInsideACallIsOneNumber(typed: String, answer: String) {
+        #expect(Calculator(locale: Locale(identifier: "de_DE")).evaluatePreview(typed)?.result == answer)
     }
 
     @Test func aCallStillBeingTypedIsLeftAsItIs() {
