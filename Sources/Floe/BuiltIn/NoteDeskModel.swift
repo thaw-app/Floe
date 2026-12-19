@@ -311,6 +311,7 @@ final class NoteDeskModel: ObservableObject {
     /// It keeps the desk until then.
     @discardableResult
     func close() -> Task<Bool, Never> {
+        picks += 1 // A pick still waiting on its save has no list left to go back in.
         edits.continuation.finish()
         saving?.cancel()
         saving = nil
