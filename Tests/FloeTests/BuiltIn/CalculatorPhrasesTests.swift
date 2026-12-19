@@ -62,7 +62,7 @@ struct CalculatorPhrasesTests {
 
     @Test(arguments: [
         ("min(3, 5)", "3"), ("max(3, 5)", "5"), ("max(2 hours 30 min, 200 min)", "200 mins"), ("min(1 km, 500 m)", "500 m"),
-        ("gcd(48, 18)", "6"), ("lcm(4, 6)", "12"), ("GCD(12, 18, 24) =", "6"),
+        ("gcd(48, 18)", "6"), ("lcm(4, 6)", "12"), ("GCD(12, 18, 24) =", "6"), ("gcd(16 to base 2, 20)", "4"), ("max(0x10, 12)", "10₁₆"),
     ])
     func theLeastTheGreatestAndWhatDividesThemAreWorkedOutHere(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
@@ -84,7 +84,8 @@ struct CalculatorPhrasesTests {
         ("13:24 min/mile in mph", "≈ 4.4776119403 mph"), ("5:00 min/km in km/h", "12 km/h"), ("2rem in px", "32 px"), ("32px in rem", "2 rem"),
         ("1.5 em to px", "24 px"), ("100 months in years and months", "8 years 4 months"), ("90 seconds to mixed", "1 minute 30 seconds"),
         ("145 mins to timespan", "2 hours 25 minutes"), ("70 inches in feet and inches", "5 feet 10 inches"),
-        ("3661 seconds in hours and minutes and seconds", "1 hour 1 minute 1 second"),
+        ("3661 seconds in hours and minutes and seconds", "1 hour 1 minute 1 second"), ("1.5 GiB in GiB and MiB", "1 GiB 512 MiB"),
+        ("100 Months in Years AND Months", "8 years 4 months"),
     ])
     func aPaceARemAndAnAnswerInSeveralUnits(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)

@@ -15,9 +15,10 @@ nonisolated extension Calculator {
         return leastOrGreatest(typed) ?? commonDivisor(typed) ?? inSeveralUnits(typed) ?? Self.remAndPixels(typed) ?? dateAnswer(to: typed)
     }
 
-    /// The one number fend answers a sum with. Nil for no answer and for one with several numbers.
+    /// The one number fend answers a sum with. Nil for no answer and for one with several numbers. It is asked for
+    /// in tens: "16 to base 2" answers 10000, which is not ten thousand.
     private func number(of expression: String) -> Decimal? {
-        let numbers = spans(of: expression).filter { $0.kind == .number }
+        let numbers = spans(of: "(\(expression)) to base 10").filter { $0.kind == .number }
         return numbers.count == 1 ? Decimal(string: numbers[0].string) : nil
     }
 
@@ -66,17 +67,18 @@ nonisolated extension Calculator {
             }
         }
         guard let answer = call.1.lowercased() == "gcd" ? whole.reduce(0, divisor) : whole.reduce(1, multiple) else { return nil }
-        return Self.shown([FendSpan(string: "\(answer)", kind: .number)], for: typed)
+        // A whole number in tens, whatever base its numbers were typed in.
+        return Self.shown([FendSpan(string: "\(answer)", kind: .number)], for: "")
     }
 
     /// "100 months in years and months", "90 seconds to mixed". Money is left out, since 78 pounds and the rest
     /// in euros is no answer.
     private func inSeveralUnits(_ typed: String) -> CalculationPreview? {
         guard let asked = typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+(.+)/), Self.opensWithAQuantity(String(asked.1)) else { return nil }
-        let target = asked.2.lowercased()
-        let isTimespan = ["mixed", "timespan"].contains(target)
-        let units = isTimespan ? ["days", "hours", "minutes", "seconds"] : target.components(separatedBy: " and ").map { $0.trimmingCharacters(in: .whitespaces) }
-        guard units.count > 1, units.allSatisfy({ currencies(called: $0).isEmpty }) else { return nil }
+        // The units stay as typed: to fend GiB is bytes and gib is bits.
+        let isTimespan = ["mixed", "timespan"].contains(asked.2.lowercased())
+        let units = isTimespan ? ["days", "hours", "minutes", "seconds"] : asked.2.split(separator: /(?i)\s+and\s+/).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard units.count > 1, units.allSatisfy({ currencies(called: $0.lowercased()).isEmpty }) else { return nil }
         return parted(String(asked.1), into: units, leavingOutNone: isTimespan).map { Self.shown($0, for: typed) }
     }
 
