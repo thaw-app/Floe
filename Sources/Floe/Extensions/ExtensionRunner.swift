@@ -73,6 +73,8 @@ final class ExtensionRunner: ObservableObject {
 
     /// The last toast said as a HUD, so the same one is not said twice.
     private var toastLine: (session: ObjectIdentifier, id: Int, line: String)?
+    /// The toast last told to VoiceOver from a footer, kept apart so it holds back no HUD.
+    private var spokenToast: (session: ObjectIdentifier, id: Int, line: String)?
     /// Watches the open command's extension while it is one being developed (see HotReload.swift).
     private var sourceWatcher: DirectoryWatcher?
     /// Starts a session's host. A test leaves it unstarted and plays the host's part.
@@ -321,12 +323,17 @@ final class ExtensionRunner: ObservableObject {
     /// hidden panel shows none, so there the toast becomes a HUD, as it does in Raycast.
     private func showToastWithoutFooter(_ message: [String: Any], of session: ExtensionSession) {
         guard message["type"] as? String == "toast", let toast = session.toast, !toast.line.isEmpty else { return }
-        if session.command.mode == "view" {
-            // A view that is only hidden keeps its progress to itself; what it finished or failed at is said.
-            guard !host.isPanelShown(), toast.style != "animated" else { return }
-        }
         // Setting a toast's title and then its message sends it twice.
         let shown = (ObjectIdentifier(session), toast.id, toast.line)
+        if session.command.mode == "view", host.isPanelShown() {
+            // The footer only draws it, so VoiceOver is told. A HUD says its own text.
+            guard spokenToast.map({ $0 == shown }) != true else { return }
+            spokenToast = shown
+            Spoken.change(toast.line, urgent: toast.style == "failure")
+            return
+        }
+        // A view that is only hidden keeps its progress to itself; what it finished or failed at is said.
+        guard session.command.mode != "view" || toast.style != "animated" else { return }
         guard toastLine.map({ $0 == shown }) != true else { return }
         toastLine = shown
         host.showHUD(toast.line)

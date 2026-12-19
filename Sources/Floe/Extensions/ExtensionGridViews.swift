@@ -58,6 +58,7 @@ struct GridRows: View, Equatable {
             .equatable()
             .onTapGesture(count: 2) { session.runFirstAction(at: index) }
             .onTapGesture { session.selection = index }
+            .accessibilityAction { session.runFirstAction(at: index) }
             .id(row.id)
             .onAppear {
                 if index >= rows.count - 3 {
@@ -120,6 +121,8 @@ struct GridTile: View, Equatable {
                 Text(subtitle).font(ThawType.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     /// A color fills the tile; an image is as large as the fit and the inset let it be.
@@ -129,7 +132,8 @@ struct GridTile: View, Equatable {
             color
         } else {
             let side = fills ? max(size.width, size.height) : min(size.width, size.height) * (1 - 2 * inset)
-            IconView(value: value, assetsPath: assetsPath, size: side, isFramed: false)
+            // Sized by the tile, not by the text.
+            IconView(value: value, assetsPath: assetsPath, size: side, isFramed: false).environment(\.thawTextSize, .default)
                 .frame(width: size.width, height: size.height)
         }
     }

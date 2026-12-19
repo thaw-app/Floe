@@ -86,6 +86,7 @@ final class MenuItemSearchModel: ObservableObject {
     func handleKey(_ event: NSEvent, _: NSEvent.ModifierFlags) -> Bool {
         if let delta = host.panelKeys().navigationDelta(for: event) {
             selection = max(0, min(selection + delta, results.count - 1))
+            Spoken.row(selectedEntry?.title, selectedEntry?.path.last)
             return true
         }
         switch event.keyCode {

@@ -71,7 +71,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        let controller = NSHostingController(rootView: view.thawTheme(.floe))
+        let controller = NSHostingController(rootView: view.heldToTextSize().thawTheme(.floe))
         controller.sizingOptions = [.preferredContentSize]
         controller.safeAreaRegions = []
         window.contentViewController = controller

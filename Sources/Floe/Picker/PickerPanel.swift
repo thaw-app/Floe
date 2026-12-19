@@ -80,6 +80,7 @@ final class PickSession: ObservableObject {
 
     func move(by delta: Int) {
         selection = PickList.selection(selection, movedBy: delta, count: results.count)
+        Spoken.row(selected?.title, selected?.detail)
     }
 
     func select(_ item: PickItem) {
@@ -106,9 +107,9 @@ final class PickPanelController: NSObject, NSWindowDelegate {
     init(session: PickSession, keys: PanelKeyMap) {
         self.session = session
         self.keys = keys
-        panel = LauncherPanel(size: LauncherPanelState().windowSize(in: .extended))
+        panel = LauncherPanel(size: LauncherPanelState(textSize: AppSettings.shared.textSize).windowSize(in: .extended))
         super.init()
-        panel.contentView = NSHostingView(rootView: PickView(session: session).thawTheme(.floe))
+        panel.contentView = NSHostingView(rootView: PickView(session: session).heldToTextSize().thawTheme(.floe))
         // A focused field selects its text, and typing would then replace the starting query instead of adding to it.
         focusObservation = panel.observe(\.firstResponder) { [weak self] panel, _ in
             // Safe: KVO calls back on the thread that made the change, and a window's first responder changes on the main one.
@@ -123,7 +124,7 @@ final class PickPanelController: NSObject, NSWindowDelegate {
     func show() {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
-            panel.setFrameOrigin(LauncherPanelState().origin(in: frame, panelSize: panel.frame.size))
+            panel.setFrameOrigin(LauncherPanelState(textSize: AppSettings.shared.textSize).origin(in: frame, panelSize: panel.frame.size))
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handleKey(event) == true ? nil : event
@@ -174,10 +175,11 @@ struct PickView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let size = LauncherPanelState().contentSize(in: .extended)
+        let state = LauncherPanelState(textSize: settings.textSize)
+        let size = state.contentSize(in: .extended)
         let look = settings.launcherLook(for: colorScheme)
         // The picker's field is always the rounded one, so its piece is too.
-        let pieces = settings.separatesSearchField ? PanelPieces(look: look, corners: .rounded, heights: LauncherPanelState().pieceHeights(in: .extended)) : nil
+        let pieces = settings.separatesSearchField ? PanelPieces(look: look, corners: .rounded, heights: state.pieceHeights(in: .extended)) : nil
         GlassEffectContainer {
             PanelSections {
                 SearchBar(placeholder: session.prompt, text: $session.query, focusToken: 0) { EmptyView() }
@@ -206,6 +208,7 @@ struct PickView: View {
                             .id(item.id)
                             .onTapGesture { session.select(item) }
                             .simultaneousGesture(TapGesture(count: 2).onEnded { session.finish(item) })
+                            .accessibilityAction { session.finish(item) }
                     }
                 }
             }

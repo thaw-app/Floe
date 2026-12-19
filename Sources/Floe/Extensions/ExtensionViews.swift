@@ -49,8 +49,10 @@ struct ExtensionView: View {
             }
             if let alert = session.alert {
                 ConfirmAlertOverlay(session: session, alert: alert)
+                    .transition(.opacity)
             }
         }
+        .thawAnimation(ThawMotion.quick, value: session.alert != nil, reduced: .fade)
     }
 
     /// What is under the header: the view's body, then the footer.
@@ -118,12 +120,19 @@ struct Placeholder: View {
 struct ToastView: View {
     @ObservedObject var session: ExtensionSession
     let toast: ToastState
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiatesWithoutColor
+
     var body: some View {
+        let failed = toast.style == "failure"
         HStack(spacing: 7) {
             if toast.style == "animated" {
                 ProgressView().controlSize(.small)
+            } else if differentiatesWithoutColor {
+                Image(systemName: failed ? "xmark.circle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(failed ? Color.red : Color.green)
+                    .accessibilityHidden(true)
             } else {
-                Circle().fill(toast.style == "failure" ? Color.red : Color.green).frame(width: 8, height: 8)
+                Circle().fill(failed ? Color.red : Color.green).frame(width: 8, height: 8)
             }
             Text(toast.title).fontWeight(.medium).lineLimit(1)
             if let message = toast.message {
@@ -131,14 +140,14 @@ struct ToastView: View {
             }
             if let primary = toast.primaryTitle {
                 Button(primary) { session.runToastAction(primary: true) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .foregroundStyle(.secondary)
                 KeyCapView(text: "⌘")
                 KeyCapView(systemImage: "return")
             }
             if let secondary = toast.secondaryTitle {
                 Button(secondary) { session.runToastAction(primary: false) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .foregroundStyle(.secondary)
             }
         }
@@ -210,7 +219,11 @@ struct PanelQuestionCard: View {
             .padding(ThawSpacing.gutter)
             .frame(width: 340)
             .background(.background, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
-            .onAppear { confirmFocused = true }
+            .onAppear {
+                confirmFocused = true
+                // Focus lands on the button, which says its own title and not what it answers.
+                Spoken.change(title, message, urgent: true)
+            }
         }
     }
 }

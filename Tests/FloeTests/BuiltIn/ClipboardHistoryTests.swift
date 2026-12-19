@@ -736,4 +736,11 @@ struct ClipboardEntryTitleTests {
         #expect(title("") == "")
         #expect(title(nil) == "")
     }
+
+    @Test func anEntryWithNoTitleIsShownAndSaidByItsKind() {
+        let picture = ClipboardEntry(id: UUID(), kind: .image, text: nil, filePaths: nil, imageFile: "picture.png", date: Date(), pinned: false)
+        #expect(picture.shownTitle == ClipboardEntry.Kind.image.name)
+        let text = ClipboardEntry(id: UUID(), kind: .text, text: "copied", filePaths: nil, imageFile: nil, date: Date(), pinned: false)
+        #expect(text.shownTitle == "copied")
+    }
 }

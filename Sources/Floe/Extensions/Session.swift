@@ -391,8 +391,10 @@ extension ExtensionSession {
         } else if let grid = gridLayout {
             guard !rows.isEmpty else { return }
             selection = grid.moved(from: max(0, min(selection, rows.count - 1)), lines: delta)
+            saySelectedRow()
         } else {
             selection = ViewState.clamp(min(selection, rows.count - 1) + delta, count: rows.count)
+            saySelectedRow()
         }
     }
 }

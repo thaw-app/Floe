@@ -135,6 +135,7 @@ final class ClipboardHistoryModel: ObservableObject {
             let count = filteredEntries().count
             selection = max(0, min(selection + delta, count - 1))
             isBrowsing = true
+            Spoken.row(selectedEntry?.shownTitle)
             return true
         }
         if let taken = handlePreviewKey(event.keyCode, flags) {

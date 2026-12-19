@@ -150,6 +150,7 @@ enum SettingsSync {
         "showInDock": Local(.takesFile, "how the app sits on this Mac"),
         "showInMenuBar": Local(.takesFile, "how the app sits on this Mac"),
         "settingsTheme": Local(.takesFile, "Black is chosen for this Mac's display"),
+        "textSize": Local(.takesFile, "chosen for this Mac's display"),
         "hasSeenOnboarding": Local(.takesFile, "the welcome is shown once on each Mac"),
         "diagnosticLogging": Local(.mayOnlyRemove, "a log file on this Mac"),
         "syncsWithICloud": Local(.keepsThisMac, "the sync switch itself, so each Mac joins by choice"),

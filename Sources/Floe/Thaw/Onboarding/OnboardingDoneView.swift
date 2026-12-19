@@ -74,6 +74,6 @@ struct OnboardingDoneView: View {
         }
         .padding(ThawSpacing.gutter)
         .frame(maxWidth: 440, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
     }
 }

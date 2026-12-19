@@ -161,6 +161,9 @@ extension LauncherModel {
             // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
             typing.browsed()
             selection = max(0, min(selection + delta, results.count - 1))
+            if results.indices.contains(selection) {
+                Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
+            }
             return true
         }
         switch event.keyCode {
@@ -181,6 +184,7 @@ extension LauncherModel {
     private func activateSelection(_ flags: NSEvent.ModifierFlags) {
         guard results.indices.contains(selection) else {
             refusal.refuse()
+            Spoken.change(activeScope?.scope.emptyTitle ?? String(localized: "Nothing matches", bundle: .floe), urgent: true)
             return
         }
         activate(results[selection].item, flags: flags)

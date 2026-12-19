@@ -24,7 +24,7 @@ struct ApplicationSettingsView: View {
                 // The app the arrows moved to stays in sight.
                 .onChange(of: selection) {
                     if let selection {
-                        withAnimation { proxy.scrollTo(selection) }
+                        withThawAnimation(ThawMotion.settle) { proxy.scrollTo(selection) }
                     }
                 }
                 // The arrows go from app to app, as in the sidebar. A field being typed in keeps its own.
@@ -41,6 +41,7 @@ struct ApplicationSettingsView: View {
     private func move(by offset: Int, in apps: [AppEntry]) {
         if let next = apps.item(stepping: offset, from: { $0.url == selection }) {
             selection = next.url
+            Spoken.row(next.name)
         }
     }
 
@@ -165,12 +166,12 @@ private struct ApplicationFoldersSettingsSection: View {
                     HStack(spacing: ThawSpacing.compact) {
                         Image(nsImage: NSWorkspace.shared.smallIcon(forFile: folder))
                         Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath)
-                            .font(.body.monospaced())
+                            .font(ThawType.body.monospaced())
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if !FileManager.default.fileExists(atPath: folder) {
                             Text("Not found")
-                                .font(.caption)
+                                .font(ThawType.caption)
                                 .foregroundStyle(ThawInk.supporting)
                         }
                         Spacer()
@@ -181,6 +182,8 @@ private struct ApplicationFoldersSettingsSection: View {
                         }
                         .buttonStyle(.borderless)
                         .help("Remove folder")
+                        .accessibilityLabel("Remove folder")
+                        .accessibilityValue(Text(verbatim: (folder as NSString).abbreviatingWithTildeInPath))
                     }
                 }
                 Button("Add Folder…") { chooseFolders() }

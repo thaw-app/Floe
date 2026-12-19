@@ -28,6 +28,8 @@ struct SettingsTabs<Tab: SettingsTab>: View {
         // In a section header, so the grouped form gives the tabs no card.
         ThawSection {
             ThawTabStrip(selection: $selection, tabs: Tab.allCases)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, ThawSpacing.base)
         } content: {
             EmptyView()
         }

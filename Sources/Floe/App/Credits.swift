@@ -32,7 +32,6 @@ enum Credits {
         Credit(name: "Barometer", detail: "Barometer by mackid1993. Floe reads the battery, the memory in use and the network address with its system sources, cut down for a row in the search. GPL-3.0.", link: "barometer", group: .origin),
         Credit(name: "Audio Priority Bar", detail: "Audio Priority Bar by Camille Guillory, originally by tobi. Floe lists the sound devices, makes one the default and reads the battery of Bluetooth headphones with its sources, cut down for a list in the search. MIT.", link: "audioPriorityBar", group: .origin),
         Credit(name: "CMD-Z", detail: "CMD-Z by Toni Förster. Floe reads the menus of the app in front and chooses a command in them with its menu scanner. MIT.", link: "cmdz", group: .origin),
-        Credit(name: "CompactSlider", detail: "Used by ThawUI. MIT.", link: "compactSlider", group: .library),
         Credit(name: "Sparkle", detail: "Checks for updates and installs them. MIT.", link: "sparkle", group: .library),
         Credit(name: "swift-subprocess", detail: "Starts and stops the process an extension runs in. Apache-2.0.", link: "swiftSubprocess", group: .library),
         Credit(name: "swift-system", detail: "Used by swift-subprocess. Apache-2.0.", link: "swiftSystem", group: .library),

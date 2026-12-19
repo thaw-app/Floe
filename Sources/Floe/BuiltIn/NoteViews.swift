@@ -87,6 +87,7 @@ struct MarkdownFormatBar: View {
                 .font(ThawType.symbol)
                 .frame(width: 28, height: 26)
                 .contentShape(Rectangle())
+                .thawRowHover(in: RoundedRectangle(cornerRadius: ThawRadius.row, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(title)
@@ -103,7 +104,7 @@ struct NotePlace: View {
             if let icon = store.placeIcon {
                 AppIconView(path: icon, size: 14)
             } else {
-                Image(systemName: "note.text")
+                Image(systemName: "note.text").accessibilityHidden(true)
             }
             Text(verbatim: store.place)
                 .lineLimit(1)

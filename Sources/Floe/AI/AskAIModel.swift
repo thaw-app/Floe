@@ -245,6 +245,7 @@ final class AskAIModel: ObservableObject {
             state = .finished
         case let .failure(error):
             state = .failed(error.localizedDescription)
+            Spoken.change(error.localizedDescription, urgent: true)
         }
         focus += 1
     }

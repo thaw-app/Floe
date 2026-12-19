@@ -76,6 +76,7 @@ struct ListRows: View, Equatable {
                                 .equatable()
                                 .onTapGesture(count: 2) { session.runFirstAction(at: index) }
                                 .onTapGesture { session.selection = index }
+                                .accessibilityAction { session.runFirstAction(at: index) }
                         }
                         .id(row.id)
                         .onAppear {
@@ -107,6 +108,7 @@ struct ListRow: View, Equatable {
     var hasIconColumn = true
     /// The quick-pick keys that run the row, when they are shown.
     var hint: KeyCombination?
+    @ThawScaledMetric private var iconBox = ListStyle.iconBox
 
     static func == (lhs: ListRow, rhs: ListRow) -> Bool {
         lhs.node.revision == rhs.node.revision && lhs.selected == rhs.selected && lhs.compact == rhs.compact && lhs.assetsPath == rhs.assetsPath
@@ -122,7 +124,7 @@ struct ListRow: View, Equatable {
             if let icon = Self.icon(of: node) {
                 ListRowIcon(source: .icon(icon, assetsPath: assetsPath))
             } else if hasIconColumn {
-                Color.clear.frame(width: ListStyle.iconBox, height: ListStyle.iconBox)
+                Color.clear.frame(width: iconBox, height: iconBox)
             }
             Text(node.string("title") ?? "").lineLimit(1)
             if !compact, let subtitle = node.string("subtitle") {
@@ -138,6 +140,8 @@ struct ListRow: View, Equatable {
         }
         .font(ThawType.body)
         .modifier(RowBackground(selected: selected))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
