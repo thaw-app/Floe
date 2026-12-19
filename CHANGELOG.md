@@ -31,6 +31,7 @@ these four.
 - **Text size on the General page in Settings** draws the whole app in Small, Default, Large or Extra Large, and the launcher grows with larger text.
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
 - **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
+- **The calculator converts an amount of money on its own**, such as `500 yen` or `$20`, to your region's currency when exchange rates are on in Settings > Privacy.
 
 ### Changed
 

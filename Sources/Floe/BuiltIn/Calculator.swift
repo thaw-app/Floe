@@ -43,12 +43,13 @@ final nonisolated class Calculator: @unchecked Sendable {
     /// The last text asked about and its answer: two search providers ask about the same text on every keystroke.
     private var remembered: (query: String, preview: CalculationPreview?)?
     private let rememberedLock = NSLock()
-    /// The currencies the calculator has rates for and the day they are from. Read under `rememberedLock`.
-    private var exchange: (codes: Set<String>, date: String?)?
+    /// The currencies the calculator has rates for, what each is called, and the day the rates are from.
+    /// Read under rememberedLock.
+    private var exchange: (codes: Set<String>, names: [String: Set<String>], date: String?)?
 
     /// What day it is, which a test sets.
     let now: @Sendable () -> Date
-    /// The region, for how it writes numbers. A test sets it.
+    /// The region, for how it writes numbers and which currency is its own. A test sets it.
     let locale: Locale
 
     init(now: @escaping @Sendable () -> Date = { Date() }, locale: Locale = .autoupdatingCurrent) {
@@ -61,10 +62,17 @@ final nonisolated class Calculator: @unchecked Sendable {
     /// with an empty table. The answer remembered from before is forgotten: it may have been "no rates".
     func setExchangeRates(_ rates: [String: Double], date: String? = nil) {
         lock.withLock { context?.setExchangeRates(rates) }
+        let codes = Set(rates.keys)
+        let names = Self.currencyNames(of: codes, locale: locale)
         rememberedLock.withLock {
             remembered = nil
-            exchange = rates.isEmpty ? nil : (Set(rates.keys), date)
+            exchange = rates.isEmpty ? nil : (codes, names, date)
         }
+    }
+
+    /// The currencies a name or a symbol stands for, among those the rates have. None without rates.
+    func currencies(called name: String) -> Set<String> {
+        rememberedLock.withLock { exchange?.names[name] } ?? []
     }
 
     /// The day the rates are from, when the answer is an amount of money: it names a currency the rates have.
@@ -83,7 +91,8 @@ final nonisolated class Calculator: @unchecked Sendable {
         if let last, last.query == query {
             return last.preview
         }
-        let preview = computePreview(query)
+        let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let preview = computePreview(withMoneyConverted(typed) ?? typed)
         rememberedLock.withLock { remembered = (query, preview) }
         return preview
     }
