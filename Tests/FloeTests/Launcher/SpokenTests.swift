@@ -8,7 +8,38 @@
 @testable import Floe
 import Testing
 
+/// What VoiceOver would be told while body runs. Nothing may wait inside it, or another test's words are heard too.
+@MainActor
+func heard(_ body: () -> Void) -> [String] {
+    var said: [String] = []
+    let post = Spoken.post
+    Spoken.post = { text, _ in said.append(text) }
+    defer { Spoken.post = post }
+    body()
+    return said
+}
+
+@MainActor
 struct SpokenTests {
+    @Test func aRowWithNothingToReadIsNotSaid() {
+        #expect(heard { Spoken.row(nil, "  ") } == [])
+        #expect(heard { Spoken.row("Safari", "Application") } == ["Safari, Application"])
+    }
+
+    @Test func aToastIsSaidWhenItIsNewsAndItsProgressOnce() {
+        func toast(_ id: Int, _ style: String, _ title: String) -> ToastState {
+            ToastState(id: id, style: style, title: title, message: nil)
+        }
+        let done = toast(1, "success", "Done")
+        #expect(done.isSaid(after: nil))
+        #expect(!done.isSaid(after: done), "sent again with the same words")
+        #expect(done.isSaid(after: toast(2, "success", "Done")), "another toast")
+        #expect(toast(1, "success", "Saved").isSaid(after: done))
+        #expect(!toast(1, "animated", "20%").isSaid(after: toast(1, "animated", "10%")))
+        #expect(done.isSaid(after: toast(1, "animated", "10%")))
+        #expect(toast(1, "animated", "10%").isSaid(after: done))
+    }
+
     @Test(arguments: [
         (["Safari", "Application"], "Safari, Application"),
         (["Safari", nil], "Safari"),

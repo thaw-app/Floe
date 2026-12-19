@@ -17,6 +17,7 @@ struct CalculatorBlockView: View {
     var selected: Bool = false
     /// The quick-pick keys that run the result, when they are shown.
     var hint: KeyCombination?
+    @Environment(\.thawTextSize) private var textSize
 
     private var badgeTitle: String {
         var expr = expression.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -62,7 +63,7 @@ struct CalculatorBlockView: View {
                 HStack(spacing: 0) {
                     // Left: Expression
                     VStack(spacing: ThawSpacing.base) {
-                        Text(CalculatorFormatter.format(expression))
+                        Text(CalculatorFormatter.exponents(in: CalculatorFormatter.format(expression), at: textSize))
                             .font(ThawFont(.system(size: 26, weight: .bold)))
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
@@ -98,7 +99,7 @@ struct CalculatorBlockView: View {
 
                     // Right: Result (matches exact view structure as non-empty state to prevent any height jumps)
                     VStack(spacing: ThawSpacing.base) {
-                        Text(result.isEmpty ? CalculatorFormatter.format("—") : (attributedResult ?? CalculatorFormatter.format(result)))
+                        Text(result.isEmpty ? CalculatorFormatter.format("—") : CalculatorFormatter.exponents(in: attributedResult ?? CalculatorFormatter.format(result), at: textSize))
                             .font(ThawFont(.system(size: 26, weight: .bold)))
                             .multilineTextAlignment(.center)
                             .lineLimit(2)

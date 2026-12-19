@@ -48,7 +48,9 @@ struct ExtensionView: View {
                 }
             }
             if let alert = session.alert {
+                // A question that takes another's place is a new card, so it is focused and said as the first was.
                 ConfirmAlertOverlay(session: session, alert: alert)
+                    .id(alert.id)
                     .transition(.opacity)
             }
         }

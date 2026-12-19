@@ -79,8 +79,11 @@ final class PickSession: ObservableObject {
     }
 
     func move(by delta: Int) {
+        let before = selection
         selection = PickList.selection(selection, movedBy: delta, count: results.count)
-        Spoken.row(selected?.title, selected?.detail)
+        if selection != before {
+            Spoken.row(selected?.title, selected?.detail)
+        }
     }
 
     func select(_ item: PickItem) {

@@ -69,6 +69,17 @@ struct TextSizeTests {
         #expect(SettingsSync.synced.contains { $0.name == "textSize" } == false)
     }
 
+    @Test func anExponentGrowsWithTheText() throws {
+        let power = CalculatorFormatter.format("2^10")
+        #expect(CalculatorFormatter.exponents(in: power, at: .default) == power)
+        let grown = CalculatorFormatter.exponents(in: power, at: .extraLarge)
+        let exponent = try #require(grown.range(of: "10"))
+        #expect(grown[exponent].baselineOffset == ThawTextSize.extraLarge.scaled(8))
+        #expect(grown[exponent].font == .system(size: ThawTextSize.extraLarge.scaled(16), weight: .bold))
+        let base = try #require(grown.range(of: "2"))
+        #expect(grown[base].font == nil, "the base takes the font of the view")
+    }
+
     @Test func eachSizeHasItsOwnName() {
         #expect(Set(ThawTextSize.allCases.map(\.title)).count == ThawTextSize.allCases.count)
     }

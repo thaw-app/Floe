@@ -85,8 +85,11 @@ final class MenuItemSearchModel: ObservableObject {
     /// The panel's keys while this search is on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _: NSEvent.ModifierFlags) -> Bool {
         if let delta = host.panelKeys().navigationDelta(for: event) {
+            let before = selection
             selection = max(0, min(selection + delta, results.count - 1))
-            Spoken.row(selectedEntry?.title, selectedEntry?.path.last)
+            if selection != before {
+                Spoken.row(selectedEntry?.title, selectedEntry?.path.dropLast().last)
+            }
             return true
         }
         switch event.keyCode {

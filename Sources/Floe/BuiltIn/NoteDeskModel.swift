@@ -347,6 +347,13 @@ extension NoteDeskModel {
 // MARK: Keys
 
 extension NoteDeskModel {
+    /// The note the arrows reach is said. At the end of the list they move nothing, and nothing is said.
+    private func arrowsMoved(by delta: Int) {
+        let before = selection
+        select(selection + delta)
+        Spoken.row(selection == before ? nil : selected?.name)
+    }
+
     /// The panel's keys while the notes are on screen. While a note is edited, only the commands are taken:
     /// everything else is the text's. Another key with ⌘ moves the selection when it was recorded for that.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
@@ -355,8 +362,7 @@ extension NoteDeskModel {
                 return true
             }
             guard !isEditing, let delta = host.panelKeys().navigationDelta(for: event) else { return false }
-            select(selection + delta)
-            Spoken.row(selected?.name)
+            arrowsMoved(by: delta)
             return true
         }
         if isEditing {
@@ -365,8 +371,7 @@ extension NoteDeskModel {
             return true
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
-            select(selection + delta)
-            Spoken.row(selected?.name)
+            arrowsMoved(by: delta)
             return true
         }
         switch event.keyCode {

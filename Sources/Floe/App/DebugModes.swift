@@ -108,9 +108,10 @@ func runMenuBarListing(query: String) -> Never {
 func runPanelSnapshot(path: String, settings appSettings: AppSettings) -> Never {
     _ = NSApplication.shared
     let folder = URL(fileURLWithPath: path)
-    let model = LauncherModel(snapshot: .scanningNow(includeRaycast: appSettings.includeRaycastExtensions, extraAppFolders: appSettings.appSearchFolders))
-    // Scratch settings, so drawing the compact layout leaves the saved one alone.
+    // Scratch settings, so drawing the compact layout leaves the saved one alone. The model reads them too, so it
+    // and the window agree on the text size.
     let settings = AppSettings(defaults: UserDefaults(suiteName: "floe.snapshot") ?? .standard)
+    let model = LauncherModel(settings: settings, snapshot: .scanningNow(includeRaycast: appSettings.includeRaycastExtensions, extraAppFolders: appSettings.appSearchFolders))
     let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: model.panelState.windowSize(in: settings.launcherLayout)), styleMask: [.borderless], backing: .buffered, defer: false)
     window.contentView = NSHostingView(rootView: LauncherView(model: model, settings: settings).heldToTextSize(settings).thawTheme(.floe))
     window.orderFrontRegardless()

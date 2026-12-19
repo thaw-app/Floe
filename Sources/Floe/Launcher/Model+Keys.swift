@@ -160,8 +160,9 @@ extension LauncherModel {
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
             // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
             typing.browsed()
+            let before = selection
             selection = max(0, min(selection + delta, results.count - 1))
-            if results.indices.contains(selection) {
+            if selection != before, results.indices.contains(selection) {
                 Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
             }
             return true

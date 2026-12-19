@@ -49,6 +49,8 @@ struct IconView: View {
     var waitsForImage = false
     /// Off inside a Grid tile, which is the frame itself.
     var isFramed = true
+    /// A symbol is decoration beside a row's title. Where it is all a tile shows, VoiceOver reads it.
+    var isRead = false
     @Environment(\.thawTextSize) private var textSize
 
     private var side: CGFloat {
@@ -138,7 +140,7 @@ struct IconView: View {
                 Image(systemName: name)
                     .font(.system(size: side * 0.55))
                     .foregroundStyle(tint ?? .secondary)
-                    .accessibilityHidden(true)
+                    .accessibilityHidden(!isRead)
             case let .thumbnail(source):
                 IconThumbnailView(source: source, size: side, waitsForImage: waitsForImage) { image in
                     // A tint makes the image a template, as Raycast does for monochrome assets.
