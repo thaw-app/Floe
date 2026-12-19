@@ -107,7 +107,9 @@ final nonisolated class Calculator: @unchecked Sendable {
             return last.preview
         }
         let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let preview = ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
+        // "4:00 PT in UTC" is a clock somewhere else, and four pints to fend.
+        let isAClock = WorldTime.rowWithoutKeyword(for: typed) != nil
+        let preview = isAClock ? nil : ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
         rememberedLock.withLock { remembered = (query, preview) }
         return preview
     }

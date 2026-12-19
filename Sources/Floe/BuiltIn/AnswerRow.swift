@@ -57,6 +57,9 @@ struct AnswerRowSearchProvider: SearchProvider {
         if let place = context.text(after: WorldTime.keyword) {
             return WorldTime.row(for: place)
         }
+        if let row = WorldTime.rowWithoutKeyword(for: context.trimmed) {
+            return row
+        }
         if let row = Generators.row(for: context.trimmed) {
             return row
         }
