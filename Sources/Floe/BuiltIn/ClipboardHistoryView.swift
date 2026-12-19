@@ -5,7 +5,6 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
-import Algorithms
 import AppKit
 import SwiftUI
 import ThawUI
@@ -72,18 +71,19 @@ struct ClipboardHistoryView: View {
     }
 
     private func list(entries: [ClipboardEntry]) -> some View {
-        ScrollViewReader { proxy in
+        let rows = Self.rows(for: entries, hints: hints)
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    let (rest, pinned) = entries.partitioned(by: \.pinned)
-                    let positions = Dictionary(uniqueKeysWithValues: entries.enumerated().map { ($1.id, $0) })
-                    if !pinned.isEmpty {
-                        ListSectionHeading(title: String(localized: "Pinned", bundle: .floe, comment: "The heading over the copies the user pinned."), isFirst: true)
-                        ForEach(pinned) { entry in row(entry, index: positions[entry.id] ?? 0) }
-                    }
-                    ForEach(Array(Self.dayGroups(rest).enumerated()), id: \.element.title) { index, group in
-                        ListSectionHeading(title: group.title, isFirst: index == 0 && pinned.isEmpty)
-                        ForEach(group.entries) { entry in row(entry, index: positions[entry.id] ?? 0) }
+                    // One list keeps a row's identity and shortcut together when a copy moves between days.
+                    ForEach(rows) { item in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let heading = item.heading {
+                                ListSectionHeading(title: heading, isFirst: item.index == 0)
+                            }
+                            row(item)
+                        }
+                        .id(item.id)
                     }
                 }
             }
@@ -98,18 +98,18 @@ struct ClipboardHistoryView: View {
         }
     }
 
-    private func row(_ entry: ClipboardEntry, index: Int) -> some View {
-        ClipboardRow(
+    private func row(_ row: Row) -> some View {
+        let entry = row.entry
+        return ClipboardRow(
             entry: entry,
             title: entry.title.isEmpty ? kindName(for: entry.kind) : entry.title,
             subtitle: rowSubtitle(for: entry),
-            selected: index == clipboard.selection,
-            hint: hints.hint(at: index),
+            selected: row.index == clipboard.selection,
+            hint: row.hint,
             clipboard: clipboard
         )
-        .id(entry.id)
         .onTapGesture(count: 2) { clipboard.paste(entry) }
-        .onTapGesture { clipboard.selection = index }
+        .onTapGesture { clipboard.selection = row.index }
     }
 
     @ViewBuilder
@@ -237,25 +237,40 @@ struct ClipboardHistoryView: View {
             return String(localized: "Image", bundle: .floe, comment: "A copied picture.")
         }
     }
+}
 
-    struct DayGroup {
-        let title: String
-        let entries: [ClipboardEntry]
+extension ClipboardHistoryView {
+    struct Row: Identifiable {
+        let entry: ClipboardEntry
+        let index: Int
+        let hint: KeyCombination?
+        let heading: String?
+        var id: UUID { entry.id }
     }
 
-    static func dayGroups(_ entries: [ClipboardEntry], calendar: Calendar = .current) -> [DayGroup] {
-        entries.grouped { calendar.startOfDay(for: $0.date) }
-            .sorted { $0.key > $1.key }
-            .map { day, entries in
-                let title = if calendar.isDateInToday(day) {
-                    String(localized: "Today", bundle: .floe, comment: "The heading over what was copied today.")
-                } else if calendar.isDateInYesterday(day) {
-                    String(localized: "Yesterday", bundle: .floe, comment: "The heading over what was copied yesterday.")
-                } else {
-                    dateFormatter.string(from: day)
-                }
-                return DayGroup(title: title, entries: entries)
-            }
+    /// The entries are already in shortcut order, with pins first and the newest copies first within each group.
+    static func rows(for entries: [ClipboardEntry], hints: [KeyCombination?], calendar: Calendar = .current) -> [Row] {
+        entries.enumerated().map { index, entry in
+            let previous = index > 0 ? entries[index - 1] : nil
+            return Row(entry: entry, index: index, hint: hints.hint(at: index), heading: heading(for: entry, after: previous, calendar: calendar))
+        }
+    }
+
+    private static func heading(for entry: ClipboardEntry, after previous: ClipboardEntry?, calendar: Calendar) -> String? {
+        if entry.pinned {
+            return previous == nil ? String(localized: "Pinned", bundle: .floe, comment: "The heading over the copies the user pinned.") : nil
+        }
+        if let previous, !previous.pinned, calendar.isDate(entry.date, inSameDayAs: previous.date) {
+            return nil
+        }
+        let day = calendar.startOfDay(for: entry.date)
+        if calendar.isDateInToday(day) {
+            return String(localized: "Today", bundle: .floe, comment: "The heading over what was copied today.")
+        }
+        if calendar.isDateInYesterday(day) {
+            return String(localized: "Yesterday", bundle: .floe, comment: "The heading over what was copied yesterday.")
+        }
+        return dateFormatter.string(from: day)
     }
 
     private static let dateFormatter: DateFormatter = {

@@ -98,7 +98,9 @@ extension LauncherModel {
         case let .file(file):
             actions += FileActions.actions(for: file.url, host: actionHost)
         case let .clipboardEntry(entry):
-            actions.append(ItemAction(title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."), symbol: "doc.on.doc", id: .copy) { [weak self] in self?.clipboardHistory.copy(entry) })
+            actions.append(ItemAction(title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."), symbol: "doc.on.doc", id: .copy) { [weak self] in
+                self?.clipboardHistory.copy(entry, dismissPanel: false)
+            })
         case .webAddress, .quicklink, .bookmark:
             actions += linkActions(for: item)
         default:
