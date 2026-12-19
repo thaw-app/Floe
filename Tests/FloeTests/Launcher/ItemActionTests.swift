@@ -86,7 +86,7 @@ struct ItemActionTests {
 
     @Test func aResultThatIsGoneNextTimeHasNoFavoriteToggle() {
         let model = makeModel()
-        #expect(titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))) == ["Open"])
+        #expect(titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))) == ["Copy to Clipboard", "Paste Answer", "Copy Calculation"])
         #expect(titles(model.rootActions(for: .searchFiles("notes"))) == ["Open"])
         #expect(titles(model.rootActions(for: .system(.toggleMute))).suffix(2) == ["Add to Favorites", "Hide from Search"])
     }

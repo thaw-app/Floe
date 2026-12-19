@@ -32,6 +32,7 @@ these four.
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
 - **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
 - **The calculator converts an amount of money on its own**, such as `500 yen` or `$20`, to your region's currency when exchange rates are on in Settings > Privacy.
+- **A calculator answer has actions:** paste it into the app in front, copy its number without the unit, or copy the whole calculation.
 
 ### Changed
 

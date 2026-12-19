@@ -1477,6 +1477,9 @@
     "Copy Bundle Identifier" : {
 
     },
+    "Copy Calculation" : {
+      "comment" : "An action on a calculator answer: it copies what was typed and the answer, such as 2 + 2 = 4."
+    },
     "Copy Command" : {
 
     },
@@ -1503,6 +1506,9 @@
     },
     "Copy Note" : {
 
+    },
+    "Copy Number" : {
+      "comment" : "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."
     },
     "Copy Path" : {
 

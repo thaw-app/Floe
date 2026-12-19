@@ -22,6 +22,9 @@ final class FoundRows {
 
     /// Where Return copies to. Tests replace it, so they leave the clipboard alone.
     var pasteboard = NSPasteboard.general
+    /// Whether Command-V may be pressed for the user, and pressing it. Tests replace both, so they press nothing.
+    var canPaste: () -> Bool = { KeySimulation.canPress }
+    var pressPaste: () -> Void = { KeySimulation.pasteWhenClear() }
 
     /// Return on an answer: a link opens, anything else goes to the clipboard, a password marked so that
     /// clipboard managers leave it alone.
@@ -53,9 +56,42 @@ final class FoundRows {
             host.showHUD(error ?? String(localized: "Nothing to copy yet", bundle: .floe, comment: "Shown when Return is pressed on a calculation that has no answer."))
             return
         }
-        pasteboard.copy(result)
-        host.showHUD(HUDText.copied(result))
+        copy(result)
+    }
+
+    private func copy(_ text: String) {
+        pasteboard.copy(text)
+        host.showHUD(HUDText.copied(text))
         host.leave()
+    }
+
+    /// The answer goes into the app in front: onto the clipboard, then Command-V once the panel is gone, when
+    /// Accessibility allows it; otherwise the copy and a HUD that says so.
+    private func paste(_ result: String) {
+        pasteboard.copy(result)
+        guard canPaste() else {
+            host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))
+            return
+        }
+        host.leave()
+        pressPaste()
+    }
+
+    /// The calculator's rows after Return's copy. Copy Number is there only when the answer has a unit to leave out.
+    private func calculatorActions(for expression: String, result: String) -> [ItemAction?] {
+        let typed = expression.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "=")))
+        let number = Calculator.numberAlone(in: result).map { number in
+            ItemAction(title: String(localized: "Copy Number", bundle: .floe, comment: "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."), symbol: "number") { [weak self] in
+                self?.copy(number)
+            }
+        }
+        return [
+            ItemAction(title: String(localized: "Paste Answer", bundle: .floe), symbol: "doc.on.clipboard") { [weak self] in self?.paste(result) },
+            number,
+            ItemAction(title: String(localized: "Copy Calculation", bundle: .floe, comment: "An action on a calculator answer: it copies what was typed and the answer, such as 2 + 2 = 4."), symbol: "equal") { [weak self] in
+                self?.copy("\(typed) = \(result)")
+            },
+        ].compactMap(\.self)
     }
 }
 
@@ -67,6 +103,8 @@ extension FoundRows: RowOwner {
         case .definition:
             String(localized: "Show Definition", bundle: .floe)
         case let .answer(row) where row.link == nil:
+            String(localized: "Copy to Clipboard", bundle: .floe)
+        case let .calculator(_, result, error, _) where error == nil && !result.isEmpty:
             String(localized: "Copy to Clipboard", bundle: .floe)
         case let .answer(row):
             row.linkTitle ?? String(localized: "Open", bundle: .floe, comment: "A verb on a button: open the selected result.")
@@ -89,10 +127,15 @@ extension FoundRows: RowOwner {
     }
 
     func actions(for item: RootItem) -> [ItemAction?]? {
-        guard case let .definition(definition) = item else { return nil }
-        return [
-            ItemAction(title: String(localized: "Open in Dictionary", bundle: .floe, comment: "Dictionary is the name of Apple's app."), symbol: "book") { [weak self] in self?.host.reach(definition.link) },
-            ItemAction(title: String(localized: "Copy Definition", bundle: .floe), symbol: "doc.on.doc") { [weak self] in self?.copy(definition) },
-        ]
+        switch item {
+        case let .definition(definition):
+            [
+                ItemAction(title: String(localized: "Open in Dictionary", bundle: .floe, comment: "Dictionary is the name of Apple's app."), symbol: "book") { [weak self] in self?.host.reach(definition.link) },
+                ItemAction(title: String(localized: "Copy Definition", bundle: .floe), symbol: "doc.on.doc") { [weak self] in self?.copy(definition) },
+            ]
+        case let .calculator(expression, result, error, _) where error == nil && !result.isEmpty:
+            calculatorActions(for: expression, result: result)
+        default: nil
+        }
     }
 }

@@ -89,6 +89,50 @@ final class FoundRowsTests {
         #expect(rows.open(.calculator(expression: "", result: ""), flags: []))
         #expect(asked.all == ["hud: Copied 4", "leave", "hud: Incomplete", "hud: Nothing to copy yet"])
         #expect(board.string(forType: .string) == "4")
+        #expect(rows.returnTitle(for: .calculator(expression: "2+2", result: "4")) == "Copy to Clipboard")
+        #expect(rows.returnTitle(for: .calculator(expression: "2+", result: "", error: "Incomplete")) == nil)
+    }
+
+    @Test func theCalculatorsMenuPastesTheAnswerOrCopiesItsNumberOrTheWholeSum() throws {
+        var pressed = 0
+        rows.canPaste = { true }
+        rows.pressPaste = { pressed += 1 }
+        let actions = try #require(rows.actions(for: .calculator(expression: "5 ft 10 in to cm =", result: "177.8 cm"))).compactMap(\.self)
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation"])
+
+        actions[0].run()
+        #expect(board.string(forType: .string) == "177.8 cm")
+        #expect(pressed == 1)
+        actions[1].run()
+        #expect(board.string(forType: .string) == "177.8")
+        actions[2].run()
+        #expect(board.string(forType: .string) == "5 ft 10 in to cm = 177.8 cm")
+        #expect(asked.all == ["leave", "hud: Copied 177.8", "leave", "hud: Copied 5 ft 10 in to cm = 177.8 cm", "leave"])
+    }
+
+    @Test func pastingAnAnswerWithoutAccessibilityCopiesItAndSaysSo() throws {
+        rows.canPaste = { false }
+        rows.pressPaste = { Issue.record("pressed Command-V without Accessibility") }
+        let actions = try #require(rows.actions(for: .calculator(expression: "2+2", result: "4")))
+        #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation"], "a bare number has no unit to leave out")
+        actions.first??.run()
+        #expect(board.string(forType: .string) == "4")
+        #expect(asked.all == ["hud: Copied. Press ⌘V to paste."])
+    }
+
+    @Test func aCalculationWithoutAnAnswerHasNoMenu() {
+        #expect(rows.actions(for: .calculator(expression: "2+", result: "", error: "Incomplete")) == nil)
+        #expect(rows.actions(for: .calculator(expression: "2+", result: "")) == nil)
+    }
+
+    @Test(arguments: [
+        ("177.8 cm", "177.8"), ("≈ 462.9629629630 EUR", "462.9629629630"), ("-5 °C", "-5"), ("1.5e30 kg", "1.5e30"), ("60 km/h", "60"),
+        ("1 second^2", "1"), ("9.8 m/s²", "9.8"),
+        ("4", String?.none), ("≈ 3.1415926536", nil), ("5 ft 10 in", nil), ("Friday, 9 October 2026", nil), ("9 October 2026", nil),
+        ("100000000₂", nil), ("FF₁₆", nil), ("50%", nil),
+    ])
+    func theNumberAloneIsWhatStandsBeforeAUnit(answer: String, number: String?) {
+        #expect(Calculator.numberAlone(in: answer) == number)
     }
 
     @Test func aRowThatIsNotFoundIsLeftToOthers() {
