@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import SwiftUI
+import ThawUI
 
 /// The icon Finder shows for an app, a file or a bundle.
 struct AppIconView: View {

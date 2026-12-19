@@ -8,6 +8,7 @@
 import AppKit
 import SwiftUI
 import Synchronization
+import ThawUI
 
 enum Palette {
     static func color(_ value: Any?) -> Color? {

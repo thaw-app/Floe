@@ -99,8 +99,19 @@ extension ExtensionSession {
     func arrowsMoved(to index: Int) {
         let before = selection
         selection = index
-        if selection != before {
-            Spoken.row(selectedRow?.node.string("title"), selectedRow?.node.string("subtitle"))
+        if selection != before, let node = selectedRow?.node {
+            let title = node.string("title") ?? ""
+            Spoken.row(title.isEmpty ? node.contentName : title, node.string("subtitle"))
         }
+    }
+}
+
+private extension Node {
+    /// What a Grid tile with no title shows, in words: its tooltip, or the emoji it is.
+    var contentName: String? {
+        if let tooltip = (props["content"] as? [String: Any])?["tooltip"] as? String {
+            return tooltip
+        }
+        return (props["content"] as? String).flatMap { $0.count <= 2 ? $0 : nil }
     }
 }

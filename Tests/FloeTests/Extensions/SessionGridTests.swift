@@ -14,9 +14,9 @@ import Testing
 struct SessionGridTests {
     private let session = ExtensionSession(command: Fixture.command("icons"))
 
-    private func render(_ type: String, count: Int) {
+    private func render(_ type: String, count: Int, props: (Int) -> [String: Any] = { ["title": "Item \($0)"] }) {
         var kept = KeptRender()
-        let items = (1 ... count).map { Fixture.node("\(type).Item", props: ["title": "Item \($0)"]) }
+        let items = (1 ... count).map { Fixture.node("\(type).Item", props: props($0)) }
         let view = Fixture.node(type, id: 1, props: ["columns": 3], children: items)
         let json: [String: Any] = ["type": "render", "tree": Fixture.node("root", id: 0, children: [Fixture.node("_screen", id: 50, children: [view])])]
         guard let encoded = try? JSONSerialization.data(withJSONObject: json), let message = DecodedHostMessage.decode(encoded, kept: &kept) else {
@@ -43,6 +43,14 @@ struct SessionGridTests {
         #expect(heard { _ = session.stepInGrid(by: 1) } == [], "the last item again says nothing")
         #expect(heard { session.moveSelection(by: 1) } == [])
         #expect(heard { _ = session.stepInGrid(by: -1) } == ["Item 6"])
+    }
+
+    @Test func aTileWithNoTitleIsSaidByItsTooltipOrItsEmoji() {
+        let contents: [Any] = ["🍎", ["value": "icon:Star", "tooltip": "Favorites"], "icon:Trash", "🍐"]
+        render("Grid", count: 4) { ["content": contents[$0 - 1]] }
+        #expect(heard { _ = session.stepInGrid(by: 1) } == ["Favorites"])
+        #expect(heard { _ = session.stepInGrid(by: 1) } == [], "a symbol's name is not words")
+        #expect(heard { session.moveSelection(by: 1) } == ["🍐"])
     }
 
     @Test func aListLeavesLeftAndRightToTheSearchField() {
