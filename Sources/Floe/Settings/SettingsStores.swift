@@ -14,6 +14,7 @@ struct SettingsStores {
     let settings: AppSettings
     let usage: UsageStore
     let receipts: ReceiptStore
+    let calculations: CalculatorHistory
     let quicklinks: QuicklinkStore
     let snippets: SnippetStore
     let extensions: ExtensionStore

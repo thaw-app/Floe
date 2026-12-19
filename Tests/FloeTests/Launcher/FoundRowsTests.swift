@@ -14,6 +14,8 @@ import Testing
 final class FoundRowsTests {
     private let board = NSPasteboard.withUniqueName()
     private let asked = CallLog()
+    /// What the rows asked the history to keep and to forget.
+    private let kept = CallLog()
     private let rows = FoundRows()
 
     init() {
@@ -25,6 +27,10 @@ final class FoundRowsTests {
             reach: { asked.note("reach: \($0?.absoluteString ?? "nil")") }
         )
         rows.typeQuery = { asked.note("type: \($0)") }
+        let kept = kept
+        rows.remember = { kept.note("\($0) = \($1)") }
+        rows.forget = { kept.note("forget: \($0?.expression ?? "all")") }
+        rows.host.rescan = { kept.note("rescan") }
     }
 
     isolated deinit {
@@ -98,7 +104,7 @@ final class FoundRowsTests {
         rows.canPaste = { true }
         rows.pressPaste = { pressed += 1 }
         let actions = try #require(rows.actions(for: .calculator(expression: "5 ft 10 in to cm =", result: "177.8 cm"))).compactMap(\.self)
-        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field"])
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field", "Show History"])
 
         actions[0].run()
         #expect(board.string(forType: .string) == "177.8 cm")
@@ -114,7 +120,7 @@ final class FoundRowsTests {
         rows.canPaste = { false }
         rows.pressPaste = { Issue.record("pressed Command-V without Accessibility") }
         let actions = try #require(rows.actions(for: .calculator(expression: "2+2", result: "4")))
-        #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation", "Put Answer in Search Field"], "a bare number has no unit to leave out")
+        #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation", "Put Answer in Search Field", "Show History"], "a bare number has no unit to leave out")
         actions.first??.run()
         #expect(board.string(forType: .string) == "4")
         #expect(asked.all == ["hud: Copied. Press ⌘V to paste."])
@@ -122,11 +128,33 @@ final class FoundRowsTests {
 
     @Test func theCalculatorsMenuTypesTheAnswerOrTheConversionTurnedRound() throws {
         let actions = try #require(rows.actions(for: .calculator(expression: "5 km to miles", result: "≈ 3.1068559612 miles"))).compactMap(\.self)
-        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field", "Swap Units"])
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field", "Swap Units", "Show History"])
         actions[2].run()
         #expect(board.string(forType: .string) == "5 km to miles ≈ 3.1068559612 miles")
         actions.dropFirst(3).forEach { $0.run() }
-        #expect(asked.all.suffix(2) == ["type: 3.1068559612 miles", "type: 3.1068559612 miles to km"])
+        #expect(asked.all.suffix(3) == ["type: 3.1068559612 miles", "type: 3.1068559612 miles to km", "type: calc "])
+    }
+
+    @Test func takingAnAnswerKeepsTheCalculationAndTypingItDoesNot() throws {
+        rows.canPaste = { true }
+        rows.pressPaste = { /* Nothing is pressed in a test. */ }
+        #expect(rows.open(.calculator(expression: "2+2 =", result: "4"), flags: []))
+        #expect(rows.open(.calculator(expression: "2+", result: "", error: "Incomplete"), flags: []))
+        let actions = try #require(rows.actions(for: .calculator(expression: "10 ft to m", result: "3.048 m"))).compactMap(\.self)
+        actions.forEach { $0.run() }
+        #expect(kept.all == ["2+2 = 4", "10 ft to m = 3.048 m", "10 ft to m = 3.048 m", "10 ft to m = 3.048 m"])
+    }
+
+    @Test func aRowOfTheHistoryHasTheCalculatorsActionsAndCanBeForgotten() throws {
+        let past = PastCalculation(expression: "5 km to miles", result: "≈ 3.1068559612 miles", date: Date())
+        #expect(past.row.title == "5 km to miles ≈ 3.1068559612 miles")
+        #expect(past.row.text == "≈ 3.1068559612 miles")
+        #expect(rows.returnTitle(for: .answer(past.row)) == "Copy to Clipboard")
+        let actions = try #require(rows.actions(for: .answer(past.row))).compactMap(\.self)
+        #expect(actions.map(\.title) == ["Paste Answer", "Copy Number", "Copy Calculation", "Put Answer in Search Field", "Swap Units", "Remove from History", "Clear History"])
+        actions.suffix(2).forEach { $0.run() }
+        #expect(kept.all == ["forget: 5 km to miles", "rescan", "forget: all", "rescan"])
+        #expect(rows.actions(for: .answer(AnswerRow(id: "uuid", text: "1234", kind: "UUID", symbol: "number"))) == nil)
     }
 
     @Test(arguments: [

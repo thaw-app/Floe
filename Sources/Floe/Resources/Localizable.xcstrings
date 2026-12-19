@@ -1143,6 +1143,9 @@
     "Calculator" : {
 
     },
+    "Calculator History" : {
+      "comment" : "The title over the list of past calculations."
+    },
     "Calendar" : {
       "comment" : "Stands in for the name of a calendar that has none.\nThe macOS permission named Calendars."
     },
@@ -3066,6 +3069,9 @@
     "No bookmark matches" : {
 
     },
+    "No calculations yet" : {
+      "comment" : "Shown when the list of past calculations is empty."
+    },
     "No clipboard entries match" : {
 
     },
@@ -3868,6 +3874,9 @@
     "Remove from Favorites" : {
 
     },
+    "Remove from History" : {
+      "comment" : "An action on a past calculation: it takes that one out of the list."
+    },
     "Remove from Menu Bar" : {
 
     },
@@ -4249,6 +4258,9 @@
     "See the battery's charge. Also disk, memory and ip" : {
       "comment" : "The last three words are typed as they are and stay in English."
     },
+    "See the calculations you copied an answer from" : {
+
+    },
     "See the time in another city" : {
 
     },
@@ -4382,6 +4394,9 @@
     },
     "Show Floe (%@)" : {
       "comment" : "A menu item. The placeholder is a keyboard shortcut such as ⌥Space."
+    },
+    "Show History" : {
+      "comment" : "An action on a calculator answer: it lists the past calculations."
     },
     "Show Layout" : {
       "comment" : "A command that opens the layout editor of the app Thaw."
