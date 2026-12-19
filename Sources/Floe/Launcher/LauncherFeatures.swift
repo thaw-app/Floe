@@ -209,6 +209,17 @@ final class LauncherFeatures {
             model?.query = $0
             model?.focusToken += 1
         }
+        found.remember = { expression, result in
+            guard let model, model.settings.remembersSearches else { return }
+            CalculatorHistory.shared.add(expression, result: result)
+        }
+        found.forget = { past in
+            if let past {
+                CalculatorHistory.shared.remove(past.id)
+            } else {
+                CalculatorHistory.shared.forget()
+            }
+        }
         paths.query = {
             guard let model else { return "" }
             return model.pathListing.pathQuery(model.query.trimmingCharacters(in: .whitespacesAndNewlines))

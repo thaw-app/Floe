@@ -31,6 +31,13 @@ these four.
 - **Text size on the General page in Settings** draws the whole app in Small, Default, Large or Extra Large, and the launcher grows with larger text.
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
 - **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
+- **The calculator converts an amount of money on its own**, such as `500 yen` or `$20`, to your region's currency when exchange rates are on in Settings > Privacy.
+- **A calculator answer has actions:** paste it into the app in front (⌘↩), copy its number without the unit, copy the whole calculation, put the answer in the search field, or swap the units of a conversion.
+- **The calculator reads sums in words**, such as `2 plus 2`, `square root of 625`, `20% off 80` and `5 as % of 20`.
+- **The calculator answers questions about dates**, such as `days until 25 dec`, `35 days ago`, `monday in 3 weeks` and `10pm to 2am`.
+- **More calculator functions and units**, such as `round(2.345, 2)`, `max`, `gcd`, `3.3 to nearest quarter`, `2rem in px` and `100 months in years and months`.
+- **`5pm ldn in sf` takes a time of day from one place to another**, and `time in 4 hours` and `time diff paris` answer too.
+- **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings > Privacy.
 
 ### Changed
 
@@ -42,6 +49,7 @@ these four.
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.
+- **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 
 ## [0.7.0] - 2026-12-10
 

@@ -1143,6 +1143,9 @@
     "Calculator" : {
 
     },
+    "Calculator History" : {
+      "comment" : "The title over the list of past calculations."
+    },
     "Calendar" : {
       "comment" : "Stands in for the name of a calendar that has none.\nThe macOS permission named Calendars."
     },
@@ -1477,6 +1480,9 @@
     "Copy Bundle Identifier" : {
 
     },
+    "Copy Calculation" : {
+      "comment" : "An action on a calculator answer: it copies what was typed and the answer, such as 2 + 2 = 4."
+    },
     "Copy Command" : {
 
     },
@@ -1503,6 +1509,9 @@
     },
     "Copy Note" : {
 
+    },
+    "Copy Number" : {
+      "comment" : "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."
     },
     "Copy Path" : {
 
@@ -3060,6 +3069,9 @@
     "No bookmark matches" : {
 
     },
+    "No calculations yet" : {
+      "comment" : "Shown when the list of past calculations is empty."
+    },
     "No clipboard entries match" : {
 
     },
@@ -3658,6 +3670,9 @@
     "Put %@ back" : {
       "comment" : "The placeholder is a file name."
     },
+    "Put Answer in Search Field" : {
+      "comment" : "An action on a calculator answer: it replaces what was typed with the answer, to go on calculating with it."
+    },
     "Put Back" : {
       "comment" : "A verb on a button: take a file out of the Trash and put it where it was."
     },
@@ -3858,6 +3873,9 @@
     },
     "Remove from Favorites" : {
 
+    },
+    "Remove from History" : {
+      "comment" : "An action on a past calculation: it takes that one out of the list."
     },
     "Remove from Menu Bar" : {
 
@@ -4240,6 +4258,9 @@
     "See the battery's charge. Also disk, memory and ip" : {
       "comment" : "The last three words are typed as they are and stay in English."
     },
+    "See the calculations you copied an answer from" : {
+
+    },
     "See the time in another city" : {
 
     },
@@ -4373,6 +4394,9 @@
     },
     "Show Floe (%@)" : {
       "comment" : "A menu item. The placeholder is a keyboard shortcut such as ⌥Space."
+    },
+    "Show History" : {
+      "comment" : "An action on a calculator answer: it lists the past calculations."
     },
     "Show Layout" : {
       "comment" : "A command that opens the layout editor of the app Thaw."
@@ -4586,6 +4610,9 @@
     },
     "Swap Shown and Hidden Items" : {
 
+    },
+    "Swap Units" : {
+      "comment" : "An action on a conversion, such as 5 km to miles: it asks the other way, miles to km."
     },
     "Switch to Tab" : {
 

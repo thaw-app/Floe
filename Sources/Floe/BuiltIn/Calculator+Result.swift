@@ -16,4 +16,27 @@ nonisolated extension Calculator {
     static func formatResult(spans: [FendSpan], query: String? = nil) -> String {
         CalculatorFormatter.resultPieces(spans: spans, query: query, style: .copied).map(\.text).joined()
     }
+
+    /// A sum with its answer on one line: "2 + 2 = 4", and "5 km to miles ≈ 3.1 miles" for an answer that is near.
+    static func equation(_ typed: String, _ result: String) -> String {
+        result.hasPrefix("≈ ") ? "\(typed) \(result)" : "\(typed) = \(result)"
+    }
+
+    /// "5 km to miles" answered in miles asks the other way, as "3.1 miles to km". Nil when what was typed is no
+    /// conversion of one number with one unit after it.
+    func swapped(_ typed: String, result: String) -> String? {
+        let from = typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+.+/).map { String($0.1) } ?? (withMoneyConverted(typed) == nil ? nil : typed)
+        guard let from, let unit = from.wholeMatch(of: /\s*[-−]?[0-9][0-9.,]*(?:[eE][+\-]?[0-9]+)?\s*(\D+)/)?.1, Self.numberAlone(in: result) != nil else { return nil }
+        return "\(result.trimmingPrefix("≈ ")) to \(unit.trimmingCharacters(in: .whitespaces))"
+    }
+
+    /// The number of an answer that has a unit or a currency after it: 177.8 of "177.8 cm", 1 of "1 second^2".
+    /// Nil for a number alone, for one in another base, and for several numbers, such as "5 ft 10 in".
+    static func numberAlone(in result: String) -> String? {
+        let answer = result.trimmingPrefix("≈ ")
+        guard let number = answer.prefixMatch(of: /[-−]?[0-9][0-9.]*(?:[eE][+\-]?[0-9]+)?/)?.output else { return nil }
+        let rest = answer[number.endIndex...]
+        guard rest.first?.isWhitespace == true, !rest.contains(/\s[-−]?[0-9]/) else { return nil }
+        return String(number)
+    }
 }

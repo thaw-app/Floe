@@ -137,6 +137,57 @@ struct ExchangeRatesTests {
         #expect(calculator.evaluatePreview("10 EUR to USD")?.result == "12.5 USD")
     }
 
+    private static let held = ["EUR": 1, "USD": 1.25, "JPY": 160, "MXN": 20, "CAD": 1.5, "CNY": 8, "GBP": 0.8, "HUF": 400]
+
+    @Test(arguments: [
+        ("500 yen", "62.5 MXN"), ("500 JPY", "62.5 MXN"), ("500jpy", "62.5 MXN"), ("¥500", "62.5 MXN"), ("500 japanese yen", "62.5 MXN"),
+        ("5 dollars", "80 MXN"), ("5 usd", "80 MXN"), ("5 euros", "100 MXN"), ("€5", "100 MXN"), ("8 pounds", "200 MXN"), ("3 CAD", "40 MXN"),
+        ("5 dólares", "80 MXN"), ("320 yenes", "40 MXN"),
+    ])
+    func anAmountOfMoneyAloneIsAskedForInTheRegionsCurrency(typed: String, answer: String) {
+        let calculator = Calculator(locale: Locale(identifier: "es_MX"))
+        calculator.setExchangeRates(Self.held, date: "2026-12-18")
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+        #expect(calculator.ratesDate(for: answer) == "2026-12-18")
+    }
+
+    /// In Mexico "$" and a peso are the region's own, which is nothing to convert.
+    @Test(arguments: ["$500", "500 pesos", "500 MXN", "5 ft", "5 m", "500 yn", "euro 2024", "500 new", "500", "iphone 15", "5 ft 10 in"])
+    func anAmountInTheRegionsCurrencyOrOfSomethingElseIsLeftAlone(typed: String) {
+        let calculator = Calculator(locale: Locale(identifier: "es_MX"))
+        calculator.setExchangeRates(Self.held)
+        #expect(calculator.withMoneyConverted(typed) == nil)
+    }
+
+    @Test func aSharedNameIsTheRegionsOwnCurrencyOrAWidelyHeldOne() {
+        let german = Calculator(locale: Locale(identifier: "de_DE"))
+        german.setExchangeRates(Self.held)
+        #expect(german.withMoneyConverted("$500") == "500 USD to EUR")
+        #expect(german.withMoneyConverted("500 Dollar") == "500 USD to EUR")
+        #expect(german.withMoneyConverted("1,5 ¥") == "1,5 JPY to EUR")
+        #expect(german.evaluatePreview("1,5 $")?.result == "1.2 EUR")
+        let canadian = Calculator(locale: Locale(identifier: "en_CA"))
+        canadian.setExchangeRates(Self.held)
+        #expect(canadian.withMoneyConverted("$500") == nil)
+        #expect(canadian.withMoneyConverted("US$500") == "500 USD to CAD")
+    }
+
+    /// The Swiss franc has no rate here, so the dollar stands in.
+    @Test func aRegionWhoseCurrencyHasNoRateGetsDollars() {
+        let swiss = Calculator(locale: Locale(identifier: "de_CH"))
+        swiss.setExchangeRates(Self.held)
+        #expect(swiss.withMoneyConverted("500 yen") == "500 JPY to USD")
+        #expect(swiss.withMoneyConverted("500 USD") == nil)
+    }
+
+    @Test func moneyAloneAnswersNothingWithoutRates() {
+        let calculator = Calculator(locale: Locale(identifier: "es_MX"))
+        #expect(calculator.evaluatePreview("500 yen") == nil)
+        calculator.setExchangeRates(Self.held)
+        calculator.setExchangeRates([:])
+        #expect(calculator.evaluatePreview("500 yen") == nil)
+    }
+
     @Test func theSwitchSaysWhatIsAskedAndTheDayOfTheRatesHeld() {
         #expect(PrivacyNetwork.exchangeRatesLine(held: nil).contains("European Central Bank"))
         #expect(!PrivacyNetwork.exchangeRatesLine(held: nil).contains("holds the rates"))

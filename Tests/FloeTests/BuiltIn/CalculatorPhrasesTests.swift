@@ -1,0 +1,89 @@
+//
+//  CalculatorPhrasesTests.swift
+//  Project: Floe
+//
+//  Copyright (Floe) © 2026 René Jiménez
+//  Licensed under the GNU AGPLv3
+
+@testable import Floe
+import Foundation
+import Testing
+
+struct CalculatorPhrasesTests {
+    private let calculator = Calculator(locale: Locale(identifier: "en_US"))
+
+    @Test(arguments: [
+        ("2 plus 2", "4"), ("5 times 3", "15"), ("10 divided by 4", "2.5"), ("10 minus 4", "6"), ("4 power 6", "4096"),
+        ("2 to the power of 10", "1024"), ("square root of 625", "25"), ("cube root of 27", "3"), ("half of 80", "40"),
+        ("square root of (9) + (16)", "19"), ("square root of (9 + 16)", "5"),
+    ])
+    func aSumInWordsIsReadAsItsSigns(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test(arguments: ["new york times 2", "apple plus 2", "half of the team", "times 3", "5 plus"])
+    func wordsThatAreNoSumStayASearch(typed: String) {
+        #expect(calculator.evaluatePreview(typed) == nil)
+    }
+
+    @Test(arguments: [
+        ("20% off 80", "64"), ("15% tip on 80", "92"), ("15% decrease from 813", "691.05"), ("10% increase from 200", "220"),
+        ("5 as % of 20", "25%"), ("750 m as % of 3 km", "25%"), ("1/8 is what %", "12.5%"), ("5 is what percent of 20", "25%"),
+    ])
+    func aPercentageIsAskedForInWords(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test(arguments: [
+        ("round(123.456, -1)", "120"), ("round(23.456, 1)", "23.5"), ("round(round(2.344, 2), 1)", "2.3"), ("round(2.5)", "3"),
+        ("sum(1, 2, 3)", "6"), ("sec(0)", "1"), ("3.14159 to nearest hundredth", "3.14"), ("3.3 to nearest quarter", "3.25"),
+        ("1234 to the nearest hundred", "1200"), ("10 min", "10 mins"),
+    ])
+    func aCallFendLacksIsWrittenAsOneItHas(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test func aCallStillBeingTypedIsLeftAsItIs() {
+        #expect(Calculator.rewritingCalls(of: "round", in: "round(1, 2") { _ in "x" } == "round(1, 2")
+        #expect(Calculator.rewritingCalls(of: "round", in: "1 + round(2; 3) + round(4)") { $0.joined(separator: "|") } == "1 + 2|3 + 4")
+        #expect(Calculator.arguments(in: "a, (b, c))", from: "a".startIndex)?.arguments == ["a", "(b, c)"])
+    }
+
+    @Test(arguments: [
+        ("min(3, 5)", "3"), ("max(3, 5)", "5"), ("max(2 hours 30 min, 200 min)", "200 mins"), ("min(1 km, 500 m)", "500 m"),
+        ("gcd(48, 18)", "6"), ("lcm(4, 6)", "12"), ("GCD(12, 18, 24) =", "6"),
+    ])
+    func theLeastTheGreatestAndWhatDividesThemAreWorkedOutHere(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test(arguments: ["gcd(1.5, 3)", "max(a, b)", "max(3)", "min(3, 5) + 1", "gcd(0, 4)", "lcm(100000000, 100000001, 100000003)"])
+    func aCallThatCannotBeWorkedOutAnswersNothing(typed: String) {
+        #expect(calculator.evaluatePreview(typed) == nil)
+    }
+
+    @Test func aSumInsideACallSetsNoVariableForTheSumsAfterIt() {
+        #expect(calculator.evaluatePreview("max(y = 5, 3)")?.result == "5")
+        #expect(calculator.spans(of: "y").isEmpty)
+        #expect(calculator.spans(of: "y = 5").map(\.string) == ["5"], "the preview answers and keeps nothing")
+        #expect(calculator.spans(of: "y").isEmpty)
+    }
+
+    @Test(arguments: [
+        ("13:24 min/mile in mph", "≈ 4.4776119403 mph"), ("5:00 min/km in km/h", "12 km/h"), ("2rem in px", "32 px"), ("32px in rem", "2 rem"),
+        ("1.5 em to px", "24 px"), ("100 months in years and months", "8 years 4 months"), ("90 seconds to mixed", "1 minute 30 seconds"),
+        ("145 mins to timespan", "2 hours 25 minutes"), ("70 inches in feet and inches", "5 feet 10 inches"),
+        ("3661 seconds in hours and minutes and seconds", "1 hour 1 minute 1 second"),
+    ])
+    func aPaceARemAndAnAnswerInSeveralUnits(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test func moneyTakesATipAndIsNotPartedIntoTwoCurrencies() {
+        calculator.setExchangeRates(["EUR": 1, "USD": 1.08, "GBP": 0.85], date: "2026-12-18")
+        #expect(calculator.evaluatePreview("15% tip on $80")?.result == "$92")
+        #expect(calculator.evaluatePreview("half of $80")?.result == "$40")
+        #expect(calculator.evaluatePreview("100 usd in gbp and eur")?.result.isEmpty != false)
+        #expect(calculator.evaluatePreview("16 px in px") == nil)
+    }
+}

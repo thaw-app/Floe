@@ -243,6 +243,7 @@ extension SettingsStores {
             settings: .shared,
             usage: .shared,
             receipts: .shared,
+            calculations: .shared,
             quicklinks: .shared,
             snippets: .shared,
             extensions: .shared,

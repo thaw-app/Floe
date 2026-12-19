@@ -25,6 +25,8 @@ nonisolated struct AnswerRow: Hashable, Sendable {
     var link: URL?
     /// What Return's button says when the row has a link.
     var linkTitle: String?
+    /// The calculation a row of the calculator's history stands for. It gives the row the calculator's actions.
+    var calculation: PastCalculation?
 
     init(id: String, text: String, subtitle: String? = nil, kind: String, symbol: String, isSecret: Bool = false) {
         self.id = "answer:" + id
@@ -56,6 +58,9 @@ struct AnswerRowSearchProvider: SearchProvider {
     private func row(for context: SearchContext) -> AnswerRow? {
         if let place = context.text(after: WorldTime.keyword) {
             return WorldTime.row(for: place)
+        }
+        if let row = WorldTime.rowWithoutKeyword(for: context.trimmed) {
+            return row
         }
         if let row = Generators.row(for: context.trimmed) {
             return row
