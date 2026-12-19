@@ -28,4 +28,10 @@ enum PropFormat {
         return (try? Date(string, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
             ?? (try? Date(string, strategy: .iso8601))
     }
+
+    /// What VoiceOver reads for an accessory's icon: its tooltip, when the icon has no words beside it.
+    static func iconName(of accessory: [String: Any]) -> String? {
+        guard text(accessory["text"]) == nil, text(accessory["tag"]) == nil, date(accessory["date"]) == nil else { return nil }
+        return (accessory["tooltip"] as? String).flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
+    }
 }
