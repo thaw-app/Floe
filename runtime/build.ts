@@ -182,6 +182,8 @@ function buildUnchecked(entry: string, outdir: string, format: (typeof formats)[
     outdir,
     target: "bun",
     format,
+    // Bun 1.5 builds for production whatever NODE_ENV is. An extension being worked on keeps its development build.
+    development: process.env.NODE_ENV !== "production",
     naming: `${ctx.commandName}.js`,
     banner: format === "cjs" ? importMetaResolveBanner() : undefined,
     // Raycast's own build leaves one file per command at the extension's root, and extensions find their
