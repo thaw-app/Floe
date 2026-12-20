@@ -44,6 +44,7 @@ struct SpokenTests {
         #expect(toast(1, "animated", "Loading").isSaid(after: toast(1, "animated", "   ")), "spaces are no words")
         #expect(!toast(1, "animated", "   ").isSaid(after: nil), "a toast that opens with spaces alone has nothing to say")
         #expect(!toast(1, "success", " ").isSaid(after: done))
+        #expect(!ToastState(id: 1, style: "success", title: " ", message: " ").isSaid(after: nil), "the colon between them is no word")
     }
 
     @Test(arguments: [
