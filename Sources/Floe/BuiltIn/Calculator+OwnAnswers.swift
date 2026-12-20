@@ -12,7 +12,7 @@ import Foundation
 nonisolated extension Calculator {
     func ownAnswer(to query: String) -> CalculationPreview? {
         let typed = query.trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "=")))
-        return leastOrGreatest(typed) ?? commonDivisor(typed) ?? inSeveralUnits(typed) ?? Self.remAndPixels(typed) ?? dateAnswer(to: typed)
+        return leastOrGreatest(typed) ?? commonDivisor(typed) ?? inSeveralUnits(typed) ?? remAndPixels(typed) ?? dateAnswer(to: typed)
     }
 
     /// The one number fend answers a sum with. Nil for no answer and for one with several numbers. It is asked for
@@ -102,12 +102,14 @@ nonisolated extension Calculator {
     }
 
     /// "2rem in px" and "32 px to rem", at the 16 pixels a browser gives a rem until a page says otherwise.
-    private static func remAndPixels(_ typed: String) -> CalculationPreview? {
-        guard let asked = typed.wholeMatch(of: /(?i)([0-9]+(?:\.[0-9]+)?)\s*(r?em|px)\s+(?:to|in|as)\s+(r?em|px)/), let amount = Decimal(string: String(asked.1)) else { return nil }
+    /// A decimal comma is read first, as fend's own sums have it read: "1,5 rem in px" where the region writes one.
+    private func remAndPixels(_ typed: String) -> CalculationPreview? {
+        let read = withDecimalCommasRead(typed)
+        guard let asked = read.wholeMatch(of: /(?i)([0-9]+(?:\.[0-9]+)?)\s*(r?em|px)\s+(?:to|in|as)\s+(r?em|px)/), let amount = Decimal(string: String(asked.1)) else { return nil }
         let (from, to) = (asked.2.lowercased(), asked.3.lowercased())
         guard (from == "px") != (to == "px") else { return nil }
         let answer = from == "px" ? amount / 16 : amount * 16
-        return shown([FendSpan(string: "\(answer)", kind: .number), FendSpan(string: " \(to)", kind: .identifier)], for: typed)
+        return Self.shown([FendSpan(string: "\(answer)", kind: .number), FendSpan(string: " \(to)", kind: .identifier)], for: typed)
     }
 }
 

@@ -54,6 +54,11 @@ struct CalculatorPhrasesTests {
         #expect(Calculator(locale: Locale(identifier: "de_DE")).evaluatePreview(typed)?.result == answer)
     }
 
+    @Test(arguments: [("1,5 rem in px", "24 px"), ("1.5 rem in px", "24 px"), ("0,5em to px", "8 px"), ("24 px in rem", "1.5 rem")])
+    func aRemTakesADecimalCommaWhereTheRegionWritesOne(typed: String, answer: String) {
+        #expect(Calculator(locale: Locale(identifier: "de_DE")).evaluatePreview(typed)?.result == answer)
+    }
+
     @Test func aCallStillBeingTypedIsLeftAsItIs() {
         #expect(Calculator.rewritingCalls(of: "round", in: "round(1, 2") { _ in "x" } == "round(1, 2")
         #expect(Calculator.rewritingCalls(of: "round", in: "1 + round(2; 3) + round(4)") { $0.joined(separator: "|") } == "1 + 2|3 + 4")
