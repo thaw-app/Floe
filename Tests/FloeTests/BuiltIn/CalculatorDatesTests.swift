@@ -54,6 +54,14 @@ struct CalculatorDatesTests {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
     }
 
+    @Test(arguments: [
+        ("today - tomorrow", "-1 days"), ("today − 2026-12-25", "-6 days"), ("tomorrow - today", "1 day"), ("today - today", "0 days"),
+        ("today to yesterday", "1 day"), ("days between tomorrow and today", "1 day"),
+    ])
+    func aMinusSignTakesTheSecondDayFromTheFirstAndTheOtherWordsCountTheDaysBetween(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
     @Test(arguments: ["10 to 2", "next level", "in 3 words", "week", "week 60", "3 days", "1 day ago today", "3 days before", "days until nothing", "30 feb 2027 + 1", "monday in 3 months", "monday in 2000000000000000000 weeks", "in 99999999 days"])
     func whatNamesNoDayAnswersNothing(typed: String) {
         #expect(calculator.evaluatePreview(typed) == nil)

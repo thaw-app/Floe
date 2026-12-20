@@ -146,13 +146,15 @@ nonisolated extension Calculator {
     }
 
     /// "25 dec to 3 jan" in days, and "10pm to 2am" in hours and minutes, on the next day when the second comes first.
+    /// A minus sign takes the second day from the first: "today - tomorrow" is -1 days, as fend writes it.
     private func between(_ asked: String) -> [FendSpan]? {
-        guard let pair = asked.wholeMatch(of: /(?:(?:days\s+)?(?:from|between)\s+)?(.+?)\s+(?:-|−|to|until|till|and)\s+(.+)/) else { return nil }
-        if let first = day(named: pair.1), let second = day(named: pair.2, from: first) ?? day(named: pair.2) {
-            return counted(from: min(first, second), to: max(first, second))
+        guard let pair = asked.wholeMatch(of: /(?:(?:days\s+)?(?:from|between)\s+)?(.+?)\s+(-|−|to|until|till|and)\s+(.+)/) else { return nil }
+        if let first = day(named: pair.1), let second = day(named: pair.3, from: first) ?? day(named: pair.3) {
+            let isTaken = pair.2 == "-" || pair.2 == "−"
+            return isTaken ? counted(from: second, to: first) : counted(from: min(first, second), to: max(first, second))
         }
         let zone = calendar.timeZone
-        guard let first = WorldTime.moment(String(pair.1), now: today, here: zone), var second = WorldTime.moment(String(pair.2), now: today, here: zone) else { return nil }
+        guard let first = WorldTime.moment(String(pair.1), now: today, here: zone), var second = WorldTime.moment(String(pair.3), now: today, here: zone) else { return nil }
         if second <= first {
             second = calendar.date(byAdding: .day, value: 1, to: second) ?? second
         }
