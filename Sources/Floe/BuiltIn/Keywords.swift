@@ -66,6 +66,7 @@ extension KeywordHint {
         KeywordHint(keyword: Processes.keyword, example: "kill safari", detail: String(localized: "Quit a running process", bundle: .floe)),
         KeywordHint(keyword: Processes.portKeyword, example: "port 3000", detail: String(localized: "See what is listening on a port", bundle: .floe)),
         KeywordHint(keyword: WordDefinition.keyword, example: "define tide", detail: String(localized: "Look a word up in the dictionary", bundle: .floe)),
+        KeywordHint(keyword: CalculatorHistoryScope.word, example: "calc km", detail: String(localized: "See the calculations you copied an answer from", bundle: .floe)),
         KeywordHint(keyword: WorldTime.keyword, example: "time in tokyo", detail: String(localized: "See the time in another city", bundle: .floe)),
         KeywordHint(keyword: SoundDevices.keyword(for: .output), example: "output airpods", detail: String(localized: "Choose the device sound plays through", bundle: .floe)),
         KeywordHint(keyword: SoundDevices.keyword(for: .input), example: "input macbook", detail: String(localized: "Choose the microphone", bundle: .floe)),

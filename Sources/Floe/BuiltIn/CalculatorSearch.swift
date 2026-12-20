@@ -71,9 +71,11 @@ final class CalculatorSearch {
         task = nil
     }
 
+    /// The answer goes too: the same text asked on another day may have another one.
     func cancel() {
         wanted = nil
         lastRow = nil
+        answer = nil
     }
 
     func settled() async {

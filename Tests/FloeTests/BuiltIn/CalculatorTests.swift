@@ -209,6 +209,21 @@ struct CalculatorTests {
         #expect(calculator.evaluatePreview("5 m") == nil)
     }
 
+    @Test(arguments: [
+        ("1,5 + 2", "3.5"), ("2,5 * 2", "5"), ("10,5 cm to mm", "105 mm"), ("1.000,5 + 1", "1001.5"), ("1.000.002 + 1", "1000003"),
+        ("1.5 + 2", "3.5"), ("1,000.5 + 1", "1001.5"), ("1,000,000 + 1", "1000001"),
+    ])
+    func aCommaIsTheDecimalMarkWhereTheRegionWritesOne(typed: String, answer: String) {
+        let german = Calculator(locale: Locale(identifier: "de_DE"))
+        #expect(german.evaluatePreview(typed)?.result == answer)
+    }
+
+    @Test(arguments: [("1,5 + 2", "17"), ("1,000 + 1", "1001"), ("1.5 + 2", "3.5")])
+    func aCommaGroupsDigitsWhereTheRegionWritesAPoint(typed: String, answer: String) {
+        let american = Calculator(locale: Locale(identifier: "en_US"))
+        #expect(american.evaluatePreview(typed)?.result == answer)
+    }
+
     @Test func nonBaseTenPrefixedNumbers() throws {
         // Lone prefixes without digits must not activate
         #expect(calculator.evaluatePreview("0x") == nil)
@@ -809,6 +824,8 @@ struct CalculatorTests {
         ("200 + 10%", "220"), ("200 - 10%", "180"), ("200 * 15%", "30"), ("15% * 200", "30"), ("100 + 50 + 10%", "165"),
         ("50 kg + 10%", "55 kg"), ("15% of 200", "30"),
         ("50% + 50%", "100%"), ("10%", "10%"),
+        ("100 + 5 * 10%", "100.5"), ("100 - 50 * 10%", "95"), ("(100 + 5) * 10%", "10.5"), ("2 * (3 + 1) * 50%", "4"), ("1e-1 * 50%", "0.05"),
+        ("5 km + 2 km * 10%", "5.2 km"), ("cos -0 * 10%", "0.1"),
     ])
     func aPercentageIsOfWhatStandsBesideIt(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)

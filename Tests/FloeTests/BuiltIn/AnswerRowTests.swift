@@ -25,6 +25,7 @@ import Testing
         guard var row = WorldTime.row(for: text, now: now, here: mexico, locale: english) else { return nil }
         row.title = row.title.replacingOccurrences(of: "\u{202F}", with: " ")
         row.text = row.text.replacingOccurrences(of: "\u{202F}", with: " ")
+        row.subtitle = row.subtitle?.replacingOccurrences(of: "\u{202F}", with: " ")
         return row
     }
 
@@ -58,6 +59,34 @@ import Testing
         #expect(time("9:30 am in berlin")?.text == "5:30 PM")
         #expect(time("17:00 in berlin")?.text == "1:00 AM")
         #expect(time("soon in berlin") == nil)
+    }
+
+    @Test func aTimeOfDaySomewhereIsTakenSomewhereElse() throws {
+        let row = try #require(time("5pm ldn in sf"))
+        #expect(row.title == "9:00 AM, Monday in SF")
+        #expect(row.subtitle == "5:00 PM, Monday in LDN")
+        #expect(time("9:30 et in pt")?.text == "6:30 AM")
+        #expect(time("5pm nowhere in sf") == nil)
+        #expect(WorldTime.rowWithoutKeyword(for: "5pm ldn in sf", now: now, here: mexico, locale: english)?.id == row.id)
+        #expect(WorldTime.rowWithoutKeyword(for: "17:00 in tokyo", now: now, here: mexico, locale: english) != nil)
+        for typed in ["5 in berlin", "13:24 min/mile in mph", "5 ft 10 in in cm", "3pm", "tokyo"] {
+            #expect(WorldTime.rowWithoutKeyword(for: typed, now: now, here: mexico, locale: english) == nil, "\(typed) is no clock")
+        }
+        #expect(pinned("5pm ldn in sf").count == 1)
+        #expect(Calculator().evaluatePreview("4:00 PT in UTC") == nil, "the row answers, so the calculator has no pints to convert")
+    }
+
+    @Test func theClockLaterOnAndHowFarAPlaceIs() throws {
+        let later = try #require(time("in 4 hours"))
+        #expect(later.title == "2:00 PM, Monday in Mexico City")
+        #expect(time("in 90 min")?.text == "11:30 AM")
+        #expect(time("in 4 hours in san francisco")?.title == "1:00 PM, Monday in San Francisco")
+        #expect(time("in 4 hours in san francisco")?.subtitle == "1 hour behind here")
+        let apart = try #require(time("diff paris"))
+        #expect(apart.text == "8 hours ahead of here")
+        #expect(apart.subtitle == "6:00 PM, Monday in Paris")
+        #expect(time("difference to nowhere") == nil)
+        #expect(time("") == nil)
     }
 
     @Test func theGeneratorsAnswerOnlyTheirOwnWords() throws {

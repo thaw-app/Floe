@@ -108,6 +108,14 @@ struct ActionKeysPanelTests {
         #expect(search.rowKeys(for: nil) == ActionKeys.floe(for: .file), "with no file selected, a file's keys are still the search's")
     }
 
+    @Test func aCalculatorAnswersRowsHaveTheirKeys() {
+        let model = makeModel()
+        let calculation = RootItem.calculator(expression: "10 ft to m", result: "3.048 m")
+        let keyed = keysOnRows(model.rootActions(for: calculation))
+        #expect(Set(keyed.keys) == [.pasteAnswer, .copyNumber, .copyCalculation, .answerToSearch])
+        #expect(keyed[.pasteAnswer] == FloeKeys.commandReturn)
+    }
+
     @Test func aResultWhoseMenuOffersNoFavoritesIsNotMadeOne() {
         let model = makeModel()
         let calculation = RootItem.calculator(expression: "2+2", result: "4")
@@ -139,7 +147,13 @@ struct ActionKeysTests {
         #expect(ActionKeys.floe(for: .folder).keys == files)
         #expect(ActionKeys.floe(for: .app).keys == files.merging([.toggleFavorite: commandShiftF]) { $1 }, "an app found as a file has a file's rows")
         #expect(ActionKeys.floe(for: .url).keys.isEmpty)
-        #expect(ActionKeys.floe(for: nil).keys == [.toggleFavorite: commandShiftF], "a command, a Settings row and the rest")
+        #expect(ActionKeys.floe(for: .text).keys == [.toggleFavorite: commandShiftF])
+        let copy = KeyLayout.current.key(typing: "c")
+        let answers: [ActionID: KeyCombination] = [
+            .pasteAnswer: commandReturn, .answerToSearch: KeyCombination(key: .returnKey, modifiers: [.command, .shift]),
+            .copyNumber: KeyCombination(key: copy, modifiers: [.command, .option]), .copyCalculation: KeyCombination(key: copy, modifiers: [.command, .option, .shift]),
+        ]
+        #expect(ActionKeys.floe(for: nil).keys == answers.merging([.toggleFavorite: commandShiftF]) { $1 }, "a command, a calculator answer and the rest")
         for kind in kinds {
             let keys = Array(ActionKeys.floe(for: kind).keys.values)
             #expect(Set(keys).count == keys.count, "no two rows of a kind have the same keys")

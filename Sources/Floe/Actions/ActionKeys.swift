@@ -65,8 +65,19 @@ struct ActionKeys: Equatable {
         case .file, .folder: ActionKeys(keys: files(on: layout))
         case .app: ActionKeys(keys: files(on: layout).merging(favorite(on: layout)) { $1 })
         case .url: ActionKeys(keys: [:])
-        case nil, .text: ActionKeys(keys: favorite(on: layout))
+        case nil: ActionKeys(keys: favorite(on: layout).merging(answer(on: layout)) { $1 })
+        case .text: ActionKeys(keys: favorite(on: layout))
         }
+    }
+
+    /// A calculator answer is a result with no kind, so its keys are among theirs.
+    private static func answer(on layout: KeyLayout) -> [ActionID: KeyCombination] {
+        [
+            .pasteAnswer: KeyCombination(key: .returnKey, modifiers: .command),
+            .answerToSearch: KeyCombination(key: .returnKey, modifiers: [.command, .shift]),
+            .copyNumber: KeyCombination(key: layout.key(typing: "c"), modifiers: [.command, .option]),
+            .copyCalculation: KeyCombination(key: layout.key(typing: "c"), modifiers: [.command, .option, .shift]),
+        ]
     }
 
     private static func favorite(on layout: KeyLayout) -> [ActionID: KeyCombination] {

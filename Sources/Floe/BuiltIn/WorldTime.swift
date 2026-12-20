@@ -20,6 +20,8 @@ nonisolated enum WorldTime {
         "munich": "Europe/Berlin", "frankfurt": "Europe/Berlin", "hamburg": "Europe/Berlin", "barcelona": "Europe/Madrid",
         "milan": "Europe/Rome", "geneva": "Europe/Zurich", "beijing": "Asia/Shanghai", "mumbai": "Asia/Kolkata", "delhi": "Asia/Kolkata",
         "bangalore": "Asia/Kolkata", "osaka": "Asia/Tokyo", "kyoto": "Asia/Tokyo", "abu dhabi": "Asia/Dubai", "tel aviv": "Asia/Jerusalem",
+        "ldn": "Europe/London", "ny": "America/New_York", "pt": "America/Los_Angeles", "mt": "America/Denver", "ct": "America/Chicago",
+        "et": "America/New_York",
     ]
 
     /// Every zone's city, read from its identifier: "America/New_York" is New York. Made once, since the keyword asks on every keystroke.
@@ -62,27 +64,62 @@ nonisolated enum WorldTime {
         return nil
     }
 
+    /// "in tokyo", "5pm in berlin", "5pm ldn in sf", "in 4 hours", "in 4 hours in sf" and "diff paris".
     static func row(for text: String, now: Date = Date(), here: TimeZone = .current, locale: Locale = .current) -> AnswerRow? {
-        var place = text
-        var moment: Date?
-        if let range = text.range(of: " in ", options: [.caseInsensitive, .backwards]) {
-            moment = Self.moment(String(text[..<range.lowerBound]), now: now, here: here)
-            guard moment != nil else { return nil }
-            place = String(text[range.upperBound...])
-        } else if place.lowercased().hasPrefix("in ") {
-            place = String(place.dropFirst(3))
+        var rest = text.trimmingCharacters(in: .whitespaces)
+        guard !rest.isEmpty else { return nil }
+        if let apart = rest.wholeMatch(of: /(?i)diff(?:erence)?\s+(?:to\s+|with\s+|from\s+)?(.+)/) {
+            guard let there = zone(named: String(apart.1)) else { return nil }
+            let far = difference(from: here, to: there.zone, at: now)
+            return AnswerRow(id: "time", text: far, subtitle: title(of: now, in: there, locale: locale), kind: kind, symbol: "clock")
         }
-        guard let found = zone(named: place) else { return nil }
-        let date = moment ?? now
+        var date = now
+        var origin: (zone: TimeZone, place: String)?
+        if let later = rest.prefixMatch(of: /(?i)in\s+([0-9]+(?:\.[0-9]+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b\s*/) {
+            date = now.addingTimeInterval((Double(later.1) ?? 0) * (later.2.lowercased().hasPrefix("h") ? 3600 : 60))
+            rest = String(rest[later.range.upperBound...])
+        } else if let range = rest.range(of: " in ", options: [.caseInsensitive, .backwards]) {
+            let asked = rest[..<range.lowerBound]
+            guard let clock = asked.prefixMatch(of: /(?i)[0-9]{1,2}(?::[0-9]{2})?\s*(?:am|pm)?/) else { return nil }
+            let from = asked[clock.range.upperBound...].trimmingCharacters(in: .whitespaces)
+            origin = zone(named: from)
+            guard from.isEmpty || origin != nil, let moment = moment(String(clock.output), now: now, here: origin?.zone ?? here) else { return nil }
+            date = moment
+            rest = String(rest[range.lowerBound...]).trimmingCharacters(in: .whitespaces)
+        }
+        if rest.lowercased().hasPrefix("in ") {
+            rest = String(rest.dropFirst(3))
+        }
+        guard let found = rest.isEmpty ? (here, place(of: here)) : zone(named: rest) else { return nil }
+        var clock = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+        clock.timeZone = found.zone
+        let subtitle = origin.map { title(of: date, in: $0, locale: locale) } ?? difference(from: here, to: found.zone, at: date)
+        var row = AnswerRow(id: "time", text: date.formatted(clock), subtitle: subtitle, kind: kind, symbol: "clock")
+        row.title = title(of: date, in: found, locale: locale)
+        return row
+    }
+
+    /// "5pm ldn in sf" without the keyword: a time of day is no name of anything else, so it may lead.
+    static func rowWithoutKeyword(for text: String, now: Date = Date(), here: TimeZone = .current, locale: Locale = .current) -> AnswerRow? {
+        guard text.wholeMatch(of: /(?i)[0-9]{1,2}(?::[0-9]{2}\s*(?:am|pm)?|\s*(?:am|pm))\b.*\sin\s.+/) != nil else { return nil }
+        return row(for: text, now: now, here: here, locale: locale)
+    }
+
+    private static var kind: String {
+        String(localized: "Time", bundle: .floe, comment: "The kind of a result, shown beside its title. Here the time in another city.")
+    }
+
+    /// The city a zone is filed under: "America/Mexico_City" is Mexico City.
+    private static func place(of zone: TimeZone) -> String {
+        zone.identifier.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? zone.identifier
+    }
+
+    private static func title(of date: Date, in found: (zone: TimeZone, place: String), locale: Locale) -> String {
         var clock = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
         clock.timeZone = found.zone
         var day = Date.FormatStyle(locale: locale).weekday(.wide)
         day.timeZone = found.zone
-        let time = date.formatted(clock)
-        let title = String(localized: "\(time), \(date.formatted(day)) in \(found.place)", bundle: .floe, comment: "A time somewhere else. The placeholders are a time of day, a weekday and a city, as in 9:41 PM, Tuesday in Tokyo.")
-        var row = AnswerRow(id: "time", text: time, subtitle: difference(from: here, to: found.zone, at: date), kind: String(localized: "Time", bundle: .floe, comment: "The kind of a result, shown beside its title. Here the time in another city."), symbol: "clock")
-        row.title = title
-        return row
+        return String(localized: "\(date.formatted(clock)), \(date.formatted(day)) in \(found.place)", bundle: .floe, comment: "A time somewhere else. The placeholders are a time of day, a weekday and a city, as in 9:41 PM, Tuesday in Tokyo.")
     }
 
     /// How far the place's clock is from the one here, in words.
