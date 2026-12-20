@@ -22,7 +22,8 @@ nonisolated extension Calculator {
     private static func withWordsAsOperators(_ query: String) -> String {
         var s = query
         for (words, function) in [("square root", "sqrt"), ("cube root", "cbrt")] {
-            s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)\b\#(words) of\s+([0-9.]+)"#) { "\(function)(\($0[1]))" }
+            // The number is taken whole, with its exponent: "square root of 1e6" is sqrt(1e6).
+            s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)\b\#(words) of\s+([0-9.]+(?:e[-+]?[0-9]+)?)"#) { "\(function)(\($0[1]))" }
             // Before a bracket the word becomes the call, which ends where the bracket does.
             s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)\b\#(words) of\s*(?=\()"#) { _ in function }
         }
