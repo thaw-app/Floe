@@ -53,6 +53,10 @@ nonisolated extension Calculator {
         return "round((\(withHalfTaken(String(asked.1)))) / \(step)) * \(step)"
     }
 
+    /// The places to round to are written twice, so a round() nested there doubles the text each time it is
+    /// nested again. A longer one is left as typed.
+    private static let longestPrecision = 64
+
     /// fend has no cot, sec or csc, rounds to whole numbers only, and adds with a sign and not with sum().
     /// A percentage in an argument is taken here: the brackets written around it hide it from the later reading.
     private static func withCallsFendLacks(_ query: String) -> String {
@@ -61,7 +65,7 @@ nonisolated extension Calculator {
             s = rewritingCalls(of: name, in: s) { $0.count == 1 && !$0[0].isEmpty ? "(1 / \(inverse)(\($0[0])))" : nil }
         }
         s = rewritingCalls(of: "round", in: s) {
-            $0.count == 2 ? "(round((\(withPercentOfTheLeftSide($0[0]))) * 10^(\($0[1]))) / 10^(\($0[1])))" : nil
+            $0.count == 2 && $0[1].count <= longestPrecision ? "(round((\(withPercentOfTheLeftSide($0[0]))) * 10^(\($0[1]))) / 10^(\($0[1])))" : nil
         }
         return rewritingCalls(of: "sum", in: s) {
             $0.count > 1 ? "(" + $0.map { "(\(withPercentOfTheLeftSide($0)))" }.joined(separator: " + ") + ")" : nil

@@ -45,6 +45,12 @@ struct CalculatorPhrasesTests {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
     }
 
+    /// The places are written twice: nested twenty deep and each one rewritten, they are thirty million characters.
+    @Test func placesNestedManyTimesAreLeftAsTyped() {
+        let nested = (0 ..< 20).reduce("0") { places, _ in "round(1, \(places))" }
+        #expect(Calculator.withPhrasesRewritten(nested).count < 1000)
+    }
+
     @Test(arguments: [("round(100 + 10%, 2)", "110"), ("round(200 - 10%, 1)", "180"), ("sum(100 + 10%, 50)", "160"), ("sum(10, 50 * 10%)", "15"), ("sum(1e-1%, 2)", "200.1%"), ("round(1e-1%, 4)", "0.1%")])
     func aPercentageInsideACallIsOfWhatStandsBesideIt(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
