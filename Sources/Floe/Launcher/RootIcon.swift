@@ -12,6 +12,8 @@ import UniformTypeIdentifiers
 
 struct RootIcon: View {
     let item: RootItem
+    @ThawScaledMetric private var box: CGFloat = 24
+    @ThawScaledMetric private var emojiSize: CGFloat = 20
     var body: some View {
         switch item {
         case let .app(app):
@@ -25,7 +27,7 @@ struct RootIcon: View {
         case .menuItemSearch:
             SymbolTile(symbol: "filemenu.and.selection")
         case .emojiSearch:
-            Text(verbatim: "😀").font(.system(size: 20))
+            Text(verbatim: "😀").font(.system(size: emojiSize))
         case .clipboardHistory:
             IconView(value: "icon:Clipboard", assetsPath: "", size: 24)
         case .screenshotSearch:
@@ -62,18 +64,19 @@ struct RootIcon: View {
         case .calculator:
             IconView(value: "icon:Calculator", assetsPath: "", size: 24)
         case let .emoji(entry):
-            Text(entry.character).font(.system(size: 20))
+            Text(entry.character).font(.system(size: emojiSize))
         case let .quicklink(link, _, _, _):
             Image(systemName: link.symbol)
-                .font(.system(size: 24 * 0.55))
+                .font(.system(size: box * 0.55))
                 .foregroundStyle(.orange)
-                .frame(width: 24, height: 24)
-                .background(.quinary, in: RoundedRectangle(cornerRadius: 24 * 0.22, style: .continuous))
-                .clipShape(RoundedRectangle(cornerRadius: 24 * 0.22, style: .continuous))
+                .frame(width: box, height: box)
+                .background(.quinary, in: RoundedRectangle(cornerRadius: box * 0.22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: box * 0.22, style: .continuous))
+                .accessibilityHidden(true)
         case let .file(file):
             if let kind = file.iconKind {
                 // A type's icon is drawn from the system's own, without looking at a file.
-                Image(nsImage: NSWorkspace.shared.icon(for: UTType(kind) ?? .data)).resizable().frame(width: 24, height: 24)
+                Image(nsImage: NSWorkspace.shared.icon(for: UTType(kind) ?? .data)).resizable().frame(width: box, height: box)
             } else {
                 AppIconView(path: file.url.path, size: 24)
             }
@@ -197,12 +200,14 @@ struct RootIcon: View {
 struct SymbolTile: View {
     let symbol: String
     var tint = Color.primary
+    @ThawScaledMetric private var box: CGFloat = 24
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 13, weight: .medium))
+            .font(ThawType.symbol.weight(.medium))
             .foregroundStyle(tint)
-            .frame(width: 24, height: 24)
-            .background(.quinary, in: RoundedRectangle(cornerRadius: 24 * 0.22, style: .continuous))
+            .frame(width: box, height: box)
+            .background(.quinary, in: RoundedRectangle(cornerRadius: box * 0.22, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

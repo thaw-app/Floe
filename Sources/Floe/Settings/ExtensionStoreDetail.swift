@@ -38,7 +38,7 @@ struct StoreDetail: View {
                 if let details, !details.commands.isEmpty {
                     VStack(alignment: .leading, spacing: ThawSpacing.base) {
                         Text("Commands")
-                            .font(.headline)
+                            .font(ThawType.heading)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(details.commands) { command in
                             StoreCommandCard(store: store, command: command, extensionIcon: details.iconURL)
@@ -96,7 +96,7 @@ private struct StoreDetailHeader: View {
                 StoreIcon(store: store, url: details?.iconURL, size: 64)
                 VStack(alignment: .leading, spacing: ThawSpacing.capsuleInset) {
                     Text(details?.title ?? name)
-                        .font(.title2.bold())
+                        .font(ThawFont(.title2).bold())
                         .lineLimit(2)
                         .accessibilityAddTraits(.isHeader)
                     if let author = details?.author, !author.isEmpty {
@@ -246,7 +246,7 @@ struct StoreTag: View {
     var body: some View {
         HStack(spacing: ThawSpacing.capsuleInset) {
             if let symbol {
-                Image(systemName: symbol)
+                Image(systemName: symbol).accessibilityHidden(true)
             }
             Text(text)
                 .lineLimit(1)
@@ -355,7 +355,7 @@ private struct StoreScreenshotStrip: View {
                             .overlay { Self.shape.strokeBorder(.separator.opacity(0.5), lineWidth: 0.5) }
                             .contentShape(Self.shape)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.thawLink)
                     .help(Text("Show larger"))
                 }
             }

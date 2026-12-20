@@ -30,7 +30,7 @@ struct FloeAboutPane: View {
             ),
             moreMenu: Self.moreMenu(link: AppInfo.link),
             updates: updatesManager.isAvailable
-                ? AboutUpdateControls(model: updatesManager, channels: UpdateChannel.floeChannels, strings: .floe)
+                ? AboutUpdateControls(model: updatesManager, channels: UpdateChannel.floeChannels, strings: .floe, stableReleaseURL: AppInfo.repositoryURL?.appending(path: "releases/latest"))
                 : nil,
             copyright: Text(AppInfo.copyrightString),
             strings: .floe,

@@ -84,6 +84,7 @@ struct MenuBarSearchView: View {
                             )
                             .onTapGesture(count: 2) { search.open(result.extra) }
                             .onTapGesture { search.selection = index }
+                            .accessibilityAction { search.open(result.extra) }
                         }
                         .id(result.id)
                     }
@@ -142,12 +143,14 @@ struct MenuBarItemRow: View {
     /// Set while this row is being renamed; the field takes the title's place.
     var renameDraft: Binding<String>?
     @FocusState private var isEditing: Bool
+    @ThawScaledMetric private var iconBox = PanelRow.iconBox
+    @ThawScaledMetric private var height = PanelRow.height
 
     var body: some View {
         if let renameDraft {
             // The same measures as PaletteRow, which has no field of its own.
             HStack(spacing: PanelRow.iconSpacing) {
-                icon.frame(width: PanelRow.iconBox, height: PanelRow.iconBox)
+                icon.frame(width: iconBox, height: iconBox)
                 TextField(extra.name, text: renameDraft)
                     .textFieldStyle(.plain)
                     .font(ThawType.body)
@@ -157,7 +160,7 @@ struct MenuBarItemRow: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, PanelRow.inset)
-            .frame(minHeight: PanelRow.height)
+            .frame(minHeight: height)
             .modifier(SearchRowBackground(selected: selected))
         } else {
             PaletteRow(title: name, subtitle: nil, selected: selected) {

@@ -43,6 +43,7 @@ struct CommandsSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .thawAnimation(ThawMotion.settle, value: settings.hiddenResults.keys.sorted())
     }
 
     /// Floe's own commands, the shell's, and what was taken out of the search.

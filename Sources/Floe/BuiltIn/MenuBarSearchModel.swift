@@ -180,7 +180,12 @@ final class MenuBarSearchModel: ObservableObject {
             return true
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
+            let before = selection
             selection = max(0, min(selection + delta, results.count - 1))
+            if selection != before {
+                let name = selectedExtra.map(displayName)
+                Spoken.row(name, selectedExtra?.ownerName == name ? nil : selectedExtra?.ownerName)
+            }
             return true
         }
         switch event.keyCode {

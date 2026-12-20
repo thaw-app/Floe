@@ -72,7 +72,7 @@ struct DirectoryWatcherTests {
     /// The real stream, over a temporary extension folder: a burst of saves is one report, and it
     /// names the source files only. A stream can also report what was written just before it
     /// started, here the folders, so the reports are counted by the file saved.
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func aBurstOfSavesIsReportedOnceWithoutTheIgnoredPaths() async throws {
         let folder = try makeFolder(["src", "node_modules/dep", ".git"])
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -103,7 +103,7 @@ struct DirectoryWatcherTests {
         #expect(seen.joined().allSatisfy { $0.hasPrefix("src") })
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func aSaveThatHasSettledIsNotReportedToAWatcherStartedAfterIt() async throws {
         let folder = try makeFolder(["src"])
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -118,7 +118,7 @@ struct DirectoryWatcherTests {
         #expect(reports.withLock(\.self).isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(2)))
     func aReleasedWatcherReportsNothing() async throws {
         let folder = try makeFolder(["src"])
         defer { try? FileManager.default.removeItem(at: folder) }

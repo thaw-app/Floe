@@ -720,6 +720,13 @@ struct ClipboardEntryTitleTests {
         #expect(title("first\nsecond") == "first")
     }
 
+    @Test func aFirstLineOfSpacesIsListedByItsKind() {
+        let spaces = ClipboardEntry(id: UUID(), kind: .text, text: "  \nhello", date: .now, pinned: false)
+        #expect(spaces.title == "  ")
+        #expect(spaces.shownTitle == ClipboardEntry.Kind.text.name)
+        #expect(ClipboardEntry(id: UUID(), kind: .text, text: " a", date: .now, pinned: false).shownTitle == " a")
+    }
+
     @Test func emptyLinesBeforeItAreSkipped() {
         #expect(title("\n\n  indented\nnext") == "  indented")
     }
@@ -735,5 +742,12 @@ struct ClipboardEntryTitleTests {
     @Test func noTextHasNoTitle() {
         #expect(title("") == "")
         #expect(title(nil) == "")
+    }
+
+    @Test func anEntryWithNoTitleIsShownAndSaidByItsKind() {
+        let picture = ClipboardEntry(id: UUID(), kind: .image, text: nil, filePaths: nil, imageFile: "picture.png", date: Date(), pinned: false)
+        #expect(picture.shownTitle == ClipboardEntry.Kind.image.name)
+        let text = ClipboardEntry(id: UUID(), kind: .text, text: "copied", filePaths: nil, imageFile: nil, date: Date(), pinned: false)
+        #expect(text.shownTitle == "copied")
     }
 }

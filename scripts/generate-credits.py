@@ -76,7 +76,6 @@ DEPENDENCIES = [
     Dependency("CMD-Z", "cmdz", "MIT",
                "CMD-Z by Toni Förster. Floe reads the menus of the app in front and chooses a command in them "
                "with its menu scanner", group="origin"),
-    Dependency("CompactSlider", "compactSlider", "MIT", "Used by ThawUI", "swift", "compactslider"),
     Dependency("Sparkle", "sparkle", "MIT", "Checks for updates and installs them", "swift", "sparkle",
                optional=True),
     Dependency("swift-subprocess", "swiftSubprocess", APACHE_2, "Starts and stops the process an extension runs in",

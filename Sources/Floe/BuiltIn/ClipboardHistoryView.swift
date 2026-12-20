@@ -102,7 +102,7 @@ struct ClipboardHistoryView: View {
         let entry = row.entry
         return ClipboardRow(
             entry: entry,
-            title: entry.title.isEmpty ? kindName(for: entry.kind) : entry.title,
+            title: entry.shownTitle,
             subtitle: rowSubtitle(for: entry),
             selected: row.index == clipboard.selection,
             hint: row.hint,
@@ -110,6 +110,7 @@ struct ClipboardHistoryView: View {
         )
         .onTapGesture(count: 2) { clipboard.paste(entry) }
         .onTapGesture { clipboard.selection = row.index }
+        .accessibilityAction { clipboard.paste(entry) }
     }
 
     @ViewBuilder
@@ -137,7 +138,7 @@ struct ClipboardHistoryView: View {
                         }
                     }
                     Divider()
-                    metadata(title: "Kind", value: kindName(for: entry.kind))
+                    metadata(title: "Kind", value: entry.kind.name)
                     metadata(title: "Copied", value: Self.dateFormatter.string(from: entry.date))
                     if let app = entry.sourceApp {
                         metadata(title: "App", value: app)
@@ -202,15 +203,6 @@ struct ClipboardHistoryView: View {
         }
     }
 
-    private func kindName(for kind: ClipboardEntry.Kind) -> String {
-        switch kind {
-        case .text: String(localized: "Text", bundle: .floe, comment: "A kind of copied thing.")
-        case .link: String(localized: "Link", bundle: .floe, comment: "A kind of copied thing.")
-        case .image: String(localized: "Image", bundle: .floe, comment: "A copied picture.")
-        case .file: String(localized: "File", bundle: .floe, comment: "A kind of copied thing.")
-        }
-    }
-
     private func rowSubtitle(for entry: ClipboardEntry) -> String {
         var parts: [String] = [Self.timeFormatter.string(from: entry.date)]
         if let app = entry.sourceApp {
@@ -236,6 +228,24 @@ struct ClipboardHistoryView: View {
             }
             return String(localized: "Image", bundle: .floe, comment: "A copied picture.")
         }
+    }
+}
+
+extension ClipboardEntry.Kind {
+    var name: String {
+        switch self {
+        case .text: String(localized: "Text", bundle: .floe, comment: "A kind of copied thing.")
+        case .link: String(localized: "Link", bundle: .floe, comment: "A kind of copied thing.")
+        case .image: String(localized: "Image", bundle: .floe, comment: "A copied picture.")
+        case .file: String(localized: "File", bundle: .floe, comment: "A kind of copied thing.")
+        }
+    }
+}
+
+extension ClipboardEntry {
+    /// What its row is titled: an entry with no text of its own, such as a picture, goes by its kind.
+    var shownTitle: String {
+        title.allSatisfy(\.isWhitespace) ? kind.name : title
     }
 }
 
@@ -346,6 +356,7 @@ private struct ClipboardRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
+                .thawRowHover(in: Circle())
         }
         .buttonStyle(.plain)
         .help(title)
