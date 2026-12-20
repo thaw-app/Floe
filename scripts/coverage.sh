@@ -24,8 +24,38 @@ if [[ ! -d Vendor/FloeRust/Frameworks/CFloeRust.xcframework ]]; then
     ./scripts/build-rust.sh
 fi
 
+# On CI a test run that goes silent is sampled and ended: the log then says where it stood, and the job does not
+# sit until its time limit. SILENCE is how many seconds without a line count as stopped.
+watched_tests() {
+    local kept quiet="${SILENCE:-180}"
+    kept=$(mktemp -d)
+    local log="$kept/tests.log"
+    "$@" > >(tee "$log") 2>&1 &
+    local tests=$!
+    while kill -0 "$tests" 2>/dev/null; do
+        sleep 5
+        grep -q "Test run started" "$log" || continue
+        (($(date +%s) - $(stat -f %m "$log") > quiet)) || continue
+        say "The tests printed nothing for $quiet seconds. Where they stand:"
+        local helper
+        for helper in $(pgrep -f '\.xctest' || true); do
+            sample "$helper" 3 -file "$kept/sample-$helper.txt" >/dev/null 2>&1 ||
+                sudo -n sample "$helper" 3 -file "$kept/sample-$helper.txt" >/dev/null 2>&1 || true
+            sed -n '/^Call graph:/,/^Total number in stack/p' "$kept/sample-$helper.txt" 2>/dev/null | head -600
+            kill -9 "$helper" 2>/dev/null || true
+        done
+        kill "$tests" 2>/dev/null || true
+        return 1
+    done
+    wait "$tests"
+}
+
 say "Swift tests…"
-swift test --enable-code-coverage
+if [[ -n "${CI:-}" ]]; then
+    watched_tests swift test --enable-code-coverage
+else
+    swift test --enable-code-coverage
+fi
 BIN=$(swift build --show-bin-path)
 # Every test bundle, each holding the code it tests: one bundle alone leaves the other modules out of the report.
 objects=()
