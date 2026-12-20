@@ -177,7 +177,7 @@ final class NoteDeskModel: ObservableObject {
             repeat {
                 guard await self.saver.commit() else {
                     if pick == self.picks {
-                        self.saying { self.selection = self.filtered.firstIndex { $0.id == self.saver.saved?.note.id } ?? self.selection }
+                        self.saying { self.selection = (self.saver.saved?.note.id).flatMap(self.index(of:)) ?? self.selection }
                     }
                     return
                 }
