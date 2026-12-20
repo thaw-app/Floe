@@ -62,5 +62,11 @@ extension SearchIndex {
             section: String(localized: "Quick Pick", bundle: .floe),
             keywords: String(localized: "extensions, raycast, list, grid, quick pick", bundle: .floe, comment: "Words that find the setting that lets quick-pick keys run extension rows in the settings search, separated by commas.").searchTerms
         ),
+        .keyboard(
+            "switchesToASCIIInput",
+            String(localized: "Switch to ASCII when opening Floe", bundle: .floe),
+            section: String(localized: "Input Source", bundle: .floe),
+            keywords: String(localized: "ascii, ime, input source, keyboard layout, english, latin", bundle: .floe, comment: "Words that find the ASCII input source setting in the settings search, separated by commas.").searchTerms
+        ),
     ]
 }
