@@ -28,11 +28,17 @@ struct ToastState: Equatable {
         [title, message ?? ""].filter { !$0.isEmpty }.joined(separator: ": ")
     }
 
+    /// False for a toast of spaces alone, which has nothing to read out.
+    private var hasWords: Bool {
+        !line.allSatisfy(\.isWhitespace)
+    }
+
     /// Whether VoiceOver is told of it. A toast sent again as it was is not, and its progress is said once.
     func isSaid(after shown: ToastState?) -> Bool {
+        guard hasWords else { return false }
         guard let shown, shown.id == id else { return true }
         // Progress that opened with no words yet is said when its first words come.
-        return style == "animated" ? shown.style != "animated" || (shown.line.isEmpty && !line.isEmpty) : shown.line != line || shown.style != style
+        return style == "animated" ? shown.style != "animated" || !shown.hasWords : shown.line != line || shown.style != style
     }
 }
 

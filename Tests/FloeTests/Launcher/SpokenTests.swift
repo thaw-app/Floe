@@ -41,6 +41,9 @@ struct SpokenTests {
         #expect(toast(1, "animated", "Loading").isSaid(after: toast(1, "animated", "")), "its first words")
         #expect(done.isSaid(after: toast(1, "animated", "Done")), "progress that ended, in the words it had")
         #expect(!toast(1, "animated", "").isSaid(after: toast(1, "animated", "")), "still no words")
+        #expect(toast(1, "animated", "Loading").isSaid(after: toast(1, "animated", "   ")), "spaces are no words")
+        #expect(!toast(1, "animated", "   ").isSaid(after: nil), "a toast that opens with spaces alone has nothing to say")
+        #expect(!toast(1, "success", " ").isSaid(after: done))
     }
 
     @Test(arguments: [
