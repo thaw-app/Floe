@@ -47,7 +47,7 @@ struct ScreenshotPasting {
 final class ScreenshotSearchModel: ObservableObject {
     /// What the search asks of the system. Tests pass their own: no Spotlight, no Vision, no pasteboard.
     struct Environment {
-        var find: @concurrent @Sendable ([URL]) async -> [Screenshot] = ScreenshotLibrary.find(in:)
+        var find: @concurrent @Sendable ([URL]) async -> [Screenshot] = { await ScreenshotLibrary.find(in: $0) }
         var readText: @concurrent @Sendable (URL) async -> String = ScreenshotLibrary.text(in:)
         var pasting = ScreenshotPasting()
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }

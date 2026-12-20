@@ -228,7 +228,8 @@ import ThawUI
         })
         let older = desk.start()
         var entry = entries.makeAsyncIterator()
-        await entry.next()
+        // Waited for on the main actor: a plain next() needs a shared thread, and the held listing has one.
+        await entry.next(isolation: #isolation)
         await desk.start().value
         release.signal()
         await older.value

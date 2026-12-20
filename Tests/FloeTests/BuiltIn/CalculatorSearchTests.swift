@@ -45,7 +45,8 @@ private final nonisolated class HeldCalculator: Sendable {
         var changes = 0
         search.search(SearchContext(query: "1")) { changes += 1 }
         var began = held.began.makeAsyncIterator()
-        await began.next()
+        // Waited for on the main actor: a plain next() needs a shared thread, and the held calculation has one.
+        await began.next(isolation: #isolation)
         search.search(SearchContext(query: "12")) { changes += 1 }
         search.search(SearchContext(query: "123")) { changes += 1 }
         #expect(search.row == nil, "no answer yet")
