@@ -123,7 +123,7 @@ final class FoundRowsTests {
         #expect(actions.compactMap { $0?.title } == ["Paste Answer", "Copy Calculation", "Put Answer in Search Field", "Show History"], "a bare number has no unit to leave out")
         actions.first??.run()
         #expect(board.string(forType: .string) == "4")
-        #expect(asked.all == ["hud: Copied. Press ⌘V to paste."])
+        #expect(asked.all == ["hud: Copied. Press ⌘V to paste.", "leave"], "Command-V in the open launcher would paste into its search field")
     }
 
     @Test func theCalculatorsMenuTypesTheAnswerOrTheConversionTurnedRound() throws {

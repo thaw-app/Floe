@@ -81,7 +81,7 @@ final class FoundRows {
         pasteboard.copy(result)
         guard canPaste() else {
             host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))
-            return
+            return host.leave()
         }
         host.leave()
         pressPaste()
