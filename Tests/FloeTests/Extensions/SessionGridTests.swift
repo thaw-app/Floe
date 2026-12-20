@@ -56,7 +56,10 @@ struct SessionGridTests {
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍐"])
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍊"], "an empty tooltip says nothing, so the emoji is said")
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍋"])
-        #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍇"])
+        _ = session.stepInGrid(by: 1)
+        let paired = session.selectedRow?.node
+        #expect(paired?.contentName(isDark: false) == "🍇")
+        #expect(paired?.contentName(isDark: true) == "🫐", "a dark window draws the dark one, so that one is said")
     }
 
     @Test func aRenderThatLeftFewerRowsDoesNotMakeTheLastOneSaidAgain() {
