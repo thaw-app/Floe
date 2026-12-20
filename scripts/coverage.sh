@@ -31,39 +31,25 @@ watched_tests() {
     kept=$(mktemp -d)
     local log="$kept/tests.log"
     "$@" > >(tee "$log") 2>&1 &
-    local tests=$! helper peek peeks=0 peeked=0 status=0
+    local tests=$! helper sampled
     while kill -0 "$tests" 2>/dev/null; do
-        sleep 1
+        sleep 5
         grep -q "Test run started" "$log" || continue
-        # Temporary: who holds the shared threads during a short silence. Taken out with the fix.
-        if ((peeks < 4)) && (($(date +%s) - $(stat -f %m "$log") >= 4)) && (($(date +%s) - peeked >= 6)); then
-            peeks=$((peeks + 1)) peeked=$(date +%s)
-            for helper in $(pgrep -f '\.xctest' || true); do
-                sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 ||
-                    sudo -n sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 || true
-            done
-        fi
         (($(date +%s) - $(stat -f %m "$log") > quiet)) || continue
         say "The tests printed nothing for $quiet seconds. Where they stand:"
         for helper in $(pgrep -f '\.xctest' || true); do
             sample "$helper" 3 -file "$kept/sample-$helper.txt" >/dev/null 2>&1 ||
                 sudo -n sample "$helper" 3 -file "$kept/sample-$helper.txt" >/dev/null 2>&1 || true
-            sed -n '/^Call graph:/,/^Total number in stack/p' "$kept/sample-$helper.txt" 2>/dev/null | head -600
             kill -9 "$helper" 2>/dev/null || true
         done
         kill "$tests" 2>/dev/null || true
+        # Printed last and allowed to fail: a sample that is missing or cut short must not leave the tests running.
+        for sampled in "$kept"/sample-*.txt; do
+            sed -n '/^Call graph:/,/^Total number in stack/p' "$sampled" 2>/dev/null | head -600 || true
+        done
         return 1
     done
-    wait "$tests" || status=$?
-    for peek in "$kept"/peek-*.txt; do
-        [[ -f "$peek" ]] || continue
-        echo "PEEK $(basename "$peek") taken at $(stat -f %Sm -t %H:%M:%S "$peek"):"
-        awk '/^Call graph:/{on=1; next} /^Total number in stack/{on=0} !on{next}
-             /^ +[0-9]+ Thread_/{flush(); keep = ($0 ~ /cooperative|main-thread/); head=$0; n=0; next} keep{n++; last[n]=$0}
-             function flush(   i, from) { if (!keep || head == "") return; print head; from = n > 14 ? n - 13 : 1; for (i = from; i <= n; i++) print last[i] }
-             END{flush()}' "$peek" | cut -c1-240
-    done
-    return "$status"
+    wait "$tests"
 }
 
 say "Swift tests…"
