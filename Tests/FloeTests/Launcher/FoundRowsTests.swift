@@ -135,6 +135,19 @@ final class FoundRowsTests {
         #expect(asked.all.suffix(3) == ["type: 3.1068559612 miles", "type: 3.1068559612 miles to km", "type: calc "])
     }
 
+    @Test(arguments: [
+        ("100₁₆", "0x100", "101₁₆"), ("FF₁₆", "0xFF", "100₁₆"), ("−101₂", "−0b101", nil), ("101₂", "0b101", "110₂"), ("100₈", "0o100", "101₈"),
+        ("11333311₇", "7#11333311", "7#11333312"), ("11₂ km", "0b11 km", nil), ("≈ 3.1 miles", "3.1 miles", nil), ("4", "4", "5"),
+    ] as [(String, String, String?)])
+    func anAnswerInAnotherBaseIsTypedSoItReadsBackAsTheSameNumber(result: String, typed: String, andOne: String?) throws {
+        let put = try #require(rows.actions(for: .calculator(expression: "1+1", result: result))?.compactMap(\.self).first { $0.title == "Put Answer in Search Field" })
+        put.run()
+        #expect(asked.all.last == "type: \(typed)")
+        if let andOne {
+            #expect(Calculator(locale: Locale(identifier: "en_US")).evaluatePreview(typed + " + 1")?.result == andOne)
+        }
+    }
+
     @Test func takingAnAnswerKeepsTheCalculationAndTypingItDoesNot() throws {
         rows.canPaste = { true }
         rows.pressPaste = { /* Nothing is pressed in a test. */ }

@@ -50,4 +50,13 @@ nonisolated extension Calculator {
         guard rest.first?.isWhitespace == true, !rest.contains(/\s[-−]?[0-9]/) else { return nil }
         return String(number)
     }
+
+    /// An answer as the search field takes it, to go on calculating. A number in another base is typed with the
+    /// base in front, 100₁₆ as 0x100: the small 16 after it would be read as two more digits.
+    static func typed(answer: String) -> String {
+        String(answer.trimmingPrefix("≈ ")).replacing(/([0-9A-Za-z][0-9A-Za-z.]*)([₀-₉]+)/) { number in
+            let base = String(number.2.map { CalculatorFormatter.subToAscii[$0] ?? $0 })
+            return (["2": "0b", "8": "0o", "16": "0x"][base] ?? "\(base)#") + number.1
+        }
+    }
 }

@@ -140,7 +140,7 @@ final class FoundRows {
         }
         return [
             ItemAction(title: String(localized: "Put Answer in Search Field", bundle: .floe, comment: "An action on a calculator answer: it replaces what was typed with the answer, to go on calculating with it."), symbol: "arrow.up.left", id: .answerToSearch) { [weak self] in
-                self?.typeQuery(String(result.trimmingPrefix("≈ ")))
+                self?.typeQuery(Calculator.typed(answer: result))
             },
             swap,
             listsHistory ? history : nil,
