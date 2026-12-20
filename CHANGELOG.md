@@ -34,6 +34,7 @@ these four.
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.
+- **Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions** in the main window; the input method handles them instead.
 
 ## [0.7.0] - 2026-12-10
 
