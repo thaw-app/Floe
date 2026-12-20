@@ -31,10 +31,23 @@ watched_tests() {
     kept=$(mktemp -d)
     local log="$kept/tests.log"
     "$@" > >(tee "$log") 2>&1 &
-    local tests=$! helper
+    local tests=$! helper peeks=0
     while kill -0 "$tests" 2>/dev/null; do
         sleep 5
         grep -q "Test run started" "$log" || continue
+        # Temporary: who holds the threads during a short silence. Taken out with the fix.
+        if ((peeks < 5)) && (($(date +%s) - $(stat -f %m "$log") > 6)); then
+            peeks=$((peeks + 1))
+            for helper in $(pgrep -f '\.xctest' || true); do
+                sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 ||
+                    sudo -n sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 || echo "PEEK: sample refused"
+                echo "PEEK $peeks of $helper:"
+                awk '/^Call graph:/{on=1; next} /^Total number in stack/{on=0} !on{next}
+                     /^ +[0-9]+ Thread_/{flush(); head=$0; n=0; next} {n++; last[n]=$0}
+                     function flush(   i, from) { if (head == "") return; print head; from = n > 16 ? n - 15 : 1; for (i = from; i <= n; i++) print last[i] }
+                     END{flush()}' "$kept/peek-$peeks-$helper.txt" 2>/dev/null | cut -c1-260 | head -700
+            done
+        fi
         (($(date +%s) - $(stat -f %m "$log") > quiet)) || continue
         say "The tests printed nothing for $quiet seconds. Where they stand:"
         for helper in $(pgrep -f '\.xctest' || true); do
