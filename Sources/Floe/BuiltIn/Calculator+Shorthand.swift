@@ -137,10 +137,10 @@ nonisolated extension Calculator {
 
     /// "200 + 10%" is 220 to the person typing it and 200.1 to fend, where a percent is a hundredth.
     /// A percentage added, taken off or multiplied in is one of what stands beside it, unless that is a percentage too.
-    private static func withPercentOfTheLeftSide(_ query: String) -> String {
+    static func withPercentOfTheLeftSide(_ query: String) -> String {
         let number = #"([0-9]+(?:\.[0-9]+)?)"#
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        if let added = trimmed.wholeMatch(of: /(.+?)\s*([+\-−])\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(added.1)) {
+        if let added = trimmed.wholeMatch(of: /(.+?)\s*([+\-−])\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(added.1)), !takesASign(added.1) {
             return "(\(added.1)) * (1 \(added.2 == "+" ? "+" : "-") \(added.3)/100)"
         }
         if let multiplied = trimmed.wholeMatch(of: /(.+?)\s*[*×]\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(multiplied.1)) {
@@ -176,12 +176,15 @@ nonisolated extension Calculator {
     /// "1e", as in "1e-3", and after a function, as in "cos -1", the sign belongs to the number it stands before.
     private static func endsAnAmount(_ text: Substring) -> Bool {
         let text = text.trimmingCharacters(in: .whitespaces)
-        guard let last = text.last else { return false }
-        let word = String(text.reversed().prefix { $0.isLetter || $0.isNumber }.reversed()).lowercased()
-        if word.wholeMatch(of: /[0-9.]*[0-9]e/) != nil || functions.contains(word) {
-            return false
-        }
+        guard let last = text.last, !takesASign(text[...]) else { return false }
         return last.isNumber || last.isLetter || ")%".contains(last)
+    }
+
+    /// Whether the sign after this text belongs to the number that follows: after "1e" and after a function.
+    private static func takesASign(_ text: Substring) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        let word = String(text.reversed().prefix { $0.isLetter || $0.isNumber }.reversed()).lowercased()
+        return word.wholeMatch(of: /[0-9.]*[0-9]e/) != nil || functions.contains(word)
     }
 
     private static let functions: Set = [

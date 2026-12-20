@@ -50,13 +50,18 @@ nonisolated extension Calculator {
     }
 
     /// fend has no cot, sec or csc, rounds to whole numbers only, and adds with a sign and not with sum().
+    /// A percentage in an argument is taken here: the brackets written around it hide it from the later reading.
     private static func withCallsFendLacks(_ query: String) -> String {
         var s = query
         for (name, inverse) in [("cot", "tan"), ("sec", "cos"), ("csc", "sin")] {
             s = rewritingCalls(of: name, in: s) { $0.count == 1 && !$0[0].isEmpty ? "(1 / \(inverse)(\($0[0])))" : nil }
         }
-        s = rewritingCalls(of: "round", in: s) { $0.count == 2 ? "(round((\($0[0])) * 10^(\($0[1]))) / 10^(\($0[1])))" : nil }
-        return rewritingCalls(of: "sum", in: s) { $0.count > 1 ? "(" + $0.map { "(\($0))" }.joined(separator: " + ") + ")" : nil }
+        s = rewritingCalls(of: "round", in: s) {
+            $0.count == 2 ? "(round((\(withPercentOfTheLeftSide($0[0]))) * 10^(\($0[1]))) / 10^(\($0[1])))" : nil
+        }
+        return rewritingCalls(of: "sum", in: s) {
+            $0.count > 1 ? "(" + $0.map { "(\(withPercentOfTheLeftSide($0)))" }.joined(separator: " + ") + ")" : nil
+        }
     }
 
     /// Each call of a function, name(a, b), replaced by what the closure makes of its arguments. A call the closure

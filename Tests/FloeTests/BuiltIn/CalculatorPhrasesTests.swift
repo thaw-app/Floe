@@ -44,6 +44,11 @@ struct CalculatorPhrasesTests {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
     }
 
+    @Test(arguments: [("round(100 + 10%, 2)", "110"), ("round(200 - 10%, 1)", "180"), ("sum(100 + 10%, 50)", "160"), ("sum(10, 50 * 10%)", "15"), ("sum(1e-1%, 2)", "200.1%"), ("round(1e-1%, 4)", "0.1%")])
+    func aPercentageInsideACallIsOfWhatStandsBesideIt(typed: String, answer: String) {
+        #expect(calculator.evaluatePreview(typed)?.result == answer)
+    }
+
     @Test func aCallWithNothingInItIsLeftAsItIs() {
         #expect(Calculator.withPhrasesRewritten("cot()") == "cot()")
         #expect(Calculator.withPhrasesRewritten("cot(1)") == "(1 / tan(1))")
