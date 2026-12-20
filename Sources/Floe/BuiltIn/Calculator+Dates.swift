@@ -149,8 +149,9 @@ nonisolated extension Calculator {
     /// A minus sign takes the second day from the first: "today - tomorrow" is -1 days, as fend writes it.
     private func between(_ asked: String) -> [FendSpan]? {
         guard let pair = asked.wholeMatch(of: Self.kept(/(?:(?:days\s+)?(?:from|between)\s+)?(.+?)\s+(-|−|to|until|till|and)\s+(.+)/)) else { return nil }
-        if let first = day(named: pair.1), let second = day(named: pair.3, from: first) ?? day(named: pair.3) {
-            let isTaken = pair.2 == "-" || pair.2 == "−"
+        let isTaken = pair.2 == "-" || pair.2 == "−"
+        // A range looks for its second day after the first. A day taken from another is found from today, as the first is.
+        if let first = day(named: pair.1), let second = (isTaken ? nil : day(named: pair.3, from: first)) ?? day(named: pair.3) {
             return isTaken ? counted(from: second, to: first) : counted(from: min(first, second), to: max(first, second))
         }
         let zone = calendar.timeZone

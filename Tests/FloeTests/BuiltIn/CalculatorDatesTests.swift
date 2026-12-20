@@ -55,7 +55,7 @@ struct CalculatorDatesTests {
     }
 
     @Test(arguments: [
-        ("today - tomorrow", "-1 days"), ("today − 2026-12-25", "-6 days"), ("tomorrow - today", "1 day"), ("today - today", "0 days"),
+        ("today - tomorrow", "-1 days"), ("today − 2026-12-25", "-6 days"), ("tomorrow - today", "1 day"), ("today - today", "0 days"), ("25 dec - 24 dec", "1 day"), ("3 jan - 25 dec", "9 days"),
         ("today to yesterday", "1 day"), ("days between tomorrow and today", "1 day"),
     ])
     func aMinusSignTakesTheSecondDayFromTheFirstAndTheOtherWordsCountTheDaysBetween(typed: String, answer: String) {
