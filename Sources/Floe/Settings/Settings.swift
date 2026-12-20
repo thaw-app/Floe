@@ -371,9 +371,7 @@ extension AppSettings {
 
     /// Replaces every setting with an exported copy and saves it, less the consent given here (`SettingsTransfer.keepingConsent`).
     func importJSON(_ data: Data) throws {
-        guard let stored = Self.read(SettingsTransfer.keepingConsent(data, of: self)) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
+        guard let stored = Self.read(SettingsTransfer.keepingConsent(data, of: self)) else { throw CocoaError(.fileReadCorruptFile) }
         apply(stored)
         save()
     }
