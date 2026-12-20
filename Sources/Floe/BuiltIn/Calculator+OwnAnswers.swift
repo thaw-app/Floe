@@ -31,7 +31,7 @@ nonisolated extension Calculator {
 
     /// "max(2 hours 30 min, 200 min)": fend compares nothing, but the sign of a difference says which is more.
     private func leastOrGreatest(_ typed: String) -> CalculationPreview? {
-        guard let call = typed.wholeMatch(of: /(?i)(min|max)\((.+)\)/) else { return nil }
+        guard let call = typed.wholeMatch(of: Self.kept(/(?i)(min|max)\((.+)\)/)) else { return nil }
         let wantsMost = call.1.lowercased() == "max"
         let candidates = arguments(of: call.2)
         guard candidates.count > 1, var best = candidates.first else { return nil }
@@ -47,7 +47,7 @@ nonisolated extension Calculator {
 
     /// "gcd(48, 18)" and "lcm(4, 6)", of whole numbers.
     private func commonDivisor(_ typed: String) -> CalculationPreview? {
-        guard let call = typed.wholeMatch(of: /(?i)(gcd|lcm)\((.+)\)/) else { return nil }
+        guard let call = typed.wholeMatch(of: Self.kept(/(?i)(gcd|lcm)\((.+)\)/)) else { return nil }
         let values = arguments(of: call.2).map { argument -> Int? in
             guard let value = number(of: argument), value == value.rounded(), abs(value) < 1_000_000_000 else { return nil }
             return NSDecimalNumber(decimal: abs(value)).intValue
@@ -75,7 +75,7 @@ nonisolated extension Calculator {
     /// "100 months in years and months", "90 seconds to mixed". Money is left out, since 78 pounds and the rest
     /// in euros is no answer.
     private func inSeveralUnits(_ typed: String) -> CalculationPreview? {
-        guard let asked = typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+(.+)/), Self.opensWithAQuantity(String(asked.1)) else { return nil }
+        guard let asked = typed.wholeMatch(of: Self.kept(/(?i)(.+?)\s+(?:to|in|as)\s+(.+)/)), Self.opensWithAQuantity(String(asked.1)) else { return nil }
         // The units stay as typed: to fend GiB is bytes and gib is bits.
         let isTimespan = ["mixed", "timespan"].contains(asked.2.lowercased())
         let units = isTimespan ? ["days", "hours", "minutes", "seconds"] : asked.2.split(separator: /(?i)\s+and\s+/).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -105,7 +105,7 @@ nonisolated extension Calculator {
     /// A decimal comma is read first, as fend's own sums have it read: "1,5 rem in px" where the region writes one.
     private func remAndPixels(_ typed: String) -> CalculationPreview? {
         let read = withDecimalCommasRead(typed)
-        guard let asked = read.wholeMatch(of: /(?i)([0-9]+(?:\.[0-9]+)?)\s*(r?em|px)\s+(?:to|in|as)\s+(r?em|px)/), let amount = Decimal(string: String(asked.1)) else { return nil }
+        guard let asked = read.wholeMatch(of: Self.kept(/(?i)([0-9]+(?:\.[0-9]+)?)\s*(r?em|px)\s+(?:to|in|as)\s+(r?em|px)/)), let amount = Decimal(string: String(asked.1)) else { return nil }
         let (from, to) = (asked.2.lowercased(), asked.3.lowercased())
         guard (from == "px") != (to == "px") else { return nil }
         let answer = from == "px" ? amount / 16 : amount * 16

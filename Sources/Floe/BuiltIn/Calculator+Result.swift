@@ -28,7 +28,7 @@ nonisolated extension Calculator {
         guard Self.numberAlone(in: result) != nil else { return nil }
         // The last "to", "in" or "as" parts them, so the unit of "1 in to cm" is the inch. In a chain, "1 m to cm
         // to mm", the first does, and the answer goes back to where it began.
-        let sources = [typed.wholeMatch(of: /(?i)(.+)\s+(?:to|in|as)\s+.+/)?.1, typed.wholeMatch(of: /(?i)(.+?)\s+(?:to|in|as)\s+.+/)?.1]
+        let sources = [typed.wholeMatch(of: Self.kept(/(?i)(.+)\s+(?:to|in|as)\s+.+/))?.1, typed.wholeMatch(of: Self.kept(/(?i)(.+?)\s+(?:to|in|as)\s+.+/))?.1]
         let asked = sources.compactMap { $0.flatMap { Self.unitAlone(in: String($0)) } }.first
         guard let unit = asked ?? (withMoneyConverted(typed) == nil ? nil : Self.unitAlone(in: typed)) else { return nil }
         return "\(result.trimmingPrefix("≈ ")) to \(unit)"
@@ -36,7 +36,7 @@ nonisolated extension Calculator {
 
     /// The unit of one number with one unit after it, "km" of "5 km". Nil for anything else.
     private static func unitAlone(in amount: String) -> String? {
-        guard let unit = amount.wholeMatch(of: /\s*[-−]?[0-9][0-9.,]*(?:[eE][+\-]?[0-9]+)?\s*(\D+)/)?.1 else { return nil }
+        guard let unit = amount.wholeMatch(of: kept(/\s*[-−]?[0-9][0-9.,]*(?:[eE][+\-]?[0-9]+)?\s*(\D+)/))?.1 else { return nil }
         let name = unit.trimmingCharacters(in: .whitespaces)
         return name.contains(/(?i)\s(?:to|in|as)\s/) ? nil : name
     }
@@ -45,7 +45,7 @@ nonisolated extension Calculator {
     /// Nil for a number alone, for one in another base, and for several numbers, such as "5 ft 10 in".
     static func numberAlone(in result: String) -> String? {
         let answer = result.trimmingPrefix("≈ ")
-        guard let number = answer.prefixMatch(of: /[-−]?[0-9][0-9.]*(?:[eE][+\-]?[0-9]+)?/)?.output else { return nil }
+        guard let number = answer.prefixMatch(of: Self.kept(/[-−]?[0-9][0-9.]*(?:[eE][+\-]?[0-9]+)?/))?.output else { return nil }
         let rest = answer[number.endIndex...]
         guard rest.first?.isWhitespace == true, !rest.contains(/\s[-−]?[0-9]/) else { return nil }
         return String(number)
@@ -56,14 +56,14 @@ nonisolated extension Calculator {
         if let number = numberAlone(in: result) {
             return number
         }
-        let money = result.trimmingPrefix("≈ ").wholeMatch(of: /([-−]?)[^0-9\s]*\p{Sc}\s?([0-9][0-9.]*)/)
+        let money = result.trimmingPrefix("≈ ").wholeMatch(of: Self.kept(/([-−]?)[^0-9\s]*\p{Sc}\s?([0-9][0-9.]*)/))
         return money.map { String($0.1 + $0.2) }
     }
 
     /// An answer as the search field takes it, to go on calculating. A number in another base is typed with the
     /// base in front, 100₁₆ as 0x100: the small 16 after it would be read as two more digits.
     static func typed(answer: String) -> String {
-        String(answer.trimmingPrefix("≈ ")).replacing(/([0-9A-Za-z][0-9A-Za-z.]*)([₀-₉]+)/) { number in
+        String(answer.trimmingPrefix("≈ ")).replacing(kept(/([0-9A-Za-z][0-9A-Za-z.]*)([₀-₉]+)/)) { number in
             let base = String(number.2.map { CalculatorFormatter.subToAscii[$0] ?? $0 })
             return (["2": "0b", "8": "0o", "16": "0x"][base] ?? "\(base)#") + number.1
         }

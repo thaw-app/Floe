@@ -22,9 +22,9 @@ nonisolated extension Calculator {
     func withMoneyConverted(_ query: String) -> String? {
         let amount: Substring
         let name: Substring
-        if let after = query.wholeMatch(of: /([0-9][0-9.,]*)\s*(\D+)/) {
+        if let after = query.wholeMatch(of: Self.kept(/([0-9][0-9.,]*)\s*(\D+)/)) {
             (amount, name) = (after.1, after.2)
-        } else if let before = query.wholeMatch(of: /([^0-9\s]*\p{Sc})\s*([0-9][0-9.,]*)/) {
+        } else if let before = query.wholeMatch(of: Self.kept(/([^0-9\s]*\p{Sc})\s*([0-9][0-9.,]*)/)) {
             // Only a symbol goes in front: "euro 2024" is a tournament.
             (amount, name) = (before.2, before.1)
         } else {
@@ -95,7 +95,7 @@ nonisolated extension Calculator {
         return CalculatorFormatter.replacePattern(query, pattern: "[0-9][0-9.,]*[0-9]") { groups in
             let number = groups[0]
             let parts = number.split(separator: ",", omittingEmptySubsequences: false)
-            let isGrouped: (Substring) -> Bool = { $0.wholeMatch(of: /[0-9]{1,3}(\.[0-9]{3})+/) != nil }
+            let isGrouped: (Substring) -> Bool = { $0.wholeMatch(of: Self.kept(/[0-9]{1,3}(\.[0-9]{3})+/)) != nil }
             switch parts.count {
             case 1 where number.count(where: { $0 == "." }) > 1 && isGrouped(parts[0]):
                 return number.replacing(".", with: "")
@@ -140,10 +140,10 @@ nonisolated extension Calculator {
     static func withPercentOfTheLeftSide(_ query: String) -> String {
         let number = #"([0-9]+(?:\.[0-9]+)?)"#
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        if let added = trimmed.wholeMatch(of: /(.+?)\s*([+\-−])\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(added.1)), !takesASign(added.1) {
+        if let added = trimmed.wholeMatch(of: Self.kept(/(.+?)\s*([+\-−])\s*([0-9]+(?:\.[0-9]+)?)\s*%/)), isAmount(String(added.1)), !takesASign(added.1) {
             return "(\(added.1)) * (1 \(added.2 == "+" ? "+" : "-") \(added.3)/100)"
         }
-        if let multiplied = trimmed.wholeMatch(of: /(.+?)\s*[*×]\s*([0-9]+(?:\.[0-9]+)?)\s*%/), isAmount(String(multiplied.1)) {
+        if let multiplied = trimmed.wholeMatch(of: Self.kept(/(.+?)\s*[*×]\s*([0-9]+(?:\.[0-9]+)?)\s*%/)), isAmount(String(multiplied.1)) {
             // Multiplying binds before adding: in "100 + 5 * 10%" the percentage is of the 5.
             let left = String(multiplied.1)
             let term = lastTerm(of: left)
@@ -184,7 +184,7 @@ nonisolated extension Calculator {
     private static func takesASign(_ text: Substring) -> Bool {
         let text = text.trimmingCharacters(in: .whitespaces)
         let word = String(text.reversed().prefix { $0.isLetter || $0.isNumber }.reversed()).lowercased()
-        return word.wholeMatch(of: /[0-9.]*[0-9]e/) != nil || functions.contains(word)
+        return word.wholeMatch(of: Self.kept(/[0-9.]*[0-9]e/)) != nil || functions.contains(word)
     }
 
     private static let functions: Set = [

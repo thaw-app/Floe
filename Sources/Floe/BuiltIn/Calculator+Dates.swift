@@ -53,13 +53,13 @@ nonisolated extension Calculator {
             return calendar.date(byAdding: .day, value: offset, to: today)
         }
         let reference = reference ?? today
-        if let iso = name.wholeMatch(of: /([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/) {
+        if let iso = name.wholeMatch(of: Self.kept(/([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/)) {
             return day(year: Int(iso.1), month: Int(iso.2) ?? 0, day: Int(iso.3) ?? 0, lookingBack: lookingBack, from: reference)
         }
         if let weekday = Self.place(of: name, in: Self.names.weekdays) {
             return calendar.nextDate(after: reference, matching: DateComponents(weekday: weekday + 1), matchingPolicy: .nextTime, direction: lookingBack ? .backward : .forward)
         }
-        let dated = name.wholeMatch(of: /(?:([0-9]{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)|([a-z]+)\s+([0-9]{1,2})(?:st|nd|rd|th)?|([a-z]+))(?:,?\s+([0-9]{4}))?/)
+        let dated = name.wholeMatch(of: Self.kept(/(?:([0-9]{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)|([a-z]+)\s+([0-9]{1,2})(?:st|nd|rd|th)?|([a-z]+))(?:,?\s+([0-9]{4}))?/))
         guard let dated, let month = Self.place(of: dated.2 ?? dated.3 ?? dated.5 ?? "", in: Self.names.months) else { return nil }
         return day(year: dated.6.flatMap { Int($0) }, month: month + 1, day: Int(dated.1 ?? dated.4 ?? "1") ?? 1, lookingBack: lookingBack, from: reference)
     }
@@ -79,9 +79,9 @@ nonisolated extension Calculator {
     private func daysCounted(_ asked: String) -> [FendSpan]? {
         let unit: Substring
         let other: Date?
-        if let apart = asked.wholeMatch(of: /(?:how many\s+)?(days|weeks|workdays|weekdays)\s+(until|till|to|before|since)\s+(.+)/) {
+        if let apart = asked.wholeMatch(of: Self.kept(/(?:how many\s+)?(days|weeks|workdays|weekdays)\s+(until|till|to|before|since)\s+(.+)/)) {
             (unit, other) = (apart.1, day(named: apart.3, lookingBack: apart.2 == "since"))
-        } else if let left = asked.wholeMatch(of: /(?:how many\s+)?(days|weeks|workdays|weekdays)\s+left\s+(?:in\s+)?(?:this\s+|the\s+)?(week|month|year)/) {
+        } else if let left = asked.wholeMatch(of: Self.kept(/(?:how many\s+)?(days|weeks|workdays|weekdays)\s+left\s+(?:in\s+)?(?:this\s+|the\s+)?(week|month|year)/)) {
             let spans: [Substring: Calendar.Component] = ["week": .weekOfYear, "month": .month, "year": .year]
             let whole = calendar.dateInterval(of: spans[left.2] ?? .month, for: today)
             (unit, other) = (left.1, whole.flatMap { calendar.date(byAdding: .day, value: -1, to: $0.end) })
@@ -112,13 +112,13 @@ nonisolated extension Calculator {
         var forward = true
         let count: Substring
         let unit: Substring?
-        if let apart = asked.wholeMatch(of: /([0-9]{1,6})\s*(day|week|month|year)s?\s+(ago|before|after|from)(?:\s+(.+))?/) {
+        if let apart = asked.wholeMatch(of: Self.kept(/([0-9]{1,6})\s*(day|week|month|year)s?\s+(ago|before|after|from)(?:\s+(.+))?/)) {
             guard (apart.3 == "ago") == (apart.4 == nil) else { return nil }
             (count, unit, forward) = (apart.1, apart.2, apart.3 == "after" || apart.3 == "from")
             start = apart.4.map { day(named: $0) } ?? today
-        } else if let ahead = asked.wholeMatch(of: /in\s+([0-9]{1,6})\s*(day|week|month|year)s?/) {
+        } else if let ahead = asked.wholeMatch(of: Self.kept(/in\s+([0-9]{1,6})\s*(day|week|month|year)s?/)) {
             (count, unit) = (ahead.1, ahead.2)
-        } else if let sum = asked.wholeMatch(of: /(.+?)\s*([+\-−])\s*([0-9]{1,6})\s*(?:(day|week|month|year)s?)?/) {
+        } else if let sum = asked.wholeMatch(of: Self.kept(/(.+?)\s*([+\-−])\s*([0-9]{1,6})\s*(?:(day|week|month|year)s?)?/)) {
             (count, unit, forward) = (sum.3, sum.4, sum.2 == "+")
             start = day(named: sum.1)
         } else {
@@ -132,13 +132,13 @@ nonisolated extension Calculator {
     /// "monday in 3 weeks" is the Monday of the week three weeks after this one. "week 44 2026" is that week's Monday.
     private func dayAsked(_ asked: String) -> [FendSpan]? {
         var found: Date?
-        if let later = asked.wholeMatch(of: /([a-z]+)\s+in\s+([0-9]{1,6})\s+weeks?/), let weekday = Self.place(of: later.1, in: Self.names.weekdays),
+        if let later = asked.wholeMatch(of: Self.kept(/([a-z]+)\s+in\s+([0-9]{1,6})\s+weeks?/)), let weekday = Self.place(of: later.1, in: Self.names.weekdays),
            let week = calendar.dateInterval(of: .weekOfYear, for: today)?.start
         {
             found = calendar.date(byAdding: .day, value: 7 * (Int(later.2) ?? 0) + (weekday + 6) % 7, to: week)
-        } else if let near = asked.wholeMatch(of: /(next|last)\s+([a-z]+)/), Self.place(of: near.2, in: Self.names.weekdays) != nil {
+        } else if let near = asked.wholeMatch(of: Self.kept(/(next|last)\s+([a-z]+)/)), Self.place(of: near.2, in: Self.names.weekdays) != nil {
             found = day(named: near.2, lookingBack: near.1 == "last")
-        } else if let numbered = asked.wholeMatch(of: /week\s+([0-9]{1,2})(?:,?\s+(?:of\s+)?([0-9]{4}))?/), let week = Int(numbered.1), (1 ... 53).contains(week) {
+        } else if let numbered = asked.wholeMatch(of: Self.kept(/week\s+([0-9]{1,2})(?:,?\s+(?:of\s+)?([0-9]{4}))?/)), let week = Int(numbered.1), (1 ... 53).contains(week) {
             let year = numbered.2.flatMap { Int($0) } ?? calendar.component(.yearForWeekOfYear, from: today)
             found = calendar.date(from: DateComponents(weekday: 2, weekOfYear: week, yearForWeekOfYear: year))
         }
@@ -148,7 +148,7 @@ nonisolated extension Calculator {
     /// "25 dec to 3 jan" in days, and "10pm to 2am" in hours and minutes, on the next day when the second comes first.
     /// A minus sign takes the second day from the first: "today - tomorrow" is -1 days, as fend writes it.
     private func between(_ asked: String) -> [FendSpan]? {
-        guard let pair = asked.wholeMatch(of: /(?:(?:days\s+)?(?:from|between)\s+)?(.+?)\s+(-|−|to|until|till|and)\s+(.+)/) else { return nil }
+        guard let pair = asked.wholeMatch(of: Self.kept(/(?:(?:days\s+)?(?:from|between)\s+)?(.+?)\s+(-|−|to|until|till|and)\s+(.+)/)) else { return nil }
         if let first = day(named: pair.1), let second = day(named: pair.3, from: first) ?? day(named: pair.3) {
             let isTaken = pair.2 == "-" || pair.2 == "−"
             return isTaken ? counted(from: second, to: first) : counted(from: min(first, second), to: max(first, second))

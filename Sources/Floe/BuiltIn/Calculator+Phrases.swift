@@ -22,19 +22,19 @@ nonisolated extension Calculator {
     private static func withWordsAsOperators(_ query: String) -> String {
         var s = query
         for (words, function) in [("square root", "sqrt"), ("cube root", "cbrt")] {
-            s = s.replacingOccurrences(of: #"(?i)\b\#(words) of\s+([0-9.]+)"#, with: "\(function)($1)", options: .regularExpression)
+            s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)\b\#(words) of\s+([0-9.]+)"#) { "\(function)(\($0[1]))" }
             // Before a bracket the word becomes the call, which ends where the bracket does.
-            s = s.replacingOccurrences(of: #"(?i)\b\#(words) of\s*(?=\()"#, with: function, options: .regularExpression)
+            s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)\b\#(words) of\s*(?=\()"#) { _ in function }
         }
         for (words, sign) in [("plus", "+"), ("minus", "-"), ("times|multiplied by", "*"), ("divided by", "/"), ("to the power of|power", "^")] {
-            s = s.replacingOccurrences(of: #"(?i)(?<=[0-9)%\p{L}])\s+(?:\#(words))\s+(?=[-(.0-9]|\p{L}+\()"#, with: " \(sign) ", options: .regularExpression)
+            s = CalculatorFormatter.replacePattern(s, pattern: #"(?i)(?<=[0-9)%\p{L}])\s+(?:\#(words))\s+(?=[-(.0-9]|\p{L}+\()"#) { _ in " \(sign) " }
         }
         return s
     }
 
     /// "half of 80". It comes after the rounding, which takes the half of "half of 80 to nearest ten" itself.
     private static func withHalfTaken(_ query: String) -> String {
-        guard let half = query.wholeMatch(of: /(?i)half of\s+(.+)/) else { return query }
+        guard let half = query.wholeMatch(of: kept(/(?i)half of\s+(.+)/)) else { return query }
         return "(\(half.1)) / 2"
     }
 
@@ -45,7 +45,7 @@ nonisolated extension Calculator {
     ]
 
     private static func withNearestRounded(_ query: String) -> String {
-        guard let asked = query.wholeMatch(of: /(?i)(.+?)\s+to\s+(?:the\s+)?nearest\s+(\w+)/), let step = steps[asked.2.lowercased()] else { return query }
+        guard let asked = query.wholeMatch(of: kept(/(?i)(.+?)\s+to\s+(?:the\s+)?nearest\s+(\w+)/)), let step = steps[asked.2.lowercased()] else { return query }
         return "round((\(withHalfTaken(String(asked.1)))) / \(step)) * \(step)"
     }
 
@@ -67,7 +67,7 @@ nonisolated extension Calculator {
     /// Each call of a function, name(a, b), replaced by what the closure makes of its arguments. A call the closure
     /// answers nil for, or one whose bracket is still open, stays as typed.
     static func rewritingCalls(of name: String, in text: String, with rewrite: ([String]) -> String?) -> String {
-        guard let call = text.range(of: #"(?i)\b\#(name)\("#, options: .regularExpression),
+        guard let call = CalculatorFormatter.firstRange(of: #"(?i)\b\#(name)\("#, in: text),
               let (arguments, end) = arguments(in: text, from: call.upperBound)
         else { return text }
         let inner = arguments.map { rewritingCalls(of: name, in: $0, with: rewrite) }
@@ -101,21 +101,21 @@ nonisolated extension Calculator {
 
     /// "13:24 min/mile in mph": a pace is the time a distance takes, and the speed is the distance over that time.
     private static func withPaceAsSpeed(_ query: String) -> String {
-        guard let pace = query.wholeMatch(of: /(?i)([0-9]+):([0-9]{2})\s*(?:min)?\s*\/\s*(mile|mi|km)\s+(?:to|in|as)\s+(.+)/) else { return query }
+        guard let pace = query.wholeMatch(of: kept(/(?i)([0-9]+):([0-9]{2})\s*(?:min)?\s*\/\s*(mile|mi|km)\s+(?:to|in|as)\s+(.+)/)) else { return query }
         let distance = pace.3.lowercased() == "km" ? "km" : "mile"
         return "1 \(distance) / ((\(pace.1) + \(pace.2)/60) min) to \(pace.4)"
     }
 
     /// "20% off 80", "15% tip on $80", "5 as % of 20", "1/8 is what %".
     private static func withPercentPhrases(_ query: String) -> String {
-        if let change = query.wholeMatch(of: /(?i)([0-9]+(?:\.[0-9]+)?)\s*%\s+(off|decrease from|discount on|less than|increase from|increase on|tip on|more than)\s+(.+)/) {
+        if let change = query.wholeMatch(of: kept(/(?i)([0-9]+(?:\.[0-9]+)?)\s*%\s+(off|decrease from|discount on|less than|increase from|increase on|tip on|more than)\s+(.+)/)) {
             let takesOff = ["off", "decrease from", "discount on", "less than"].contains(change.2.lowercased())
             return "\(change.3) \(takesOff ? "-" : "+") \(change.1)%"
         }
-        if let share = query.wholeMatch(of: /(?i)(.+?)\s+(?:as|is what)\s+(?:a\s+)?(?:%|percent|percentage)\s+of\s+(.+)/) {
+        if let share = query.wholeMatch(of: Self.kept(/(?i)(.+?)\s+(?:as|is what)\s+(?:a\s+)?(?:%|percent|percentage)\s+of\s+(.+)/)) {
             return "(\(share.1)) / (\(share.2)) to %"
         }
-        if let share = query.wholeMatch(of: /(?i)(.+?)\s+(?:as|is what)\s+(?:a\s+)?(?:%|percent|percentage)/) {
+        if let share = query.wholeMatch(of: Self.kept(/(?i)(.+?)\s+(?:as|is what)\s+(?:a\s+)?(?:%|percent|percentage)/)) {
             return "(\(share.1)) to %"
         }
         return query
