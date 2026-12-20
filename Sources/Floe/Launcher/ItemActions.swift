@@ -58,6 +58,10 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let configureExtension = ActionID(floe: "configureExtension")
     static let toggleFavorite = ActionID(floe: "toggleFavorite")
     static let hideFromSearch = ActionID(floe: "hideFromSearch")
+    static let pasteAnswer = ActionID(floe: "pasteAnswer")
+    static let copyNumber = ActionID(floe: "copyNumber")
+    static let copyCalculation = ActionID(floe: "copyCalculation")
+    static let answerToSearch = ActionID(floe: "answerToSearch")
     /// The Open With submenu itself.
     static let openWith = ActionID(floe: "openWith")
 

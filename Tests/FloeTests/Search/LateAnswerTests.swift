@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 @testable import Floe
+import Synchronization
 import Testing
 
 /// The calculator and the dictionary as the late answers the root search starts, read and cancels alike.
@@ -25,6 +26,23 @@ struct LateAnswerTests {
         late.cancel()
         late.answer(into: &context)
         #expect(context.calculation == nil)
+    }
+
+    /// "days until friday" has another answer tomorrow, when the launcher opens on an empty search again.
+    @Test func theCalculatorWorksOutTheSameQueryAgainAfterACancel() async {
+        let asked = Mutex(0)
+        let late: any LateAnswer = CalculatorSearch(evaluate: { _ in
+            asked.withLock { $0 += 1 }
+            return CalculationPreview(result: "6 days")
+        })
+        for _ in 0 ..< 2 {
+            late.start(SearchContext(query: "days until friday")) {
+                // Nothing is drawn here.
+            }
+            await late.settled()
+            late.cancel()
+        }
+        #expect(asked.withLock { $0 } == 2)
     }
 
     @Test func theDictionaryShowsASpinnerUntilItsEntriesAreIn() async {

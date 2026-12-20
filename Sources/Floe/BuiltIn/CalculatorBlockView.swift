@@ -28,7 +28,7 @@ struct CalculatorBlockView: View {
         if lower.contains("%") {
             return String(localized: "Percentage", bundle: .floe, comment: "A label on the calculator result that says what kind of calculation it is.")
         }
-        if lower.range(of: #"\b(to|in|of|into|as)\b"#, options: .regularExpression) != nil {
+        if lower.range(of: #"\b(to|in|of|into|as)\b"#, options: .regularExpression) != nil || Calculator.shared.withMoneyConverted(expr) != nil {
             return String(localized: "Conversion", bundle: .floe, comment: "A label on the calculator result that says what kind of calculation it is.")
         }
         if Calculator.shared.isNonBaseTenNumber(expr) {

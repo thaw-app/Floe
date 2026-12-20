@@ -41,27 +41,43 @@ final nonisolated class Calculator: @unchecked Sendable {
     private let lock = NSLock()
     private var context: FendContext?
     /// The last text asked about and its answer: two search providers ask about the same text on every keystroke.
-    private var remembered: (query: String, preview: CalculationPreview?)?
+    /// The day goes with it, since "days until friday" has another answer tomorrow.
+    private var remembered: (query: String, preview: CalculationPreview?, day: Date)?
     private let rememberedLock = NSLock()
-    /// The currencies the calculator has rates for and the day they are from. Read under `rememberedLock`.
-    private var exchange: (codes: Set<String>, date: String?)?
+    /// The currencies the calculator has rates for, what each is called, and the day the rates are from.
+    /// Read under rememberedLock.
+    private var exchange: (codes: Set<String>, names: [String: Set<String>], date: String?)?
+    /// How many times the rates were set, so an answer worked out with the rates before is not remembered.
+    /// Read under rememberedLock.
+    private var ratesSet = 0
 
     /// What day it is, which a test sets.
     let now: @Sendable () -> Date
+    /// The region, for how it writes numbers and which currency is its own. A test sets it.
+    let locale: Locale
 
-    init(now: @escaping @Sendable () -> Date = { Date() }) {
+    init(now: @escaping @Sendable () -> Date = { Date() }, locale: Locale = .autoupdatingCurrent) {
         self.context = try? FendContext()
         self.now = now
+        self.locale = locale
     }
 
     /// Gives the calculator its exchange rates, by currency code against one base currency, or takes them away
     /// with an empty table. The answer remembered from before is forgotten: it may have been "no rates".
     func setExchangeRates(_ rates: [String: Double], date: String? = nil) {
         lock.withLock { context?.setExchangeRates(rates) }
+        let codes = Set(rates.keys)
+        let names = Self.currencyNames(of: codes, locale: locale)
         rememberedLock.withLock {
             remembered = nil
-            exchange = rates.isEmpty ? nil : (Set(rates.keys), date)
+            ratesSet += 1
+            exchange = rates.isEmpty ? nil : (codes, names, date)
         }
+    }
+
+    /// The currencies a name or a symbol stands for, among those the rates have. None without rates.
+    func currencies(called name: String) -> Set<String> {
+        rememberedLock.withLock { exchange?.names[name] } ?? []
     }
 
     /// The day the rates are from, when the answer is an amount of money: it names a currency the rates have.
@@ -72,16 +88,39 @@ final nonisolated class Calculator: @unchecked Sendable {
         return words.contains { exchange.codes.contains($0) } ? date : nil
     }
 
+    /// What fend answers a sum with, piece by piece. Empty when it has no answer.
+    func spans(of expression: String) -> [FendSpan] {
+        let normalized = normalizeExpressionForEvaluation(expression)
+        return lock.withLock {
+            guard let context else { return [] }
+            let clock = ContinuousClock()
+            let started = clock.now
+            let quick = context.preview(normalized)
+            // A preview says nothing when the answer is what was typed, such as 5: the whole answer is asked for
+            // then, unless the preview ran out of time, or the sum would set a variable for the sums after it.
+            guard quick.isEmpty, clock.now - started < Self.interruptedPreviewFloor, !normalized.contains("=") else { return quick.spans }
+            return (try? context.evaluate(normalized) as FendResult)?.spans ?? []
+        }
+    }
+
     /// Evaluates the query for live preview in the search launcher.
     /// Returns `nil` if the query does not appear to be a calculation request or if it fails evaluation.
     /// Returns `CalculationPreview(result: "", error: ...)` for incomplete expressions, invalid unit conversions, or timeouts so the calculator block stays visible.
     func evaluatePreview(_ query: String) -> CalculationPreview? {
-        let last = rememberedLock.withLock { remembered }
-        if let last, last.query == query {
+        let (last, rates) = rememberedLock.withLock { (remembered, ratesSet) }
+        let day = Calendar.current.startOfDay(for: now())
+        if let last, last.query == query, last.day == day {
             return last.preview
         }
-        let preview = computePreview(query)
-        rememberedLock.withLock { remembered = (query, preview) }
+        let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        // "4:00 PT in UTC" is a clock somewhere else, and four pints to fend.
+        let isAClock = WorldTime.rowWithoutKeyword(for: typed) != nil
+        let preview = isAClock ? nil : ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
+        rememberedLock.withLock {
+            if ratesSet == rates {
+                remembered = (query, preview, day)
+            }
+        }
         return preview
     }
 
@@ -111,7 +150,7 @@ final nonisolated class Calculator: @unchecked Sendable {
     }
 
     /// An answer as the preview holds it: the text to copy and the text to draw, from the same spans.
-    private static func shown(_ spans: [FendSpan], for query: String) -> CalculationPreview {
+    static func shown(_ spans: [FendSpan], for query: String) -> CalculationPreview {
         CalculationPreview(
             result: formatResult(spans: spans, query: query),
             spans: spans,

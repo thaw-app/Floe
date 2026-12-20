@@ -173,6 +173,11 @@ nonisolated extension CalculatorFormatter {
         return result + source.substring(from: end)
     }
 
+    /// Where a pattern first matches in a text, with the pattern compiled once as for replacePattern.
+    static func firstRange(of pattern: String, in text: String) -> Range<String.Index>? {
+        compiledPattern(pattern)?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)).flatMap { Range($0.range, in: text) }
+    }
+
     /// The patterns handed to `replacePattern` are fixed strings, so each is compiled once. It stays
     /// NSRegularExpression: Swift's own regex has no lookbehind, which five of the patterns need.
     private static let compiledPatterns = TimedCache<String, NSRegularExpression?>()

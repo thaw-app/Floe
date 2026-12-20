@@ -25,6 +25,7 @@ struct PrivacySettingsPane: View {
     private let permissions: AppPermissions
     private let usage: UsageStore
     private let receipts: ReceiptStore
+    private let calculations: CalculatorHistory
     @State private var forgotSearches = false
     @State private var forgotReceipts = false
     @State private var tab = PrivacyTab.access
@@ -35,6 +36,7 @@ struct PrivacySettingsPane: View {
         permissions = stores.permissions
         usage = stores.usage
         receipts = stores.receipts
+        calculations = stores.calculations
     }
 
     var body: some View {
@@ -126,6 +128,7 @@ struct PrivacySettingsPane: View {
                     settings.remembersSearches = remembers
                     if !remembers {
                         usage.forgetQueries()
+                        calculations.forget()
                     }
                 }
             )) {
@@ -135,6 +138,7 @@ struct PrivacySettingsPane: View {
             LabeledContent("Remembered searches") {
                 Button("Forget Them") {
                     usage.forgetQueries()
+                    calculations.forget()
                     forgotSearches = true
                 }
                 .buttonStyle(.settingsGlass)
