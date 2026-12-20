@@ -31,21 +31,16 @@ watched_tests() {
     kept=$(mktemp -d)
     local log="$kept/tests.log"
     "$@" > >(tee "$log") 2>&1 &
-    local tests=$! helper peeks=0
+    local tests=$! helper peek peeks=0 peeked=0 status=0
     while kill -0 "$tests" 2>/dev/null; do
-        sleep 5
+        sleep 1
         grep -q "Test run started" "$log" || continue
-        # Temporary: who holds the threads during a short silence. Taken out with the fix.
-        if ((peeks < 5)) && (($(date +%s) - $(stat -f %m "$log") > 6)); then
-            peeks=$((peeks + 1))
+        # Temporary: who holds the shared threads during a short silence. Taken out with the fix.
+        if ((peeks < 4)) && (($(date +%s) - $(stat -f %m "$log") >= 4)) && (($(date +%s) - peeked >= 6)); then
+            peeks=$((peeks + 1)) peeked=$(date +%s)
             for helper in $(pgrep -f '\.xctest' || true); do
                 sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 ||
-                    sudo -n sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 || echo "PEEK: sample refused"
-                echo "PEEK $peeks of $helper:"
-                awk '/^Call graph:/{on=1; next} /^Total number in stack/{on=0} !on{next}
-                     /^ +[0-9]+ Thread_/{flush(); head=$0; n=0; next} {n++; last[n]=$0}
-                     function flush(   i, from) { if (head == "") return; print head; from = n > 16 ? n - 15 : 1; for (i = from; i <= n; i++) print last[i] }
-                     END{flush()}' "$kept/peek-$peeks-$helper.txt" 2>/dev/null | cut -c1-260 | head -700
+                    sudo -n sample "$helper" 1 -file "$kept/peek-$peeks-$helper.txt" >/dev/null 2>&1 || true
             done
         fi
         (($(date +%s) - $(stat -f %m "$log") > quiet)) || continue
@@ -59,7 +54,16 @@ watched_tests() {
         kill "$tests" 2>/dev/null || true
         return 1
     done
-    wait "$tests"
+    wait "$tests" || status=$?
+    for peek in "$kept"/peek-*.txt; do
+        [[ -f "$peek" ]] || continue
+        echo "PEEK $(basename "$peek") taken at $(stat -f %Sm -t %H:%M:%S "$peek"):"
+        awk '/^Call graph:/{on=1; next} /^Total number in stack/{on=0} !on{next}
+             /^ +[0-9]+ Thread_/{flush(); keep = ($0 ~ /cooperative|main-thread/); head=$0; n=0; next} keep{n++; last[n]=$0}
+             function flush(   i, from) { if (!keep || head == "") return; print head; from = n > 14 ? n - 13 : 1; for (i = from; i <= n; i++) print last[i] }
+             END{flush()}' "$peek" | cut -c1-240
+    done
+    return "$status"
 }
 
 say "Swift tests…"
