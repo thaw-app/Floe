@@ -48,13 +48,15 @@ struct SessionGridTests {
     @Test func aTileWithNoTitleIsSaidByItsTooltipOrItsEmoji() {
         let contents: [Any] = [
             "🍎", ["value": "icon:Star", "tooltip": "Favorites"], "icon:Trash", "🍐", ["value": "🍊", "tooltip": ""], ["source": "🍋"],
+            ["source": ["light": "🍇", "dark": "🫐"]],
         ]
-        render("Grid", count: 6) { ["content": contents[$0 - 1]] }
+        render("Grid", count: 7) { ["content": contents[$0 - 1], "title": $0 == 4 ? " " : ""] }
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["Favorites"])
         #expect(heard { _ = session.stepInGrid(by: 1) } == [], "a symbol's name is not words")
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍐"])
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍊"], "an empty tooltip says nothing, so the emoji is said")
         #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍋"])
+        #expect(heard { _ = session.stepInGrid(by: 1) } == ["🍇"])
     }
 
     @Test func aRenderThatLeftFewerRowsDoesNotMakeTheLastOneSaidAgain() {
