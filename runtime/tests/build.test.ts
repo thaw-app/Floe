@@ -157,7 +157,8 @@ describe("fingerprint", () => {
       process.env.NODE_ENV = "production";
       expect(fingerprint(entry)).not.toBe(development);
     } finally {
-      process.env.NODE_ENV = mode;
+      if (mode === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = mode;
     }
   });
 
