@@ -184,7 +184,9 @@ struct ClipboardHistoryView: View {
                     KeyCapView(systemImage: "pin")
                 }
                 ShortcutHintButton(title: ClipboardRow.deleteTitle) { clipboard.delete(entry) } hint: {
-                    KeyCapView(text: "⌫")
+                    if clipboard.hasDeleteShortcut {
+                        KeyCapView(text: "⌫")
+                    }
                 }
                 if entry.namesQuickLookFiles {
                     ShortcutHintButton(title: String(localized: "Quick Look", bundle: .floe, comment: "A button that previews the copied files.")) { clipboard.preview(entry) } hint: {

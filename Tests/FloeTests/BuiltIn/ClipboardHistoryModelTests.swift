@@ -33,10 +33,10 @@ final class ClipboardHistoryModelTests {
         return ClipboardHistoryModel(usage: UsageStore(defaults: scratch)) { [store] in store }
     }
 
-    private func key(_ code: UInt16, characters: String = "", flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    private func key(_ code: UInt16, characters: String = "", flags: NSEvent.ModifierFlags = [], isRepeat: Bool = false) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
-            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: code
         ))
     }
 
@@ -114,6 +114,27 @@ final class ClipboardHistoryModelTests {
         #expect(try model.handleKey(key(51), []))
         #expect(model.filteredEntries().map(\.text) == ["gamma", "beta"])
         #expect(model.selection == 1)
+    }
+
+    @Test func deleteEditsTheSearchEvenAfterMovingTheSelection() async throws {
+        let model = await makeModel()
+        let backspace = try key(51)
+        model.query = "a"
+
+        #expect(!model.handleKey(backspace, []))
+        #expect(try model.handleKey(key(125), []))
+        #expect(!model.handleKey(backspace, []))
+        #expect(store.entries.count == 3)
+    }
+
+    @Test func repeatedAndModifiedDeleteStayWithTheSearchFieldWhenItIsEmpty() async throws {
+        let model = await makeModel()
+        model.query = "a"
+        model.query = ""
+
+        #expect(try !model.handleKey(key(51, isRepeat: true), []))
+        #expect(try !model.handleKey(key(51, flags: .option), .option))
+        #expect(store.entries.count == 3)
     }
 
     @Test func aCopyArrivingWhileTheListIsOpenLeavesTheSelectionOnTheSameCopy() async {
