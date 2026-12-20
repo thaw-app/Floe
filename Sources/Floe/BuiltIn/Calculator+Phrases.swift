@@ -69,13 +69,14 @@ nonisolated extension Calculator {
     }
 
     /// Each call of a function, name(a, b), replaced by what the closure makes of its arguments. A call the closure
-    /// answers nil for, or one whose bracket is still open, stays as typed.
+    /// answers nil for stays as typed around what was rewritten inside it, and one whose bracket is still open as typed.
     static func rewritingCalls(of name: String, in text: String, with rewrite: ([String]) -> String?) -> String {
         guard let call = CalculatorFormatter.firstRange(of: #"(?i)\b\#(name)\("#, in: text),
               let (arguments, end) = arguments(in: text, from: call.upperBound)
         else { return text }
         let inner = arguments.map { rewritingCalls(of: name, in: $0, with: rewrite) }
-        let written = rewrite(inner) ?? String(text[call.lowerBound ..< end])
+        let typed = inner == arguments ? String(text[call.lowerBound ..< end]) : text[call] + inner.joined(separator: ", ") + ")"
+        let written = rewrite(inner) ?? typed
         return text[..<call.lowerBound] + written + rewritingCalls(of: name, in: String(text[end...]), with: rewrite)
     }
 

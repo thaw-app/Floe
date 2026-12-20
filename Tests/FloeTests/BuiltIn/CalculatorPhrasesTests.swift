@@ -36,7 +36,8 @@ struct CalculatorPhrasesTests {
     }
 
     @Test(arguments: [
-        ("round(123.456, -1)", "120"), ("round(23.456, 1)", "23.5"), ("round(round(2.344, 2), 1)", "2.3"), ("round(2.5)", "3"),
+        ("round(123.456, -1)", "120"), ("round(23.456, 1)", "23.5"), ("round(round(2.344, 2), 1)", "2.3"), ("round(2.5)", "3"), ("round(round(2.345, 2))", "2"),
+        ("cot(round(1.234, 1))", "≈ 0.3887795694"), ("round(1.23456, round(3.14, 0))", "1.235"),
         ("sum(1, 2, 3)", "6"), ("sec(0)", "1"), ("square root of 1e6", "1000"), ("cube root of 2.7e1", "3"), ("3.14159 to nearest hundredth", "3.14"), ("3.3 to nearest quarter", "3.25"),
         ("1234 to the nearest hundred", "1200"), ("47 to nearest tens", "50"), ("3.14159 to nearest hundredths", "3.14"), ("10 min", "10 mins"),
     ])
