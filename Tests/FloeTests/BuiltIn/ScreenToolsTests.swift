@@ -27,8 +27,8 @@ import Vision
         return try #require(rep.cgImage)
     }
 
-    /// Whether this Mac is a virtual one, as the ones CI runs on are. Vision has no text model there, and asking it
-    /// for text stops every test for most of a minute, and now and then for good.
+    /// Whether this Mac is a virtual one, as the ones CI runs on are. Asking Vision anything there stops every test
+    /// for most of a minute, and now and then for good.
     private nonisolated static let isVirtualMac: Bool = {
         var present: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -51,13 +51,17 @@ import Vision
 
     // MARK: QR codes
 
-    @Test func aCodeMadeFromATextReadsBackAsThatText() async throws {
-        let text = "https://github.com/thaw-app/Floe?ref=qr&x=ñ"
-        let image = try #require(ScreenTools.qrCode(for: text))
+    @Test func aCodeIsASquareLargeEnoughToScan() throws {
+        let image = try #require(ScreenTools.qrCode(for: "https://github.com/thaw-app/Floe?ref=qr&x=ñ"))
         #expect(image.width == image.height)
         #expect(image.width >= 300)
-        // The codes alone: the text around them is not what is checked here, and a virtual Mac must not be asked for it.
-        let reading = await ScreenReading(codes: ScreenTools.codes(in: image))
+    }
+
+    @Test(.enabled(if: !isVirtualMac, "Vision stops the tests on a virtual Mac"))
+    func aCodeMadeFromATextReadsBackAsThatText() async throws {
+        let text = "https://github.com/thaw-app/Floe?ref=qr&x=ñ"
+        let image = try #require(ScreenTools.qrCode(for: text))
+        let reading = await ScreenTools.read(image)
         #expect(reading.codes == [text])
         #expect(ScreenTools.copied(from: reading)?.text == text)
         #expect(ScreenTools.copied(from: reading)?.line == "Copied what the code says")
@@ -70,7 +74,7 @@ import Vision
 
     // MARK: Text
 
-    @Test(.enabled(if: !isVirtualMac, "Vision has no text model on a virtual Mac"))
+    @Test(.enabled(if: !isVirtualMac, "Vision stops the tests on a virtual Mac"))
     func textInAPictureIsReadAndAPictureWithNoneGivesNothing() async throws {
         let image = try picture(of: "Floe reads 2026")
         // A Mac of its own can be without the text model too; there is nothing to check there.
