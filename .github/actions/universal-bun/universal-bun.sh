@@ -9,9 +9,9 @@
 set -euo pipefail
 
 # Bump all three together, and the bun-version the workflows install for their own steps.
-VERSION="1.4.3"
-SHA256_AARCH64="80afd4c069b46a6fa8f3ec520bebc750a7843e4a8d5b9583d29ad436c00a3403"
-SHA256_X64="62660e6438eb872278877acca77e1152d5d031324df368d4a81b428211489d2d"
+VERSION="1.5.0"
+SHA256_AARCH64="f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67"
+SHA256_X64="02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5"
 
 OUTPUT="${1:?usage: universal-bun.sh <output>}"
 
