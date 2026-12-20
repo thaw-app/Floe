@@ -2531,6 +2531,9 @@
     "Incompatible unit conversion." : {
       "comment" : "A calculator error."
     },
+    "Input Source" : {
+
+    },
     "Install" : {
       "comment" : "A button that installs an extension."
     },
@@ -4285,6 +4288,9 @@
     "Select a copy to preview it" : {
 
     },
+    "Select an ASCII-capable keyboard input source each time the launcher opens, instead of keeping the active input method." : {
+
+    },
     "Select an extension to see its details." : {
 
     },
@@ -4613,6 +4619,9 @@
     },
     "Swap Units" : {
       "comment" : "An action on a conversion, such as 5 km to miles: it asks the other way, miles to km."
+    },
+    "Switch to ASCII when opening Floe" : {
+
     },
     "Switch to Tab" : {
 
@@ -5580,6 +5589,9 @@
     },
     "arrows, up, down" : {
       "comment" : "Words that find the arrow keys setting in the settings search, separated by commas."
+    },
+    "ascii, ime, input source, keyboard layout, english, latin" : {
+      "comment" : "Words that find the ASCII input source setting in the settings search, separated by commas."
     },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
