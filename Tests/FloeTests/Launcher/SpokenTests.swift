@@ -40,6 +40,7 @@ struct SpokenTests {
         #expect(toast(1, "animated", "10%").isSaid(after: done))
         #expect(toast(1, "animated", "Loading").isSaid(after: toast(1, "animated", "")), "its first words")
         #expect(done.isSaid(after: toast(1, "animated", "Done")), "progress that ended, in the words it had")
+        #expect(!toast(1, "animated", "").isSaid(after: toast(1, "animated", "")), "still no words")
     }
 
     @Test(arguments: [

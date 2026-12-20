@@ -29,6 +29,8 @@ struct PropFormatTests {
         #expect(PropFormat.iconName(of: ["icon": "icon:Star", "tooltip": "Favorite", "tag": ["value": "new"]]) == nil)
         #expect(PropFormat.iconName(of: ["icon": "icon:Star", "tooltip": "Due", "date": "2026-01-02T03:04:05Z"]) == nil)
         #expect(PropFormat.iconName(of: ["icon": "icon:Star", "tooltip": " "]) == nil)
+        #expect(PropFormat.iconName(of: ["icon": "icon:Star", "tooltip": "Favorite", "text": "", "tag": ["value": " "]]) == "Favorite")
+        #expect(PropFormat.iconName(of: ["icon": "icon:Star", "tooltip": "Count", "text": 0]) == nil, "a zero is read")
         #expect(PropFormat.iconName(of: ["icon": "icon:Star"]) == nil)
     }
 

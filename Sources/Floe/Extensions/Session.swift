@@ -32,7 +32,7 @@ struct ToastState: Equatable {
     func isSaid(after shown: ToastState?) -> Bool {
         guard let shown, shown.id == id else { return true }
         // Progress that opened with no words yet is said when its first words come.
-        return style == "animated" ? shown.style != "animated" || shown.line.isEmpty : shown.line != line || shown.style != style
+        return style == "animated" ? shown.style != "animated" || (shown.line.isEmpty && !line.isEmpty) : shown.line != line || shown.style != style
     }
 }
 

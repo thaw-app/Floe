@@ -102,13 +102,13 @@ extension ExtensionSession {
         selection = index
         if let node = selectedRow?.node, node.id != before {
             let title = node.string("title") ?? ""
-            Spoken.row(title.isEmpty ? node.contentName : title, node.string("subtitle"))
+            Spoken.row(title.allSatisfy(\.isWhitespace) ? node.contentName : title, node.string("subtitle"))
         }
     }
 }
 
 private extension Node {
-    /// What a Grid tile with no title shows, in words: its tooltip, or the emoji it is.
+    /// What a Grid tile with no title shows, in words: its tooltip, or the emoji or two letters drawn in it.
     var contentName: String? {
         if let tooltip = (props["content"] as? [String: Any])?["tooltip"] as? String, !tooltip.allSatisfy(\.isWhitespace) {
             return tooltip
@@ -116,10 +116,11 @@ private extension Node {
         return Self.emoji(in: props["content"])
     }
 
-    /// The emoji under the value and source wrappers Raycast allows. A longer string names a file or a symbol.
+    /// The short text under the value, source and light or dark wrappers Raycast allows, which the tile draws as it
+    /// is. A longer string names a file or a symbol.
     private static func emoji(in content: Any?) -> String? {
         if let wrapped = content as? [String: Any] {
-            return emoji(in: wrapped["source"] ?? wrapped["value"])
+            return emoji(in: wrapped["source"] ?? wrapped["value"] ?? wrapped["light"] ?? wrapped["dark"])
         }
         return (content as? String).flatMap { (1 ... 2).contains($0.count) ? $0 : nil }
     }
