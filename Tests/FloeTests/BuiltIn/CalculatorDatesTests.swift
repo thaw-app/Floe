@@ -7,6 +7,7 @@
 
 @testable import Floe
 import Foundation
+import Synchronization
 import Testing
 
 /// Every question is asked at noon on Saturday 19 December 2026.
@@ -65,6 +66,14 @@ struct CalculatorDatesTests {
     @Test(arguments: ["10 to 2", "next level", "in 3 words", "week", "week 60", "week 53 2027", "3 days", "1 day ago today", "3 days before", "days until nothing", "30 feb 2027 + 1", "monday in 3 months", "monday in 2000000000000000000 weeks", "in 99999999 days"])
     func whatNamesNoDayAnswersNothing(typed: String) {
         #expect(calculator.evaluatePreview(typed) == nil)
+    }
+
+    @Test func theSameQuestionOnTheNextDayIsWorkedOutAgain() {
+        let clock = Mutex(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 12)) ?? Date())
+        let calculator = Calculator(now: { clock.withLock { $0 } }, locale: Locale(identifier: "en_US"))
+        #expect(calculator.evaluatePreview("days until 25 dec")?.result == "6 days")
+        clock.withLock { $0 += 86400 }
+        #expect(calculator.evaluatePreview("days until 25 dec")?.result == "5 days")
     }
 
     @Test(arguments: [("5 - 3", "2"), ("5 km to miles", "≈ 3.1068559612 miles"), ("today + 3 days", "Tuesday, 22 December 2026")])

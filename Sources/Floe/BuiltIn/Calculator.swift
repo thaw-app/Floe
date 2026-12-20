@@ -41,7 +41,8 @@ final nonisolated class Calculator: @unchecked Sendable {
     private let lock = NSLock()
     private var context: FendContext?
     /// The last text asked about and its answer: two search providers ask about the same text on every keystroke.
-    private var remembered: (query: String, preview: CalculationPreview?)?
+    /// The day goes with it, since "days until friday" has another answer tomorrow.
+    private var remembered: (query: String, preview: CalculationPreview?, day: Date)?
     private let rememberedLock = NSLock()
     /// The currencies the calculator has rates for, what each is called, and the day the rates are from.
     /// Read under rememberedLock.
@@ -107,7 +108,8 @@ final nonisolated class Calculator: @unchecked Sendable {
     /// Returns `CalculationPreview(result: "", error: ...)` for incomplete expressions, invalid unit conversions, or timeouts so the calculator block stays visible.
     func evaluatePreview(_ query: String) -> CalculationPreview? {
         let (last, rates) = rememberedLock.withLock { (remembered, ratesSet) }
-        if let last, last.query == query {
+        let day = Calendar.current.startOfDay(for: now())
+        if let last, last.query == query, last.day == day {
             return last.preview
         }
         let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -116,7 +118,7 @@ final nonisolated class Calculator: @unchecked Sendable {
         let preview = isAClock ? nil : ownAnswer(to: typed) ?? computePreview(withMoneyConverted(typed) ?? typed)
         rememberedLock.withLock {
             if ratesSet == rates {
-                remembered = (query, preview)
+                remembered = (query, preview, day)
             }
         }
         return preview
