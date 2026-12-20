@@ -68,6 +68,17 @@ extension SearchIndex {
             ).searchTerms
         ),
         .general(
+            "textSize",
+            String(localized: "Text size", bundle: .floe),
+            description: String(localized: "Applies to the launcher and every window. The launcher grows with larger text.", bundle: .floe),
+            section: String(localized: "Floe", bundle: .floe, comment: "Floe is the name of this app."),
+            keywords: String(
+                localized: "text size, font size, larger text, bigger, smaller, zoom, small, large, extra large, accessibility",
+                bundle: .floe,
+                comment: "Words that find the Text size setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .general(
             "checkForUpdates",
             String(localized: "Automatically check for updates", bundle: .floe),
             keywords: String(

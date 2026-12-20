@@ -132,9 +132,7 @@ final class ClipboardHistoryModel: ObservableObject {
             return copySelection(textInput: textInput)
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
-            let count = filteredEntries().count
-            selection = max(0, min(selection + delta, count - 1))
-            isBrowsing = true
+            arrowsMoved(by: delta)
             return true
         }
         if let taken = handlePreviewKey(event.keyCode, flags) {
@@ -180,6 +178,18 @@ final class ClipboardHistoryModel: ObservableObject {
             return true
         default:
             return nil
+        }
+    }
+}
+
+extension ClipboardHistoryModel {
+    /// The entry the arrows reach is said. At the end of the list they move nothing, and nothing is said.
+    private func arrowsMoved(by delta: Int) {
+        let before = selection
+        selection = max(0, min(selection + delta, filteredEntries().count - 1))
+        isBrowsing = true
+        if selection != before {
+            Spoken.row(selectedEntry?.shownTitle)
         }
     }
 }

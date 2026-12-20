@@ -27,6 +27,19 @@ struct ToastState: Equatable {
     var line: String {
         [title, message ?? ""].filter { !$0.isEmpty }.joined(separator: ": ")
     }
+
+    /// False for a toast of spaces alone, which has nothing to read out.
+    private var hasWords: Bool {
+        ![title, message ?? ""].joined().allSatisfy(\.isWhitespace)
+    }
+
+    /// Whether VoiceOver is told of it. A toast sent again as it was is not, and its progress is said once.
+    func isSaid(after shown: ToastState?) -> Bool {
+        guard hasWords else { return false }
+        guard let shown, shown.id == id else { return true }
+        // Progress that opened with no words yet is said when its first words come.
+        return style == "animated" ? shown.style != "animated" || !shown.hasWords : shown.line != line || shown.style != style
+    }
 }
 
 /// An in-panel confirmation dialog from `confirmAlert`. The id is the host request it answers.
@@ -64,7 +77,9 @@ final class ExtensionSession: ObservableObject {
     @Published private(set) var root: Node?
     /// Form field values by field id. Dates are kept as ISO 8601 strings.
     @Published var formValues: [String: Any] = [:]
-    @Published var toast: ToastState?
+    @Published var toast: ToastState? { didSet { toastBefore = oldValue } }
+    /// The toast this one took the place of, nil when the footer was empty.
+    private(set) var toastBefore: ToastState?
     @Published var alert: AlertState?
     @Published var failure: SessionFailure? {
         didSet {
@@ -342,14 +357,6 @@ final class ExtensionSession: ObservableObject {
         }
     }
 
-    /// A double click: the row is selected, then Return's action runs.
-    func runFirstAction(at index: Int) {
-        selection = index
-        if let action = actions.first {
-            run(action)
-        }
-    }
-
     func run(_ action: Node) {
         actionMenuOpen = false
         if action.bool("isSubmit") {
@@ -381,18 +388,6 @@ extension ExtensionSession {
         formValues[id] = value
         if field.handlers.contains("onChange") {
             event(field, "onChange", [ViewState.wireValue(value, field: field)])
-        }
-    }
-
-    /// Moves within the action menu when it's open, else the list; large steps stop at the ends.
-    func moveSelection(by delta: Int) {
-        if actionMenuOpen {
-            actionSelection = ViewState.clamp(actionSelection + delta, count: menuEntries.count)
-        } else if let grid = gridLayout {
-            guard !rows.isEmpty else { return }
-            selection = grid.moved(from: max(0, min(selection, rows.count - 1)), lines: delta)
-        } else {
-            selection = ViewState.clamp(min(selection, rows.count - 1) + delta, count: rows.count)
         }
     }
 }

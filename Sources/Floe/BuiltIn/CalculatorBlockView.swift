@@ -17,6 +17,7 @@ struct CalculatorBlockView: View {
     var selected: Bool = false
     /// The quick-pick keys that run the result, when they are shown.
     var hint: KeyCombination?
+    @Environment(\.thawTextSize) private var textSize
 
     private var badgeTitle: String {
         var expr = expression.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,11 +49,11 @@ struct CalculatorBlockView: View {
             if let error, !error.isEmpty {
                 HStack(spacing: ThawSpacing.base) {
                     Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(ThawFont(.system(size: 15, weight: .medium)))
                         .foregroundStyle(.secondary)
 
                     Text(error)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(ThawFont(.system(size: 15, weight: .medium)))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
@@ -62,8 +63,8 @@ struct CalculatorBlockView: View {
                 HStack(spacing: 0) {
                     // Left: Expression
                     VStack(spacing: ThawSpacing.base) {
-                        Text(CalculatorFormatter.format(expression))
-                            .font(.system(size: 26, weight: .bold))
+                        Text(CalculatorFormatter.exponents(in: CalculatorFormatter.format(expression), at: textSize))
+                            .font(ThawFont(.system(size: 26, weight: .bold)))
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
                             .minimumScaleFactor(0.6)
@@ -86,7 +87,7 @@ struct CalculatorBlockView: View {
                             .frame(width: 1)
 
                         Image(systemName: "arrow.right")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(ThawFont(.system(size: 14, weight: .semibold)))
                             .foregroundStyle(.secondary)
                             .padding(ThawSpacing.compact)
                             .background(
@@ -98,8 +99,8 @@ struct CalculatorBlockView: View {
 
                     // Right: Result (matches exact view structure as non-empty state to prevent any height jumps)
                     VStack(spacing: ThawSpacing.base) {
-                        Text(result.isEmpty ? CalculatorFormatter.format("—") : (attributedResult ?? CalculatorFormatter.format(result)))
-                            .font(.system(size: 26, weight: .bold))
+                        Text(result.isEmpty ? CalculatorFormatter.format("—") : CalculatorFormatter.exponents(in: attributedResult ?? CalculatorFormatter.format(result), at: textSize))
+                            .font(ThawFont(.system(size: 26, weight: .bold)))
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
                             .minimumScaleFactor(0.6)

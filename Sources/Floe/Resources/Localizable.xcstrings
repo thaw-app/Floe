@@ -993,6 +993,9 @@
     "Applies to Settings and the welcome window. Black suits OLED displays." : {
 
     },
+    "Applies to the launcher and every window. The launcher grows with larger text." : {
+      "comment" : "Under the Text size setting."
+    },
     "Apps" : {
       "comment" : "Results that are apps, as one of the kinds of result whose actions are chosen in Settings."
     },
@@ -1665,7 +1668,7 @@
       }
     },
     "Default" : {
-      "comment" : "A skin tone for emoji: the yellow one, with no tone."
+      "comment" : "A skin tone for emoji: the yellow one, with no tone.\nA text size for the whole app: the size macOS draws text at."
     },
     "Default App" : {
       "comment" : "Beside Open with: the quicklink opens as any link of its kind does."
@@ -1813,6 +1816,9 @@
     },
     "Download" : {
       "comment" : "Automatic updates, in a narrow pill: check, and download what is found."
+    },
+    "Download Stable" : {
+      "comment" : "A button that opens the page of the latest finished release, to go back to it from a test release."
     },
     "Download and install updates automatically" : {
 
@@ -1963,6 +1969,9 @@
     },
     "Extensions that ask AI a question get their answer from here." : {
 
+    },
+    "Extra Large" : {
+      "comment" : "A text size for the whole app: the largest."
     },
     "Extra folders searched for apps alongside the standard Applications folders." : {
 
@@ -2186,6 +2195,17 @@
     },
     "Floe sees only part of what an extension does, files least of all. Extensions run with everything your account may do." : {
 
+    },
+    "Floe stays on %@ until %@ has a newer version." : {
+      "comment" : "Under the update channel picker, when the running build is newer than anything on the chosen channel. The first placeholder is a version such as 0.8.0-rc.1, the second a channel's name, such as Stable.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Floe stays on %1$@ until %2$@ has a newer version."
+          }
+        }
+      }
     },
     "Floe's space in iCloud is full. Changes made on this Mac are not uploaded." : {
 
@@ -2659,6 +2679,9 @@
           }
         }
       }
+    },
+    "Large" : {
+      "comment" : "A text size for the whole app: two points over the default."
     },
     "Last checked %@" : {
       "comment" : "The placeholder is a date and time."
@@ -4432,6 +4455,9 @@
     "Sleep Displays" : {
       "comment" : "A command that turns the displays off."
     },
+    "Small" : {
+      "comment" : "A text size for the whole app: one point under the default."
+    },
     "Snippet" : {
       "comment" : "The kind of a result, shown beside its title. A snippet is a saved piece of text."
     },
@@ -4629,6 +4655,9 @@
     },
     "Text in Image" : {
       "comment" : "The heading over the text read from a copied image."
+    },
+    "Text size" : {
+      "comment" : "A setting: how large the whole app draws its text."
     },
     "Text you paste or type by keyword." : {
 
@@ -6010,6 +6039,9 @@
     },
     "terminal, shell, command line, open in terminal, preferred app, default app" : {
       "comment" : "Words that find the Terminal setting in the settings search, separated by commas."
+    },
+    "text size, font size, larger text, bigger, smaller, zoom, small, large, extra large, accessibility" : {
+      "comment" : "Words that find the Text size setting in the settings search, separated by commas."
     },
     "thaw, app menus, menus" : {
       "comment" : "Words that find the Toggle Application Menus command of the app Thaw, separated by commas."

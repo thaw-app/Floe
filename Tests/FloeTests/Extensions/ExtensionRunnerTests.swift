@@ -45,9 +45,9 @@ struct ExtensionRunnerTests {
     }
 
     /// A toast from the host, as the session receives it: it keeps the toast, then hands the message on.
-    private func toast(_ session: ExtensionSession) {
+    private func toast(_ session: ExtensionSession, style: String = "success", title: String = "Done", hidden: Bool = false) {
         var kept = KeptRender()
-        let line = Data(#"{"type":"toast","id":1,"style":"success","title":"Done"}"#.utf8)
+        let line = Data(#"{"type":"toast","id":1,"style":"\#(style)","title":"\#(title)","hidden":\#(hidden)}"#.utf8)
         if let message = DecodedHostMessage.decode(line, kept: &kept) {
             session.apply(message)
         }
@@ -61,8 +61,8 @@ struct ExtensionRunnerTests {
     }
 
     /// A runner whose sessions start no host, handed out as they are made: the test plays the host.
-    private func reloadingRunner() -> (ExtensionRunner, () -> [ExtensionSession]) {
-        let runner = runner()
+    private func reloadingRunner(panelShown: Bool = false) -> (ExtensionRunner, () -> [ExtensionSession]) {
+        let runner = runner(panelShown: panelShown)
         var started: [ExtensionSession] = []
         runner.startsHost = { started.append($0) }
         runner.run(command())
@@ -391,6 +391,41 @@ struct ExtensionRunnerTests {
         toast(session)
         toast(session)
         #expect(asked.calls == ["hud Done"])
+    }
+
+    @Test func aToastInAFooterIsSaidAndItsProgressOnlyOnce() {
+        let runner = runner(panelShown: true)
+        let session = ExtensionSession(command: command())
+        session.onMessage = { runner.handle($0, from: session) }
+        let said = heard {
+            toast(session, style: "animated", title: "Loading 10%")
+            toast(session, style: "animated", title: "Loading 20%")
+            toast(session)
+            toast(session)
+        }
+        #expect(said == ["Loading 10%", "Done"])
+        #expect(asked.calls.isEmpty, "no HUD while the footer shows it")
+    }
+
+    @Test func aToastShownAgainAfterItWentAwayIsSaidAgain() {
+        let runner = runner(panelShown: true)
+        let session = ExtensionSession(command: command())
+        session.onMessage = { runner.handle($0, from: session) }
+        let said = heard {
+            toast(session)
+            toast(session, hidden: true)
+            toast(session)
+        }
+        #expect(said == ["Done", "Done"])
+    }
+
+    @Test func aSavedChangeThatFailsIsSaidWhileThePanelIsUp() throws {
+        let (runner, started) = reloadingRunner(panelShown: true)
+        let first = try #require(runner.session)
+        render(first)
+        runner.reload(first, changed: ["src/index.tsx"])
+        let said = heard { started()[1].failure = SessionFailure(kind: .error, message: "Expected \";\"", details: "") }
+        #expect(said == ["The change didn't load: Expected \";\""])
     }
 
     @Test func aToastFromAViewOnScreenStaysInItsFooter() {

@@ -181,8 +181,10 @@ struct ScreenshotFolderTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data([0]).write(to: folder.appendingPathComponent("CleanShot 1.png"))
-        let found = await ScreenshotLibrary.find(in: [folder])
+        let marked = shot("Desk", at: 3)
+        let found = await ScreenshotLibrary.find(in: [folder]) { [marked] }
         #expect(found.contains { $0.url.lastPathComponent == "CleanShot 1.png" })
+        #expect(found.contains { $0.url == marked.url })
     }
 
     @MainActor

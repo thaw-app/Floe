@@ -184,7 +184,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         if panel == nil {
             let created = LauncherPanel(size: model.panelState.windowSize(in: settings.launcherLayout))
             created.delegate = self
-            created.contentView = NSHostingView(rootView: LauncherView(model: model).openingLinksInTheChosenBrowser().thawTheme(.floe))
+            created.contentView = NSHostingView(rootView: LauncherView(model: model).openingLinksInTheChosenBrowser().heldToTextSize().thawTheme(.floe))
             panel = created
         }
         guard let panel, !panel.isVisible || !panel.isKeyWindow else { return }

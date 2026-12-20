@@ -80,6 +80,7 @@ struct MenuItemSearchView: View {
                         MenuItemRowView(entry: entry, appURL: search.target?.url, selected: index == search.selection)
                             .onTapGesture(count: 2) { search.choose(entry) }
                             .onTapGesture { search.selection = index }
+                            .accessibilityAction { search.choose(entry) }
                             .id(entry.id)
                     }
                 }

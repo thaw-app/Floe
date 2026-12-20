@@ -17,15 +17,16 @@ nonisolated enum ScreenshotLibrary {
     static let limit = 10000
 
     /// Every screenshot, newest first. Off the main thread: Spotlight and the folders take a moment with thousands.
+    /// The tests answer for Spotlight themselves: on a Mac with no index the question is not answered.
     @concurrent
-    static func find(in folders: [URL]) async -> [Screenshot] {
-        Screenshots.merged([marked()] + folders.map(pictures(in:)))
+    static func find(in folders: [URL], spotlight: @Sendable () -> [Screenshot] = { marked() }) async -> [Screenshot] {
+        Screenshots.merged([spotlight()] + folders.map(pictures(in:)))
     }
 
     /// The newest screenshot, for Paste Latest Screenshot.
     @concurrent
-    static func latest(in folders: [URL]) async -> Screenshot? {
-        Screenshots.merged([marked(limit: 1)] + folders.map(pictures(in:))).first
+    static func latest(in folders: [URL], spotlight: @Sendable () -> [Screenshot] = { marked(limit: 1) }) async -> Screenshot? {
+        Screenshots.merged([spotlight()] + folders.map(pictures(in:))).first
     }
 
     /// What Spotlight marks as a screenshot in the home folder, newest first: macOS's own captures, and some apps'

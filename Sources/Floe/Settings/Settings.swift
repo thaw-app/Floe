@@ -53,6 +53,11 @@ final class AppSettings: ObservableObject {
     @Published var showInMenuBar = true
     /// How Settings and the welcome window look: following macOS, Light, Dark or Black.
     @Published var settingsTheme = SettingsTheme.system
+    /// How large every window draws its text. ThawUI's own windows, such as a toast, read it from its key.
+    @Published var textSize = ThawTextSize.default {
+        didSet { defaults.set(textSize.rawValue, forKey: ThawTextSize.defaultsKey) }
+    }
+
     /// The welcome window was finished or skipped once, so it does not open on later launches.
     @Published var hasSeenOnboarding = false
     /// Keep the menu bar search's query between showings, like Thaw's "Remember last search".
@@ -318,6 +323,7 @@ final class AppSettings: ObservableObject {
         showInDock = stored.showInDock ?? false
         showInMenuBar = stored.showInMenuBar ?? true
         settingsTheme = stored.settingsTheme ?? .system
+        textSize = stored.textSize.flatMap(ThawTextSize.init) ?? .default
     }
 
     /// How the launcher looks, taken in apart from the rest so neither list grows past reading.
@@ -375,11 +381,6 @@ extension AppSettings {
 
 /// What settings sync needs of the stored blob: its field names, a fresh install's values, and a way in.
 extension AppSettings {
-    /// The name of every stored setting, for the test that each one is classified for sync.
-    static var storedFields: [String] {
-        Mirror(reflecting: Stored()).children.compactMap(\.label)
-    }
-
     /// The settings a fresh install stores, read from a defaults domain nothing is ever written to.
     static func freshStoredJSON() -> Data {
         guard let empty = UserDefaults(suiteName: "org.thaw.floe.fresh-settings") else { return Data("{}".utf8) }

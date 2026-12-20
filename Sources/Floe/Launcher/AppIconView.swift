@@ -6,15 +6,19 @@
 //  Licensed under the GNU AGPLv3
 
 import SwiftUI
+import ThawUI
 
 /// The icon Finder shows for an app, a file or a bundle.
 struct AppIconView: View {
     let path: String
+    /// The side at the default text size: an icon beside text grows with it.
     let size: CGFloat
+    @Environment(\.thawTextSize) private var textSize
 
     var body: some View {
-        IconThumbnailView(source: .workspace(path: path), size: size) { $0.resizable() }
-            .frame(width: size, height: size)
+        let side = textSize.scaled(size)
+        IconThumbnailView(source: .workspace(path: path), size: side) { $0.resizable() }
+            .frame(width: side, height: side)
     }
 }
 

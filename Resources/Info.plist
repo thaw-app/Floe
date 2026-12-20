@@ -52,8 +52,6 @@
 		<string>https://cldr.unicode.org</string>
 		<key>cmdz</key>
 		<string>https://github.com/stonerl/CMD-Z</string>
-		<key>compactSlider</key>
-		<string>https://github.com/buh/CompactSlider</string>
 		<key>discord</key>
 		<string>https://discord.gg/KDfWjWDnR4</string>
 		<key>droppyCode</key>

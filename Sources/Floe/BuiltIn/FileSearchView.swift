@@ -61,6 +61,10 @@ struct FileSearchView: View {
                                     .id(file.id)
                                     .onTapGesture(count: 2) { search.openSelectedFile() }
                                     .onTapGesture { search.selection = index }
+                                    .accessibilityAction {
+                                        search.selection = index
+                                        search.openSelectedFile()
+                                    }
                             }
                         }
                     }
@@ -140,7 +144,7 @@ struct FilePreview: View {
         VStack(alignment: .leading, spacing: ThawSpacing.inset) {
             FileThumbnail(url: file.url, maxHeight: 180)
             Text(file.name)
-                .font(.system(.title3, weight: .semibold))
+                .font(ThawFont(.system(.title3, weight: .semibold)))
                 .lineLimit(2)
             VStack(alignment: .leading, spacing: ThawSpacing.compact) {
                 if let kind = values.localizedTypeDescription {
@@ -218,7 +222,7 @@ struct FileThumbnail: View {
             .frame(maxWidth: .infinity, maxHeight: maxHeight, alignment: .center)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.thawLink)
         .help(Text("Quick Look", comment: "The name of the macOS feature that previews a file."))
         .accessibilityLabel("Quick Look \(url.lastPathComponent)")
         .quickLookPreview($quickLook)

@@ -88,7 +88,7 @@ struct ScreenshotSearchView: View {
                                 .id(shot.id)
                                 .onTapGesture(count: 2) { search.paste(shot) }
                                 .onTapGesture { search.selection = index }
-                                .accessibilityAction(named: Text(ScreenshotSearchModel.pasteTitle)) { search.paste(shot) }
+                                .accessibilityAction { search.paste(shot) }
                         }
                     }
                 }
@@ -250,7 +250,7 @@ private struct ScreenshotPreview: View {
             VStack(alignment: .leading, spacing: ThawSpacing.inset) {
                 FileThumbnail(url: shot.url, maxHeight: 180)
                 Text(shot.name)
-                    .font(.system(.title3, weight: .semibold))
+                    .font(ThawFont(.system(.title3, weight: .semibold)))
                     .lineLimit(2)
                 FileMetaRow(label: "Taken") {
                     Text(shot.taken.formatted(date: .abbreviated, time: .shortened))

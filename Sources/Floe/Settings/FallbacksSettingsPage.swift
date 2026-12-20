@@ -71,6 +71,7 @@ struct FallbacksSettingsPage: View {
             }
         }
         .formStyle(.grouped)
+        .thawAnimation(ThawMotion.settle, value: ids)
     }
 
     /// The order as it stands, written out the first time it changes.

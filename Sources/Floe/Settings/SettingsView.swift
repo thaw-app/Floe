@@ -91,6 +91,7 @@ struct SettingsView: View {
                     .disabled(!settings.aiEnabled)
             }
             .formStyle(.grouped)
+            .thawAnimation(ThawMotion.settle, value: settings.aiSource)
             // The page's switch beside its name, as an extension's page has.
             .settingsPageControls {
                 Toggle("Use AI", isOn: $settings.aiEnabled)
@@ -164,6 +165,13 @@ struct GeneralSettingsView: View {
                 } label: {
                     Text("Theme")
                     Text("Applies to Settings and the welcome window. Black suits OLED displays.")
+                }
+                LabeledContent {
+                    ThawPillPicker(selection: $settings.textSize, values: ThawTextSize.allCases, title: \.title)
+                        .accessibilityLabel(Text("Text size"))
+                } label: {
+                    Text("Text size", comment: "A setting: how large the whole app draws its text.")
+                    Text("Applies to the launcher and every window. The launcher grows with larger text.", comment: "Under the Text size setting.")
                 }
             }
             WelcomeSettingsSection(showWelcome: showWelcome)
