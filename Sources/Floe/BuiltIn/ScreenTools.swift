@@ -47,28 +47,19 @@ nonisolated enum ScreenTools {
 
     // MARK: Reading
 
-    /// The codes and the text Vision finds in a picture. Empty for one it finds nothing in.
+    /// The codes and the text Vision finds in a picture. Empty for one it finds nothing in. Off the main thread:
+    /// reading takes seconds where no text model is installed.
     @concurrent
     static func read(_ image: CGImage) async -> ScreenReading {
-        async let codes = codes(in: image)
-        async let text = text(in: image)
-        return await ScreenReading(codes: codes, text: text)
-    }
-
-    /// What the QR codes and barcodes in a picture say. Off the main thread, like the text.
-    @concurrent
-    static func codes(in image: CGImage) async -> [String] {
-        await ((try? DetectBarcodesRequest().perform(on: image)) ?? []).compactMap(\.payloadString)
-    }
-
-    /// The text in a picture, a line for each Vision finds. Off the main thread: reading takes seconds where no
-    /// text model is installed.
-    @concurrent
-    static func text(in image: CGImage) async -> String {
-        var request = RecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.automaticallyDetectsLanguage = true
-        return await ((try? request.perform(on: image)) ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        var text = RecognizeTextRequest()
+        text.recognitionLevel = .accurate
+        text.automaticallyDetectsLanguage = true
+        async let lines = try? text.perform(on: image)
+        async let codes = try? DetectBarcodesRequest().perform(on: image)
+        return await ScreenReading(
+            codes: (codes ?? []).compactMap(\.payloadString),
+            text: (lines ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+        )
     }
 
     /// What goes to the clipboard, and the line that says so: a code's text before the text around it.
