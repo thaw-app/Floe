@@ -33,6 +33,8 @@ final class AppSettings: ObservableObject {
     @Published var panelKeys = PanelKeyChoices()
     /// When the quick-pick keys are shown beside the rows.
     @Published var quickPickHints = QuickPickHints.always
+    /// Switch to an ASCII-capable input source each time the launcher opens.
+    @Published var switchesToASCIIInput = false
     let panelKeyCache = PanelKeyMapCache()
     @Published var emojiSkinTone = EmojiSkinTone.none
     /// Whose actions the search lists; nil until the user chooses, which follows what is installed.
@@ -296,6 +298,7 @@ final class AppSettings: ObservableObject {
         actionChoices = stored.actionChoices ?? [:]
         panelKeys = stored.panelKeys ?? PanelKeyChoices()
         quickPickHints = stored.quickPickHints ?? .always
+        switchesToASCIIInput = stored.switchesToASCIIInput ?? false
     }
 
     /// The other apps Floe hands things to or asks things of.

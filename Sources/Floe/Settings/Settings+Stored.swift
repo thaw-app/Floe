@@ -26,6 +26,7 @@ extension AppSettings {
         var actionChoices: [String: KindActions]?
         var panelKeys: PanelKeyChoices?
         var quickPickHints: QuickPickHints?
+        var switchesToASCIIInput: Bool?
         var emojiSkinTone: EmojiSkinTone?
         var menuBarApp: MenuBarApp?
         var rememberMenuBarQuery: Bool?
@@ -143,6 +144,7 @@ extension AppSettings {
         stored.actionChoices = actionChoices
         stored.panelKeys = panelKeys
         stored.quickPickHints = quickPickHints
+        stored.switchesToASCIIInput = switchesToASCIIInput
         stored.emojiSkinTone = emojiSkinTone
         stored.menuBarApp = menuBarApp
         stored.rememberMenuBarQuery = rememberMenuBarQuery
