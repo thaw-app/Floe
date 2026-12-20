@@ -151,6 +151,18 @@ struct ExchangeRatesTests {
         #expect(calculator.ratesDate(for: answer) == "2026-12-18")
     }
 
+    /// The name typed is one of this Mac's language, and "62.5 MXN to yen" has no answer.
+    @Test(arguments: [
+        ("500 yen", "62.5 MXN", "62.5 MXN to JPY", "500 JPY"), ("¥500", "62.5 MXN", "62.5 MXN to JPY", "500 JPY"),
+        ("5 dólares", "80 MXN", "80 MXN to USD", "5 USD"),
+    ])
+    func moneyTypedAloneIsAskedTheOtherWayByItsCode(typed: String, answer: String, swapped: String, back: String) {
+        let calculator = Calculator(locale: Locale(identifier: "es_MX"))
+        calculator.setExchangeRates(Self.held)
+        #expect(calculator.swapped(typed, result: answer) == swapped)
+        #expect(calculator.evaluatePreview(swapped)?.result == back)
+    }
+
     /// In Mexico "$" and a peso are the region's own, which is nothing to convert.
     @Test(arguments: ["$500", "500 pesos", "500 MXN", "5 ft", "5 m", "500 yn", "euro 2024", "500 new", "500", "iphone 15", "5 ft 10 in"])
     func anAmountInTheRegionsCurrencyOrOfSomethingElseIsLeftAlone(typed: String) {

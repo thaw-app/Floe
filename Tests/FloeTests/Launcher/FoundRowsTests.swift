@@ -176,6 +176,7 @@ final class FoundRowsTests {
         ("5 ft 10 in to cm", "177.8 cm", String?.none), ("5 as % of 20", "25%", nil), ("90 seconds to mixed", "1 minute 30 seconds", nil),
         ("2 + 2", "4", nil), ("255 to base 7", "513₇", nil), ("5 km", "5 km", nil),
         ("1 in to cm", "2.54 cm", "2.54 cm to in"), ("3 in in mm", "76.2 mm", "76.2 mm to in"), ("1 m to cm to mm", "1000 mm", "1000 mm to m"),
+        ("1 m^2 to cm^2", "10000 cm^2", "10000 cm^2 to m^2"), ("1 m^-1 to cm^-1", "0.01 cm^-1", "0.01 cm^-1 to m^-1"),
     ])
     func aConversionOfOneNumberIsAskedTheOtherWay(typed: String, answer: String, swapped: String?) {
         #expect(Calculator().swapped(typed, result: answer) == swapped)
