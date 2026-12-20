@@ -39,7 +39,7 @@ struct CalculatorDatesTests {
 
     @Test(arguments: [
         ("monday in 3 weeks", "Monday, 4 January 2027"), ("sat in 1 week", "Saturday, 26 December 2026"), ("next friday", "Friday, 25 December 2026"),
-        ("last friday", "Friday, 18 December 2026"), ("week 44 2026", "Monday, 26 October 2026"), ("week 1", "Monday, 29 December 2025"),
+        ("last friday", "Friday, 18 December 2026"), ("week 44 2026", "Monday, 26 October 2026"), ("week 53 2026", "Monday, 28 December 2026"), ("week 1", "Monday, 29 December 2025"),
     ])
     func aWeekdayOrANumberedWeekIsADay(typed: String, answer: String) {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
@@ -62,7 +62,7 @@ struct CalculatorDatesTests {
         #expect(calculator.evaluatePreview(typed)?.result == answer)
     }
 
-    @Test(arguments: ["10 to 2", "next level", "in 3 words", "week", "week 60", "3 days", "1 day ago today", "3 days before", "days until nothing", "30 feb 2027 + 1", "monday in 3 months", "monday in 2000000000000000000 weeks", "in 99999999 days"])
+    @Test(arguments: ["10 to 2", "next level", "in 3 words", "week", "week 60", "week 53 2027", "3 days", "1 day ago today", "3 days before", "days until nothing", "30 feb 2027 + 1", "monday in 3 months", "monday in 2000000000000000000 weeks", "in 99999999 days"])
     func whatNamesNoDayAnswersNothing(typed: String) {
         #expect(calculator.evaluatePreview(typed) == nil)
     }

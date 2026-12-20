@@ -141,6 +141,8 @@ nonisolated extension Calculator {
         } else if let numbered = asked.wholeMatch(of: Self.kept(/week\s+([0-9]{1,2})(?:,?\s+(?:of\s+)?([0-9]{4}))?/)), let week = Int(numbered.1), (1 ... 53).contains(week) {
             let year = numbered.2.flatMap { Int($0) } ?? calendar.component(.yearForWeekOfYear, from: today)
             found = calendar.date(from: DateComponents(weekday: 2, weekOfYear: week, yearForWeekOfYear: year))
+            // A week the year does not have, such as week 53 of 2027, comes back as a week of the next year.
+            found = found.flatMap { calendar.component(.weekOfYear, from: $0) == week ? $0 : nil }
         }
         return found.map { Self.spans(for: $0, in: calendar) }
     }
