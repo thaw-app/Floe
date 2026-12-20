@@ -30,7 +30,7 @@ struct ToastState: Equatable {
 
     /// False for a toast of spaces alone, which has nothing to read out.
     private var hasWords: Bool {
-        !line.allSatisfy(\.isWhitespace)
+        ![title, message ?? ""].joined().allSatisfy(\.isWhitespace)
     }
 
     /// Whether VoiceOver is told of it. A toast sent again as it was is not, and its progress is said once.
