@@ -124,6 +124,7 @@ struct AppearanceSettingsPane: View {
             }
         }
         .formStyle(.grouped)
+        .thawAnimation(ThawMotion.settle, value: revealed)
     }
 
     private var layoutSection: some View {
@@ -139,18 +140,16 @@ struct AppearanceSettingsPane: View {
             LabeledContent("Search field corners") {
                 HStack(spacing: ThawSpacing.base) {
                     Text("Square", comment: "The left end of the slider for the search field's corners.")
-                        .font(ThawType.caption)
-                        .foregroundStyle(.secondary)
+                        .font(ThawType.detail)
+                        .foregroundStyle(ThawInk.supporting)
                         .accessibilityHidden(true)
                     // Steps, so the middle, where the corners match the rest of the panel, can be found again.
+                    // The slider keeps a column for its value on the right, which the other end's name takes.
                     ThawSlider(value: $settings.searchFieldCorners.roundness, in: SearchFieldCorners.range, step: 0.05) {
-                        EmptyView()
+                        Text("Round", comment: "The right end of the slider for the search field's corners.")
                     }
                     .accessibilityLabel(Text("Search field corners"))
-                    Text("Round", comment: "The right end of the slider for the search field's corners.")
-                        .font(ThawType.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                    .accessibilityValue(Text(settings.searchFieldCorners.roundness, format: .percent.precision(.fractionLength(0))))
                 }
                 .frame(maxWidth: 360)
             }
@@ -348,6 +347,13 @@ nonisolated enum AppearanceTab: SettingsTab {
         case .glass: "drop"
         case .edges: "square.dashed"
         }
+    }
+}
+
+private extension AppearanceSettingsPane {
+    /// What decides which rows the page shows: a row a switch or a choice brings in settles into place.
+    var revealed: [AnyHashable] {
+        [settings.searchFieldBeam != .off, settings.launcherTintIsDynamic, settings.launcherShowsBorder, settings.launcherTintLight.kind, settings.launcherTintDark.kind]
     }
 }
 

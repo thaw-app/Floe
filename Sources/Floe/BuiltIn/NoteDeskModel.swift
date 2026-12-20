@@ -177,7 +177,7 @@ final class NoteDeskModel: ObservableObject {
             repeat {
                 guard await self.saver.commit() else {
                     if pick == self.picks {
-                        self.selection = self.filtered.firstIndex { $0.id == self.saver.saved?.note.id } ?? self.selection
+                        self.saying { self.selection = (self.saver.saved?.note.id).flatMap(self.index(of:)) ?? self.selection }
                     }
                     return
                 }
@@ -311,6 +311,7 @@ final class NoteDeskModel: ObservableObject {
     /// It keeps the desk until then.
     @discardableResult
     func close() -> Task<Bool, Never> {
+        picks += 1 // A pick still waiting on its save has no list left to go back in.
         edits.continuation.finish()
         saving?.cancel()
         saving = nil
@@ -346,6 +347,13 @@ extension NoteDeskModel {
 // MARK: Keys
 
 extension NoteDeskModel {
+    /// The note a move lands on is said. At the end of the list the arrows move nothing, and nothing is said.
+    private func saying(_ move: () -> Void) {
+        let before = selection
+        move()
+        Spoken.row(selection == before ? nil : selected?.name)
+    }
+
     /// The panel's keys while the notes are on screen. While a note is edited, only the commands are taken:
     /// everything else is the text's. Another key with ⌘ moves the selection when it was recorded for that.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
@@ -354,7 +362,7 @@ extension NoteDeskModel {
                 return true
             }
             guard !isEditing, let delta = host.panelKeys().navigationDelta(for: event) else { return false }
-            select(selection + delta)
+            saying { select(selection + delta) }
             return true
         }
         if isEditing {
@@ -363,7 +371,7 @@ extension NoteDeskModel {
             return true
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
-            select(selection + delta)
+            saying { select(selection + delta) }
             return true
         }
         switch event.keyCode {

@@ -12,7 +12,7 @@ import Foundation
 /// own process is the only one that writes the text: Settings only switches reading off, and this deletes it.
 final class ScreenshotFeature {
     struct Environment {
-        var latest: @concurrent @Sendable ([URL]) async -> Screenshot? = ScreenshotLibrary.latest(in:)
+        var latest: @concurrent @Sendable ([URL]) async -> Screenshot? = { await ScreenshotLibrary.latest(in: $0) }
         var pasting = ScreenshotPasting()
         /// What each search made by newSearch asks of the system.
         var search = ScreenshotSearchModel.Environment()

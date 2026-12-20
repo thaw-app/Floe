@@ -77,7 +77,7 @@ struct NotesAppPicker: View {
                 if settings.notesFolder.isEmpty {
                     Text(String(localized: "No folder chosen", bundle: .floe))
                 } else {
-                    Text(verbatim: (settings.notesFolder as NSString).abbreviatingWithTildeInPath).font(.body.monospaced())
+                    Text(verbatim: (settings.notesFolder as NSString).abbreviatingWithTildeInPath).font(ThawType.body.monospaced())
                 }
                 Text("“note” makes a Markdown file here and “append” adds a line to the day’s note. Obsidian and Octarine read the same files.")
             }

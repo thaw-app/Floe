@@ -31,7 +31,7 @@ struct SnippetsSettingsPage: View {
                         editing = snippet
                     } label: {
                         LabeledContent {
-                            Text(snippet.keyword).font(.body.monospaced()).foregroundStyle(ThawInk.supporting)
+                            Text(snippet.keyword).font(ThawType.body.monospaced()).foregroundStyle(ThawInk.supporting)
                         } label: {
                             Text(snippet.name)
                             Text(snippet.firstLine).lineLimit(1)
@@ -86,7 +86,7 @@ private struct SnippetEditor: View {
                 }
                 ThawSection("Text") {
                     TextEditor(text: $snippet.text)
-                        .font(.body.monospaced())
+                        .font(ThawType.body.monospaced())
                         .frame(minHeight: 140)
                 }
             }

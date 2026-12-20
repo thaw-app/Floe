@@ -1,15 +1,6 @@
 {
-  "originHash" : "6c89bf955a4f2a585f9f518883f66130820532931a3e8f9e9071295934374089",
+  "originHash" : "b491071188de62fb696a2355a8246777393cc43eeda5e708cef9aa356f4a61e7",
   "pins" : [
-    {
-      "identity" : "compactslider",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/buh/CompactSlider",
-      "state" : {
-        "revision" : "52a01bd09156152881c53ba235c862e3bf5690b1",
-        "version" : "2.1.0"
-      }
-    },
     {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
@@ -114,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "53c23096028eb1d6133d35bf1a2e152ddf0b4403",
-        "version" : "2.0.0"
+        "revision" : "1f8301c9281184acc1aeee10c8798512334d891b",
+        "version" : "2.3.2"
       }
     }
   ],

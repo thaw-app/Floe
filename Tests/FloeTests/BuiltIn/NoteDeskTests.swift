@@ -191,6 +191,18 @@ import ThawUI
         #expect(closed == 1)
     }
 
+    @Test func aDeskThatClosedLeavesItsListWhereItWas() async throws {
+        let desk = await makeDesk()
+        desk.toggleEditing()
+        desk.text = "# Plan\n\nnot saved yet\n"
+        try lock(true)
+        let pick = desk.select(1)
+        let closing = desk.close()
+        await pick.value
+        _ = await closing.value
+        #expect(desk.selection == 1, "the save that failed after the close moves nothing and says nothing")
+    }
+
     @Test func aNoteReadWithoutADateIsNotOverwrittenWhenItsTextChangedSince() throws {
         let note = vault.appendingPathComponent("Plan.md")
         try write("theirs\n", to: "Plan.md", changed: 900)

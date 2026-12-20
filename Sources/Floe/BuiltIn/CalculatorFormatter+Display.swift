@@ -7,6 +7,7 @@
 
 import FloeRust
 import SwiftUI
+import ThawUI
 
 nonisolated extension CalculatorFormatter {
     private struct FormattedSegment {
@@ -169,13 +170,27 @@ nonisolated extension CalculatorFormatter {
         return segments
     }
 
+    private static let exponentSize: CGFloat = 16
+    private static let exponentLift: CGFloat = 8
+
+    /// An exponent carries its own size, which the font of the view does not reach, so it follows the text size here.
+    static func exponents(in text: AttributedString, at textSize: ThawTextSize) -> AttributedString {
+        guard textSize != .default else { return text }
+        var text = text
+        for run in text.runs where run.baselineOffset != nil {
+            text[run.range].font = .system(size: textSize.scaled(exponentSize), weight: .bold)
+            text[run.range].baselineOffset = textSize.scaled(exponentLift)
+        }
+        return text
+    }
+
     private static func formatSegment(_ segment: FormattedSegment, operatorChars: Set<Character>) -> AttributedString {
         var segAttr = AttributedString(segment.text)
         segAttr.foregroundColor = .primary
 
         if segment.isSuperscript {
-            segAttr.font = .system(size: 16, weight: .bold)
-            segAttr.baselineOffset = 8
+            segAttr.font = .system(size: exponentSize, weight: .bold)
+            segAttr.baselineOffset = exponentLift
             segAttr.appKit.superscript = 1
         }
 

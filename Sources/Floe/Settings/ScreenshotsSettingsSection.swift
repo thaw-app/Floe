@@ -29,7 +29,7 @@ struct ScreenshotsSettingsSection: View {
                 .buttonStyle(.settingsGlass)
             } label: {
                 Text("Save screenshots to")
-                Text(verbatim: (location.path as NSString).abbreviatingWithTildeInPath).font(.body.monospaced())
+                Text(verbatim: (location.path as NSString).abbreviatingWithTildeInPath).font(ThawType.body.monospaced())
                 Text("Where macOS saves the screenshots you take. The Screenshot app's Options menu sets the same folder.")
             }
             Toggle(isOn: $settings.readsScreenshotText) {
@@ -41,7 +41,7 @@ struct ScreenshotsSettingsSection: View {
                     Button("Remove") { settings.screenshotFolders.removeAll { $0 == path } }
                         .buttonStyle(.settingsGlass)
                 } label: {
-                    Text(verbatim: (path as NSString).abbreviatingWithTildeInPath).font(.body.monospaced())
+                    Text(verbatim: (path as NSString).abbreviatingWithTildeInPath).font(ThawType.body.monospaced())
                 }
             }
             LabeledContent {

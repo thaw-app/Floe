@@ -180,6 +180,7 @@ struct QuicklinksSettingsPage: View {
 
 private struct QuicklinkTile: View {
     let symbol: String
+    @ThawScaledMetric private var side: CGFloat = 24
 
     var body: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -190,10 +191,10 @@ private struct QuicklinkTile: View {
             ))
             .overlay {
                 Image(systemName: symbol)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(ThawFont(.system(size: 12, weight: .medium)))
                     .foregroundStyle(.white)
             }
-            .frame(width: 24, height: 24)
+            .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }

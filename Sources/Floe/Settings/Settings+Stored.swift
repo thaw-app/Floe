@@ -26,6 +26,7 @@ extension AppSettings {
         var actionChoices: [String: KindActions]?
         var panelKeys: PanelKeyChoices?
         var quickPickHints: QuickPickHints?
+        var switchesToASCIIInput: Bool?
         var emojiSkinTone: EmojiSkinTone?
         var menuBarApp: MenuBarApp?
         var rememberMenuBarQuery: Bool?
@@ -48,6 +49,8 @@ extension AppSettings {
         var showInDock: Bool?
         var showInMenuBar: Bool?
         var settingsTheme: SettingsTheme?
+        /// A ThawTextSize by its raw value, which is not Codable.
+        var textSize: String?
         var hasSeenOnboarding: Bool?
         var launcherTintIsDynamic: Bool?
         var launcherTintLight: LauncherTint?
@@ -143,6 +146,7 @@ extension AppSettings {
         stored.actionChoices = actionChoices
         stored.panelKeys = panelKeys
         stored.quickPickHints = quickPickHints
+        stored.switchesToASCIIInput = switchesToASCIIInput
         stored.emojiSkinTone = emojiSkinTone
         stored.menuBarApp = menuBarApp
         stored.rememberMenuBarQuery = rememberMenuBarQuery
@@ -155,6 +159,7 @@ extension AppSettings {
         stored.showInDock = showInDock
         stored.showInMenuBar = showInMenuBar
         stored.settingsTheme = settingsTheme
+        stored.textSize = textSize.rawValue
         stored.hasSeenOnboarding = hasSeenOnboarding
     }
 
@@ -217,5 +222,10 @@ extension AppSettings {
 
     func removeAppSearchFolder(_ path: String) {
         appSearchFolders = AppSearchFolders.removing(path, from: appSearchFolders)
+    }
+
+    /// The name of every stored setting, for the test that each one is classified for sync.
+    static var storedFields: [String] {
+        Mirror(reflecting: Stored()).children.compactMap(\.label)
     }
 }

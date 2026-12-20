@@ -204,7 +204,11 @@ final class ExtensionRunner: ObservableObject {
         // A view that failed itself gives way to the newer failure, which is the one worth reading.
         if let failure, current.failure == nil {
             next.stop()
-            current.toast = ToastState(id: 0, style: "failure", title: String(localized: "The change didn't load", bundle: .floe), message: failure.message)
+            let toast = ToastState(id: 0, style: "failure", title: String(localized: "The change didn't load", bundle: .floe), message: failure.message)
+            current.toast = toast
+            if host.isPanelShown() {
+                Spoken.change(toast.line, urgent: true)
+            }
             return
         }
         current.stop(after: 0.5)
@@ -321,12 +325,17 @@ final class ExtensionRunner: ObservableObject {
     /// hidden panel shows none, so there the toast becomes a HUD, as it does in Raycast.
     private func showToastWithoutFooter(_ message: [String: Any], of session: ExtensionSession) {
         guard message["type"] as? String == "toast", let toast = session.toast, !toast.line.isEmpty else { return }
-        if session.command.mode == "view" {
-            // A view that is only hidden keeps its progress to itself; what it finished or failed at is said.
-            guard !host.isPanelShown(), toast.style != "animated" else { return }
-        }
         // Setting a toast's title and then its message sends it twice.
         let shown = (ObjectIdentifier(session), toast.id, toast.line)
+        if session.command.mode == "view", host.isPanelShown() {
+            // The footer only draws it, so VoiceOver is told.
+            if toast.isSaid(after: session.toastBefore) {
+                Spoken.change(toast.line, urgent: toast.style == "failure")
+            }
+            return
+        }
+        // A view that is only hidden keeps its progress to itself; what it finished or failed at is said.
+        guard session.command.mode != "view" || toast.style != "animated" else { return }
         guard toastLine.map({ $0 == shown }) != true else { return }
         toastLine = shown
         host.showHUD(toast.line)

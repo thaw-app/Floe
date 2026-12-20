@@ -50,6 +50,12 @@ struct KeyboardSettingsView: View {
                 }
                 restore(Self.picks)
             }
+            ThawSection("Input Source") {
+                Toggle(isOn: $settings.switchesToASCIIInput) {
+                    Text("Switch to ASCII when opening Floe")
+                    Text("Select an ASCII-capable keyboard input source each time the launcher opens, instead of keeping the active input method.")
+                }
+            }
         }
         .formStyle(.grouped)
     }

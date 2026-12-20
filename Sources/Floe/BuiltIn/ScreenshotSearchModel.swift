@@ -47,7 +47,7 @@ struct ScreenshotPasting {
 final class ScreenshotSearchModel: ObservableObject {
     /// What the search asks of the system. Tests pass their own: no Spotlight, no Vision, no pasteboard.
     struct Environment {
-        var find: @concurrent @Sendable ([URL]) async -> [Screenshot] = ScreenshotLibrary.find(in:)
+        var find: @concurrent @Sendable ([URL]) async -> [Screenshot] = { await ScreenshotLibrary.find(in: $0) }
         var readText: @concurrent @Sendable (URL) async -> String = ScreenshotLibrary.text(in:)
         var pasting = ScreenshotPasting()
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }
@@ -359,8 +359,12 @@ extension ScreenshotSearchModel {
     /// In the list, Left and Right stay with the search field.
     private func moveSelection(_ move: Screenshots.Move) -> Bool {
         guard layout == .grid || (move != .left && move != .right) else { return false }
+        let before = selection
         selection = Screenshots.moved(selection, move, count: results.count, perRow: layout == .grid ? perRow : 1)
         isBrowsing = true
+        if selection != before {
+            Spoken.row(selectedScreenshot?.name)
+        }
         return true
     }
 

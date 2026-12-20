@@ -58,8 +58,10 @@ struct LauncherView: View {
                     dismissTitle: String(localized: "Cancel", bundle: .floe),
                     isDestructive: true
                 ) { model.answer(question, yes: $0) }
+                    .transition(.opacity)
             }
         }
+        .thawAnimation(ThawMotion.quick, value: model.question != nil, reduced: .fade)
         .environment(\.searchFieldCorners, settings.searchFieldCorners)
         .environment(\.searchFieldBeam, settings.searchFieldBeam)
         .environment(\.searchFieldBeamFrameRate, settings.searchFieldBeamFrameRate)
@@ -102,11 +104,12 @@ struct SearchBar<Accessory: View>: View {
 
 struct RowBackground: ViewModifier {
     let selected: Bool
+    @ThawScaledMetric private var height = PanelRow.height
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, ThawSpacing.row)
-            .frame(minHeight: PanelRow.height)
+            .frame(minHeight: height)
             .modifier(SearchRowBackground(selected: selected))
     }
 }
@@ -302,5 +305,8 @@ struct RootRow: View, Equatable {
                 QuickPickCap(keys: hint)
             }
         }
+        // One element per row, as a menu item is, that says whether the arrows are on it.
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
