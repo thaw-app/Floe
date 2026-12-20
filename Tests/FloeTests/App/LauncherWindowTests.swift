@@ -10,7 +10,11 @@ import AppKit
 import Testing
 
 @MainActor struct LauncherWindowTests {
-    private func launcher(idleTrimDelay: Duration = .seconds(300), outsideClicks: OutsideClickWatch = OutsideClickWatch()) -> (LauncherWindow, LauncherModel) {
+    private func launcher(
+        idleTrimDelay: Duration = .seconds(300),
+        outsideClicks: OutsideClickWatch = OutsideClickWatch(),
+        switchToASCII: @escaping @MainActor () -> Void = {}
+    ) -> (LauncherWindow, LauncherModel) {
         let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
         let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [], sources: [])
         _ = NSApplication.shared
@@ -19,7 +23,8 @@ import Testing
             present: { panel in
                 panel.setFrameOrigin(NSPoint(x: -4000, y: -4000))
                 panel.orderFrontRegardless()
-            }
+            },
+            switchToASCII: switchToASCII
         ) { _ in }
         return (window, model)
     }
@@ -97,5 +102,18 @@ import Testing
         model.heldModifiers = .command
         launcher.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification))
         #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))
+    }
+
+    @Test func showingTheLauncherSwitchesToASCIIOnlyWhenEnabled() {
+        var switches = 0
+        let (launcher, model) = launcher { switches += 1 }
+        #expect(!model.settings.switchesToASCIIInput)
+        launcher.show()
+        #expect(switches == 0, "off by default so users who type in an IME keep it")
+        launcher.hide()
+
+        model.settings.switchesToASCIIInput = true
+        launcher.show()
+        #expect(switches == 1)
     }
 }

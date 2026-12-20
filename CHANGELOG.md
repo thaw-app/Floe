@@ -28,6 +28,7 @@ these four.
 - **Typing a path, such as `~/Desk`, completes it**, and Tab fills in the selected file or folder.
 - **Run any of the first nine results with ⌘1 to ⌘9** in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By @milch in [#146](https://github.com/thaw-app/Floe/pull/146).
 - **Move Window to Next Display** and **Move Window to Previous Display** send the window in front to another display, where a tiled window keeps its tile. By @unsecretised in [#144](https://github.com/thaw-app/Floe/pull/144).
+- **Switch to an ASCII-capable input source when opening Floe** via an optional setting on the Keyboard page in Settings.
 - **Text size on the General page in Settings** draws the whole app in Small, Default, Large or Extra Large, and the launcher grows with larger text.
 - **VoiceOver reads the row the arrows are on** in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.
 - **About says when Floe stays on a test release** until the chosen update channel has a newer version, with a button to download the latest stable one.
@@ -49,6 +50,7 @@ these four.
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.
+- **Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions** in the main window; the input method handles them instead.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
 

@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import Carbon.HIToolbox
 import Combine
 import SwiftUI
 import ThawUI
@@ -36,6 +37,8 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
     private let outsideClicks: OutsideClickWatch
     /// Puts the panel on screen and makes it key. Tests keep it off screen instead.
     private let present: @MainActor (NSPanel) -> Void
+    /// Selects an ASCII-capable input source when opted in. Tests replace it to leave the system input source alone.
+    private let switchToASCII: @MainActor () -> Void
     private var pressureWatch: DispatchSourceMemoryPressure?
     /// Memory ran short while the launcher was on screen: it lets go of what it can once it closes.
     private var trimsWhenHidden = false
@@ -54,6 +57,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         idleTrimDelay: Duration = .seconds(300),
         outsideClicks: OutsideClickWatch = OutsideClickWatch(),
         present: @escaping @MainActor (NSPanel) -> Void = LauncherWindow.present,
+        switchToASCII: @escaping @MainActor () -> Void = LauncherWindow.selectASCIIInputSource,
         openSettings: @escaping (SettingsPage?) -> Void
     ) {
         self.model = model
@@ -61,6 +65,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         self.idleTrimDelay = idleTrimDelay
         self.outsideClicks = outsideClicks
         self.present = present
+        self.switchToASCII = switchToASCII
         self.openSettings = openSettings
     }
 
@@ -93,7 +98,11 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             self?.model.accessibilityWasGranted()
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.panel?.isKeyWindow == true else { return event }
+            guard let self, let panel = self.panel, panel.isKeyWindow else { return event }
+            // While an input method is composing, keys belong to it.
+            if (panel.firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
+                return event
+            }
             return self.model.handlePanelKey(event, layout: self.settings.launcherLayout) ? nil : event
         }
         modifierMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
@@ -195,6 +204,9 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             panel.displayIfNeeded()
         } else {
             present(panel)
+            if settings.switchesToASCIIInput {
+                switchToASCII()
+            }
             outsideClicks.start { [weak self] in self?.clickedOutside() }
         }
         model.focusToken += 1
@@ -206,6 +218,12 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         // Drawn and sent to the screen now, before the reloads in show take their turn on the main thread.
         panel.displayIfNeeded()
         CATransaction.flush()
+    }
+
+    private static func selectASCIIInputSource() {
+        if let ascii = TISCopyCurrentASCIICapableKeyboardInputSource()?.takeRetainedValue() {
+            _ = TISSelectInputSource(ascii)
+        }
     }
 
     func hide() {
