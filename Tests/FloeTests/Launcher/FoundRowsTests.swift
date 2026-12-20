@@ -196,6 +196,14 @@ final class FoundRowsTests {
         #expect(Calculator.numberAlone(in: answer) == number)
     }
 
+    @Test(arguments: [
+        ("$92", "92"), ("≈ $74.07", "74.07"), ("-$5", "-5"), ("US$ 12.5", "12.5"), ("€40", "40"), ("177.8 cm", "177.8"),
+        ("4", String?.none), ("$", nil), ("$5 and $6", nil), ("50%", nil),
+    ])
+    func theNumberToCopyIsAlsoTheOneAfterACurrencySymbol(answer: String, number: String?) {
+        #expect(Calculator.numberToCopy(in: answer) == number)
+    }
+
     @Test func aRowThatIsNotFoundIsLeftToOthers() {
         #expect(!rows.open(.emojiSearch, flags: []))
         #expect(rows.returnTitle(for: .emojiSearch) == nil)

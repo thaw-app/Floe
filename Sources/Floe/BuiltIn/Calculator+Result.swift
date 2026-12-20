@@ -51,6 +51,15 @@ nonisolated extension Calculator {
         return String(number)
     }
 
+    /// The number Copy Number copies: the one before a unit, or the one after a currency symbol, 92 of "$92".
+    static func numberToCopy(in result: String) -> String? {
+        if let number = numberAlone(in: result) {
+            return number
+        }
+        let money = result.trimmingPrefix("≈ ").wholeMatch(of: /([-−]?)[^0-9\s]*\p{Sc}\s?([0-9][0-9.]*)/)
+        return money.map { String($0.1 + $0.2) }
+    }
+
     /// An answer as the search field takes it, to go on calculating. A number in another base is typed with the
     /// base in front, 100₁₆ as 0x100: the small 16 after it would be read as two more digits.
     static func typed(answer: String) -> String {

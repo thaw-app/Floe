@@ -107,9 +107,9 @@ final class FoundRows {
         return takingActions(for: typed, result: result) + [nil] + typingActions(for: typed, result: result, listsHistory: past == nil) + kept
     }
 
-    /// Copy Number is there only when the answer has a unit to leave out.
+    /// Copy Number is there only when the answer has a unit or a currency symbol to leave out.
     private func takingActions(for typed: String, result: String) -> [ItemAction?] {
-        let number = Calculator.numberAlone(in: result).map { number in
+        let number = Calculator.numberToCopy(in: result).map { number in
             ItemAction(title: String(localized: "Copy Number", bundle: .floe, comment: "An action on a calculator answer that has a unit, such as 177.8 cm: it copies 177.8."), symbol: "number", id: .copyNumber) { [weak self] in
                 self?.remember(typed, result)
                 self?.copy(number)
