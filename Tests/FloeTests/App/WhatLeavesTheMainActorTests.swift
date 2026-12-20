@@ -309,7 +309,7 @@ struct WhatLeavesTheMainActorTests {
 
     @Test func screenshotsAreFoundAndReadOffTheMainActor() async {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("floe-no-shot-\(UUID().uuidString).png")
-        #expect(await CountingExecutor.departures { _ = await ScreenshotLibrary.latest(in: []) } > 0)
+        #expect(await CountingExecutor.departures { _ = await ScreenshotLibrary.latest(in: []) { [] } } > 0)
         #expect(await CountingExecutor.departures { _ = await ScreenshotLibrary.text(in: missing) } > 0)
         #expect(await CountingExecutor.departures { _ = await ScreenshotLibrary.png(of: missing) } > 0)
     }

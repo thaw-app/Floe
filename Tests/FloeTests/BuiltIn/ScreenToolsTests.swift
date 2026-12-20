@@ -27,14 +27,6 @@ import Vision
         return try #require(rep.cgImage)
     }
 
-    /// Whether this Mac is a virtual one, as the ones CI runs on are. Asking Vision anything there stops every test
-    /// for most of a minute, and now and then for good.
-    private nonisolated static let isVirtualMac: Bool = {
-        var present: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        return sysctlbyname("kern.hv_vmm_present", &present, &size, nil, 0) == 0 && present == 1
-    }()
-
     /// Whether Vision itself finds text in a picture, asked off the main thread as Floe asks it.
     @concurrent
     private static func visionReadsText(in image: CGImage) async -> Bool {
@@ -51,16 +43,11 @@ import Vision
 
     // MARK: QR codes
 
-    @Test func aCodeIsASquareLargeEnoughToScan() throws {
-        let image = try #require(ScreenTools.qrCode(for: "https://github.com/thaw-app/Floe?ref=qr&x=ñ"))
-        #expect(image.width == image.height)
-        #expect(image.width >= 300)
-    }
-
-    @Test(.enabled(if: !isVirtualMac, "Vision stops the tests on a virtual Mac"))
-    func aCodeMadeFromATextReadsBackAsThatText() async throws {
+    @Test func aCodeMadeFromATextReadsBackAsThatText() async throws {
         let text = "https://github.com/thaw-app/Floe?ref=qr&x=ñ"
         let image = try #require(ScreenTools.qrCode(for: text))
+        #expect(image.width == image.height)
+        #expect(image.width >= 300)
         let reading = await ScreenTools.read(image)
         #expect(reading.codes == [text])
         #expect(ScreenTools.copied(from: reading)?.text == text)
@@ -74,10 +61,9 @@ import Vision
 
     // MARK: Text
 
-    @Test(.enabled(if: !isVirtualMac, "Vision stops the tests on a virtual Mac"))
-    func textInAPictureIsReadAndAPictureWithNoneGivesNothing() async throws {
+    @Test func textInAPictureIsReadAndAPictureWithNoneGivesNothing() async throws {
         let image = try picture(of: "Floe reads 2026")
-        // A Mac of its own can be without the text model too; there is nothing to check there.
+        // Vision has no text model on some machines, such as the virtual ones CI runs on; there is nothing to check there.
         guard await Self.visionReadsText(in: image) else {
             try Test.cancel("Vision cannot read text on this machine")
         }
