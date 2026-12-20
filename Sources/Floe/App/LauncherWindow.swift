@@ -93,7 +93,11 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             self?.model.accessibilityWasGranted()
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.panel?.isKeyWindow == true else { return event }
+            guard let self, let panel = self.panel, panel.isKeyWindow else { return event }
+            // While an input method is composing, keys belong to it.
+            if (panel.firstResponder as? NSTextInputClient)?.hasMarkedText() == true {
+                return event
+            }
             return self.model.handlePanelKey(event, layout: self.settings.launcherLayout) ? nil : event
         }
         modifierMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
