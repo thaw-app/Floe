@@ -46,7 +46,10 @@ nonisolated extension Calculator {
     ]
 
     private static func withNearestRounded(_ query: String) -> String {
-        guard let asked = query.wholeMatch(of: kept(/(?i)(.+?)\s+to\s+(?:the\s+)?nearest\s+(\w+)/)), let step = steps[asked.2.lowercased()] else { return query }
+        guard let asked = query.wholeMatch(of: kept(/(?i)(.+?)\s+to\s+(?:the\s+)?nearest\s+(\w+)/)) else { return query }
+        // "nearest tens" asks what "nearest ten" does.
+        let name = asked.2.lowercased()
+        guard let step = steps[name] ?? (name.hasSuffix("s") ? steps[String(name.dropLast())] : nil) else { return query }
         return "round((\(withHalfTaken(String(asked.1)))) / \(step)) * \(step)"
     }
 
