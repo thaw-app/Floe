@@ -148,6 +148,19 @@ describe("fingerprint", () => {
     expect(fingerprint(entry)).not.toBe(afterBunLock);
   });
 
+  test("changes between a development build and a production one", () => {
+    const entry = path.join(makeExtension({ "src/hello.tsx": "" }, "hello"), "src/hello.tsx");
+    const mode = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = "development";
+      const development = fingerprint(entry);
+      process.env.NODE_ENV = "production";
+      expect(fingerprint(entry)).not.toBe(development);
+    } finally {
+      process.env.NODE_ENV = mode;
+    }
+  });
+
   test("tracks only the bundle itself for a prebuilt command", () => {
     const extDir = makeExtension({ "main.js": "", "src/unrelated.ts": "" });
     const entry = path.join(extDir, "main.js");

@@ -74,7 +74,12 @@ export function newestChange(target: string): number {
   return newest;
 }
 
-// A cached bundle is reused while the sources, manifest, dependencies, runtime location and Bun are unchanged.
+// Bun 1.5 builds for production whatever NODE_ENV is. An extension being worked on keeps its development build.
+function isDevelopmentBuild(): boolean {
+  return process.env.NODE_ENV !== "production";
+}
+
+// A cached bundle is reused while the sources, manifest, dependencies, runtime location, build mode and Bun are unchanged.
 // The shim and React paths are baked into the bundle, so a moved app invalidates it too.
 export function fingerprint(entry: string): string {
   const sources = path.join(ctx.extDir, "src");
@@ -91,6 +96,7 @@ export function fingerprint(entry: string): string {
     compat: newestChange(compatDir),
     react: require.resolve("react"),
     jsxDev: jsxDevRuntimePath,
+    development: isDevelopmentBuild(),
     bun: Bun.version,
   });
 }
@@ -182,8 +188,7 @@ function buildUnchecked(entry: string, outdir: string, format: (typeof formats)[
     outdir,
     target: "bun",
     format,
-    // Bun 1.5 builds for production whatever NODE_ENV is. An extension being worked on keeps its development build.
-    development: process.env.NODE_ENV !== "production",
+    development: isDevelopmentBuild(),
     naming: `${ctx.commandName}.js`,
     banner: format === "cjs" ? importMetaResolveBanner() : undefined,
     // Raycast's own build leaves one file per command at the extension's root, and extensions find their
