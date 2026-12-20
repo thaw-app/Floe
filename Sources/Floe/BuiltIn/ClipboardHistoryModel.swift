@@ -69,8 +69,6 @@ final class ClipboardHistoryModel: ObservableObject {
         return entries.indices.contains(selection) ? entries[selection] : nil
     }
 
-    var hasDeleteShortcut: Bool { query.isEmpty }
-
     /// After the list changes under it, the selection stays on the same copy, or in its place when that one is gone.
     func entriesChanged() {
         let entries = filteredEntries()
@@ -145,9 +143,9 @@ final class ClipboardHistoryModel: ObservableObject {
             if let entry = selectedEntry {
                 paste(entry)
             }
-        // A held Backspace can erase the last character and keep repeating after the query is empty.
-        case 51 where hasDeleteShortcut && flags.isEmpty && !event.isARepeat && textInput?.hasMarkedText() != true:
-            if let entry = selectedEntry {
+        case 51 where flags == .shift:
+            // Consume repeats so holding Shift-Delete changes neither the next entry nor the search text.
+            if !event.isARepeat, let entry = selectedEntry {
                 delete(entry)
             }
         case 53:
