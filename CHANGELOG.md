@@ -44,6 +44,7 @@ these four.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
 - **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
 - **Show Package Contents in an app's Actions menu** opens the folder inside the app in Finder.
+- **A calendar event with a meeting has Copy Address in its Actions menu**, which copies the meeting's link.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
 - **Restore Window** puts the window in front back where it was, at the size it had, before Floe tiled or moved it.
 - **Get Info in the Actions menu of a file, a folder or an app** opens Finder's info window for it.

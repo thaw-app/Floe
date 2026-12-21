@@ -69,6 +69,13 @@ extension EventRows: RowOwner {
         return nil
     }
 
+    /// An event with a meeting offers its link to copy, as any link is copied.
+    func actions(for item: RootItem) -> [ItemAction?]? {
+        guard case let .event(event) = item else { return nil }
+        guard let meeting = event.meetingURL else { return [] }
+        return [LinkActions.copyAddress(meeting, host: ActionHost(showHUD: host.showHUD, dismiss: host.leave))]
+    }
+
     func open(_ item: RootItem, flags _: NSEvent.ModifierFlags) -> Bool {
         switch item {
         case let .eventDraft(draft): addEvent(draft)

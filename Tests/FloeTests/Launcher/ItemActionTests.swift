@@ -343,6 +343,18 @@ struct ItemActionTests {
         #expect(asked.all == ["script", "script", "automation: Finder", "script", "hud: Finder couldn't show the info"])
     }
 
+    @Test func anEventWithAMeetingOffersItsLinkToCopy() throws {
+        let rows = EventRows()
+        let event: (URL?) -> RootItem = {
+            .event(CalendarEvent(identifier: "1", title: "Review", startDate: .now, endDate: .now, isAllDay: false, calendarTitle: "Work", meetingURL: $0))
+        }
+        let actions = try #require(try rows.actions(for: event(#require(URL(string: "https://meet.example.com/abc")))))
+        #expect(actions.map { $0?.id } == [.copyAddress])
+        #expect(titles(actions) == ["Copy Address"])
+        #expect(rows.actions(for: event(nil))?.isEmpty == true, "an event with no meeting has no link")
+        #expect(rows.actions(for: .fileSearch) == nil, "another row is not the calendar's")
+    }
+
     @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
         let usage = UsageStore(defaults: scratchDefaults())
         let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
