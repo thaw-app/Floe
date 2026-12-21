@@ -260,6 +260,25 @@ struct SearchScopeTests {
         #expect(scope("menu wifi") { $0.scripts = [script] } == nil)
     }
 
+    @Test func aQuicklinkOrAScriptIsBeingTypedOnlyOnceSomethingIs() {
+        let script = ScriptCommand(
+            file: URL(fileURLWithPath: "/tmp/menu.sh"), title: "Menu", packageName: nil, mode: .silent,
+            needsConfirmation: false, icon: nil, arguments: []
+        )
+        func typing(_ query: String) -> Bool {
+            var context = SearchContext(query: query)
+            context.quicklinks = [github]
+            context.scripts = [script]
+            return context.isTypingQuicklinkOrScript
+        }
+        #expect(!typing(""), "nothing typed starts no keyword")
+        #expect(!typing("  "))
+        #expect(typing("g"))
+        #expect(typing("GH"), "a keyword answers in any case, as a script's title does")
+        #expect(typing("me"))
+        #expect(!typing("x"))
+    }
+
     // MARK: In the root search
 
     @Test func typingAnApostropheAliasShowsFilesWithoutFallbacks() {

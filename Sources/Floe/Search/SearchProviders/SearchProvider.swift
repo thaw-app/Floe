@@ -91,7 +91,7 @@ extension SearchContext {
     }
 
     /// A symbol can go right before the query. Words and path prefixes need a space so “f” leaves “fire” alone
-    /// and “/” still completes “/Us” while “/ fire” searches by name.
+    /// and “/” still completes “/Us” while “/ fire” searches by name. The symbol alone starts its search with no text yet.
     func text(afterAliasOf item: RootItem) -> String? {
         guard let alias = RootSearch.alias(for: item, aliases: aliases), !isOff(item), !isReservedAlias(alias) else { return nil }
         guard alias.count == 1, let symbol = alias.first, symbol.isPunctuation || symbol.isSymbol,
@@ -120,9 +120,9 @@ extension SearchContext {
 
     /// Switching fields would take the remaining keystrokes away from a quicklink or script.
     var isTypingQuicklinkOrScript: Bool {
-        if quicklinks.contains(where: { $0.keyword.hasPrefix(trimmed) }) { return true }
         let prefix = trimmed.lowercased()
-        return scripts.contains { $0.title.lowercased().hasPrefix(prefix) }
+        guard !prefix.isEmpty else { return false }
+        return quicklinks.contains { $0.keyword.lowercased().hasPrefix(prefix) } || scripts.contains { $0.title.lowercased().hasPrefix(prefix) }
     }
 
     /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
