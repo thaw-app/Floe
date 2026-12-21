@@ -36,18 +36,19 @@ extension LauncherModel {
     /// by returning to the empty launcher search.
     func openSearchAlias(in context: SearchContext) -> Bool {
         guard isPanelShown, onScreen.isRootSearch else { return false }
-        if let text = context.text(afterAliasOf: .noteDesk) {
-            clearRootSearch()
+        let notes = context.text(afterAliasOf: .noteDesk)
+        guard let text = notes ?? context.text(afterAliasOf: .screenshotSearch),
+              !context.isTypingQuicklinkOrScript else { return false }
+
+        clearRootSearch()
+        if notes != nil {
             openNoteDesk()
             noteDesk?.host.openedByAlias = true
             noteDesk?.query = text
-        } else if let text = context.text(afterAliasOf: .screenshotSearch) {
-            clearRootSearch()
+        } else {
             openScreenshotSearch()
             screenshotSearch?.host.openedByAlias = true
             screenshotSearch?.query = text
-        } else {
-            return false
         }
         return true
     }

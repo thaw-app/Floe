@@ -106,6 +106,13 @@ extension SearchContext {
         return !aliases.contains { $0.value == String(typed) && !disabledBuiltIns.contains($0.key) }
     }
 
+    /// Switching fields would take the remaining keystrokes away from a quicklink or script.
+    var isTypingQuicklinkOrScript: Bool {
+        if quicklinks.contains(where: { $0.keyword.hasPrefix(trimmed) }) { return true }
+        let prefix = trimmed.lowercased()
+        return scripts.contains { $0.title.lowercased().hasPrefix(prefix) }
+    }
+
     /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
     private func isReservedAlias(_ alias: String) -> Bool {
         if let prefix = CommandPrefix(rawValue: alias) {

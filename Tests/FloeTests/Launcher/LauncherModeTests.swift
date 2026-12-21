@@ -234,6 +234,37 @@ struct LauncherModeTests {
         #expect(search.results.map(\.url.lastPathComponent) == ["fire.png"])
     }
 
+    @Test(arguments: [LauncherMode.Kind.noteDesk, .screenshotSearch])
+    func aViewAliasWaitsForAQuicklinkOrScript(_ kind: LauncherMode.Kind) throws {
+        let key = kind == .noteDesk ? RootItem.noteDeskKey : RootItem.screenshotSearchKey
+        model.settings.notesApp = .antinote
+        model.features.screenshots.environment.search.find = { _ in [] }
+        model.panelWillShow()
+        defer { model.leaveAllModes() }
+        let link = Quicklink(name: "Search", keyword: "#s", url: "https://example.com/?q={query}")
+        let script = ScriptCommand(
+            file: URL(fileURLWithPath: "/tmp/run.sh"), title: "#Run Task", packageName: nil, mode: .silent,
+            needsConfirmation: false, icon: nil, arguments: []
+        )
+        func context(_ input: String) -> SearchContext {
+            var context = SearchContext(query: input)
+            context.aliases[key] = "#"
+            context.quicklinks = [link]
+            context.scripts = [script]
+            return context
+        }
+        for input in ["#s meeting", "#run task meeting"] {
+            var typed = ""
+            for letter in input {
+                typed.append(letter)
+                try #require(!model.openSearchAlias(in: context(typed)), "still typing \(typed)")
+            }
+        }
+        #expect(model.openSearchAlias(in: context("#sun")))
+        #expect(model.mode?.kind == kind)
+        #expect((model.noteDesk?.query ?? model.screenshotSearch?.query) == "sun")
+    }
+
     @Test func aViewAliasCannotOpenOverAnotherModeOrWhenDisabledOrHidden() {
         model.settings.notesApp = .antinote
         model.settings.aliases[RootItem.noteDeskKey] = "#"
