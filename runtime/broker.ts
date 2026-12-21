@@ -13,8 +13,9 @@ const routes: Record<string, "authorize" | "token"> = { "/authorize": "authorize
 
 // The service's address for one on Raycast's, when it serves that provider and that route.
 function onService(address: string, route: "authorize" | "token"): URL | undefined {
-  const service = process.env.FLOE_OAUTH_BROKER?.replace(/\/+$/, "");
-  if (!service || !URL.canParse(address)) return undefined;
+  let service = process.env.FLOE_OAUTH_BROKER ?? "";
+  while (service.endsWith("/")) service = service.slice(0, -1);
+  if (!/^https?:\/\//i.test(service) || !URL.canParse(service) || !URL.canParse(address)) return undefined;
   const asked = new URL(address);
   const provider = asked.protocol === "https:" ? served.exec(asked.hostname)?.[1] : undefined;
   if (!provider || !Object.hasOwn(routes, asked.pathname) || routes[asked.pathname] !== route) return undefined;

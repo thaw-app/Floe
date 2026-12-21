@@ -220,6 +220,13 @@ describe("token requests with Floe's sign-in service named", () => {
     }
   });
 
+  test("an address that is none sends nothing to it", () => {
+    for (const named of ["floe.example.com", "localhost:3000", "", "///"]) {
+      process.env.FLOE_OAUTH_BROKER = named;
+      expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBeUndefined();
+    }
+  });
+
   test("with no service named a request goes where it was addressed", async () => {
     delete process.env.FLOE_OAUTH_BROKER;
     expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBeUndefined();
