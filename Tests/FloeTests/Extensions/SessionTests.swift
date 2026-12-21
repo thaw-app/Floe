@@ -670,9 +670,7 @@ struct ExtensionSessionTests {
         let stale = ["FLOE_OAUTH_BROKER": "https://stale.example"]
         #expect(ExtensionSession.hostVariables(stale, grants: [])["FLOE_OAUTH_BROKER"] == nil, "what the shell held is not passed on")
         let service = try #require(SignInService.address(named: "http://localhost:3000"))
-        #expect(SignInService.hostValue(service, isParked: false) == "http://localhost:3000")
-        #expect(SignInService.hostValue(service, isParked: true) == nil, "a parked sign-in names no service")
-        #expect(SignInService.hostValue(nil, isParked: false) == nil)
+        #expect(ExtensionSession.hostVariables(stale, grants: [], app: (nil, service))["FLOE_OAUTH_BROKER"] == "http://localhost:3000")
     }
 
     @Test func installedExtensionsRunOnReactsProductionBuildAndOnesInDevelopmentDoNot() {

@@ -46,11 +46,6 @@ nonisolated enum SignInService {
     /// There is no address of Floe's own yet, so it is the one the app was started with, as for a service on this Mac.
     static let address = address(named: ProcessInfo.processInfo.environment[variable])
 
-    /// What an extension's host is told: the address, and nothing while signing in is parked.
-    static func hostValue(_ address: URL? = address, isParked: Bool = OAuthBroker.isParked) -> String? {
-        isParked ? nil : address?.absoluteString
-    }
-
     /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
     static func address(named text: String?) -> URL? {
         guard let text, let url = URL(string: text.trimmingCharacters(in: .whitespaces)), url.host != nil else { return nil }

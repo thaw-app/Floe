@@ -13,8 +13,8 @@ import Testing
 struct SessionAppearanceTests {
     @Test func theHostIsToldWhetherTheAppIsLightOrDark() {
         let stale = ["FLOE_APPEARANCE": "dark"]
-        #expect(ExtensionSession.hostVariables(stale, grants: [], isDark: false)["FLOE_APPEARANCE"] == "light")
-        #expect(ExtensionSession.hostVariables([:], grants: [], isDark: true)["FLOE_APPEARANCE"] == "dark")
+        #expect(ExtensionSession.hostVariables(stale, grants: [], app: (false, nil))["FLOE_APPEARANCE"] == "light")
+        #expect(ExtensionSession.hostVariables([:], grants: [], app: (true, nil))["FLOE_APPEARANCE"] == "dark")
         #expect(ExtensionSession.hostVariables(stale, grants: [])["FLOE_APPEARANCE"] == nil, "what the shell held is not passed on")
     }
 }
