@@ -123,7 +123,9 @@ nonisolated struct OAuthBrokerTests {
     @Test func theServiceIsFloesOwnUnlessTheAppWasStartedWithAnothersAddress() {
         #expect(SignInService.address(in: [:])?.absoluteString == "https://api.thaw.run")
         #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": "http://localhost:3000"])?.absoluteString == "http://localhost:3000")
-        #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": "http://elsewhere.example"])?.absoluteString == "https://api.thaw.run", "an address that is refused names none")
+        for refused in ["http://192.168.1.20:8080", "https://example.com?to=elsewhere", ""] {
+            #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": refused]) == nil, "\(refused) is refused, and Floe's own does not stand in for it")
+        }
     }
 
     @Test func aServiceUnderAPathServesThePagesUnderIt() throws {
