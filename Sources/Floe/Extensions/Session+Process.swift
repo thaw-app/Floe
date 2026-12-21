@@ -96,7 +96,7 @@ extension ExtensionSession {
         if AXIsProcessTrusted() {
             grants.insert(.windows)
         }
-        let variables = Self.hostVariables(
+        var variables = Self.hostVariables(
             LoginEnvironment.current,
             passesShellEnvironment: passesShellEnvironment(command.extensionName),
             grants: grants,
@@ -105,6 +105,7 @@ extension ExtensionSession {
             isDevelopment: Self.isUnderDevelopment(command.extensionDir),
             isDark: NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         )
+        variables[SignInService.variable] = SignInService.hostValue()
         return Environment.custom(Dictionary(uniqueKeysWithValues: variables.map { (Environment.Key(stringLiteral: $0.key), $0.value) }))
     }
 
