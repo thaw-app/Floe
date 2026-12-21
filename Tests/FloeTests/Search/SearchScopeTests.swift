@@ -126,6 +126,19 @@ struct SearchScopeTests {
         #expect(fileAlias(":fire", alias: ":") == nil)
     }
 
+    @Test func anExactApostropheAliasWinsOverAnEarlierVariant() {
+        var context = SearchContext(query: "’fire")
+        context.aliases[RootItem.fileSearchKey] = "'"
+        context.aliases[RootItem.menuItemSearchKey] = "’"
+        let scopes: [any SearchScope] = [FileSearchScope(), MenuItemSearchScope()]
+        #expect(RootSearch.scope(in: context, scopes: scopes)?.scope.builtIn?.id == RootItem.menuItemSearchKey)
+        context.disabledBuiltIns = [RootItem.menuItemSearchKey]
+        #expect(RootSearch.scope(in: context, scopes: scopes)?.scope.builtIn?.id == RootItem.fileSearchKey)
+        context.aliases[RootItem.noteDeskKey] = "’"
+        #expect(RootSearch.scope(in: context, scopes: scopes) == nil)
+        #expect(context.text(afterAliasOf: .noteDesk) == "fire")
+    }
+
     @Test func onlyTheActiveShellPrefixIsReserved() {
         for prefix in CommandPrefix.allCases {
             let alias = prefix.rawValue

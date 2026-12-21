@@ -94,13 +94,16 @@ extension SearchContext {
             return text(after: alias)
         }
 
-        // Smart quotes can change the apostrophe in either field. Keep quotes inside the query as typed.
-        let quotes = "'‘’"
-        guard let first = trimmed.first,
-              first == symbol || (quotes.contains(first) && quotes.contains(symbol)),
-              !matchesQuicklinkOrScript
-        else { return nil }
+        guard let first = trimmed.first, matchesAlias(symbol, typed: first), !matchesQuicklinkOrScript else { return nil }
         return trimmed.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Smart quotes can change the apostrophe in either field. An exact alias always gets first choice.
+    private func matchesAlias(_ symbol: Character, typed: Character) -> Bool {
+        if symbol == typed { return true }
+        let quotes = "'‘’"
+        guard quotes.contains(symbol), quotes.contains(typed) else { return false }
+        return !aliases.contains { $0.value == String(typed) && !disabledBuiltIns.contains($0.key) }
     }
 
     /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
