@@ -92,7 +92,7 @@ nonisolated enum Screenshots {
         query.split(whereSeparator: \.isWhitespace).map { fold(String($0)) }
     }
 
-    private static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
@@ -106,11 +106,11 @@ nonisolated enum Screenshots {
         words.allSatisfy { haystack.contains($0) }
     }
 
-    /// The first line of the text that holds a word of the query the name does not, which says why a screenshot
-    /// matched. Nil when the name holds every word, or the text none of them.
-    static func excerpt(of text: String, name: String, words: [String]) -> String? {
+    /// The first line of the text that holds a word of the query the name does not, or one asked of the text
+    /// alone, which says why a screenshot matched. Nil when the name holds every word, or the text none of them.
+    static func excerpt(of text: String, name: String, words: [String], inText: [String] = []) -> String? {
         let folded = fold(name)
-        let missing = words.filter { !folded.contains($0) }
+        let missing = words.filter { !folded.contains($0) } + inText
         guard !missing.isEmpty else { return nil }
         return text.split(whereSeparator: \.isNewline).first { line in
             let line = fold(String(line))

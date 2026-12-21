@@ -309,6 +309,7 @@
 		948B249A246AEED55B9EBF38 /* AppleNotesFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB53C8033BDCCEEFCA7DBFE /* AppleNotesFolder.swift */; };
 		9504813A752D3685F123726C /* SnippetTyping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2570C487DD3C284AD8F3D851 /* SnippetTyping.swift */; };
 		95227000B5D08D69A24D8F6E /* SettingsSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50E9D3C5E5A2B3411933263 /* SettingsSync.swift */; };
+		9550DDD372C791FB2DFB6B03 /* ScreenshotQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40746642A5E881CCC1F839A8 /* ScreenshotQuery.swift */; };
 		96848551FAC428C8C578F0EE /* ClipboardHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E273FBD36E3C7B1016D6E96 /* ClipboardHistoryView.swift */; };
 		9691207E579805E7F46B802C /* SystemFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70FA659DB1D34C5A796CE5B /* SystemFacts.swift */; };
 		98567844EDD7930E94C53A48 /* ShellSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED515CCCABAF96E696DF5D18 /* ShellSuggestions.swift */; };
@@ -651,6 +652,7 @@
 		3E94BCF78570F729392A1CFC /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
 		3EA1420E83E4D30EBC897A57 /* SettingsStores.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStores.swift; sourceTree = "<group>"; };
 		3F4985D458BAC986B45EABD6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		40746642A5E881CCC1F839A8 /* ScreenshotQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotQuery.swift; sourceTree = "<group>"; };
 		4123E16098556123EBFA71CF /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
 		42D5358A19EB1AB8F3D69FD9 /* QuicklinksSearchEntries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuicklinksSearchEntries.swift; sourceTree = "<group>"; };
 		4350774BAFE25F278DF643A7 /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
@@ -1237,6 +1239,7 @@
 				F2C9473A53B6666AEE0D77E1 /* Reminders.swift */,
 				8BD7BE43CD5CE246DEFEB9C7 /* ScreenshotFeature.swift */,
 				747D8D7D7F5DFBC90518B715 /* ScreenshotLibrary.swift */,
+				40746642A5E881CCC1F839A8 /* ScreenshotQuery.swift */,
 				CE3F10FDF04786072A2B8A5D /* Screenshots.swift */,
 				6EB0AC9333D4D417B56F4D16 /* Screenshots+Keys.swift */,
 				2B8EB1E626353B7004DE6621 /* ScreenshotSearchModel.swift */,
@@ -2301,6 +2304,7 @@
 				C0C507DB95A13EA96467BB39 /* ScreenTools.swift in Sources */,
 				F0743DF4202A9011B50551A0 /* ScreenshotFeature.swift in Sources */,
 				9D9D8D3C17B79CCCFCE2021E /* ScreenshotLibrary.swift in Sources */,
+				9550DDD372C791FB2DFB6B03 /* ScreenshotQuery.swift in Sources */,
 				B389BBB066F80AD6C479A3A5 /* ScreenshotSearchModel.swift in Sources */,
 				3C6BDA33F6F4A4D833CC133A /* ScreenshotSearchView.swift in Sources */,
 				C851DD34E902521F2841D0DC /* ScreenshotText.swift in Sources */,

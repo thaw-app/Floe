@@ -19,6 +19,7 @@ final class ScreenshotSearchModel: ObservableObject {
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }
         var preview: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
         var defaults = UserDefaults.standard
+        var now: () -> Date = { Date() }
     }
 
     @Published var query = "" {
@@ -102,7 +103,7 @@ final class ScreenshotSearchModel: ObservableObject {
 
     /// The line of its text that a screenshot matched the query by, when its name did not.
     func excerpt(of shot: Screenshot) -> String? {
-        texts[shot.id].flatMap { Screenshots.excerpt(of: $0, name: shot.name, words: Screenshots.words(of: query)) }
+        texts[shot.id].flatMap { Screenshots.excerpt(of: $0, name: shot.name, words: asked.words, inText: asked.textWords) }
     }
 
     /// Finds the screenshots, then reads the text of those not read yet, newest first.
@@ -177,13 +178,18 @@ final class ScreenshotSearchModel: ObservableObject {
                 haystacks[shot.id] = nil
                 unread = queue.count - index - 1
                 // Only this screenshot can have come to match, so the rest are matched again only when it did.
-                if !query.isEmpty, Screenshots.matches(haystack: haystack(of: shot), words: Screenshots.words(of: query)) {
+                if !query.isEmpty, asked.matches(shot, haystack: haystack(of: shot)) {
                     refilter()
                 }
             }
             await store.save(keeping: shots)
             self?.unread = 0
         }
+    }
+
+    /// The query taken apart: its words, and what it asks of the name, the text and the day alone.
+    private var asked: ScreenshotQuery {
+        ScreenshotQuery(query, now: environment.now())
     }
 
     private func haystack(of shot: Screenshot) -> String {
@@ -198,8 +204,8 @@ final class ScreenshotSearchModel: ObservableObject {
     /// Matches the query again, keeping the same screenshot selected when it still matches.
     private func refilter() {
         let selected = selectedScreenshot?.id
-        let words = Screenshots.words(of: query)
-        results = words.isEmpty ? all : all.filter { Screenshots.matches(haystack: haystack(of: $0), words: words) }
+        let asked = asked
+        results = asked.isEmpty ? all : all.filter { asked.matches($0, haystack: haystack(of: $0)) }
         if let selected, let index = results.firstIndex(where: { $0.id == selected }) {
             selection = index
         } else {

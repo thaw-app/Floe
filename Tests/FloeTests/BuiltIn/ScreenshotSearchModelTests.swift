@@ -95,6 +95,29 @@ struct ScreenshotSearchModelTests {
         #expect(model.excerpt(of: Shots.error) == nil, "the name holds every word")
     }
 
+    @Test func aQueryCanAskForTheNameTheTextOrTheDayAlone() async {
+        var environment = environment()
+        environment.now = { Date(timeIntervalSince1970: 86400 + 25) }
+        let (model, file) = await loaded(environment)
+        defer { try? FileManager.default.removeItem(at: file) }
+        model.query = "name:receipt"
+        #expect(model.results == [Shots.receipt])
+        model.query = "text:screenshot"
+        #expect(model.results.isEmpty, "only their names say screenshot")
+        model.query = "screenshot text:fatal"
+        #expect(model.results == [Shots.error])
+        #expect(model.excerpt(of: Shots.error) == "Fatal error: disk full")
+        model.query = "date:yesterday"
+        #expect(model.results == Shots.all)
+        model.query = "date:yesterday text:error"
+        #expect(model.results == [Shots.error])
+        model.query = "date:today"
+        #expect(model.results.isEmpty)
+        #expect(model.emptiness == .noMatch)
+        model.query = "date:tod"
+        #expect(model.results == Shots.all, "a day still being typed is not held against them")
+    }
+
     @Test func withReadingOffOnlyNamesAreSearched() async {
         let reads = CallLog()
         let (model, _) = await loaded(environment(reads: reads), reading: false)
