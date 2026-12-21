@@ -71,8 +71,12 @@ extension ActionOption {
         case .url:
             return [openWith, ActionOption(id: .copyAddress, title: String(localized: "Copy Address", bundle: .floe))]
         case .text:
-            // A clipboard entry has Copy; a snippet keeps its place in the search, so it has the favorite and hide rows.
-            return [ActionOption(id: .copy, title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."))] + keptRows(for: kind)
+            // A clipboard entry has Copy, and one with formatting a paste without it; a snippet keeps its place in the
+            // search, so it has the favorite and hide rows.
+            return [
+                ActionOption(id: .pastePlain, title: ClipboardEntry.pastePlainTitle),
+                ActionOption(id: .copy, title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard.")),
+            ] + keptRows(for: kind)
         }
     }
 }

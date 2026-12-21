@@ -38,6 +38,14 @@ final class ClipboardHistoryModel: ObservableObject {
     var quickLook: ([URL]) -> Void = { QuickLookPresenter.shared.show($0) }
     /// Writes the whole entry to the pasteboard.
     var writeEntry: (ClipboardEntry) -> Bool = { ClipboardHistoryStore.writeToPasteboard($0) }
+    var writePlain: (ClipboardEntry) -> Bool = { ClipboardHistoryStore.writeToPasteboard($0, plain: true) }
+    /// Pastes into the app in front once Floe is out of the way. False when Accessibility does not allow the keys.
+    var pressPaste: () -> Bool = {
+        guard KeySimulation.canPress else { return false }
+        KeySimulation.pasteWhenClear()
+        return true
+    }
+
     /// Puts text on the clipboard; a test keeps the user's own.
     var copyString: (String) -> Void = { NSPasteboard.general.copy($0) }
     private let usage: UsageStore
@@ -90,14 +98,13 @@ final class ClipboardHistoryModel: ObservableObject {
         }
     }
 
-    /// Copies the entry, then pastes with Command-V when Accessibility allows it.
-    func paste(_ entry: ClipboardEntry) {
+    /// Copies the entry, then pastes with Command-V when Accessibility allows it. A plain paste leaves the
+    /// formatting behind.
+    func paste(_ entry: ClipboardEntry, plain: Bool = false) {
         usage.recordUse(of: RootItem.clipboardHistory.id)
-        guard ClipboardHistoryStore.writeToPasteboard(entry) else { return }
+        guard plain ? writePlain(entry) : writeEntry(entry) else { return }
         host.dismiss()
-        if KeySimulation.canPress {
-            KeySimulation.pasteWhenClear()
-        } else {
+        if !pressPaste() {
             host.showHUD(String(localized: "Copied. Press ⌘V to paste.", bundle: .floe))
         }
     }
@@ -150,7 +157,7 @@ final class ClipboardHistoryModel: ObservableObject {
         switch event.keyCode {
         case 36, 76:
             if let entry = selectedEntry {
-                paste(entry)
+                paste(entry, plain: flags == .shift)
             }
         case 51 where flags == .shift:
             // Consume repeats so holding Shift-Delete changes neither the next entry nor the search text.

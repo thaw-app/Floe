@@ -98,6 +98,11 @@ extension LauncherModel {
         case let .file(file):
             actions += FileActions.actions(for: file.url, host: actionHost)
         case let .clipboardEntry(entry):
+            if entry.hasFormatting {
+                actions.append(ItemAction(title: ClipboardEntry.pastePlainTitle, symbol: "textformat", id: .pastePlain) { [weak self] in
+                    self?.clipboardHistory.paste(entry, plain: true)
+                })
+            }
             actions.append(ItemAction(title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."), symbol: "doc.on.doc", id: .copy) { [weak self] in
                 self?.clipboardHistory.copy(entry, dismissPanel: false)
             })

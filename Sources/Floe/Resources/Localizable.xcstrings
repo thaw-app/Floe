@@ -3568,6 +3568,9 @@
     "Paste Latest Screenshot" : {
       "comment" : "A command that pastes the newest screenshot into the app in front."
     },
+    "Paste as Plain Text" : {
+      "comment" : "An action on a copied text that has formatting: paste it without the formatting."
+    },
     "Path" : {
       "comment" : "A label before the place of a command line tool on disk."
     },

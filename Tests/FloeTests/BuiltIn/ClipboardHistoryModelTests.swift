@@ -223,6 +223,44 @@ final class ClipboardHistoryModelTests {
         #expect(ClipboardEntry.Kind.allCases.map(\.name) == ["Text", "Link", "Image", "File"])
     }
 
+    @Test func returnPastesTheEntryWholeAndShiftReturnWithoutItsFormatting() async throws {
+        let model = await makeModel()
+        var events: [String] = []
+        model.writeEntry = { _ in
+            events.append("whole")
+            return true
+        }
+        model.writePlain = { _ in
+            events.append("plain")
+            return true
+        }
+        var canPress = true
+        model.pressPaste = {
+            if canPress {
+                events.append("paste")
+            }
+            return canPress
+        }
+        var dismissals = 0
+        var said: [String] = []
+        model.host.dismiss = { dismissals += 1 }
+        model.host.showHUD = { said.append($0) }
+
+        #expect(try model.handleKey(key(36), []))
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(events == ["whole", "paste", "plain", "paste"], "the copy is on the pasteboard before the keys are pressed")
+        #expect(dismissals == 2)
+        #expect(said.isEmpty)
+
+        canPress = false
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(said == ["Copied. Press ⌘V to paste."], "without Accessibility the text waits on the clipboard")
+
+        model.writePlain = { _ in false }
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(dismissals == 3, "a write the pasteboard refused leaves the history open")
+    }
+
     @Test func commandCCopiesTheSelectedEntryAndDismissesTheHistory() async throws {
         let model = await makeModel()
         var copied: [ClipboardEntry] = []

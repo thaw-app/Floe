@@ -42,6 +42,7 @@ these four.
 - **Results you pick come first next time:** a result you open a few times from the same letters leads them, such as Safari for `s`, unless Remember searches is off in Settings › Privacy.
 - **Reset Ranking in a result's Actions menu** clears how often you opened it, so the search ranks it as new.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
+- **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
 - **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.
 - **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.

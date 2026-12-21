@@ -414,7 +414,7 @@ struct ActionIDTests {
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
             .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
-            .setAlias: "floe:setAlias",
+            .pastePlain: "floe:pastePlain", .setAlias: "floe:setAlias",
             .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {

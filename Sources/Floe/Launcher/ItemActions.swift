@@ -63,6 +63,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let copyCalculation = ActionID(floe: "copyCalculation")
     static let answerToSearch = ActionID(floe: "answerToSearch")
     static let resetRanking = ActionID(floe: "resetRanking")
+    static let pastePlain = ActionID(floe: "pastePlain")
     static let setAlias = ActionID(floe: "setAlias")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
     static let moveFavoriteDown = ActionID(floe: "moveFavoriteDown")

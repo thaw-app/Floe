@@ -210,6 +210,12 @@ struct ClipboardHistoryView: View {
                     KeyCapView(text: "⌘")
                     KeyCapView(text: "C")
                 }
+                if entry.hasFormatting {
+                    ShortcutHintButton(title: ClipboardEntry.pastePlainTitle) { clipboard.paste(entry, plain: true) } hint: {
+                        KeyCapView(text: "⇧")
+                        KeyCapView(systemImage: "return")
+                    }
+                }
                 ShortcutHintButton(title: String(localized: "Paste", bundle: .floe, comment: "A button that pastes the selected entry.")) { clipboard.paste(entry) } hint: {
                     KeyCapView(systemImage: "return")
                 }
