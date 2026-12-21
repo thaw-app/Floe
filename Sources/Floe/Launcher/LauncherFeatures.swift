@@ -222,7 +222,7 @@ final class LauncherFeatures {
             }
         }
         paths.query = {
-            guard let model else { return "" }
+            guard let model, model.activeScope == nil else { return "" }
             return model.pathListing.pathQuery(model.query.trimmingCharacters(in: .whitespacesAndNewlines))
         }
         paths.complete = found.typeQuery

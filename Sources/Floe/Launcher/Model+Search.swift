@@ -8,6 +8,13 @@
 import Foundation
 
 extension LauncherModel {
+    /// What is typed changed: the search waits for the typing to rest.
+    func queryChanged() {
+        refusal.clear()
+        Translate.forgetSelection(unless: query)
+        typing.changed { [weak self] in self?.refresh() }
+    }
+
     /// An untouched selection follows the new pinned answer, the dictionary's or the calculator's; an explicitly selected row stays selected.
     func showLateAnswers() {
         // A first row the user moved to with the arrows was picked as surely as any other.
@@ -30,6 +37,29 @@ extension LauncherModel {
         // A picked row stays where it is, the first one too once the arrows moved: a late ranking of the completions
         // waits for the next key. A new query clears both before it resets the selection.
         pathListing.holdsOrder = typing.isBrowsing || selection != 0
+    }
+
+    /// Move the query into the view's own field. Once it is empty, Backspace removes the alias
+    /// by returning to the empty launcher search. Text an input method is composing stays in its field until it ends.
+    func openSearchAlias(in context: SearchContext) -> Bool {
+        guard isPanelShown, onScreen.isRootSearch, heldWhileComposing == nil else { return false }
+        let notes = context.text(afterAliasOf: .noteDesk)
+        guard let text = notes ?? context.text(afterAliasOf: .screenshotSearch),
+              !context.isTypingQuicklinkOrScript else { return false }
+
+        clearRootSearch()
+        // End the previous scope now, even when the empty query is waiting for the next typing window.
+        typing.flush()
+        if notes != nil {
+            openNoteDesk()
+            noteDesk?.host.openedByAlias = true
+            noteDesk?.query = text
+        } else {
+            openScreenshotSearch()
+            screenshotSearch?.host.openedByAlias = true
+            screenshotSearch?.query = text
+        }
+        return true
     }
 
     /// Everything the search providers may know, read once per search.

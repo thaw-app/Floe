@@ -35,7 +35,12 @@ extension LauncherModel {
         guard let marked else {
             // Composing ended: what was committed is the field's text now, and so is what a cancel left.
             if heldWhileComposing != nil {
+                let isSearched = text == query
                 fieldText = text
+                // An alias waited for the composing to end, and the letters committed are the ones already searched.
+                if isSearched {
+                    refresh(retryingAlias: true)
+                }
             }
             return
         }

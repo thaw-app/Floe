@@ -376,7 +376,7 @@ extension NoteDeskModel {
         switch event.keyCode {
         case 36, 76:
             toggleEditing()
-        case 53 where query.isEmpty:
+        case 53 where query.isEmpty, 51 where host.openedByAlias && flags.isEmpty && query.isEmpty:
             requestClose()
         case 53:
             query = ""

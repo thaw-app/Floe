@@ -325,7 +325,7 @@ extension ScreenshotSearchModel {
             return quickLook()
         case 36, 76:
             pressReturn(pressed)
-        case 53:
+        case 51 where host.openedByAlias && flags.isEmpty && query.isEmpty, 53:
             pressEscape()
         case 40 where flags == .command:
             host.showActions()
