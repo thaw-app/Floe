@@ -48,11 +48,10 @@ nonisolated enum SignInService {
 
     /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
     static func address(named text: String?) -> URL? {
-        guard let text, let url = URL(string: text.trimmingCharacters(in: .whitespaces)), let host = url.host?.lowercased() else { return nil }
+        guard let text, let url = URL(string: text.trimmingCharacters(in: .whitespaces)), url.host != nil else { return nil }
         guard url.user == nil, url.query == nil, url.fragment == nil else { return nil }
-        let isThisMac = ["localhost", "127.0.0.1", "::1"].contains(host)
         let scheme = url.scheme?.lowercased()
-        return scheme == "https" || (scheme == "http" && isThisMac) ? url : nil
+        return scheme == "https" || (scheme == "http" && AIEndpoint.isOnThisMac(url)) ? url : nil
     }
 
     /// Whether a sign-in's page is one of the service's.
