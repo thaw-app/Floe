@@ -668,9 +668,9 @@ struct ExtensionSessionTests {
 
     @Test func theHostIsToldTheSignInServicesAddressWhenThereIsOne() throws {
         let stale = ["FLOE_OAUTH_BROKER": "https://stale.example"]
-        #expect(ExtensionSession.hostVariables(stale, grants: [], signInService: nil)["FLOE_OAUTH_BROKER"] == nil, "what the shell held is not passed on")
+        #expect(ExtensionSession.hostVariables(stale, grants: [])["FLOE_OAUTH_BROKER"] == nil, "what the shell held is not passed on")
         let service = try #require(SignInService.address(named: "http://localhost:3000"))
-        #expect(ExtensionSession.hostVariables(stale, grants: [], signInService: service)["FLOE_OAUTH_BROKER"] == "http://localhost:3000")
+        #expect(ExtensionSession.hostVariables(stale, grants: [], app: (nil, service))["FLOE_OAUTH_BROKER"] == "http://localhost:3000")
     }
 
     @Test func installedExtensionsRunOnReactsProductionBuildAndOnesInDevelopmentDoNot() {

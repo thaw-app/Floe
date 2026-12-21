@@ -210,8 +210,7 @@ extension ExtensionSession {
         launch: (type: String, context: [String: Any]?, fallbackText: String?) = ("userInitiated", nil, nil),
         recordsAccess: Bool = true,
         isDevelopment: Bool = false,
-        isDark: Bool? = nil,
-        signInService: URL? = SignInService.address
+        app: (isDark: Bool?, signInService: URL?) = (nil, nil)
     ) -> [String: String] {
         var variables = ExtensionEnvironment.handedOn(base, passesShellEnvironment: passesShellEnvironment)
         // React picks its build from this. An extension being worked on keeps the development build and its
@@ -225,14 +224,14 @@ extension ExtensionSession {
         variables["FLOE_AI"] = grants.contains(.ai) ? "1" : nil
         variables["FLOE_WINDOWS"] = grants.contains(.windows) ? "1" : nil
         variables["FLOE_OAUTH"] = OAuthBroker.isParked ? nil : "1"
-        variables[SignInService.variable] = OAuthBroker.isParked ? nil : signInService?.absoluteString
+        variables[SignInService.variable] = OAuthBroker.isParked ? nil : app.signInService?.absoluteString
         variables["FLOE_LAUNCH_TYPE"] = launch.type
         variables["FLOE_LAUNCH_CONTEXT"] = CommandLauncher.data(launch.context).flatMap { String(bytes: $0, encoding: .utf8) }
         variables["FLOE_FALLBACK_TEXT"] = launch.fallbackText
         variables[referencesVariable] = String(KeptRender.referenceVersion)
         variables[accessVariable] = recordsAccess ? nil : accessOff
         variables[developmentVariable] = isDevelopment ? "1" : nil
-        variables[appearanceVariable] = isDark.map { $0 ? "dark" : "light" }
+        variables[appearanceVariable] = app.isDark.map { $0 ? "dark" : "light" }
         return variables
     }
 
