@@ -449,6 +449,20 @@ struct RankingTests {
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
+    @Test func aSnippetIsFoundByItsTextUnderTheRowsFoundByAName() {
+        let signOff = RootItem.snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Un café, por favor.\nKind regards"))
+        let all: [RootItem] = [signOff, Fixture.app("Cafe Planner"), Fixture.app("Notes")]
+        let search: (String) -> [String] = { query in
+            Ranking.search(all, query: query, favorites: [], alias: { _ in nil }, frecency: { _ in 0 }).map(\.item.title)
+        }
+        #expect(search("regards") == ["Sign-off"])
+        #expect(search("KIND REG") == ["Sign-off"], "whatever the case")
+        #expect(search("cafe") == ["Cafe Planner", "Sign-off"], "an accent is no obstacle, and a name comes first")
+        #expect(search("re") == [], "two letters are in most texts")
+        #expect(search("regards kind") == [], "the words as they are written")
+        #expect(Ranking.heldTextScore("notes", in: Fixture.app("Notes")) == nil, "only a snippet has a text")
+    }
+
     @Test func searchRespectsTheLimit() {
         let many = (0 ..< 60).map { Fixture.app("App \($0)") }
         #expect(Ranking.search(many, query: "app", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }).count == 40)

@@ -158,6 +158,9 @@ enum Ranking {
                     best = found
                 }
             }
+            if best == nil {
+                best = heldTextScore(query, in: item)
+            }
             // An app the query only misses by a typo or two, ranked under everything that matched without one.
             if best == nil, item.isApp, let typos {
                 best = ([item.title] + item.otherTitles).compactMap(typos.score).max()
@@ -181,6 +184,14 @@ enum Ranking {
     static func keywordScore(_ query: String, _ keyword: String) -> Int? {
         // The tiers start at a substring's score, so nothing scattered is worked out only to be dropped.
         Fuzzy.tierScore(query, keyword).map { $0 - 15 }
+    }
+
+    /// A snippet is found by its text too, as a weak match: under any row whose name or keyword holds the search.
+    /// Not by a search under three letters, which most texts hold.
+    static func heldTextScore(_ query: String, in item: RootItem) -> Int? {
+        let words = query.trimmingCharacters(in: .whitespaces)
+        guard case let .snippet(snippet) = item, words.count >= 3 else { return nil }
+        return snippet.text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) == nil ? nil : 30
     }
 
     /// A menu bar item matches on its name, or less strongly on the app that owns it.
