@@ -411,6 +411,39 @@ struct RankingTests {
         #expect(results.first?.item.title == "Hacker News")
     }
 
+    @Test func aRowPickedFromTheSameSearchBeforeLeadsABetterUsedMatch() {
+        let calendar = id("Calendar"), calculator = id("Calculator")
+        func found(picks: [String: Int]) -> [String] {
+            Ranking.search(items, query: "cal", favorites: [calendar], alias: { _ in nil }, frecency: { $0 == calendar ? 1000 : 0 }, picks: picks).map(\.item.title)
+        }
+        #expect(found(picks: [:]) == ["Calendar", "Calculator"])
+        #expect(found(picks: [calculator: 1]) == ["Calendar", "Calculator"], "one pick does not outweigh a favorite used all day")
+        #expect(found(picks: [calculator: 2]) == ["Calculator", "Calendar"])
+        #expect(found(picks: [calculator: 2, calendar: 1]) == ["Calendar", "Calculator"])
+    }
+
+    @Test func onePickLeadsTheSameMatchUsedAsMuch() {
+        let picked = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, picks: [id("Calculator"): 1])
+        #expect(picked.map(\.item.title) == ["Calculator", "Calendar"])
+    }
+
+    @Test(arguments: [(-1, 0.0), (0, 0), (1, 20), (2, 40), (3, 60), (9, 60)])
+    func picksLiftARowUpToThreeOfThem(picks: Int, boost: Double) {
+        #expect(Ranking.pickBoost(picks) == boost)
+    }
+
+    @Test func aPickAddsOneToItsRowAndTakesOneFromEveryOther() {
+        #expect(Ranking.picks([:], adding: "a") == ["a": 1])
+        #expect(Ranking.picks(["a": 3], adding: "a") == ["a": 3])
+        #expect(Ranking.picks(["a": 3, "b": 1], adding: "c") == ["a": 2, "c": 1])
+        #expect(Ranking.picks(["a": 1, "b": 2], adding: "b") == ["b": 3])
+    }
+
+    @Test func picksDoNotOutrankAnExactAlias() {
+        let results = Ranking.search(items, query: "c", favorites: [], alias: { $0.title == "Hacker News" ? "c" : nil }, frecency: { _ in 0 }, picks: [id("Calculator"): 3])
+        #expect(results.first?.item.title == "Hacker News")
+    }
+
     @Test func favoritesGetASmallBoostInSearch() {
         let results = Ranking.search(items, query: "cal", favorites: [id("Calculator")], alias: { _ in nil }, frecency: { _ in 0 })
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])

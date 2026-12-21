@@ -213,6 +213,43 @@ struct ItemActionTests {
         #expect(usage.queries.last == "calendar", "nothing is kept once it is switched off")
     }
 
+    @Test func aRowOpenedFromASearchLeadsThatSearchUntilSearchesAreNoLongerRemembered() {
+        let usage = UsageStore(defaults: scratchDefaults())
+        let settings = AppSettings(defaults: scratchDefaults())
+        let apps = ["Tidepool", "Tidewater"].map { AppEntry(name: $0, url: URL(fileURLWithPath: "/Applications/\($0).app")) }
+        let model = LauncherModel(settings: settings, usage: usage, snapshot: CatalogSnapshot(apps: apps, commands: []))
+        func found(_ query: String) -> [String] {
+            model.query = ""
+            model.query = query
+            return model.results.map(\.item).filter(\.isApp).map(\.title)
+        }
+        // The other app is the one used most, so only a pick from the search can lead it.
+        (0 ..< 5).forEach { _ in usage.recordUse(of: RootItem.app(apps[0]).id) }
+        #expect(found("tide") == ["Tidepool", "Tidewater"])
+
+        model.rememberOpening(.app(apps[1]))
+        #expect(usage.queries == ["tide"])
+        #expect(usage.frecency(of: RootItem.app(apps[1]).id) > 0, "its use is counted as before")
+        #expect(found("tide") == ["Tidewater", "Tidepool"])
+        #expect(found("tid") == ["Tidepool", "Tidewater"], "other letters are another search")
+
+        settings.remembersSearches = false
+        usage.forgetQueries()
+        #expect(found("tide") == ["Tidepool", "Tidewater"])
+        model.rememberOpening(.app(apps[1]))
+        #expect(usage.picks(for: "tide").isEmpty, "nothing is kept once it is switched off")
+    }
+
+    @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
+        let usage = UsageStore(defaults: scratchDefaults())
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.query = "invoice"
+        model.rememberOpening(.searchFiles("invoice"))
+        #expect(usage.queries == ["invoice"])
+        #expect(usage.picks(for: "invoice").isEmpty)
+        #expect(usage.frecency(of: RootItem.searchFiles("invoice").id) == 0)
+    }
+
     @Test func returnConfirmsADestructiveQuestionAndEscapeCancelsIt() {
         let alert = Confirm.destructiveAlert("Empty Trash", detail: "Empty the Trash? This can't be undone.", button: "Empty Trash")
         let confirm = alert.buttons[0]

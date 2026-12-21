@@ -40,12 +40,7 @@ extension LauncherModel {
             openAskAI(question)
             return
         }
-        if case .searchFiles = item {
-            // A transient row for the query text: opening it records no frecency entry.
-        } else {
-            usage.recordUse(of: item.id)
-        }
-        rememberQuery()
+        rememberOpening(item)
         if openByOwner(item, flags: flags) {
             return
         }

@@ -123,10 +123,24 @@ extension LauncherModel {
         return actions
     }
 
-    /// Keeps the search that just opened something, unless the user switched that off.
-    func rememberQuery() {
-        if settings.remembersSearches {
-            usage.recordQuery(query)
+    /// Keeps the search that just opened something, and the row it opened when one is named, unless the user
+    /// switched that off.
+    func rememberQuery(opening id: String? = nil) {
+        guard settings.remembersSearches else { return }
+        usage.recordQuery(query)
+        if let id {
+            usage.recordPick(of: id, for: query)
+        }
+    }
+
+    /// Counts a result opened from the search: its use, the search, and the row as picked from it.
+    func rememberOpening(_ item: RootItem) {
+        if case .searchFiles = item {
+            // A transient row for the query text: opening it records no frecency entry, and no pick from the search.
+            rememberQuery()
+        } else {
+            usage.recordUse(of: item.id)
+            rememberQuery(opening: item.id)
         }
     }
 

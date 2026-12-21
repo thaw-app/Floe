@@ -38,7 +38,8 @@ these four.
 - **The calculator answers questions about dates**, such as `days until 25 dec`, `35 days ago`, `monday in 3 weeks` and `10pm to 2am`.
 - **More calculator functions and units**, such as `round(2.345, 2)`, `max`, `gcd`, `3.3 to nearest quarter`, `2rem in px` and `100 months in years and months`.
 - **`5pm ldn in sf` takes a time of day from one place to another**, and `time in 4 hours` and `time diff paris` answer too.
-- **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings > Privacy.
+- **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings › Privacy.
+- **Results you pick come first next time:** a result you open a few times from the same letters leads them, such as Safari for `s`, unless Remember searches is off in Settings › Privacy.
 
 ### Changed
 

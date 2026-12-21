@@ -82,6 +82,23 @@ enum Ranking {
         return min(10, frecency(count: use.days, age: now.timeIntervalSince(use.lastUsed)) / 4)
     }
 
+    /// The most a row's picks from one search count.
+    static let mostPicks = 3
+
+    /// The picks from a search after one more. The row picked gains one and every other row loses one, so a row
+    /// picked a few times running takes the place over, however long another held it.
+    static func picks(_ picks: [String: Int], adding id: String) -> [String: Int] {
+        var next = picks.compactMapValues { $0 > 1 ? $0 - 1 : nil }
+        next[id] = min(mostPicks, (picks[id] ?? 0) + 1)
+        return next
+    }
+
+    /// How far its picks from the search typed lift a row. One pick counts as much as all its use elsewhere can, and
+    /// three carry it past a better match that is used a lot. An exact alias still wins.
+    static func pickBoost(_ picks: Int) -> Double {
+        Double(min(max(picks, 0), mostPicks)) * 20
+    }
+
     /// An exact alias wins outright; an alias prefix ranks with a title prefix.
     static func score(query: String, title: String, alias: String?) -> Int? {
         let titleScore = Fuzzy.score(query, title)
@@ -115,7 +132,7 @@ enum Ranking {
     }
 
     /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
-    /// its use anywhere too, as appUse weighs it.
+    /// its use anywhere too, as appUse weighs it. picks are the rows opened from this very query before, by id.
     static func search(
         _ all: [RootItem],
         query: String,
@@ -123,6 +140,7 @@ enum Ranking {
         alias: (RootItem) -> String?,
         frecency: (String) -> Double,
         appUse: (AppEntry) -> Double = { _ in 0 },
+        picks: [String: Int] = [:],
         limit: Int = 40
     ) -> [RootResult] {
         // A set, so the favorite check inside the loop is one hash lookup and not a walk of the list.
@@ -150,7 +168,7 @@ enum Ranking {
             let usedInFloe = min(20, frecency(id) * 2)
             // The larger of the two, not their sum: macOS counts an app opened from Floe among its uses too.
             let usedAnywhere = if case let .app(app) = item { appUse(app) } else { 0.0 }
-            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0)
+            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0) + pickBoost(picks[id] ?? 0)
             return (item, Double(match) + boost)
         }
         // Equal scores keep the order they came in, which a plain sort does not promise.
