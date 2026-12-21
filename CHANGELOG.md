@@ -50,6 +50,7 @@ these four.
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.
+- **Shift-Delete removes the selected item in Clipboard History** and keeps your search text. Delete only edits the search field.
 - **Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions** in the main window; the input method handles them instead.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.

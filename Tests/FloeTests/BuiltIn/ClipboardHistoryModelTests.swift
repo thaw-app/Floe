@@ -33,10 +33,10 @@ final class ClipboardHistoryModelTests {
         return ClipboardHistoryModel(usage: UsageStore(defaults: scratch)) { [store] in store }
     }
 
-    private func key(_ code: UInt16, characters: String = "", flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    private func key(_ code: UInt16, characters: String = "", flags: NSEvent.ModifierFlags = [], isRepeat: Bool = false) throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
-            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: code
         ))
     }
 
@@ -108,12 +108,47 @@ final class ClipboardHistoryModelTests {
         #expect(!model.handleKey(controlJ, .control), "without the key, ⌃J is left to the field")
     }
 
-    @Test func deleteRemovesTheSelectedCopyAndKeepsTheSelectionInsideTheList() async throws {
+    @Test func shiftDeleteRemovesTheSelectedCopyAndKeepsTheSelectionInsideTheList() async throws {
         let model = await makeModel()
         model.selection = 2
-        #expect(try model.handleKey(key(51), []))
+        #expect(try model.handleKey(key(51, flags: .shift), .shift))
         #expect(model.filteredEntries().map(\.text) == ["gamma", "beta"])
         #expect(model.selection == 1)
+    }
+
+    @Test func holdingShiftDeleteRemovesOneMatchAndLeavesTheSearchAlone() async throws {
+        let model = await makeModel(["red", "blue", "redwood"])
+        model.query = "red"
+        model.selection = 1
+
+        #expect(try model.handleKey(key(51, flags: .shift), .shift))
+        #expect(try model.handleKey(key(51, flags: .shift, isRepeat: true), .shift))
+        #expect(model.query == "red")
+        #expect(model.selectedEntry?.text == "redwood")
+        #expect(store.entries.map(\.text) == ["redwood", "blue"])
+    }
+
+    @Test func deleteEditsTheSearchEvenAfterMovingTheSelection() async throws {
+        let model = await makeModel()
+        let backspace = try key(51)
+        model.query = "a"
+
+        #expect(!model.handleKey(backspace, []))
+        #expect(try model.handleKey(key(125), []))
+        #expect(!model.handleKey(backspace, []))
+        #expect(store.entries.count == 3)
+    }
+
+    @Test func deleteStaysWithTheSearchFieldEvenWhenItIsEmpty() async throws {
+        let model = await makeModel()
+        model.query = "a"
+        model.query = ""
+
+        #expect(try !model.handleKey(key(51), []))
+        #expect(try !model.handleKey(key(51, isRepeat: true), []))
+        #expect(try !model.handleKey(key(51, flags: .option), .option))
+        #expect(try !model.handleKey(key(51, flags: [.shift, .command]), [.shift, .command]))
+        #expect(store.entries.count == 3)
     }
 
     @Test func aCopyArrivingWhileTheListIsOpenLeavesTheSelectionOnTheSameCopy() async {
@@ -148,12 +183,12 @@ final class ClipboardHistoryModelTests {
         #expect(closed == 1)
     }
 
-    @Test func returnWithNothingSelectedIsConsumedAndLeavesThePanelAlone() async throws {
+    @Test func returnAndShiftDeleteWithNothingSelectedLeaveThePanelAlone() async throws {
         let model = await makeModel([])
         var dismissed = 0
         model.host.dismiss = { dismissed += 1 }
         #expect(try model.handleKey(key(36), []))
-        #expect(try model.handleKey(key(51), []))
+        #expect(try model.handleKey(key(51, flags: .shift), .shift))
         #expect(dismissed == 0)
     }
 

@@ -143,8 +143,9 @@ final class ClipboardHistoryModel: ObservableObject {
             if let entry = selectedEntry {
                 paste(entry)
             }
-        case 51:
-            if let entry = selectedEntry {
+        case 51 where flags == .shift:
+            // Consume repeats so holding Shift-Delete changes neither the next entry nor the search text.
+            if !event.isARepeat, let entry = selectedEntry {
                 delete(entry)
             }
         case 53:
