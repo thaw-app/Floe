@@ -202,11 +202,11 @@ struct ActionOptionsTests {
 
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
-            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath,
+            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .copyPath,
             .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
-        #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile, .moveToTrash])
+        #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .copyPath, .copyName, .copyFile, .moveToTrash])
         #expect(file.prefix(3).map(\.title) == ["Open With", "Open in Ghostty", "Open in Zed"], "a role's row is named after its app now")
         #expect(ActionOption.rows(for: .folder, roleApps: Fake.roleApps) == file)
         #expect(ActionOption.rows(for: .url, roleApps: Fake.roleApps).map(\.id) == [.openWith, .copyAddress])

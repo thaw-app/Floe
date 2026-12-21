@@ -325,6 +325,24 @@ struct ItemActionTests {
         #expect(model.focusToken == focus + 1, "the keys go back to the search")
     }
 
+    @Test func getInfoAsksFinderForTheInfoWindowAndSaysWhenFinderDoesNotShowIt() async {
+        let url = URL(filePath: "/tmp/A \"quoted\" name.txt")
+        #expect(FileActions.getInfoScript(for: url).contains(#"open information window of (POSIX file "/tmp/A \"quoted\" name.txt" as alias)"#))
+        #expect(FileActions.actions(for: url, host: host).contains { $0?.id == .getInfo })
+
+        let asked = CallLog()
+        for outcome in [AppleScriptOutcome.text(""), .refused, .failed] {
+            var host = ActionHost(showHUD: { asked.note("hud: \($0)") }, dismiss: {})
+            host.runScript = { script in
+                asked.note(script.contains("information window") ? "script" : "another script")
+                return outcome
+            }
+            host.askForAutomation = { asked.note("automation: \($0)") }
+            await FileActions.getInfo(url, host: host)
+        }
+        #expect(asked.all == ["script", "script", "automation: Finder", "script", "hud: Finder couldn't show the info"])
+    }
+
     @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
         let usage = UsageStore(defaults: scratchDefaults())
         let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
@@ -414,7 +432,7 @@ struct ActionIDTests {
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
             .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
-            .pastePlain: "floe:pastePlain", .setAlias: "floe:setAlias", .saveAsSnippet: "floe:saveAsSnippet",
+            .pastePlain: "floe:pastePlain", .getInfo: "floe:getInfo", .setAlias: "floe:setAlias", .saveAsSnippet: "floe:saveAsSnippet",
             .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {

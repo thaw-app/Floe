@@ -44,6 +44,7 @@ these four.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
 - **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
+- **Get Info in the Actions menu of a file, a folder or an app** opens Finder's info window for it.
 - **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
 - **Search Screenshots takes `name:`, `text:` and `date:`**, such as `date:yesterday text:error`, to look only in names, only in the text read, or only at a day, a week or a month.
 - **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.

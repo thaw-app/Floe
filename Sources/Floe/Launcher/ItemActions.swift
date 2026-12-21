@@ -64,6 +64,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let answerToSearch = ActionID(floe: "answerToSearch")
     static let resetRanking = ActionID(floe: "resetRanking")
     static let pastePlain = ActionID(floe: "pastePlain")
+    static let getInfo = ActionID(floe: "getInfo")
     static let setAlias = ActionID(floe: "setAlias")
     static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
@@ -101,6 +102,9 @@ struct ActionHost {
     }
 
     var quickLook: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
+    /// Runs a script that asks Finder for something. A test answers in its place.
+    var runScript: AppleScriptRunner = AppleScript.run
+    var askForAutomation: (_ app: String) -> Void = { SystemCommand.askForAutomation(toControl: $0) }
 }
 
 /// Registers a view's Actions rows while the view is on screen: the model's `showActions`, run by ⌘K and the
@@ -209,6 +213,7 @@ enum FileActions {
                 host.dismiss()
             },
             ItemAction(title: String(localized: "Quick Look", bundle: .floe, comment: "The name of the macOS feature that previews a file."), symbol: "eye", id: .quickLook) { host.quickLook(url) },
+            getInfoAction(url, host: host),
             nil,
         ]
         actions += copies(of: url, host: host)
@@ -308,6 +313,7 @@ enum AppActions {
                 NSWorkspace.shared.activateFileViewerSelecting([app.url])
                 host.dismiss()
             },
+            FileActions.getInfoAction(app.url, host: host),
             nil,
         ]
         actions += FileActions.copies(of: app.url, host: host, includesFile: false)

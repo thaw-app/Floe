@@ -2090,6 +2090,9 @@
     "Finder" : {
 
     },
+    "Finder couldn't show the info" : {
+      "comment" : "Shown when Finder did not open its Get Info window for a file."
+    },
     "Finding screenshots…" : {
 
     },
@@ -2365,6 +2368,9 @@
     },
     "Get Directions" : {
       "comment" : "A button that opens the way to a place in Maps."
+    },
+    "Get Info" : {
+      "comment" : "An action on a file or an app, named as Finder names it: opens Finder's info window for it."
     },
     "Get Thaw" : {
 
