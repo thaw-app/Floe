@@ -26,6 +26,15 @@ nonisolated struct CalendarEvent: Equatable, Sendable {
             : String(localized: "\(startDate.formatted(Self.timeFormat)) to \(endDate.formatted(Self.timeFormat)) · \(calendarTitle)", bundle: .floe, comment: "The first two placeholders are the times an event starts and ends, and the third is the name of a calendar.")
     }
 
+    /// The meeting to show before anything is typed: one that starts within half an hour or began in the last
+    /// ten minutes. An event that lasts the whole day is no meeting.
+    static func upNext(among events: [CalendarEvent], now: Date) -> CalendarEvent? {
+        events.first { event in
+            !event.isAllDay && event.endDate > now
+                && event.startDate <= now.addingTimeInterval(30 * 60) && event.startDate >= now.addingTimeInterval(-10 * 60)
+        }
+    }
+
     /// Opens the event in Calendar.
     var calendarURL: URL? {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
@@ -94,6 +103,14 @@ final class CalendarAgenda {
         loadIfStale()
         let now = Date()
         return Array(events.filter { $0.endDate > now }.prefix(8))
+    }
+
+    /// The meeting about to start, for a search with nothing typed. Calendar access is never asked for here.
+    func upNext() -> CalendarEvent? {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return nil }
+        observeChanges()
+        loadIfStale()
+        return CalendarEvent.upNext(among: events, now: Date())
     }
 
     private func requestAccess() {

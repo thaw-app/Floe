@@ -56,6 +56,7 @@ these four.
 - **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.
 - **Set Alias and Hotkey in a result's Actions menu** opens a small form for both in the launcher.
 - **Save as Snippet in Clipboard History**, with ⌘S, keeps a copied text as a snippet named after its first line.
+- **Up Next shows the meeting about to start** above the empty search, once Floe has calendar access.
 - **Set Alias on an emoji** gives it words of your own to find it by.
 - **Clipboard History leaves out the apps you exclude** in Settings › Applications, or with Stop Saving Copies in the Actions menu of a copy found in the search.
 - **Translate Selection** translates the text selected in the app in front, and takes a hotkey in Settings › Commands.
