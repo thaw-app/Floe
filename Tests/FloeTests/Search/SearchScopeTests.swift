@@ -144,6 +144,31 @@ struct SearchScopeTests {
         #expect(context.text(afterAliasOf: .noteDesk) == "fire")
     }
 
+    @Test func aHostAShortcutOrToggleFocusWithTheExactApostropheKeepsIt() {
+        var context = SearchContext(query: "’fire")
+        context.sshHosts = [SSHHost(alias: "web")]
+        context.shortcuts = [AppleShortcut(name: "Resize Image", identifier: "7E1D2C3B-4A5F-4E6D-8C7B-9A0F1E2D3C4B")]
+        context.aliases[RootItem.noteDeskKey] = "'"
+        #expect(context.text(afterAliasOf: .noteDesk) == "fire")
+        for owner in context.sshHostRows + context.shortcutRows + [.focus(.toggle, shortcut: "")] {
+            var taken = context
+            taken.aliases[owner.id] = "’"
+            #expect(taken.text(afterAliasOf: .noteDesk) == nil, "\(owner.id) has the exact alias")
+            taken.hidden = [owner.id]
+            #expect(taken.text(afterAliasOf: .noteDesk) == "fire", "\(owner.id) is hidden")
+        }
+    }
+
+    @Test func aScopeNamedLikeAnAliasKeepsTheTextAnInputMethodCommits() {
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [files], sources: [])
+        model.settings.aliases[RootItem.screenshotSearchKey] = "files"
+        model.panelWillShow()
+        model.fieldChanged(to: "files ni", marked: NSRange(location: 6, length: 2))
+        model.fieldChanged(to: "files ni", marked: nil)
+        #expect(model.screenshotSearch == nil)
+        #expect(model.activeScope?.text == "ni")
+    }
+
     @Test func aDisabledCommandDoesNotBlockAnApostropheAlias() {
         let command = Fixture.command("planets")
         let settings = AppSettings(defaults: MemoryDefaults())

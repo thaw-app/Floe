@@ -210,6 +210,23 @@ struct LauncherModeTests {
         #expect(model.query.isEmpty)
     }
 
+    @Test func anAliasWaitsForAnInputMethodToFinishComposing() throws {
+        model.features.screenshots.environment.search.find = { _ in [] }
+        model.features.screenshots.environment.search.defaults = MemoryDefaults()
+        model.settings.aliases[RootItem.screenshotSearchKey] = "ss"
+        model.panelWillShow()
+        model.fieldChanged(to: "ss ni", marked: NSRange(location: 3, length: 2))
+        #expect(model.screenshotSearch == nil, "the field is not taken from the input method")
+        #expect(model.fieldText == "ss ")
+
+        model.fieldChanged(to: "ss ni", marked: nil)
+        let search = try #require(model.screenshotSearch, "the letters committed are the ones already searched")
+        defer { model.closeScreenshotSearch() }
+        search.stopReading()
+        #expect(search.query == "ni")
+        #expect(model.query.isEmpty)
+    }
+
     @Test(arguments: ["ss fire", "$fire", "$ fire", "$"])
     func aScreenshotAliasFiltersTheScreenshotsWhenTheyArrive(_ input: String) async throws {
         model.features.screenshots.environment.search.find = { _ in

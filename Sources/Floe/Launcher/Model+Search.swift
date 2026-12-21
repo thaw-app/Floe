@@ -40,9 +40,9 @@ extension LauncherModel {
     }
 
     /// Move the query into the view's own field. Once it is empty, Backspace removes the alias
-    /// by returning to the empty launcher search.
+    /// by returning to the empty launcher search. Text an input method is composing stays in its field until it ends.
     func openSearchAlias(in context: SearchContext) -> Bool {
-        guard isPanelShown, onScreen.isRootSearch else { return false }
+        guard isPanelShown, onScreen.isRootSearch, heldWhileComposing == nil else { return false }
         let notes = context.text(afterAliasOf: .noteDesk)
         guard let text = notes ?? context.text(afterAliasOf: .screenshotSearch),
               !context.isTypingQuicklinkOrScript else { return false }

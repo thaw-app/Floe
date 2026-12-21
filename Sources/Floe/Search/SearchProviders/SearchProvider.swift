@@ -113,7 +113,9 @@ extension SearchContext {
         guard aliases.values.contains(exact) else { return true }
 
         // Disabled and removed commands keep their aliases in Settings but have no row in the catalog.
-        return !CatalogSearchProvider().contribution(for: self).ranked.contains { item in
+        // Hosts, shortcuts and Toggle Focus take an alias too, and their rows come from providers of their own.
+        let owners = CatalogSearchProvider().contribution(for: self).ranked + FocusSearchProvider().contribution(for: self).ranked + sshHostRows + shortcutRows
+        return !owners.contains { item in
             RootSearch.alias(for: item, aliases: aliases) == exact && !hidden.contains(item.id)
         }
     }

@@ -175,8 +175,8 @@ final class LauncherModel: ObservableObject {
         refresh()
     }
 
-    /// Recomputes the search's results.
-    func refresh() {
+    /// Recomputes the search's results. An alias is tried for a new query, and again once an input method let go of it.
+    func refresh(retryingAlias: Bool = false) {
         let started = Date()
         let isNewQuery = searchedQuery != query
         searchedQuery = query
@@ -189,7 +189,7 @@ final class LauncherModel: ObservableObject {
         // A source that is switched on also answers to its keyword, after the scopes that are always there.
         let enabled = RootSearch.enabled(sources, in: settings.searchSources).filter { !context.isOff($0.builtIn) }
         guard let match = RootSearch.scope(in: context, scopes: ClipboardApps.scopes(scopes, handler: settings.clipboardHandler, parked: settings.clipboardHistoryIsParked) + enabled) else {
-            if isNewQuery, openSearchAlias(in: context) { return }
+            if isNewQuery || retryingAlias, openSearchAlias(in: context) { return }
             activeScope = nil
             scopeUpdates.cancel()
             selection = 0
