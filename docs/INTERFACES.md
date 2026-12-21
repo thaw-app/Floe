@@ -8,7 +8,7 @@ What a released Floe accepts from other software and what it reaches out to. The
 
 | Link | What it does |
 | --- | --- |
-| `floe://oauth` | Returns from a sign-in in the browser. It must carry the state of a waiting sign-in |
+| `floe://oauth` | Returns from a sign-in in the browser. It must carry the state of a waiting sign-in. A sign-in with Floe's own service returns to its system sign-in session, which no other app receives |
 | `floe://thaw-appearance` | Thaw's answer about its menu bar look. It must answer a request Floe made |
 | `raycast://oauth`, `com.raycast:/oauth` | The same return, for an OAuth app that names Raycast's addresses. Floe holds these two schemes only while such a sign-in waits |
 | Any other `raycast://` or `com.raycast:` link | Passed on to Raycast, if it is installed |

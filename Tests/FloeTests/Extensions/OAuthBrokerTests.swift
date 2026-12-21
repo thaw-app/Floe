@@ -33,6 +33,76 @@ private final nonisolated class Waiter: Sendable {
     }
 }
 
+/// A page of Floe's own service that ends the way the test says as soon as it starts, or stays open.
+private final class ScriptedPage: SignInPage {
+    private let onStart: () -> Void
+    private(set) var isClosed = false
+
+    init(onStart: @escaping () -> Void) {
+        self.onStart = onStart
+    }
+
+    func start() {
+        onStart()
+    }
+
+    func close() {
+        isClosed = true
+    }
+}
+
+/// Sign-ins with Floe's own service, which open in a session and return to it.
+struct SignInSessionTests {
+    private let page = "https://example.com/v1/floe/oauth/notion/authorize?state=s1"
+
+    private func signIn(returning callback: String?) async throws -> (outcome: String, opened: [String], page: ScriptedPage?) {
+        var opened: [String] = []
+        var shown: ScriptedPage?
+        let broker = OAuthBroker(
+            notice: RaycastSignInNotice(seen: { false }, markSeen: {}, asks: { _ in false }),
+            service: URL(string: "https://example.com"),
+            signInPage: { url, ended in
+                opened.append(url.absoluteString)
+                let page = ScriptedPage { ended(callback.flatMap { URL(string: $0) }) }
+                shown = page
+                return page
+            }
+        )
+        let outcome: String
+        do {
+            let answer = try await broker.perform(.oauthAuthorize(url: page, state: "s1", providerName: "Notion"), extensionName: "notion", installation: URL(fileURLWithPath: "/tmp/notion"))
+            outcome = try #require((answer as? [String: String])?["url"])
+        } catch let error as OAuthError {
+            outcome = String(describing: error)
+        }
+        return (outcome, opened, shown)
+    }
+
+    @Test func aReturnToTheSessionAnswersTheSignInAndClosesThePage() async throws {
+        let callback = "floe://oauth/callback?code=abc&state=s1"
+        let result = try await signIn(returning: callback)
+        #expect(result.outcome == callback)
+        #expect(result.opened == [page])
+        let shown = try #require(result.page)
+        while !shown.isClosed {
+            await Task.yield()
+        }
+    }
+
+    @Test(arguments: [nil, "floe://oauth/callback?code=abc&state=other", "floe://oauth/callback?code=abc"])
+    func aPageClosedOrReturningWithoutTheStateCancelsTheSignIn(callback: String?) async throws {
+        #expect(try await signIn(returning: callback).outcome == "cancelled")
+    }
+
+    @Test func aSessionClosedBeforeItStartsOpensNothing() throws {
+        let ended = Mutex(false)
+        let session = try SignInSession(page: #require(URL(string: page))) { _ in ended.withLock { $0 = true } }
+        session.close()
+        session.start()
+        #expect(!ended.withLock { $0 })
+    }
+}
+
 /// The broker is shared, so every test signs in as an extension of its own and leaves nothing waiting.
 nonisolated struct OAuthBrokerTests {
     private let broker = OAuthBroker.shared

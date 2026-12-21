@@ -8,8 +8,10 @@
 // Extension sign-in over OAuth PKCE, with the request built in runtime/api/oauth.ts. Temporary: the browser
 // returns through raycast.com, whose page opens `floe://oauth` because the state names that scheme. An OAuth app
 // that returns to Raycast's app addresses reaches Floe while it holds them (RedirectSchemeClaim.swift).
+// A page of Floe's own service opens in a system sign-in session instead, and returns to that session alone.
 
 import AppKit
+import AuthenticationServices
 import Foundation
 import Synchronization
 import ThawUI
@@ -73,6 +75,44 @@ nonisolated enum SignInService {
     }
 }
 
+/// A sign-in page that hands its return address to whoever opened it. Tests pass their own, so nothing is opened.
+protocol SignInPage: AnyObject, Sendable {
+    func start()
+    func close()
+}
+
+/// The page in the system's sign-in session. The browser gives the return address to the session and does not open
+/// it as a link, so another app that claims floe:// never sees the code. Notion has no PKCE to make a seen code useless.
+final class SignInSession: NSObject, SignInPage, ASWebAuthenticationPresentationContextProviding {
+    private var session: ASWebAuthenticationSession?
+    private let ended: @Sendable (URL?) -> Void
+
+    /// Ended gets the return address, or nil when the page was closed or could not open.
+    init(page: URL, ended: @escaping @Sendable (URL?) -> Void) {
+        self.ended = ended
+        super.init()
+        // The system may answer off the main thread.
+        session = ASWebAuthenticationSession(url: page, callback: .customScheme("floe")) { @Sendable callback, _ in ended(callback) }
+        session?.presentationContextProvider = self
+    }
+
+    func start() {
+        guard let session else { return }
+        if !session.start() {
+            ended(nil)
+        }
+    }
+
+    func close() {
+        session?.cancel()
+        session = nil
+    }
+
+    func presentationAnchor(for _: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        NSApp.keyWindow ?? ASPresentationAnchor()
+    }
+}
+
 /// Answers the host's `oauth.*` requests: interactive sign-in through the `floe://oauth` redirect
 /// plus per-installation token storage in the Keychain. Lock-guarded rather than main-actor bound so a
 /// session stopping on any thread can cancel its sign-ins.
@@ -97,12 +137,21 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
     private let pending = Mutex<[String: Pending]>([:])
     private let notice: RaycastSignInNotice
     private let vault: SecretVault
+    private let service: URL?
+    private let signInPage: @MainActor @Sendable (URL, @escaping @Sendable (URL?) -> Void) -> any SignInPage
     /// How a missing browser is said, as a HUD.
     private let say = Mutex<@MainActor @Sendable (String) -> Void>({ ThawHUD.show(text: $0) })
 
-    init(notice: RaycastSignInNotice = RaycastSignInNotice(), vault: SecretVault = Keychain.vault) {
+    init(
+        notice: RaycastSignInNotice = RaycastSignInNotice(),
+        vault: SecretVault = Keychain.vault,
+        service: URL? = SignInService.address,
+        signInPage: @escaping @MainActor @Sendable (URL, @escaping @Sendable (URL?) -> Void) -> any SignInPage = { SignInSession(page: $0, ended: $1) }
+    ) {
         self.notice = notice
         self.vault = vault
+        self.service = service
+        self.signInPage = signInPage
     }
 
     /// Where the process that runs sign-ins shows what it has to say.
@@ -135,7 +184,7 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
         case let .oauthAuthorize(urlString, state, providerName):
             guard let url = URL(string: urlString) else { throw OAuthError.invalidRedirect("Missing or invalid param: url") }
             // The notice is about raycast.com, which a sign-in returning to an app address never passes through.
-            if Self.passesThroughRaycast(url) {
+            if Self.passesThroughRaycast(url, service: service) {
                 guard await notice.allows(provider: providerName) else { throw OAuthError.cancelled }
             }
             let callback = try await authorize(extensionName: extensionName, url: url, state: state)
@@ -162,6 +211,9 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
     /// same extension replaces this one; cancelling the waiting task (which the session does when it
     /// stops) or ten minutes passing fails it instead.
     func authorize(extensionName: String, url: URL, state: String) async throws -> String {
+        if SignInService.serves(url, address: service) {
+            return try await authorizeInSession(extensionName: extensionName, url: url, state: state)
+        }
         let say = say.withLock { $0 }
         let scheme = RedirectSchemeClaim.scheme(returningFrom: url)
         if let scheme {
@@ -173,11 +225,34 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
             }
         }
         await MainActor.run { Browsers.openFromFloe(url, say: say) }
-        return try await withTaskCancellationHandler {
+        return try await callback(extensionName: extensionName, state: state)
+    }
+
+    /// Closing the page cancels the sign-in, and a sign-in that ends any other way closes its page.
+    private func authorizeInSession(extensionName: String, url: URL, state: String) async throws -> String {
+        let page = await signInPage(url) { [weak self] callback in
+            if let callback {
+                self?.complete(url: callback)
+            }
+            // Does nothing once answered. A return that is not this sign-in's fails it, since no other will come.
+            self?.cancel(extensionName: extensionName, state: state)
+        }
+        defer {
+            Task { @MainActor in page.close() }
+        }
+        return try await callback(extensionName: extensionName, state: state) {
+            Task { @MainActor in page.start() }
+        }
+    }
+
+    /// Waits for the sign-in's return. WhenWaiting runs once an answer can be taken.
+    private func callback(extensionName: String, state: String, whenWaiting: @Sendable () -> Void = { /* The page is already open. */ }) async throws -> String {
+        try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 register(extensionName: extensionName, state: state) { result in
                     continuation.resume(with: result)
                 }
+                whenWaiting()
                 if Task.isCancelled {
                     cancel(extensionName: extensionName, state: state)
                 }
