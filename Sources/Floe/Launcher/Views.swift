@@ -50,7 +50,10 @@ struct LauncherView: View {
         }
         .frame(width: size.width, height: size.height, alignment: .top)
         .overlay {
-            if let question = model.question {
+            if let question = model.question, let form = question.form {
+                ShortcutFormCard(title: question.title, form: form, settings: settings) { model.answer(question, yes: true) }
+                    .transition(.opacity)
+            } else if let question = model.question {
                 PanelQuestionCard(
                     title: question.title,
                     message: question.detail,
@@ -308,5 +311,45 @@ struct RootRow: View, Equatable {
         // One element per row, as a menu item is, that says whether the arrows are on it.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// A result's alias and hotkey over the panel, with the controls its row in Settings has. Nothing waits for Done.
+private struct ShortcutFormCard: View {
+    let title: String
+    let form: ShortcutForm
+    @ObservedObject var settings: AppSettings
+    let done: () -> Void
+    @FocusState private var aliasFocused: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.15)
+            VStack(alignment: .leading, spacing: ThawSpacing.row) {
+                Text(title).font(ThawType.heading)
+                TextField(
+                    String(localized: "Alias", bundle: .floe),
+                    text: Binding(get: { settings.aliases[form.key] ?? "" }, set: { settings.aliases[form.key] = $0.isEmpty ? nil : $0 })
+                )
+                .textFieldStyle(.roundedBorder)
+                .focused($aliasFocused)
+                if form.takesHotkey {
+                    HotkeyRecorder(
+                        keyCombination: Binding(get: { settings.commandHotkeys[form.key] }, set: { settings.commandHotkeys[form.key] = $0 }),
+                        onRecordingChange: { settings.isRecordingHotkey = $0 },
+                        label: { Text("Hotkey", bundle: .floe) }
+                    )
+                }
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(String(localized: "Done", bundle: .floe), action: done)
+                        .buttonStyle(.thawProminent)
+                }
+            }
+            .padding(ThawSpacing.gutter)
+            .frame(width: 340)
+            .background(.background, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
+            .onAppear { aliasFocused = true }
+        }
     }
 }

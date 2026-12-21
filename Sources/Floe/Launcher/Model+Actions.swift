@@ -108,8 +108,7 @@ extension LauncherModel {
         }
         if Self.keepsItsPlace(item) {
             let favorite = isFavorite(item)
-            actions += [
-                nil,
+            actions += [nil] + shortcutActions(for: item) + [
                 ItemAction(title: favorite ? String(localized: "Remove from Favorites", bundle: .floe) : String(localized: "Add to Favorites", bundle: .floe), symbol: favorite ? "star.slash" : "star", id: .toggleFavorite) { [weak self] in
                     self?.toggleFavorite(item)
                 },

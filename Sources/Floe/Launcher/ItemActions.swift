@@ -63,6 +63,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let copyCalculation = ActionID(floe: "copyCalculation")
     static let answerToSearch = ActionID(floe: "answerToSearch")
     static let resetRanking = ActionID(floe: "resetRanking")
+    static let setAlias = ActionID(floe: "setAlias")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
     static let moveFavoriteDown = ActionID(floe: "moveFavoriteDown")
     /// The Open With submenu itself.
@@ -130,6 +131,8 @@ struct PanelQuestion {
     let detail: String
     let button: String
     let goAhead: () -> Void
+    /// Set for a question that is a form: the panel shows its fields in place of the detail.
+    var form: ShortcutForm?
 }
 
 enum Confirm {

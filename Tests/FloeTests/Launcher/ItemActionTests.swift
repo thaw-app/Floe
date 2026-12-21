@@ -264,6 +264,33 @@ struct ItemActionTests {
         #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
     }
 
+    @Test func aResultsAliasAndHotkeyAreSetInAFormOverThePanel() throws {
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        let safari = Fixture.app("Safari")
+        let snippet = RootItem.snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Best"))
+        #expect(titles(model.rootActions(for: safari)).contains("Set Alias and Hotkey…"))
+        #expect(titles(model.rootActions(for: .system(.lockScreen))).contains("Set Alias and Hotkey…"))
+        #expect(titles(model.rootActions(for: snippet)).contains("Set Alias…"), "a snippet is found by an alias, and no hotkey runs it")
+        #expect(!titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))).contains { $0.hasPrefix("Set Alias") })
+
+        model.rootActions(for: safari).first { $0?.title == "Set Alias and Hotkey…" }??.run()
+        let question = try #require(model.question)
+        #expect(question.title == "Safari")
+        #expect(question.form == ShortcutForm(key: try #require(safari.settingsKey), takesHotkey: true))
+
+        let letter = try key(0, "a")
+        let escape = try key(53, "\u{1B}")
+        #expect(!model.handlePanelKey(letter, layout: .extended), "a letter is typed into the form's field")
+        model.settings.isRecordingHotkey = true
+        #expect(!model.handlePanelKey(escape, layout: .extended), "while a hotkey is recorded every key is the recorder's")
+        #expect(model.question != nil)
+        model.settings.isRecordingHotkey = false
+        let focus = model.focusToken
+        #expect(model.handlePanelKey(escape, layout: .extended))
+        #expect(model.question == nil)
+        #expect(model.focusToken == focus + 1, "the keys go back to the search")
+    }
+
     @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
         let usage = UsageStore(defaults: scratchDefaults())
         let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
@@ -287,10 +314,10 @@ struct ItemActionTests {
         #expect(!Confirm.destructive("Empty Trash", detail: "", button: "Empty Trash") { _ in .alertSecondButtonReturn }, "Cancel")
     }
 
-    private func key(_ code: UInt16) throws -> NSEvent {
+    private func key(_ code: UInt16, _ characters: String = "") throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
         ))
     }
 
@@ -353,6 +380,7 @@ struct ActionIDTests {
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
             .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
+            .setAlias: "floe:setAlias",
             .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {

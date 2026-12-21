@@ -30,6 +30,7 @@ extension ActionOption {
     /// favorites, and whether the search shows and ranks it. Only an app has a hotkey among these kinds.
     private static func keptRows(for kind: SubjectKind) -> [ActionOption] {
         [
+            ActionOption(id: .setAlias, title: ShortcutForm.title(takesHotkey: kind == .app)),
             ActionOption(id: .toggleFavorite, title: String(localized: "Add to or Remove from Favorites", bundle: .floe, comment: "An action on an app, as Settings lists it. The Actions menu shows Add to Favorites or Remove from Favorites, whichever the app needs.")),
             ActionOption(id: .moveFavoriteUp, title: String(localized: "Move Up in Favorites", bundle: .floe)),
             ActionOption(id: .moveFavoriteDown, title: String(localized: "Move Down in Favorites", bundle: .floe)),

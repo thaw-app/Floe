@@ -188,7 +188,7 @@ struct FocusTests {
         let row = try #require(model.results.first?.item)
         #expect(row.id == "focus-toggle")
         #expect(model.primaryActionTitle(for: row) == "Run Shortcut")
-        #expect(model.rootActions(for: row).compactMap { $0?.title } == ["Run Shortcut", "Add to Favorites", "Hide from Search"])
+        #expect(model.rootActions(for: row).compactMap { $0?.title } == ["Run Shortcut", "Set Alias…", "Add to Favorites", "Hide from Search"])
         model.activate(row)
         for _ in 0 ..< 200 where stand.runs.isEmpty {
             try? await Task.sleep(for: .milliseconds(5))

@@ -92,7 +92,11 @@ extension LauncherModel {
     }
 
     /// Return goes ahead and Escape does not; any other key is held back, so nothing changes behind the question.
+    /// A form's other keys are its field's, and every key is the recorder's while it records a hotkey.
     func answer(_ question: PanelQuestion, with event: NSEvent) -> Bool {
+        if question.form != nil, settings.isRecordingHotkey || ![36, 76, 53].contains(event.keyCode) {
+            return false
+        }
         switch event.keyCode {
         case 36, 76: answer(question, yes: true)
         case 53: answer(question, yes: false)
@@ -105,6 +109,11 @@ extension LauncherModel {
         self.question = nil
         if yes {
             question.goAhead()
+        }
+        if question.form != nil {
+            // The form's field had the keys: they go back to the search.
+            settings.isRecordingHotkey = false
+            focusToken += 1
         }
     }
 

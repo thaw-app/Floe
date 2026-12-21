@@ -4332,6 +4332,12 @@
     "Set %@'s preferences on its page first." : {
       "comment" : "The placeholder is the name of an extension."
     },
+    "Set Alias and Hotkey…" : {
+      "comment" : "An action on a search result: opens a small form for the short name that finds it and the keys that run it."
+    },
+    "Set Alias…" : {
+      "comment" : "An action on a search result: opens a small form for the short name that finds it."
+    },
     "Set Up %@" : {
       "comment" : "A heading. The placeholder is an extension's name."
     },
