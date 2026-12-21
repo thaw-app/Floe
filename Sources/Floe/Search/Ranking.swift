@@ -131,16 +131,22 @@ enum Ranking {
             + apps.map { RootResult(item: $0, section: String(localized: "Applications", bundle: .floe)) }
     }
 
-    /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
-    /// its use anywhere too, as appUse weighs it. picks are the rows opened from this very query before, by id.
+    /// What nudges a row besides its use in Floe: an app's use anywhere, as appUse weighs it, and how often each row
+    /// was opened from this very query before, by id.
+    struct Learned {
+        var appUse: (AppEntry) -> Double = { _ in 0 }
+        var picks: [String: Int] = [:]
+    }
+
+    /// With a query: match quality first, nudged by how often and how recently each item is used, and by what was
+    /// learned of it.
     static func search(
         _ all: [RootItem],
         query: String,
         favorites: [String],
         alias: (RootItem) -> String?,
         frecency: (String) -> Double,
-        appUse: (AppEntry) -> Double = { _ in 0 },
-        picks: [String: Int] = [:],
+        learned: Learned = Learned(),
         limit: Int = 40
     ) -> [RootResult] {
         // A set, so the favorite check inside the loop is one hash lookup and not a walk of the list.
@@ -170,8 +176,8 @@ enum Ranking {
             let id = item.id
             let usedInFloe = min(20, frecency(id) * 2)
             // The larger of the two, not their sum: macOS counts an app opened from Floe among its uses too.
-            let usedAnywhere = if case let .app(app) = item { appUse(app) } else { 0.0 }
-            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0) + pickBoost(picks[id] ?? 0)
+            let usedAnywhere = if case let .app(app) = item { learned.appUse(app) } else { 0.0 }
+            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0) + pickBoost(learned.picks[id] ?? 0)
             return (item, Double(match) + boost)
         }
         // Equal scores keep the order they came in, which a plain sort does not promise.

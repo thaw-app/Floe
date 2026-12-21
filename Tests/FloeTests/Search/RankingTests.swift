@@ -366,7 +366,7 @@ struct RankingTests {
     @Test func anAppUsedOutsideFloeLeadsTheSameMatch() {
         let now = Date()
         let uses = ["/Applications/Calculator.app": AppUse(days: 9, lastUsed: now.addingTimeInterval(-600))]
-        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
+        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, learned: .init(appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }))
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
@@ -383,7 +383,7 @@ struct RankingTests {
             favorites: [],
             alias: { _ in nil },
             frecency: { $0 == self.id("Calendar") ? 3 : 0 },
-            appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }
+            learned: .init(appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
         )
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
@@ -414,7 +414,7 @@ struct RankingTests {
     @Test func aRowPickedFromTheSameSearchBeforeLeadsABetterUsedMatch() {
         let calendar = id("Calendar"), calculator = id("Calculator")
         func found(picks: [String: Int]) -> [String] {
-            Ranking.search(items, query: "cal", favorites: [calendar], alias: { _ in nil }, frecency: { $0 == calendar ? 1000 : 0 }, picks: picks).map(\.item.title)
+            Ranking.search(items, query: "cal", favorites: [calendar], alias: { _ in nil }, frecency: { $0 == calendar ? 1000 : 0 }, learned: .init(picks: picks)).map(\.item.title)
         }
         #expect(found(picks: [:]) == ["Calendar", "Calculator"])
         #expect(found(picks: [calculator: 1]) == ["Calendar", "Calculator"], "one pick does not outweigh a favorite used all day")
@@ -423,7 +423,7 @@ struct RankingTests {
     }
 
     @Test func onePickLeadsTheSameMatchUsedAsMuch() {
-        let picked = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, picks: [id("Calculator"): 1])
+        let picked = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, learned: .init(picks: [id("Calculator"): 1]))
         #expect(picked.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
@@ -440,7 +440,7 @@ struct RankingTests {
     }
 
     @Test func picksDoNotOutrankAnExactAlias() {
-        let results = Ranking.search(items, query: "c", favorites: [], alias: { $0.title == "Hacker News" ? "c" : nil }, frecency: { _ in 0 }, picks: [id("Calculator"): 3])
+        let results = Ranking.search(items, query: "c", favorites: [], alias: { $0.title == "Hacker News" ? "c" : nil }, frecency: { _ in 0 }, learned: .init(picks: [id("Calculator"): 3]))
         #expect(results.first?.item.title == "Hacker News")
     }
 

@@ -119,6 +119,26 @@ struct TranslateTests {
         #expect(done.kind == "Apple Translation")
     }
 
+    @MainActor @Test func aSelectionOrTheClipboardIsAllTextWhateverItsFirstWords() async throws {
+        let asked = CallLog()
+        let selected = "to german clientes"
+        let scope = TranslateSearchScope(engine: engine(asked: asked), clipboard: { "to german proveedores" }, selected: { selected }, pause: .zero)
+        func sent(_ text: String) async throws -> String? {
+            for await _ in try #require(scope.updates(for: text, context: SearchContext(query: "translate " + text))) {}
+            return asked.all.last?.split(separator: ": ").last.map(String.init)
+        }
+        #expect(try await sent(selected) == "to german clientes")
+        #expect(try await sent("") == "to german proveedores")
+        let before = asked.all.count
+        _ = try await sent("to german clientes y más")
+        #expect(asked.all.count == before, "typed over, it names German, which is not downloaded")
+    }
+
+    @MainActor @Test func typingASelectionRemembersItAsItIsTyped() {
+        #expect(Translate.typing(selection: "  to German\n customers ") == "translate to German customers")
+        #expect(Translate.selected == "to German customers")
+    }
+
     @MainActor @Test func aSearchThatMovesOnIsNotTranslated() async throws {
         let asked = CallLog()
         let scope = TranslateSearchScope(engine: engine(asked: asked), clipboard: { nil }, pause: .seconds(30))

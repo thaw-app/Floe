@@ -36,8 +36,9 @@ nonisolated struct CopySource: Equatable, Sendable {
         if let id = bundleIdentifier?.lowercased(), Self.passwordManagerPrefixes.contains(where: { id.hasPrefix($0) }) {
             return true
         }
-        let name = (name ?? "").lowercased()
-        return Self.passwordManagerNames.contains { name.contains($0) }
+        // A word of the name that starts with one, so KeePassXC is found and a name that only holds the letters is not.
+        let words = (name ?? "").lowercased().split { !$0.isLetter && !$0.isNumber }
+        return words.contains { word in Self.passwordManagerNames.contains { word.hasPrefix($0) } }
     }
 
     /// Whether the app is among the bundle identifiers, whatever their case.

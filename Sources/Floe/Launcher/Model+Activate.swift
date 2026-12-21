@@ -122,7 +122,7 @@ extension LauncherModel {
     /// Translate Selection: types the selected text after the translate keyword and shows the launcher with it.
     func translateSelection() async {
         guard let selection = await selectedText() else { return }
-        query = Translate.typed(for: selection)
+        query = Translate.typing(selection: selection)
         focusToken += 1
         panelHost.showPanel()
     }

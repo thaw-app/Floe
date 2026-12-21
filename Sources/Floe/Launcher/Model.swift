@@ -173,7 +173,7 @@ final class LauncherModel: ObservableObject {
             .merge(with: runner.$session.dropFirst().map { _ in () })
             .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &cancellables)
-        CalendarAgenda.shared.onChange = { [weak self] in self?.refresh() }
+        CalendarAgenda.shared.onChange = { [weak self] in self?.refreshKeepingChoice() }
         resolvedApps.followChoices()
         refresh()
     }
