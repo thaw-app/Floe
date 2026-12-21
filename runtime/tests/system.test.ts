@@ -1038,7 +1038,7 @@ describe("OAuth with sign-in on", () => {
         const authorized = client.authorize(request);
         const ask = sent("request").at(-1);
         const opened = new URL(ask.params.url);
-        expect(`${opened.origin}${opened.pathname}`).toBe(`http://localhost:3000/floe/oauth/${provider}/authorize`);
+        expect(`${opened.origin}${opened.pathname}`).toBe(`http://localhost:3000/v1/floe/oauth/${provider}/authorize`);
         expect(Object.fromEntries(opened.searchParams)).toEqual({ state: request.state, code_challenge: request.codeChallenge });
         expect(ask.params.state).toBe(request.state);
         handleReply({ id: ask.id, result: { url: `floe://oauth/callback?code=granted&state=${request.state}` } });

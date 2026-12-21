@@ -110,22 +110,28 @@ nonisolated struct OAuthBrokerTests {
 
     @Test func aSignInMadeWithFloesOwnServiceIsNotAskedAboutRaycast() throws {
         let service = try #require(SignInService.address(named: "http://localhost:3000/"))
-        let page = try #require(URL(string: "http://localhost:3000/floe/oauth/linear/authorize?state=s1&code_challenge=c1"))
+        let page = try #require(URL(string: "http://localhost:3000/v1/floe/oauth/linear/authorize?state=s1&code_challenge=c1"))
         #expect(!OAuthBroker.passesThroughRaycast(page, service: service))
         #expect(OAuthBroker.passesThroughRaycast(page, service: nil), "with no service named it is a page like any other")
-        for other in ["http://localhost:3001/floe/oauth/linear/authorize?state=s1", "https://localhost:3000/floe/oauth/linear/authorize?state=s1", "http://localhost:3000/elsewhere?state=s1", "https://linear.oauth.raycast.com/authorize?state=s1"] {
+        for other in ["http://localhost:3001/v1/floe/oauth/linear/authorize?state=s1", "https://localhost:3000/v1/floe/oauth/linear/authorize?state=s1", "http://localhost:3000/floe/oauth/linear/authorize?state=s1", "http://localhost:3000/elsewhere?state=s1", "https://linear.oauth.raycast.com/authorize?state=s1"] {
             #expect(try OAuthBroker.passesThroughRaycast(#require(URL(string: other)), service: service), "\(other)")
         }
         let toAnApp = try #require(URL(string: "https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=com.raycast%3A%2Foauth%3Fpackage_name%3DExtension"))
         #expect(!OAuthBroker.passesThroughRaycast(toAnApp, service: nil), "as before")
     }
 
+    @Test func theServiceIsFloesOwnUnlessTheAppWasStartedWithAnothersAddress() {
+        #expect(SignInService.address(in: [:])?.absoluteString == "https://api.thaw.run")
+        #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": "http://localhost:3000"])?.absoluteString == "http://localhost:3000")
+        #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": "http://elsewhere.example"])?.absoluteString == "https://api.thaw.run", "an address that is refused names none")
+    }
+
     @Test func aServiceUnderAPathServesThePagesUnderIt() throws {
         let service = try #require(SignInService.address(named: "https://example.com/api"))
-        #expect(try SignInService.serves(#require(URL(string: "https://EXAMPLE.com/api/floe/oauth/github/authorize?state=s1")), address: service))
-        #expect(try !SignInService.serves(#require(URL(string: "https://example.com/floe/oauth/github/authorize?state=s1")), address: service))
+        #expect(try SignInService.serves(#require(URL(string: "https://EXAMPLE.com/api/v1/floe/oauth/github/authorize?state=s1")), address: service))
+        #expect(try !SignInService.serves(#require(URL(string: "https://example.com/v1/floe/oauth/github/authorize?state=s1")), address: service))
         let withItsPort = try #require(SignInService.address(named: "HTTPS://example.com:443"))
-        #expect(try SignInService.serves(#require(URL(string: "https://example.com/floe/oauth/github/authorize?state=s1")), address: withItsPort))
+        #expect(try SignInService.serves(#require(URL(string: "https://example.com/v1/floe/oauth/github/authorize?state=s1")), address: withItsPort))
     }
 
     @Test(arguments: [

@@ -43,8 +43,12 @@ nonisolated enum SignInService {
     /// Names the service's address to the app, and from the app to an extension's host.
     static let variable = "FLOE_OAUTH_BROKER"
 
-    /// There is no address of Floe's own yet, so it is the one the app was started with, as for a service on this Mac.
-    static let address = address(named: ProcessInfo.processInfo.environment[variable])
+    static let address = address(in: ProcessInfo.processInfo.environment)
+
+    /// Floe's own service, unless the app was started with another's address, as for one running on this Mac.
+    static func address(in environment: [String: String]) -> URL? {
+        address(named: environment[variable]) ?? URL(string: "https://api.thaw.run")
+    }
 
     /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
     static func address(named text: String?) -> URL? {
@@ -58,7 +62,7 @@ nonisolated enum SignInService {
     static func serves(_ page: URL, address: URL? = address) -> Bool {
         guard let address, page.scheme?.lowercased() == address.scheme?.lowercased(), page.host?.lowercased() == address.host?.lowercased(), port(of: page) == port(of: address) else { return false }
         let root = address.path.hasSuffix("/") ? String(address.path.dropLast()) : address.path
-        return page.path.hasPrefix(root + "/floe/oauth/")
+        return page.path.hasPrefix(root + "/v1/floe/oauth/")
     }
 
     /// The runtime writes a page's address without a port that is its scheme's own.

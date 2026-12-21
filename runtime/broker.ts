@@ -19,7 +19,7 @@ function onService(address: string, route: "authorize" | "token"): URL | undefin
   const asked = new URL(address);
   const provider = asked.protocol === "https:" ? served.exec(asked.hostname)?.[1] : undefined;
   if (!provider || !Object.hasOwn(routes, asked.pathname) || routes[asked.pathname] !== route) return undefined;
-  return new URL(`${service}/floe/oauth/${provider}/${route}`);
+  return new URL(`${service}/v1/floe/oauth/${provider}/${route}`);
 }
 
 /// The service's page for a sign-in addressed to Raycast's, with the state and the challenge the request carries.
