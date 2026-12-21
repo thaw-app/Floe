@@ -14,6 +14,7 @@ final class LauncherModel: ObservableObject {
     @Published var query = "" {
         didSet {
             refusal.clear()
+            Translate.forgetSelection(unless: query)
             typing.changed { [weak self] in self?.refresh() }
         }
     }
