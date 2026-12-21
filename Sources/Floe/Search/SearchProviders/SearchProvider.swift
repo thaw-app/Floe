@@ -103,7 +103,13 @@ extension SearchContext {
         if symbol == typed { return true }
         let quotes = "'‘’"
         guard quotes.contains(symbol), quotes.contains(typed) else { return false }
-        return !aliases.contains { $0.value == String(typed) && !disabledBuiltIns.contains($0.key) }
+        let exact = String(typed)
+        guard aliases.values.contains(exact) else { return true }
+
+        // Disabled and removed commands keep their aliases in Settings but have no row in the catalog.
+        return !CatalogSearchProvider().contribution(for: self).ranked.contains { item in
+            RootSearch.alias(for: item, aliases: aliases) == exact && !hidden.contains(item.id)
+        }
     }
 
     /// Switching fields would take the remaining keystrokes away from a quicklink or script.

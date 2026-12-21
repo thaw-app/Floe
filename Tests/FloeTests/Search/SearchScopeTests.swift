@@ -139,6 +139,23 @@ struct SearchScopeTests {
         #expect(context.text(afterAliasOf: .noteDesk) == "fire")
     }
 
+    @Test func aDisabledCommandDoesNotBlockAnApostropheAlias() {
+        let command = Fixture.command("planets")
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.aliases[RootItem.fileSearchKey] = "'"
+        settings.aliases[command.id] = "’"
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [command]), scopes: [files], sources: [])
+        files.builtIn = .fileSearch
+        model.query = "’fire"
+        #expect(model.activeScope == nil, "the enabled command has the exact alias")
+        settings.setEnabled(false, for: command)
+        model.refresh()
+        #expect(model.activeScope?.text == "fire")
+        settings.setEnabled(true, for: command)
+        model.refresh()
+        #expect(model.activeScope == nil)
+    }
+
     @Test func onlyTheActiveShellPrefixIsReserved() {
         for prefix in CommandPrefix.allCases {
             let alias = prefix.rawValue
