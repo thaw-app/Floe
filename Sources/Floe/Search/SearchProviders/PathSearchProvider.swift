@@ -43,7 +43,7 @@ struct PathSearchProvider: SearchProvider, Sendable {
             let typedRow = entries.contains(where: isTyped) && TypedPath.file(for: context.pathQuery ?? context.trimmed, home: home, kind: kind) != nil
             let candidates = typedRow ? entries.filter { !isTyped($0) } : entries
             // Only the rows shown are made: a folder may hold thousands of entries.
-            let found = PathCompletion.matches(candidates, rest: listing.rest, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
+            let found = PathCompletion.matches(candidates, rest: listing.rest, showsHidden: context.showsHiddenFiles, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
             let shown = displayPath(listing.folder, home)
             return SearchContribution(pinned: found.map { RootResult(item: .file(row(for: $0, in: listing.folder, shown: shown)), section: Self.section) })
         }

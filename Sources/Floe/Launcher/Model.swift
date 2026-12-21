@@ -128,6 +128,8 @@ final class LauncherModel: ObservableObject {
     lazy var features = LauncherFeatures(model: self)
     /// Where in the remembered searches the field stands, while the Up arrow walks back through them.
     var recalledQuery: Int?
+    /// Whether a typed path lists hidden files too, as Command-Shift-Period switches it. Kept until Floe quits.
+    var showsHiddenFiles = false
     private var didAutorun = false
     private var pendingReset: DispatchWorkItem?
     /// What the command that closed the panel asked for the open command; read by the hide that follows.

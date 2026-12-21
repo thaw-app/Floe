@@ -52,6 +52,7 @@ extension LauncherModel {
         let pathUses = PathCompletion.isPathShaped(query) ? usage.pathUses : [:]
         context.frecency = { [usage] in usage.frecency(of: $0, pathUses: pathUses) }
         context.picks = usage.picks(for: query)
+        context.showsHiddenFiles = showsHiddenFiles
         context.appUses = appUse.uses
         context.commands = commands
         context.scripts = catalog.searchedScripts

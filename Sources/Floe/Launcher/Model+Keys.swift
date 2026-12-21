@@ -181,6 +181,16 @@ extension LauncherModel {
             }
         case 40 where flags == .command:
             panelHost.showActions()
+        default: return handlePathKey(event, flags)
+        }
+        return true
+    }
+
+    /// The keys of a typed path: Command-Shift-Period for hidden files, as in Finder, and Command-Shift-S for the next order.
+    private func handlePathKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
+        guard flags == [.command, .shift], PathCompletion.isPathShaped(query) else { return false }
+        switch event.keyCode {
+        case 47: toggleHiddenFiles()
         default: return false
         }
         return true
@@ -194,6 +204,14 @@ extension LauncherModel {
         if selection != before, results.indices.contains(selection) {
             Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
         }
+    }
+
+    private func toggleHiddenFiles() {
+        showsHiddenFiles.toggle()
+        panelHost.showHUD(showsHiddenFiles
+            ? String(localized: "Showing hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path list hidden files too.")
+            : String(localized: "Hiding hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path leave hidden files out again."))
+        refresh()
     }
 
     /// Return on the selected result. With Command an emoji is copied, not pasted, and a shell command opens in a terminal.

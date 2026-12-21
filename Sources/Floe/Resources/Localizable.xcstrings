@@ -2490,6 +2490,9 @@
     "Hide the Apps Again" : {
       "comment" : "A command of the app Punkto, which hides the menu bar items of apps the user chose."
     },
+    "Hiding hidden files" : {
+      "comment" : "Shown briefly after a key made a typed path leave hidden files out again."
+    },
     "History" : {
       "comment" : "The kind of a result, shown beside its title. Here a command the user ran before."
     },
@@ -4538,6 +4541,9 @@
     },
     "Show your upcoming events and meeting links in the search." : {
 
+    },
+    "Showing hidden files" : {
+      "comment" : "Shown briefly after a key made a typed path list hidden files too."
     },
     "Shut Down" : {
       "comment" : "A command that turns the Mac off."

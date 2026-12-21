@@ -24,6 +24,32 @@ struct PathTabTests {
         return model
     }
 
+    @Test func commandShiftPeriodListsHiddenFilesWhileAPathIsTyped() async throws {
+        let model = makeModel([.init(name: "Notes", isFolder: true), .init(name: ".zshrc", isFolder: false)])
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        let period = try commandShift(47, ".")
+        #expect(!model.handleKey(period), "no path is typed")
+        #expect(!model.showsHiddenFiles)
+
+        await type("~/", in: model)
+        let hidden = "file:\(home)/.zshrc"
+        #expect(!model.results.contains { $0.id == hidden })
+        #expect(model.handleKey(period))
+        #expect(model.results.contains { $0.id == hidden })
+        #expect(model.results.contains { $0.id == "file:\(home)/Notes" })
+        #expect(model.handleKey(period))
+        #expect(!model.results.contains { $0.id == hidden })
+        #expect(said == ["Showing hidden files", "Hiding hidden files"])
+    }
+
+    private func commandShift(_ code: UInt16, _ character: String) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
+            context: nil, characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: code
+        ))
+    }
+
     private func tab() throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
