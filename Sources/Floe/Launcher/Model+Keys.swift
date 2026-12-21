@@ -147,7 +147,8 @@ extension LauncherModel {
 
     /// The root search, when nothing else has the panel.
     private func handleRootKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if event.keyCode == 126, recallOlderQuery() {
+        // With Option the key is a row's own, as the one that moves a favorite up, also on the top row.
+        if event.keyCode == 126, !flags.contains(.option), recallOlderQuery() {
             return true
         }
         // The selected row's keys come first: its owner's, its actions', and Tab and Space.

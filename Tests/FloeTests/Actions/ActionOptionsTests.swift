@@ -203,7 +203,7 @@ struct ActionOptionsTests {
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
             .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath,
-            .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .toggleFavorite, .hideFromSearch, .resetRanking,
+            .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
         #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile, .moveToTrash])
@@ -213,7 +213,7 @@ struct ActionOptionsTests {
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)
         #expect(Set(submenus.map(\.id)) == [.openWith], "Open With is the one submenu")
         #expect(!ActionOption.rows(for: .file, roleApps: []).contains { $0.id == .openIn(.editor) }, "a role without an app has no row, as in the menu")
-        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .hideFromSearch, .resetRanking])
+        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])
     }
 

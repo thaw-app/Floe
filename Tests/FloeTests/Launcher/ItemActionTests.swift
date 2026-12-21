@@ -353,6 +353,7 @@ struct ActionIDTests {
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
             .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
+            .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {
             #expect(id.rawValue == name)

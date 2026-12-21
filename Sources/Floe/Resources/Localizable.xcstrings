@@ -2943,7 +2943,13 @@
     "Move Down" : {
 
     },
+    "Move Down in Favorites" : {
+
+    },
     "Move Up" : {
+
+    },
+    "Move Up in Favorites" : {
 
     },
     "Move Window to Next Display" : {

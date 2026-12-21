@@ -180,6 +180,37 @@ struct KeyRoutingTests {
         #expect(model.selection == 1, "an arrow alone still goes a row at a time")
     }
 
+    @Test func optionCommandWithAnArrowMovesAFavoriteAndTheSelectionGoesWithIt() throws {
+        let usage = UsageStore(defaults: MemoryDefaults())
+        usage.recordQuery("an older search")
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let commands = Array(model.results.map(\.item).prefix(3))
+        commands.forEach(model.toggleFavorite)
+        model.refresh()
+        let ids = commands.map(\.id)
+        #expect(model.settings.favorites == ids)
+        let moves = { (item: RootItem) in model.rootActions(for: item).compactMap { $0?.id }.filter { [.moveFavoriteUp, .moveFavoriteDown].contains($0) } }
+        #expect(moves(commands[0]) == [.moveFavoriteDown])
+        #expect(moves(commands[1]) == [.moveFavoriteUp, .moveFavoriteDown])
+        #expect(moves(commands[2]) == [.moveFavoriteUp])
+
+        model.selection = 0
+        #expect(model.handleKey(try key(125, "\u{F701}", [.command, .option])))
+        #expect(model.settings.favorites == [ids[1], ids[0], ids[2]])
+        #expect(model.selection == 1, "the selection stays on the favorite that moved")
+        #expect(model.handleKey(try key(126, "\u{F700}", [.command, .option])))
+        #expect(model.settings.favorites == ids)
+        #expect(model.selection == 0)
+        #expect(model.handleKey(try key(126, "\u{F700}", [.command, .option])))
+        #expect(model.settings.favorites == ids, "the first favorite has nowhere to go")
+        #expect(model.query.isEmpty, "and Up with Option recalls no older search")
+
+        model.query = "a"
+        #expect(model.favoriteMoves(for: commands[0]).isEmpty, "a search lists results by how they match, not the favorites in their order")
+        model.moveFavorite(commands[0], by: 1)
+        #expect(model.settings.favorites == ids)
+    }
+
     @Test func theArrowsCanBeSwitchedOff() throws {
         model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
         model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)

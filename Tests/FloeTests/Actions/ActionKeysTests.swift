@@ -145,15 +145,20 @@ struct ActionKeysTests {
         let files: [ActionID: KeyCombination] = [.showInFinder: commandReturn, .quickLook: commandY, .copyPath: commandShiftC]
         #expect(ActionKeys.floe(for: .file).keys == files)
         #expect(ActionKeys.floe(for: .folder).keys == files)
-        #expect(ActionKeys.floe(for: .app).keys == files.merging([.toggleFavorite: commandShiftF]) { $1 }, "an app found as a file has a file's rows")
+        let favorite: [ActionID: KeyCombination] = [
+            .toggleFavorite: commandShiftF,
+            .moveFavoriteUp: KeyCombination(key: .upArrow, modifiers: [.command, .option]),
+            .moveFavoriteDown: KeyCombination(key: .downArrow, modifiers: [.command, .option]),
+        ]
+        #expect(ActionKeys.floe(for: .app).keys == files.merging(favorite) { $1 }, "an app found as a file has a file's rows")
         #expect(ActionKeys.floe(for: .url).keys.isEmpty)
-        #expect(ActionKeys.floe(for: .text).keys == [.toggleFavorite: commandShiftF])
+        #expect(ActionKeys.floe(for: .text).keys == favorite)
         let copy = KeyLayout.current.key(typing: "c")
         let answers: [ActionID: KeyCombination] = [
             .pasteAnswer: commandReturn, .answerToSearch: KeyCombination(key: .returnKey, modifiers: [.command, .shift]),
             .copyNumber: KeyCombination(key: copy, modifiers: [.command, .option]), .copyCalculation: KeyCombination(key: copy, modifiers: [.command, .option, .shift]),
         ]
-        #expect(ActionKeys.floe(for: nil).keys == answers.merging([.toggleFavorite: commandShiftF]) { $1 }, "a command, a calculator answer and the rest")
+        #expect(ActionKeys.floe(for: nil).keys == answers.merging(favorite) { $1 }, "a command, a calculator answer and the rest")
         for kind in kinds {
             let keys = Array(ActionKeys.floe(for: kind).keys.values)
             #expect(Set(keys).count == keys.count, "no two rows of a kind have the same keys")

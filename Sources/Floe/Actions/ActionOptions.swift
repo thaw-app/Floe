@@ -31,6 +31,8 @@ extension ActionOption {
     private static func keptRows(for kind: SubjectKind) -> [ActionOption] {
         [
             ActionOption(id: .toggleFavorite, title: String(localized: "Add to or Remove from Favorites", bundle: .floe, comment: "An action on an app, as Settings lists it. The Actions menu shows Add to Favorites or Remove from Favorites, whichever the app needs.")),
+            ActionOption(id: .moveFavoriteUp, title: String(localized: "Move Up in Favorites", bundle: .floe)),
+            ActionOption(id: .moveFavoriteDown, title: String(localized: "Move Down in Favorites", bundle: .floe)),
             ActionOption(id: .hideFromSearch, title: String(localized: "Hide from Search", bundle: .floe)),
             ActionOption(id: .resetRanking, title: String(localized: "Reset Ranking", bundle: .floe, comment: "An action on a search result: forget how often it was opened, so the search ranks it as new.")),
         ]

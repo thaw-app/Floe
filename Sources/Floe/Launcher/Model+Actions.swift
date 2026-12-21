@@ -113,7 +113,7 @@ extension LauncherModel {
                 ItemAction(title: favorite ? String(localized: "Remove from Favorites", bundle: .floe) : String(localized: "Add to Favorites", bundle: .floe), symbol: favorite ? "star.slash" : "star", id: .toggleFavorite) { [weak self] in
                     self?.toggleFavorite(item)
                 },
-            ]
+            ] + favoriteMoves(for: item)
         }
         if Self.canBeHidden(item) {
             actions.append(ItemAction(title: String(localized: "Hide from Search", bundle: .floe), symbol: "eye.slash", id: .hideFromSearch) { [weak self] in
