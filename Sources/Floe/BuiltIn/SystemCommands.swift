@@ -44,6 +44,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case maximizeWindow
     case centerWindow
     case restoreWindow
+    case translateSelection
 
     var id: String {
         rawValue
@@ -85,6 +86,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .maximizeWindow: return String(localized: "Maximize Window", bundle: .floe, comment: "A command that makes the window in front fill the screen, without entering full screen.")
         case .centerWindow: return String(localized: "Center Window", bundle: .floe, comment: "A command that moves the window in front to the middle of its screen, keeping its size.")
         case .restoreWindow: return String(localized: "Restore Window", bundle: .floe, comment: "A command that puts the window in front back where it was, at the size it had, before Floe tiled or moved it.")
+        case .translateSelection: return String(localized: "Translate Selection", bundle: .floe, comment: "A command that translates the text selected in the app in front.")
         }
     }
 
@@ -124,6 +126,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .maximizeWindow: return "rectangle.fill"
         case .centerWindow: return "rectangle.center.inset.filled"
         case .restoreWindow: return "arrow.uturn.backward.square"
+        case .translateSelection: return "translate"
         }
     }
 
@@ -163,6 +166,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .maximizeWindow: String(localized: "maximize, maximise, fullscreen, fill screen, window management", bundle: .floe, comment: "Words that find the Maximize Window command, separated by commas.")
         case .centerWindow: String(localized: "center, centre, middle, window center, window management", bundle: .floe, comment: "Words that find the Center Window command, separated by commas.")
         case .restoreWindow: String(localized: "restore, undo tile, previous size, previous position, put back, window management", bundle: .floe, comment: "Words that find the Restore Window command, separated by commas.")
+        case .translateSelection: String(localized: "translate, translation, selected text, selection, language", bundle: .floe, comment: "Words that find the Translate Selection command, separated by commas.")
         }
         return words.keywordList
     }

@@ -43,6 +43,14 @@ struct SystemRowsTests {
         #expect(asked.all == ["leave", "paste latest"])
     }
 
+    @Test func translateSelectionLeavesTheLauncherSoTheAppInFrontIsTheOneRead() {
+        rows.translateSelection = { [asked] in asked.note("translate") }
+        #expect(rows.open(.system(.translateSelection), flags: []))
+        #expect(asked.all == ["leave", "translate"])
+        #expect(SystemCommand.translateSelection.confirmation == nil)
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.translateSelection).id), "a hotkey runs it from any app")
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")

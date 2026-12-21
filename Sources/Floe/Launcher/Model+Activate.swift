@@ -99,18 +99,31 @@ extension LauncherModel {
             fills.clipboard = quicklinkFills.clipboard()
         }
         if link.url.contains("{selection}") {
-            do {
-                fills.selection = try await quicklinkFills.selection()
-            } catch SelectionError.accessibilityOff {
-                panelHost.showHUD(SelectionError.accessibilityOff.localizedDescription)
-                return
-            } catch {
-                panelHost.showHUD(String(localized: "No text is selected.", bundle: .floe, comment: "A quicklink that fills in the selected text found none."))
-                return
-            }
+            guard let selection = await selectedText() else { return }
+            fills.selection = selection
         }
         if let destination = url(for: link, query: query, fills: fills) {
             openLink(destination, app: link.openWith)
         }
+    }
+
+    /// The text selected in the app in front. Nil once the HUD said why there is none.
+    private func selectedText() async -> String? {
+        do {
+            return try await quicklinkFills.selection()
+        } catch SelectionError.accessibilityOff {
+            panelHost.showHUD(SelectionError.accessibilityOff.localizedDescription)
+        } catch {
+            panelHost.showHUD(String(localized: "No text is selected.", bundle: .floe, comment: "A quicklink that fills in the selected text found none."))
+        }
+        return nil
+    }
+
+    /// Translate Selection: types the selected text after the translate keyword and shows the launcher with it.
+    func translateSelection() async {
+        guard let selection = await selectedText() else { return }
+        query = Translate.typed(for: selection)
+        focusToken += 1
+        panelHost.showPanel()
     }
 }

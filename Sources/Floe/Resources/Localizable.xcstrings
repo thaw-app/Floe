@@ -5262,6 +5262,9 @@
     "Translate" : {
       "comment" : "The name of the quicklink that opens Google Translate."
     },
+    "Translate Selection" : {
+      "comment" : "A command that translates the text selected in the app in front."
+    },
     "Translate a text with Apple's translation, on this Mac. Also translate to german good morning" : {
       "comment" : "The words after Also are typed as they are and stay in English."
     },
@@ -6261,6 +6264,9 @@
     },
     "top half, snap top, window top, window management" : {
       "comment" : "Words that find the Tile Window Top command, separated by commas."
+    },
+    "translate, translation, selected text, selection, language" : {
+      "comment" : "Words that find the Translate Selection command, separated by commas."
     },
     "url, link, address, query, template" : {
       "comment" : "Words that find the URL setting in the settings search, separated by commas."

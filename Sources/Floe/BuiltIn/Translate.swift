@@ -85,6 +85,15 @@ nonisolated enum Translate {
         return names
     }
 
+    /// The most of a text that is typed for it: about a page, so the search is not held up by a whole document.
+    static let longestTyped = 2000
+
+    /// A text as the search takes it after the keyword: on one line, as the search field holds one.
+    static func typed(for text: String) -> String {
+        let line = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+        return keyword + " " + line.prefix(longestTyped)
+    }
+
     /// "to german good morning" names its language; anything else is all text.
     static func request(from typed: String, names: [String: Locale.Language]) -> Request {
         let words = typed.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)

@@ -26,7 +26,7 @@ struct BuiltInTextTests {
             "Toggle Wi-Fi", "Toggle Mute", "Volume Up", "Volume Down", "Toggle Bluetooth", "Eject All Disks", "Toggle Keep Awake", "Hide Other Apps",
             "Quit All Apps", "Quit Floe", "Play/Pause", "Next Track", "Previous Track", "Now Playing", "Pick Color from Screen", "Copy Text from Screen", "Paste Latest Screenshot",
             "Tile Window Left", "Tile Window Right", "Tile Window Top", "Tile Window Bottom", "Move Window to Next Display", "Move Window to Previous Display",
-            "Maximize Window", "Center Window", "Restore Window",
+            "Maximize Window", "Center Window", "Restore Window", "Translate Selection",
         ])
     }
 

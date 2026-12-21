@@ -43,6 +43,13 @@ struct TranslateTests {
         #expect(names["klingon"] == nil)
     }
 
+    @Test func aSelectedTextIsTypedOnOneLineAndNoLongerThanAPage() {
+        #expect(Translate.typed(for: "  Hola\n\n  mundo \r\n") == "translate Hola mundo")
+        let long = Translate.typed(for: String(repeating: "palabra ", count: 1000))
+        #expect(long.count == "translate ".count + Translate.longestTyped)
+        #expect(Translate.typed(for: "") == "translate ")
+    }
+
     @Test func aLanguageIsNamedOnlyByToAndAWordThatIsOne() {
         let names = Translate.names(of: [Self.german, Self.spanish], locale: englishLocale)
         #expect(Translate.request(from: "to german good morning", names: names) == .init(text: "good morning", target: Self.german))

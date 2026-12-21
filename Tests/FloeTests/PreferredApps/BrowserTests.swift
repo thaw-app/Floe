@@ -306,6 +306,33 @@ struct BrowserTests {
         #expect(opened.hud == ["No text is selected."])
     }
 
+    @Test func translateSelectionTypesTheSelectedTextAfterTheKeywordAndShowsTheLauncher() async {
+        let model = makeModel()
+        var shown = 0
+        model.panelHost.showPanel = { shown += 1 }
+        model.quicklinkFills = QuicklinkFillReader(selection: { "Guten Morgen,\n  wie geht's?\n" }, clipboard: { "" })
+        let focus = model.focusToken
+        await model.translateSelection()
+        #expect(model.query == "translate Guten Morgen, wie geht's?")
+        #expect(shown == 1)
+        #expect(model.focusToken == focus + 1, "the search field takes the keys")
+        #expect(opened.hud.isEmpty)
+    }
+
+    @Test func translateSelectionWithNothingSelectedSaysSoAndStaysAway() async {
+        let model = makeModel()
+        var shown = 0
+        model.panelHost.showPanel = { shown += 1 }
+        model.quicklinkFills = QuicklinkFillReader(selection: { throw SelectionError.noSelectedText }, clipboard: { "" })
+        await model.translateSelection()
+        #expect(opened.hud == ["No text is selected."])
+        model.quicklinkFills = QuicklinkFillReader(selection: { throw SelectionError.accessibilityOff }, clipboard: { "" })
+        await model.translateSelection()
+        #expect(opened.hud.last == SelectionError.accessibilityOff.localizedDescription)
+        #expect(shown == 0)
+        #expect(model.query.isEmpty)
+    }
+
     @Test func aQuicklinkThatFillsOnlyTheClipboardDoesNotReadTheSelection() async {
         let model = makeModel()
         model.quicklinkFills = QuicklinkFillReader(selection: { throw SelectionError.noSelectedText }, clipboard: { "copied" })
