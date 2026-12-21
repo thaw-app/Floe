@@ -38,6 +38,36 @@ nonisolated enum OAuthError: LocalizedError {
     }
 }
 
+/// Floe's own sign-in service, which takes Raycast's place for the providers it serves (runtime/broker.ts).
+nonisolated enum SignInService {
+    /// Names the service's address to the app, and from the app to an extension's host.
+    static let variable = "FLOE_OAUTH_BROKER"
+
+    /// There is no address of Floe's own yet, so it is the one the app was started with, as for a service on this Mac.
+    static let address = address(named: ProcessInfo.processInfo.environment[variable])
+
+    /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
+    static func address(named text: String?) -> URL? {
+        guard let text, let url = URL(string: text.trimmingCharacters(in: .whitespaces)), let host = url.host?.lowercased() else { return nil }
+        guard url.user == nil, url.query == nil, url.fragment == nil else { return nil }
+        let isThisMac = ["localhost", "127.0.0.1", "::1"].contains(host)
+        let scheme = url.scheme?.lowercased()
+        return scheme == "https" || (scheme == "http" && isThisMac) ? url : nil
+    }
+
+    /// Whether a sign-in's page is one of the service's.
+    static func serves(_ page: URL, address: URL? = address) -> Bool {
+        guard let address, page.scheme?.lowercased() == address.scheme?.lowercased(), page.host?.lowercased() == address.host?.lowercased(), port(of: page) == port(of: address) else { return false }
+        let root = address.path.hasSuffix("/") ? String(address.path.dropLast()) : address.path
+        return page.path.hasPrefix(root + "/floe/oauth/")
+    }
+
+    /// The runtime writes a page's address without a port that is its scheme's own.
+    private static func port(of url: URL) -> Int {
+        url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
+    }
+}
+
 /// Answers the host's `oauth.*` requests: interactive sign-in through the `floe://oauth` redirect
 /// plus per-installation token storage in the Keychain. Lock-guarded rather than main-actor bound so a
 /// session stopping on any thread can cancel its sign-ins.
@@ -100,7 +130,7 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
         case let .oauthAuthorize(urlString, state, providerName):
             guard let url = URL(string: urlString) else { throw OAuthError.invalidRedirect("Missing or invalid param: url") }
             // The notice is about raycast.com, which a sign-in returning to an app address never passes through.
-            if RedirectSchemeClaim.scheme(returningFrom: url) == nil {
+            if Self.passesThroughRaycast(url) {
                 guard await notice.allows(provider: providerName) else { throw OAuthError.cancelled }
             }
             let callback = try await authorize(extensionName: extensionName, url: url, state: state)
@@ -116,6 +146,11 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
         case .askAI, .selectedText, .selectedFinderItems, .clipboardRead, .frontmostApplication, .defaultApplication, .applications, .browserTabs, .browserScript, .windowManagement:
             throw OAuthError.unknownRequest
         }
+    }
+
+    /// A sign-in made with Floe's own service returns from it, and never passes through raycast.com either.
+    static func passesThroughRaycast(_ page: URL, service: URL? = SignInService.address) -> Bool {
+        RedirectSchemeClaim.scheme(returningFrom: page) == nil && !SignInService.serves(page, address: service)
     }
 
     /// Opens the provider's page and waits for its `floe://oauth` callback. A newer sign-in from the

@@ -95,6 +95,10 @@ The app is self-contained: the build copies `runtime/` and Bun into `Contents/Re
 `FLOE_ROOT` to a checkout (or use `swift run`) to work against the checkout's runtime and its `extensions/`
 samples instead, including `diagnostics`, which fails on purpose to exercise the error screen.
 
+Set `FLOE_OAUTH_BROKER` to the address of Floe's sign-in service, such as `http://localhost:3000` for the backend
+running on this Mac. Sign-ins that an extension addresses to Raycast's service for GitHub, Linear or Notion then go
+to that address. It must use https, or http on this Mac.
+
 ## Keys
 
 | Key | Where | Does |

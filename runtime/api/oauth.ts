@@ -8,6 +8,7 @@
 // Raycast OAuth PKCE client. The browser flow and token storage run in the Swift app over the bridge.
 // Off unless the app sets FLOE_OAUTH: a client still constructs, and only starting a sign-in fails.
 import { ctx, request, send } from "../bridge";
+import { brokerAuthorizeURL } from "../broker";
 
 const signInIsOn = () => process.env.FLOE_OAUTH === "1";
 
@@ -276,7 +277,7 @@ export class PKCEClient {
     const url = requestOrOptions instanceof AuthorizationRequest ? requestOrOptions.toURL() : requestOrOptions.url;
     const state = new URL(url).searchParams.get("state");
     if (!state) throw new Error("OAuth authorization URL has no state");
-    const response = await request("oauth.authorize", { url, state, providerName: this.options.providerName });
+    const response = await request("oauth.authorize", { url: brokerAuthorizeURL(url) ?? url, state, providerName: this.options.providerName });
     const callback = typeof response === "string" ? response : (response?.url as string);
     const params = new URL(callback).searchParams;
     const error = params.get("error");
