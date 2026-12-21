@@ -45,6 +45,9 @@
     "%@ can show in the menu bar. Floe adds a menu bar command only when you ask, and you can change this later under Commands." : {
       "comment" : "The placeholder is the names of one or more commands. Commands is the name of a settings page."
     },
+    "%@ copy" : {
+      "comment" : "The name of a duplicated snippet or quicklink. The placeholder is the name of the original."
+    },
     "%@ could not be run." : {
       "comment" : "The placeholder is the name of the command that could not run."
     },
@@ -1854,6 +1857,9 @@
 
     },
     "Drop shadow" : {
+
+    },
+    "Duplicate" : {
 
     },
     "Dynamic Glass" : {

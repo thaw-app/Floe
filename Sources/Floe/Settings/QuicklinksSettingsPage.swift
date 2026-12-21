@@ -109,6 +109,12 @@ struct QuicklinksSettingsPage: View {
             }
             if editingID != nil {
                 ThawSection {
+                    // The copy takes the editor over as a new link, and the one it was made from stays as saved.
+                    Button("Duplicate") {
+                        draft = draft.duplicate()
+                        editingID = nil
+                    }
+                    .buttonStyle(.settingsGlass)
                     Button("Delete Quicklink…", role: .destructive) {
                         if let id = editingID,
                            let link = store.links.first(where: { $0.id == id })

@@ -109,6 +109,14 @@ struct SnippetTests {
         #expect(!Snippet.canExpand([Snippet(name: "No keyword", keyword: "", text: "x")], enabled: true), "a snippet without a keyword is only inserted from the launcher")
     }
 
+    @Test func aDuplicateIsANewSnippetWithTheSameTextAndNoKeyword() {
+        let copy = sig.duplicate()
+        #expect(copy.id != sig.id)
+        #expect(copy.name == sig.name + " copy")
+        #expect(copy.text == sig.text)
+        #expect(copy.keyword.isEmpty, "two snippets cannot share a keyword")
+    }
+
     @Test func theFirstLineSkipsBlankLines() {
         #expect(Snippet(name: "n", keyword: "kk", text: "\n  \nHi there\nmore").firstLine == "Hi there")
     }
