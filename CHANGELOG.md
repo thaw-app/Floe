@@ -77,6 +77,7 @@ these four.
 - **Shift-Delete removes the selected item in Clipboard History** and keeps your search text. Delete only edits the search field.
 - **A password copied in a password manager is no longer saved** when you switch to another app right after copying it.
 - **Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions** in the main window; the input method handles them instead.
+- **The search answers the letters an input method is still composing**, so `safari` typed in Chinese Pinyin finds Safari before you press Return.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
 

@@ -177,7 +177,7 @@ struct RootView: View {
     var body: some View {
         let results = model.results
         PanelSections(showsContent: !isCollapsed) {
-            SearchBar(placeholder: String(localized: "Search apps and commands…", bundle: .floe), text: $model.query, focusToken: model.focusToken, isLoading: model.catalog.isLoading || model.isAwaitingResults, isRefused: refusal.isShown) { EmptyView() }
+            SearchBar(placeholder: String(localized: "Search apps and commands…", bundle: .floe), text: $model.fieldText, focusToken: model.focusToken, isLoading: model.catalog.isLoading || model.isAwaitingResults, isRefused: refusal.isShown) { EmptyView() }
         } content: {
             Group {
                 if results.isEmpty, !model.catalog.isLoading, !model.isAwaitingResults {

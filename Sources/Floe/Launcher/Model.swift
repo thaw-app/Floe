@@ -18,6 +18,9 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    /// What the search field holds while an input method composes in it, when query has the composed letters too.
+    var heldWhileComposing: String?
+
     let typing = TypingSettle()
     /// The text the results on screen answer. While typing is paced it trails `query`, and rows mark their matches by it.
     private(set) var searchedQuery = ""
@@ -344,6 +347,7 @@ final class LauncherModel: ObservableObject {
     func clearRootSearch() {
         recalledQuery = nil
         actionPanel.close()
+        heldWhileComposing = nil
         query = ""
     }
 }
