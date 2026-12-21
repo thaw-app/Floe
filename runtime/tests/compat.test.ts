@@ -5,11 +5,12 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
-import { bunInit } from "../compat/network";
+import { brokerTokenURL } from "../broker";
+import { bunInit, withNodeOptions } from "../compat/network";
 import { makeTempDir } from "./support";
 
 const fetch = require("../compat/node-fetch.ts");
@@ -19,6 +20,8 @@ const WebSocket = require("../compat/ws.ts");
 // A local server with a certificate of its own, as a self-hosted Home Assistant or GitLab has.
 let secure: ReturnType<typeof Bun.serve>;
 let proxy: ReturnType<typeof Bun.serve>;
+// Stands in for Floe's sign-in service: it answers what it was asked, and with what.
+let service: ReturnType<typeof Bun.serve>;
 let folder: string;
 // The server's own certificate, which the tests trust as an extension trusts a self-hosted server's.
 let ca: string;
@@ -37,10 +40,12 @@ beforeAll(() => {
   });
   // A proxy is asked for the whole address, where a server is asked for the path alone.
   proxy = Bun.serve({ port: 0, fetch: (request) => new Response(`proxied ${request.url}`) });
+  service = Bun.serve({ port: 0, fetch: async (request) => Response.json({ method: request.method, path: new URL(request.url).pathname, body: await request.json() }) });
 });
 afterAll(() => {
   secure.stop(true);
   proxy.stop(true);
+  service.stop(true);
   fs.rmSync(folder, { recursive: true, force: true });
 });
 
@@ -172,5 +177,62 @@ describe("better-sqlite3 over bun:sqlite", () => {
     db.exec("CREATE TABLE notes (body TEXT); INSERT INTO notes VALUES ('PRAGMA key = 1'), ('/* -- */')");
     expect(db.prepare("SELECT count(*) FROM notes").pluck().get()).toBe(2);
     expect(db.prepare("SELECT 'PRAGMA'cipher_note").pluck().get()).toBe("PRAGMA");
+  });
+});
+
+describe("token requests with Floe's sign-in service named", () => {
+  afterEach(() => {
+    delete process.env.FLOE_OAUTH_BROKER;
+  });
+
+  const post = (body: object) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+  // cross-fetch, which @raycast/utils asks for tokens with, is node-fetch here.
+  test("node-fetch, undici and the global fetch's wrapper send a token request to the service, with what was posted", async () => {
+    process.env.FLOE_OAUTH_BROKER = `http://localhost:${service.port}/`;
+    const body = { grant_type: "authorization_code", code: "abc", code_verifier: "v".repeat(43), client_id: "cid" };
+    const expected = { method: "POST", path: "/floe/oauth/linear/token", body };
+    expect(await (await fetch("https://linear.oauth.raycast.com/token", post(body))).json()).toEqual(expected);
+    expect(await (await undici.fetch(new URL("https://linear.oauth.raycast.com/token"), post(body))).json()).toEqual(expected);
+    const wrapped = withNodeOptions(globalThis.fetch);
+    expect(await (await wrapped(new Request("https://linear.oauth.raycast.com/token", post(body)))).json()).toEqual(expected);
+  });
+
+  test("a refresh goes to the same address", async () => {
+    process.env.FLOE_OAUTH_BROKER = `http://localhost:${service.port}`;
+    const body = { grant_type: "refresh_token", refresh_token: "r1" };
+    expect(await (await fetch("https://notion.oauth.raycast.com/refresh-token", post(body))).json()).toEqual({ method: "POST", path: "/floe/oauth/notion/token", body });
+  });
+
+  test("only the token addresses of the providers the service serves are sent to it", () => {
+    process.env.FLOE_OAUTH_BROKER = "https://service.example";
+    expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBe("https://service.example/floe/oauth/github/token");
+    for (const address of [
+      "https://slack.oauth.raycast.com/token",
+      "https://github.oauth.raycast.com/authorize",
+      "https://github.oauth.raycast.com/token/more",
+      "http://github.oauth.raycast.com/token",
+      "https://github.oauth.raycast.com.example/token",
+      "https://api.github.com/user",
+      "not an address",
+    ]) {
+      expect(brokerTokenURL(address)).toBeUndefined();
+    }
+  });
+
+  test("an address that is none sends nothing to it", () => {
+    for (const named of ["floe.example.com", "localhost:3000", "", "///"]) {
+      process.env.FLOE_OAUTH_BROKER = named;
+      expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBeUndefined();
+    }
+  });
+
+  test("with no service named a request goes where it was addressed", async () => {
+    delete process.env.FLOE_OAUTH_BROKER;
+    expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBeUndefined();
+    const asked: unknown[] = [];
+    const wrapped = withNodeOptions(async (input: never) => asked.push(input));
+    await wrapped("https://github.oauth.raycast.com/token" as never);
+    expect(asked).toEqual(["https://github.oauth.raycast.com/token"]);
   });
 });
