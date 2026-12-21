@@ -108,6 +108,7 @@ samples instead, including `diagnostics`, which fails on purpose to exercise the
 | `files `, `clipboard `, `menu ` then text | root | search only files, the clipboard history or menu bar items |
 | ↵ | menu bar search | open the item's menu (needs Accessibility) |
 | Space after ↑↓, ⌘Y | clipboard history | Quick Look the copied files, or the file an image was copied as, while they exist |
+| ⌘P | clipboard history | show only the next kind of copy: text, links, images, files, then every kind again |
 | ↵ / ⌘↵ / ⌘R | Ask AI | ask what is typed, or copy the answer when the field is empty / paste the answer / ask again |
 | Esc, ⌘[ | commands | back |
 | ⌘, | anywhere | settings |

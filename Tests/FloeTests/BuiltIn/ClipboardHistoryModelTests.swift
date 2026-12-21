@@ -192,6 +192,37 @@ final class ClipboardHistoryModelTests {
         #expect(dismissed == 0)
     }
 
+    @Test func commandPGoesThroughTheKindsOfCopyAndTheListFollows() async throws {
+        let model = await makeModel(["alpha", "https://example.com/page", "gamma"])
+        #expect(model.filteredEntries().map(\.kind) == [.text, .link, .text])
+        model.selection = 2
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == .text)
+        #expect(model.filteredEntries().map(\.text) == ["gamma", "alpha"])
+        #expect(model.selection == 0, "another list starts at its top")
+        model.query = "alp"
+        #expect(model.filteredEntries().map(\.text) == ["alpha"], "the search looks among the kind chosen")
+        model.query = ""
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.filteredEntries().map(\.text) == ["https://example.com/page"])
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == .image && model.filteredEntries().isEmpty)
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == nil, "after the last kind, every kind again")
+        #expect(model.filteredEntries().count == 3)
+        #expect(try !model.handleKey(key(35, characters: "p"), []), "a letter alone is typed into the search")
+    }
+
+    @Test func theFilterListsEveryKindFirstThenEachOne() {
+        #expect(ClipboardHistoryModel.kindEntries == [
+            .item(title: "All Types", value: ""), .item(title: "Text", value: "text"), .item(title: "Links", value: "link"),
+            .item(title: "Images", value: "image"), .item(title: "Files", value: "file"),
+        ])
+        #expect(ClipboardEntry.Kind(rawValue: "") == nil, "the value of every kind chooses none")
+        #expect(ClipboardEntry.Kind.allCases.map(\.name) == ["Text", "Link", "Image", "File"])
+    }
+
     @Test func commandCCopiesTheSelectedEntryAndDismissesTheHistory() async throws {
         let model = await makeModel()
         var copied: [ClipboardEntry] = []

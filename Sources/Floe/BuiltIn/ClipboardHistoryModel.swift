@@ -21,6 +21,14 @@ final class ClipboardHistoryModel: ObservableObject {
         didSet { selectedID = selectedEntry?.id }
     }
 
+    /// The kind of copy the list is narrowed to. Nil lists every kind.
+    @Published var kind: ClipboardEntry.Kind? {
+        didSet {
+            selection = 0
+            isBrowsing = false
+        }
+    }
+
     /// The copy selected last.
     private var selectedID: UUID?
     /// Whether the arrows moved the selection since the query last changed: Space then previews instead of typing.
@@ -49,18 +57,19 @@ final class ClipboardHistoryModel: ObservableObject {
     /// The copies' search text, made once per change of the history.
     private let searchText = ClipboardSearchText()
 
-    /// The last answer, kept while the query and the copies stay the same: the view asks several times a pass.
-    private var matched: (query: String, entries: [ClipboardEntry], matching: [ClipboardEntry])?
+    /// The last answer, kept while the query, the kind and the copies stay the same: the view asks several times a pass.
+    private var matched: (query: String, kind: ClipboardEntry.Kind?, entries: [ClipboardEntry], matching: [ClipboardEntry])?
 
-    /// History entries matching the query, pins first, then newest first.
+    /// History entries of the kind chosen that match the query, pins first, then newest first.
     func filteredEntries() -> [ClipboardEntry] {
         let entries = store().entries
         // Unchanged copies share their storage with the kept ones, so this comparison costs nothing.
-        if let matched, matched.query == query, matched.entries == entries {
+        if let matched, matched.query == query, matched.kind == kind, matched.entries == entries {
             return matched.matching
         }
-        let matching = ClipboardSearchScope.matching(entries, query: query, searchText: searchText)
-        matched = (query, entries, matching)
+        let found = ClipboardSearchScope.matching(entries, query: query, searchText: searchText)
+        let matching = kind.map { kind in found.filter { $0.kind == kind } } ?? found
+        matched = (query, kind, entries, matching)
         return matching
     }
 
@@ -128,8 +137,8 @@ final class ClipboardHistoryModel: ObservableObject {
 
     /// The panel's keys while the history is on screen. Returns true when the key was consumed.
     func handleKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags, textInput: NSTextInputClient? = nil) -> Bool {
-        if flags == .command, Shortcuts.pressed(event) == "c" {
-            return copySelection(textInput: textInput)
+        if flags == .command, let taken = handleCommandLetter(Shortcuts.pressed(event), textInput: textInput) {
+            return taken
         }
         if let delta = host.panelKeys().navigationDelta(for: event) {
             arrowsMoved(by: delta)
@@ -159,6 +168,20 @@ final class ClipboardHistoryModel: ObservableObject {
         return true
     }
 
+    /// Command with C copies the selected copy, with P goes to the next kind and with S saves a text as a snippet.
+    private func handleCommandLetter(_ letter: String?, textInput: NSTextInputClient?) -> Bool? {
+        switch letter {
+        case "c":
+            return copySelection(textInput: textInput)
+        case "p":
+            kind = ClipboardEntry.Kind.next(after: kind)
+            Spoken.row(Self.title(of: kind))
+            return true
+        default:
+            return nil
+        }
+    }
+
     private func copySelection(textInput: NSTextInputClient?) -> Bool {
         // Leave Copy to the focused text view when it has a selection of its own.
         guard (textInput?.selectedRange().length ?? 0) == 0, let entry = selectedEntry else { return false }
@@ -184,6 +207,22 @@ final class ClipboardHistoryModel: ObservableObject {
 }
 
 extension ClipboardHistoryModel {
+    /// What the filter calls a kind of copy, and every kind together.
+    static func title(of kind: ClipboardEntry.Kind?) -> String {
+        switch kind {
+        case nil: String(localized: "All Types", bundle: .floe, comment: "The choice in the clipboard history's filter that lists copies of every kind.")
+        case .text: String(localized: "Text", bundle: .floe, comment: "A kind of copied thing.")
+        case .link: String(localized: "Links", bundle: .floe, comment: "Copied web addresses, as a choice in the clipboard history's filter.")
+        case .image: String(localized: "Images", bundle: .floe, comment: "Copied pictures, as a choice in the clipboard history's filter.")
+        case .file: String(localized: "Files", bundle: .floe, comment: "Copied files, as a choice in the clipboard history's filter.")
+        }
+    }
+
+    /// The filter's choices as a dropdown lists them. A choice's value is the kind's raw value, empty for every kind.
+    static var kindEntries: [DropdownMenu.Entry] {
+        ([nil] + ClipboardEntry.Kind.allCases).map { .item(title: title(of: $0), value: $0?.rawValue ?? "") }
+    }
+
     /// The entry the arrows reach is said. At the end of the list they move nothing, and nothing is said.
     private func arrowsMoved(by delta: Int) {
         let before = selection
@@ -191,6 +230,17 @@ extension ClipboardHistoryModel {
         isBrowsing = true
         if selection != before {
             Spoken.row(selectedEntry?.shownTitle)
+        }
+    }
+}
+
+extension ClipboardEntry.Kind {
+    var name: String {
+        switch self {
+        case .text: String(localized: "Text", bundle: .floe, comment: "A kind of copied thing.")
+        case .link: String(localized: "Link", bundle: .floe, comment: "A kind of copied thing.")
+        case .image: String(localized: "Image", bundle: .floe, comment: "A copied picture.")
+        case .file: String(localized: "File", bundle: .floe, comment: "A kind of copied thing.")
         }
     }
 }

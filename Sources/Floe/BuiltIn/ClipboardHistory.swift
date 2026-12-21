@@ -12,8 +12,14 @@ import Combine
 
 /// One saved clipboard item: text, a link, an image or a set of files.
 nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
-    enum Kind: String, Codable, Sendable {
+    enum Kind: String, Codable, Sendable, CaseIterable {
         case text, link, image, file
+
+        /// The kind the history's filter goes to next: each one in turn after every kind, then every kind again.
+        static func next(after kind: Kind?) -> Kind? {
+            guard let kind else { return allCases.first }
+            return allCases.firstIndex(of: kind).flatMap { allCases.indices.contains($0 + 1) ? allCases[$0 + 1] : nil }
+        }
     }
 
     var id: UUID

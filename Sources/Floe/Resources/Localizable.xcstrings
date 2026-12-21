@@ -840,6 +840,9 @@
     "All" : {
       "comment" : "A choice in the Extension Store that lists every extension."
     },
+    "All Types" : {
+      "comment" : "The choice in the clipboard history's filter that lists copies of every kind."
+    },
     "All day · %@" : {
       "comment" : "The placeholder is the name of a calendar."
     },
@@ -2037,7 +2040,7 @@
 
     },
     "Files" : {
-      "comment" : "Files on this Mac, as a source of search results.\nResults that are files, as one of the kinds of result whose actions are chosen in Settings.\nThe kind of a result, shown beside its title."
+      "comment" : "Copied files, as a choice in the clipboard history's filter.\nFiles on this Mac, as a source of search results.\nResults that are files, as one of the kinds of result whose actions are chosen in Settings.\nThe kind of a result, shown beside its title."
     },
     "Files you open will show up here." : {
 
@@ -2478,6 +2481,9 @@
     "Image" : {
       "comment" : "A copied picture."
     },
+    "Images" : {
+      "comment" : "Copied pictures, as a choice in the clipboard history's filter."
+    },
     "Immediately" : {
       "comment" : "A choice for when something happens: with no delay."
     },
@@ -2755,7 +2761,7 @@
       "comment" : "A kind of copied thing.\nA web style link that opens an app, as a choice in a picker and as the label of its field."
     },
     "Links" : {
-      "comment" : "Results that are web addresses or bookmarks, as one of the kinds of result whose actions are chosen in Settings."
+      "comment" : "Copied web addresses, as a choice in the clipboard history's filter.\nResults that are web addresses or bookmarks, as one of the kinds of result whose actions are chosen in Settings."
     },
     "Liquid Glass" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
@@ -4478,6 +4484,9 @@
     },
     "Show larger" : {
 
+    },
+    "Show one kind of copy (⌘P)" : {
+      "comment" : "The tooltip of the clipboard history's filter, with the keys that go through its choices."
     },
     "Show or Hide the Hidden Apps" : {
       "comment" : "A command of the app Punkto, which hides the menu bar items of apps the user chose."
