@@ -29,16 +29,16 @@ nonisolated struct CopySource: Equatable, Sendable {
     ]
 
     private static let passwordManagerNames = [
-        "1password", "bitwarden", "keepass", "lastpass", "dashlane", "enpass", "roboform", "strongbox",
+        "1password", "bitwarden", "keepass", "keepassxc", "keepassium", "lastpass", "dashlane", "enpass", "roboform", "strongbox",
     ]
 
     var isPasswordManager: Bool {
         if let id = bundleIdentifier?.lowercased(), Self.passwordManagerPrefixes.contains(where: { id.hasPrefix($0) }) {
             return true
         }
-        // A word of the name that starts with one, so KeePassXC is found and a name that only holds the letters is not.
-        let words = (name ?? "").lowercased().split { !$0.isLetter && !$0.isNumber }
-        return words.contains { word in Self.passwordManagerNames.contains { word.hasPrefix($0) } }
+        // A whole word of the name, so 1Password 7 is found and Enpassant, which only starts with one, is not.
+        let words = (name ?? "").lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        return words.contains(where: Self.passwordManagerNames.contains)
     }
 
     /// Whether the app is among the bundle identifiers, whatever their case.
