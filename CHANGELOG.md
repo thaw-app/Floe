@@ -64,6 +64,7 @@ these four.
 
 ### Changed
 
+- **Browse Notes finds notes by the words in them**, listed after the notes named like your search.
 - **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
 

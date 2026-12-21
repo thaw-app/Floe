@@ -60,6 +60,8 @@ protocol FloatingNoteStore: AnyObject {
     func makeNote(named name: String) async throws -> FloatingNote
     /// The note's text when something else changed it since it was read, and nil when nothing did.
     func changes(to note: FloatingNote) async -> (note: FloatingNote, text: String)?
+    /// The ids of the notes among these whose text holds every word, whatever they are called.
+    func notes(holding words: [String], among notes: [FloatingNote]) async -> Set<String>
     /// The app a note opens in, as its button names it. Nil when the notes open in no app of their own.
     var opener: String? { get }
     /// Shows the note in the app that keeps it.
@@ -79,6 +81,10 @@ extension FloatingNoteStore {
 
     func open(_: FloatingNote) async throws {
         // The note opens nowhere else.
+    }
+
+    func notes(holding _: [String], among _: [FloatingNote]) async -> Set<String> {
+        []
     }
 }
 
@@ -208,6 +214,10 @@ final class FolderNoteStore: FloatingNoteStore {
         } catch {
             throw FloatingNoteError.failed(error.localizedDescription)
         }
+    }
+
+    func notes(holding words: [String], among notes: [FloatingNote]) async -> Set<String> {
+        await NoteDesk.files(notes.map(\.id), holding: words)
     }
 
     /// A look at the file's date is all a check costs; the file is read only when the date moved.

@@ -96,6 +96,7 @@ struct WhatLeavesTheMainActorTests {
     @Test func notesAreReadAndWrittenOffTheMainThread() async {
         await NoteFileWorker.shared.run { [log] in log.note("note file") }
         #expect(log.onMain == ["note file": false])
+        #expect(await CountingExecutor.departures { _ = await NoteDesk.files([], holding: ["ship"]) } > 0)
     }
 
     // MARK: Tools and scripts
