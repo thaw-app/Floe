@@ -8,40 +8,6 @@
 import AppKit
 import ThawUI
 
-/// Putting a screenshot into the app the user came from, for Search Screenshots and Paste Latest Screenshot.
-struct ScreenshotPasting {
-    var png: @concurrent @Sendable (URL) async -> Data? = ScreenshotLibrary.png(of:)
-    var write: (URL, Data?) -> Bool = { ScreenshotLibrary.copy($0, png: $1) }
-    var canPasteDirectly: () -> Bool = { KeySimulation.canPress }
-    var pressPaste: () -> Void = { KeySimulation.pasteWhenClear() }
-    var frontApp: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
-
-    /// False when the pasteboard did not take it.
-    func copy(_ url: URL) async -> Bool {
-        write(url, await png(url))
-    }
-
-    /// The panel goes first, so the app the user came from is the one that gets Command-V. Without Accessibility
-    /// the screenshot stays on the clipboard and the HUD says so. A paste cancelled while the picture was made writes
-    /// nothing. A target is the app in front when a paste was asked for without the panel: should another app be in
-    /// front by now, or the launcher be open, the screenshot is only copied.
-    func paste(_ url: URL, host: ModeHost, into target: pid_t? = nil) async {
-        let png = await png(url)
-        guard !Task.isCancelled, write(url, png) else { return }
-        let copied = String(localized: "Copied. Press ⌘V to paste.", bundle: .floe)
-        if let target, host.isPanelShown() || frontApp() != target {
-            host.showHUD(copied)
-            return
-        }
-        host.dismiss()
-        if canPasteDirectly() {
-            pressPaste()
-        } else {
-            host.showHUD(copied)
-        }
-    }
-}
-
 /// Search Screenshots in the panel: finding them, matching their names and the text read in them, and what Return,
 /// the Actions menu and keys do on the selected one. A new model is made each time the view opens.
 final class ScreenshotSearchModel: ObservableObject {
@@ -70,6 +36,10 @@ final class ScreenshotSearchModel: ObservableObject {
     @Published private(set) var unread = 0
     @Published var layout: ScreenshotLayout {
         didSet { environment.defaults.set(layout.rawValue, forKey: ScreenshotLayout.storageKey) }
+    }
+
+    @Published var tileSize: Double {
+        didSet { environment.defaults.set(tileSize, forKey: ScreenshotTileSize.storageKey) }
     }
 
     /// How many thumbnails a row of the grid holds, which the view measures. One in the list.
@@ -102,6 +72,7 @@ final class ScreenshotSearchModel: ObservableObject {
         self.store = store
         self.environment = environment
         layout = environment.defaults.string(forKey: ScreenshotLayout.storageKey).flatMap(ScreenshotLayout.init) ?? .grid
+        tileSize = ScreenshotTileSize.kept(environment.defaults.double(forKey: ScreenshotTileSize.storageKey))
     }
 
     var selectedScreenshot: Screenshot? {
@@ -342,6 +313,8 @@ extension ScreenshotSearchModel {
             return true
         }
         switch event.keyCode {
+        case 24, 27, 29:
+            return resizeTiles(event.keyCode, flags)
         case 49 where flags.isEmpty && isBrowsing:
             return quickLook()
         case 36, 76:

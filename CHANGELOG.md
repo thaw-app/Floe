@@ -44,6 +44,7 @@ these four.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
 - **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
+- **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
 - **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.
 - **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.
 - **Set Alias and Hotkey in a result's Actions menu** opens a small form for both in the launcher.

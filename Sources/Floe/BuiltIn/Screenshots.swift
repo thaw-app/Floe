@@ -36,6 +36,25 @@ nonisolated enum ScreenshotLayout: String, CaseIterable, Sendable {
     }
 }
 
+/// How wide a thumbnail of the grid is, which Command with plus and minus change.
+nonisolated enum ScreenshotTileSize {
+    static let sizes: [Double] = [120, 160, 200, 260]
+    static let standard: Double = 160
+    /// Where the choice is kept, for the grid to open as it was left.
+    static let storageKey = "screenshotsTileSize"
+
+    /// The size kept, or the standard one for none or for one that is no longer a choice.
+    static func kept(_ stored: Double) -> Double {
+        sizes.contains(stored) ? stored : standard
+    }
+
+    /// The next size up or down, and the same one at either end.
+    static func stepped(from size: Double, larger: Bool) -> Double {
+        let index = sizes.firstIndex(of: size) ?? sizes.firstIndex(of: standard) ?? 0
+        return sizes[min(max(index + (larger ? 1 : -1), 0), sizes.count - 1)]
+    }
+}
+
 /// What Search Screenshots decides: which files count, the order they are shown in, which match a query, and
 /// where the arrows move the selection.
 nonisolated enum Screenshots {
