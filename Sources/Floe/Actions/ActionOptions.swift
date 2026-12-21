@@ -62,7 +62,12 @@ extension ActionOption {
                 ActionOption(id: .restart, title: String(localized: "Restart", bundle: .floe, comment: "An action that quits a running app and opens it again.")),
                 ActionOption(id: .forceQuit, title: String(localized: "Force Quit…", bundle: .floe)),
                 openWith,
-            ] + roles + [showInFinder, quickLook, getInfo] + copies + [
+            ] + roles + [
+                showInFinder,
+                ActionOption(id: .showPackageContents, title: String(localized: "Show Package Contents", bundle: .floe, comment: "An action on an app, named as Finder names it: opens the folder inside the app.")),
+                quickLook,
+                getInfo,
+            ] + copies + [
                 copyFile,
                 ActionOption(id: .copyBundleIdentifier, title: String(localized: "Copy Bundle Identifier", bundle: .floe)),
                 trash,

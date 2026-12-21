@@ -91,6 +91,7 @@ struct ActionOptionsTests {
         let model = makeModel()
         let menu = try model.floeActions(for: .app(AppEntry(name: "Floe Options Test", url: makeApp(in: folder))))
         #expect(menu.contains { $0?.id == .copyBundleIdentifier } && menu.contains { $0?.id == .moveToTrash })
+        #expect(menu.contains { $0?.id == .showPackageContents })
         #expect(differences(menu, kind: .app, roleApps: model.resolvedApps.apps) == [])
     }
 
@@ -202,7 +203,7 @@ struct ActionOptionsTests {
 
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
-            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .copyPath,
+            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .showPackageContents, .quickLook, .getInfo, .copyPath,
             .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)

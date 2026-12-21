@@ -63,6 +63,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let copyCalculation = ActionID(floe: "copyCalculation")
     static let answerToSearch = ActionID(floe: "answerToSearch")
     static let resetRanking = ActionID(floe: "resetRanking")
+    static let showPackageContents = ActionID(floe: "showPackageContents")
     static let pastePlain = ActionID(floe: "pastePlain")
     static let getInfo = ActionID(floe: "getInfo")
     static let setAlias = ActionID(floe: "setAlias")
@@ -311,6 +312,11 @@ enum AppActions {
         actions += [
             ItemAction(title: String(localized: "Show in Finder", bundle: .floe), symbol: "folder", id: .showInFinder) {
                 NSWorkspace.shared.activateFileViewerSelecting([app.url])
+                host.dismiss()
+            },
+            ItemAction(title: String(localized: "Show Package Contents", bundle: .floe, comment: "An action on an app, named as Finder names it: opens the folder inside the app."), symbol: "shippingbox", id: .showPackageContents) {
+                // Finder opens the inside of a package when asked to select what is in it.
+                NSWorkspace.shared.activateFileViewerSelecting([app.url.appendingPathComponent("Contents")])
                 host.dismiss()
             },
             FileActions.getInfoAction(app.url, host: host),

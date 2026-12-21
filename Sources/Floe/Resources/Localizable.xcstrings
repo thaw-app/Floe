@@ -4479,6 +4479,9 @@
     "Show Manual for %@" : {
       "comment" : "The placeholder is the name of a command-line program."
     },
+    "Show Package Contents" : {
+      "comment" : "An action on an app, named as Finder names it: opens the folder inside the app."
+    },
     "Show Welcome" : {
 
     },

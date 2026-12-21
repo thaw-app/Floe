@@ -432,7 +432,7 @@ struct ActionIDTests {
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
             .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
-            .pastePlain: "floe:pastePlain", .getInfo: "floe:getInfo", .setAlias: "floe:setAlias", .saveAsSnippet: "floe:saveAsSnippet",
+            .showPackageContents: "floe:showPackageContents", .pastePlain: "floe:pastePlain", .getInfo: "floe:getInfo", .setAlias: "floe:setAlias", .saveAsSnippet: "floe:saveAsSnippet",
             .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {

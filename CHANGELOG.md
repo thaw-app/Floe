@@ -43,6 +43,7 @@ these four.
 - **Reset Ranking in a result's Actions menu** clears how often you opened it, so the search ranks it as new.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
 - **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
+- **Show Package Contents in an app's Actions menu** opens the folder inside the app in Finder.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
 - **Get Info in the Actions menu of a file, a folder or an app** opens Finder's info window for it.
 - **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
