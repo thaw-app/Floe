@@ -15,9 +15,11 @@ private final class SlowScope: SearchScope {
     let keyword: String
     let title = "Slow"
     let emptyTitle = "Nothing slow"
+    var builtIn: RootItem?
     var immediate: [RootItem] = []
     /// The texts searched for, in order.
     private(set) var started: [String] = []
+    private(set) var cancelled: Set<String> = []
     private var continuations: [String: AsyncStream<[RootItem]>.Continuation] = [:]
 
     init(keyword: String = "slow") {
@@ -31,6 +33,10 @@ private final class SlowScope: SearchScope {
     func updates(for text: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
         started.append(text)
         let (stream, continuation) = AsyncStream.makeStream(of: [RootItem].self)
+        continuation.onTermination = { [weak self] reason in
+            guard case .cancelled = reason else { return }
+            Task { @MainActor in self?.cancelled.insert(text) }
+        }
         continuations[text] = continuation
         return stream
     }
@@ -106,6 +112,146 @@ struct SearchScopeTests {
         #expect(scope("  files   invoice  ")?.text == "invoice", "the space around the text is not part of it")
     }
 
+    private func fileAlias(_ query: String, alias: String = "f", configure: (inout SearchContext) -> Void = { _ in }) -> ScopeMatch? {
+        var context = SearchContext(query: query)
+        context.aliases[RootItem.fileSearchKey] = alias
+        configure(&context)
+        return RootSearch.scope(in: context, scopes: [FileSearchScope(), SlowScope(keyword: "menu")])
+    }
+
+    @Test func aSymbolAliasTakesAFileNameWithOrWithoutASpace() {
+        #expect(fileAlias("'", alias: "'")?.text == "", "the alias alone asks for recent files")
+        #expect(fileAlias("'fire", alias: "'")?.text == "fire")
+        #expect(fileAlias("'  Fire 2026  ", alias: "'")?.text == "Fire 2026")
+        #expect(fileAlias("‘Sam’s Notes", alias: "'")?.text == "Sam’s Notes")
+        #expect(fileAlias("'fire", alias: "’")?.text == "fire")
+        #expect(fileAlias("#fire", alias: "#")?.text == "fire")
+        #expect(fileAlias("fire'", alias: "'") == nil)
+        #expect(fileAlias("'fire", alias: "'") { $0.disabledBuiltIns = [RootItem.fileSearchKey] } == nil)
+        #expect(fileAlias(":fire", alias: ":") == nil)
+    }
+
+    @Test func anExactApostropheAliasWinsOverAnEarlierVariant() {
+        var context = SearchContext(query: "’fire")
+        context.aliases[RootItem.fileSearchKey] = "'"
+        context.aliases[RootItem.menuItemSearchKey] = "’"
+        let scopes: [any SearchScope] = [FileSearchScope(), MenuItemSearchScope()]
+        #expect(RootSearch.scope(in: context, scopes: scopes)?.scope.builtIn?.id == RootItem.menuItemSearchKey)
+        context.disabledBuiltIns = [RootItem.menuItemSearchKey]
+        #expect(RootSearch.scope(in: context, scopes: scopes)?.scope.builtIn?.id == RootItem.fileSearchKey)
+        context.aliases[RootItem.noteDeskKey] = "’"
+        #expect(RootSearch.scope(in: context, scopes: scopes) == nil)
+        #expect(context.text(afterAliasOf: .noteDesk) == "fire")
+    }
+
+    @Test func aHostAShortcutOrToggleFocusWithTheExactApostropheKeepsIt() {
+        var context = SearchContext(query: "’fire")
+        context.sshHosts = [SSHHost(alias: "web")]
+        context.shortcuts = [AppleShortcut(name: "Resize Image", identifier: "7E1D2C3B-4A5F-4E6D-8C7B-9A0F1E2D3C4B")]
+        context.aliases[RootItem.noteDeskKey] = "'"
+        #expect(context.text(afterAliasOf: .noteDesk) == "fire")
+        for owner in context.sshHostRows + context.shortcutRows + [.focus(.toggle, shortcut: "")] {
+            var taken = context
+            taken.aliases[owner.id] = "’"
+            #expect(taken.text(afterAliasOf: .noteDesk) == nil, "\(owner.id) has the exact alias")
+            taken.hidden = [owner.id]
+            #expect(taken.text(afterAliasOf: .noteDesk) == "fire", "\(owner.id) is hidden")
+        }
+    }
+
+    @Test func aScopeNamedLikeAnAliasKeepsTheTextAnInputMethodCommits() {
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [files], sources: [])
+        model.settings.aliases[RootItem.screenshotSearchKey] = "files"
+        model.panelWillShow()
+        model.fieldChanged(to: "files ni", marked: NSRange(location: 6, length: 2))
+        model.fieldChanged(to: "files ni", marked: nil)
+        #expect(model.screenshotSearch == nil)
+        #expect(model.activeScope?.text == "ni")
+    }
+
+    @Test func aDisabledCommandDoesNotBlockAnApostropheAlias() {
+        let command = Fixture.command("planets")
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.aliases[RootItem.fileSearchKey] = "'"
+        settings.aliases[command.id] = "’"
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [command]), scopes: [files], sources: [])
+        files.builtIn = .fileSearch
+        model.query = "’fire"
+        #expect(model.activeScope == nil, "the enabled command has the exact alias")
+        settings.setEnabled(false, for: command)
+        model.refresh()
+        #expect(model.activeScope?.text == "fire")
+        settings.setEnabled(true, for: command)
+        model.refresh()
+        #expect(model.activeScope == nil)
+    }
+
+    @Test func onlyTheActiveShellPrefixIsReserved() {
+        for prefix in CommandPrefix.allCases {
+            let alias = prefix.rawValue
+            var context = SearchContext(query: alias + "fire")
+            context.aliases[RootItem.screenshotSearchKey] = alias
+            context.shell = ShellSettings()
+            context.shell.prefix = prefix
+            #expect(context.text(afterAliasOf: .screenshotSearch) == nil)
+            context.shell.runs = false
+            #expect(context.text(afterAliasOf: .screenshotSearch) == "fire")
+            context.shell.runs = true
+            context.shell.prefix = prefix == .greaterThan ? .dollar : .greaterThan
+            #expect(context.text(afterAliasOf: .screenshotSearch) == "fire")
+        }
+    }
+
+    @Test func pathAliasesNeedASpaceBeforeTheFileName() {
+        for path in ["/", "/Us", "/Users/", "/Users/My Documents", "/unmatched"] {
+            #expect(fileAlias(path, alias: "/") == nil)
+        }
+        #expect(fileAlias("/ fire", alias: "/")?.text == "fire")
+        #expect(fileAlias("~", alias: "~") == nil)
+        #expect(fileAlias("~/Desktop", alias: "~") == nil)
+        #expect(fileAlias("~ fire", alias: "~")?.text == "fire")
+    }
+
+    @Test func theFileSearchAliasTakesAQueryWithoutReturn() {
+        #expect(fileAlias("  F   Invoice 2026  ")?.query == "files Invoice 2026")
+        #expect(fileAlias("files invoice")?.text == "invoice")
+        #expect(fileAlias("f") == nil)
+        #expect(fileAlias("f ") == nil)
+        #expect(fileAlias("find invoice") == nil)
+        #expect(fileAlias("f invoice") { $0.disabledBuiltIns = [RootItem.fileSearchKey] } == nil)
+        #expect(fileAlias("menu wifi", alias: "menu")?.scope.keyword == "menu")
+        #expect(fileAlias("d invoice", alias: "d") { $0.definitionKeyword = "d" } == nil)
+        #expect(fileAlias(": smile", alias: ":") == nil)
+        #expect(fileAlias("gh invoice", alias: "gh") { $0.quicklinks = [github] } == nil)
+    }
+
+    @Test func menuAndClipboardAliasesUseTheirExistingScopes() throws {
+        let scopes: [any SearchScope] = [MenuItemSearchScope(), MenuBarSearchScope(), ClipboardSearchScope()]
+        for scope in scopes {
+            let key = try #require(scope.builtIn?.id)
+            for query in ["'Export", "' Export", "m Export"] {
+                var context = SearchContext(query: query)
+                context.aliases[key] = query.hasPrefix("'") ? "'" : "m"
+                let match = RootSearch.scope(in: context, scopes: scopes)
+                #expect(match?.scope.keyword == scope.keyword)
+                #expect(match?.text == "Export")
+                context.disabledBuiltIns = [key]
+                #expect(RootSearch.scope(in: context, scopes: scopes) == nil)
+            }
+        }
+    }
+
+    @Test func theEmojiAliasAndTheColonFindTheSameEmoji() {
+        var context = SearchContext(query: "#fire")
+        context.aliases[RootItem.emojiSearchKey] = "#"
+        let provider = EmojiSearchProvider()
+        let usual = provider.contribution(for: SearchContext(query: ":fire")).sectioned.map(\.id)
+        #expect(!usual.isEmpty)
+        #expect(provider.contribution(for: context).sectioned.map(\.id) == usual)
+        context.disabledBuiltIns = [RootItem.emojiSearchKey]
+        #expect(provider.contribution(for: context).sectioned.isEmpty)
+    }
+
     @Test func theKeywordAloneIsAnOrdinarySearch() {
         #expect(scope("files") == nil)
         #expect(scope("files ") == nil, "a space with nothing after it asks for nothing yet")
@@ -139,7 +285,52 @@ struct SearchScopeTests {
         #expect(scope("menu wifi") { $0.scripts = [script] } == nil)
     }
 
+    @Test func aQuicklinkOrAScriptIsBeingTypedOnlyOnceSomethingIs() {
+        let script = ScriptCommand(
+            file: URL(fileURLWithPath: "/tmp/menu.sh"), title: "Menu", packageName: nil, mode: .silent,
+            needsConfirmation: false, icon: nil, arguments: []
+        )
+        func typing(_ query: String) -> Bool {
+            var context = SearchContext(query: query)
+            context.quicklinks = [github]
+            context.scripts = [script]
+            return context.isTypingQuicklinkOrScript
+        }
+        #expect(!typing(""), "nothing typed starts no keyword")
+        #expect(!typing("  "))
+        #expect(typing("g"))
+        #expect(typing("GH"), "a keyword answers in any case, as a script's title does")
+        #expect(typing("me"))
+        #expect(!typing("x"))
+    }
+
     // MARK: In the root search
+
+    @Test func typingAnApostropheAliasShowsFilesWithoutFallbacks() {
+        files.builtIn = .fileSearch
+        files.immediate = [.file(file("invoice.pdf"))]
+        let model = makeModel(scopes: [files])
+        model.settings.aliases[RootItem.fileSearchKey] = "'"
+        model.query = "'"
+        #expect(model.activeScope?.text == "")
+        model.query = "'inv"
+        #expect(files.started == ["", "inv"])
+        #expect(model.results.map(\.id) == ["file:/floe-tests-no-such-folder/invoice.pdf"])
+        model.query = ""
+        #expect(model.activeScope == nil)
+    }
+
+    @Test func aFileFoundWithTheSlashAliasDoesNotCompleteAPath() throws {
+        files.builtIn = .fileSearch
+        let folder = FileResult(url: URL(fileURLWithPath: "/Applications", isDirectory: true), name: "Applications", displayPath: "/", contentType: nil, lastUsed: nil)
+        files.immediate = [.file(folder)]
+        let model = makeModel(scopes: [files], usage: UsageStore(defaults: MemoryDefaults()))
+        model.settings.aliases[RootItem.fileSearchKey] = "/"
+        model.query = "/ app"
+        try #require(model.activeScope?.text == "app")
+        #expect(!model.features.paths.tab(on: folder))
+        #expect(model.query == "/ app")
+    }
 
     @Test func aScopeShowsOnlyItsOwnRowsUnderItsTitle() {
         files.immediate = [.file(file("invoice.pdf"))]
@@ -216,6 +407,29 @@ struct SearchScopeTests {
         try? await Task.sleep(for: .milliseconds(20))
         #expect(model.isAwaitingResults, "the old search ending does not end the new one")
         #expect(model.results.map(\.item.title) == ["fresh.pdf"])
+    }
+
+    @Test(arguments: ["#meeting", "%meeting"])
+    func openingAViewAliasStopsThePreviousScopeBeforeTheNextTypingWindow(_ input: String) async {
+        let model = makeModel(scopes: [files])
+        model.settings.notesApp = .antinote
+        model.features.screenshots.environment.search.find = { _ in [] }
+        model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.settings.aliases[RootItem.screenshotSearchKey] = "%"
+        model.panelWillShow()
+        defer { model.leaveAllModes() }
+        model.query = "files inv"
+        files.send([.file(file("invoice.pdf"))], for: "inv")
+        await waitFor("the first batch") { model.results.first?.item.title == "invoice.pdf" }
+        #expect(model.isAwaitingResults)
+        model.typing.window = 60
+        model.query = input
+        #expect((model.noteDesk?.query ?? model.screenshotSearch?.query) == "meeting")
+        #expect(model.activeScope == nil)
+        #expect(!model.isAwaitingResults)
+        files.send([.file(file("late.pdf"))], for: "inv")
+        await waitFor("the file search to stop") { files.cancelled.contains("inv") }
+        #expect(!model.results.contains { $0.item.title == "late.pdf" })
     }
 
     @Test func rowsThatArriveAfterTheScopeWasLeftAreDropped() async {

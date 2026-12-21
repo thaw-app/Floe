@@ -72,10 +72,18 @@ extension RootSearch {
     static func scope(in context: SearchContext, scopes: [any SearchScope]) -> ScopeMatch? {
         // The space is added back, so a scope that lists everything for its keyword alone is asked too.
         let query = context.trimmed.lowercased() + " "
-        guard let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }),
-              let text = scope.text(in: context)
-        else { return nil }
-        return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
+        if let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }) {
+            guard let text = scope.text(in: context) else { return nil }
+            return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
+        }
+
+        guard !context.aliases.isEmpty else { return nil }
+        for scope in scopes {
+            if let item = scope.builtIn, let text = context.text(afterAliasOf: item) {
+                return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
+            }
+        }
+        return nil
     }
 }
 

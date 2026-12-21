@@ -52,8 +52,9 @@ final class NoteTextSearch {
 extension NoteDeskModel {
     /// The notes named like the search, then the ones that only hold its words, in the order they are listed.
     var filtered: [FloatingNote] {
-        guard !query.isEmpty else { return notes }
-        let named = notes.ranked { Fuzzy.score(query, $0.name) }
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return notes }
+        let named = notes.ranked { Fuzzy.score(name, $0.name) }
         guard !foundInText.isEmpty else { return named }
         let shown = Set(named.map(\.id))
         return named + notes.filter { foundInText.contains($0.id) && !shown.contains($0.id) }

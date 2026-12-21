@@ -34,9 +34,11 @@ struct EmojiSearchProvider: SearchProvider {
     static let prefix = ":"
 
     func contribution(for context: SearchContext) -> SearchContribution {
-        guard context.query.hasPrefix(Self.prefix), !context.isOff(.emojiSearch) else { return SearchContribution() }
+        guard !context.isOff(.emojiSearch) else { return SearchContribution() }
+        let term = context.query.hasPrefix(Self.prefix) ? String(context.query.dropFirst(Self.prefix.count)) : context.text(afterAliasOf: .emojiSearch)
+        guard let term else { return SearchContribution() }
         let matches = EmojiCatalog.search(
-            term: String(context.query.dropFirst(Self.prefix.count)),
+            term: term,
             frecency: { context.frecency(EmojiResult.id(for: $0)) },
             words: EmojiCatalog.ownWords(in: context.aliases)
         )

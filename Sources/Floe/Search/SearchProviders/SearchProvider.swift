@@ -86,11 +86,58 @@ extension SearchContext {
     func text(after keyword: String) -> String? {
         guard trimmed.lowercased().hasPrefix(keyword.lowercased() + " ") else { return nil }
         let text = trimmed.dropFirst(keyword.count + 1).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty,
-              QuicklinkSearchProvider.keywordSearchResult(query: trimmed, links: quicklinks) == nil,
-              !scripts.contains(where: { $0.argumentsText(in: trimmed) != nil })
-        else { return nil }
+        guard !text.isEmpty, !matchesQuicklinkOrScript else { return nil }
         return text
+    }
+
+    /// A symbol can go right before the query. Words and path prefixes need a space so “f” leaves “fire” alone
+    /// and “/” still completes “/Us” while “/ fire” searches by name. The symbol alone starts its search with no text yet.
+    func text(afterAliasOf item: RootItem) -> String? {
+        guard let alias = RootSearch.alias(for: item, aliases: aliases), !isOff(item), !isReservedAlias(alias) else { return nil }
+        guard alias.count == 1, let symbol = alias.first, symbol.isPunctuation || symbol.isSymbol,
+              !PathCompletion.isPathShaped(alias)
+        else {
+            return text(after: alias)
+        }
+
+        guard let first = trimmed.first, matchesAlias(symbol, typed: first), !matchesQuicklinkOrScript else { return nil }
+        return trimmed.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Smart quotes can change the apostrophe in either field. An exact alias always gets first choice.
+    private func matchesAlias(_ symbol: Character, typed: Character) -> Bool {
+        if symbol == typed { return true }
+        let quotes = "'‘’"
+        guard quotes.contains(symbol), quotes.contains(typed) else { return false }
+        let exact = String(typed)
+        guard aliases.values.contains(exact) else { return true }
+
+        // Disabled and removed commands keep their aliases in Settings but have no row in the catalog.
+        // Hosts, shortcuts and Toggle Focus take an alias too, and their rows come from providers of their own.
+        let owners = CatalogSearchProvider().contribution(for: self).ranked + FocusSearchProvider().contribution(for: self).ranked + sshHostRows + shortcutRows
+        return !owners.contains { item in
+            RootSearch.alias(for: item, aliases: aliases) == exact && !hidden.contains(item.id)
+        }
+    }
+
+    /// Switching fields would take the remaining keystrokes away from a quicklink or script.
+    var isTypingQuicklinkOrScript: Bool {
+        let prefix = trimmed.lowercased()
+        guard !prefix.isEmpty else { return false }
+        return quicklinks.contains { $0.keyword.lowercased().hasPrefix(prefix) } || scripts.contains { $0.title.lowercased().hasPrefix(prefix) }
+    }
+
+    /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
+    private func isReservedAlias(_ alias: String) -> Bool {
+        if let prefix = CommandPrefix(rawValue: alias) {
+            return shell.runs && shell.prefix == prefix
+        }
+        return alias.lowercased() == definitionKeyword || WordDefinition.isTaken(alias)
+    }
+
+    private var matchesQuicklinkOrScript: Bool {
+        QuicklinkSearchProvider.keywordSearchResult(query: trimmed, links: quicklinks) != nil
+            || scripts.contains { $0.argumentsText(in: trimmed) != nil }
     }
 
     /// As text(after:), and empty for the keyword alone: for a scope whose word by itself lists everything.
