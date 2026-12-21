@@ -32,6 +32,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
     private lazy var floatingNote = FloatingNoteWindowController(settings: settings) { [weak self] in self?.model.record($0) }
     private var panel: LauncherPanel?
     private var keyMonitor: Any?
+    private var fieldObserver: NSObjectProtocol?
     /// Follows the modifiers held, for quick-pick keys shown only while theirs are down.
     private var modifierMonitor: Any?
     private let outsideClicks: OutsideClickWatch
@@ -105,6 +106,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             }
             return self.model.handlePanelKey(event, layout: self.settings.launcherLayout) ? nil : event
         }
+        fieldObserver = fieldTextObserver()
         modifierMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
             if let self, self.panel?.isKeyWindow == true {
                 self.model.hold(event.modifierFlags)
@@ -319,5 +321,20 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         // A notes app that never answers must not keep Floe from quitting: the desk's save gets five seconds,
         // then the floating note saves with five of its own.
         waitAtMost(.seconds(5), for: { _ = await deskSave?.value }, then: { [floatingNote] in floatingNote.finish(then: done) })
+    }
+}
+
+extension LauncherWindow {
+    /// Follows the text of the panel's fields, for the search to answer what an input method is composing.
+    private func fieldTextObserver() -> NSObjectProtocol {
+        NotificationCenter.default.addMainObserver(forName: NSControl.textDidChangeNotification, object: nil) { [weak self] in
+            // The field marks what is composed only after it tells of the change, so it is read a turn later.
+            Task { @MainActor in self?.followField() }
+        }
+    }
+
+    private func followField() {
+        guard let panel, panel.isKeyWindow, let editor = panel.firstResponder as? NSTextView else { return }
+        model.fieldChanged(to: editor.string, marked: editor.hasMarkedText() ? editor.markedRange() : nil)
     }
 }

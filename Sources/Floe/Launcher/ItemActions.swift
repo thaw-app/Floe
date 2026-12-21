@@ -62,6 +62,14 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let copyNumber = ActionID(floe: "copyNumber")
     static let copyCalculation = ActionID(floe: "copyCalculation")
     static let answerToSearch = ActionID(floe: "answerToSearch")
+    static let resetRanking = ActionID(floe: "resetRanking")
+    static let showPackageContents = ActionID(floe: "showPackageContents")
+    static let pastePlain = ActionID(floe: "pastePlain")
+    static let getInfo = ActionID(floe: "getInfo")
+    static let setAlias = ActionID(floe: "setAlias")
+    static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
+    static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
+    static let moveFavoriteDown = ActionID(floe: "moveFavoriteDown")
     /// The Open With submenu itself.
     static let openWith = ActionID(floe: "openWith")
 
@@ -95,6 +103,9 @@ struct ActionHost {
     }
 
     var quickLook: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
+    /// Runs a script that asks Finder for something. A test answers in its place.
+    var runScript: AppleScriptRunner = AppleScript.run
+    var askForAutomation: (_ app: String) -> Void = { SystemCommand.askForAutomation(toControl: $0) }
 }
 
 /// Registers a view's Actions rows while the view is on screen: the model's `showActions`, run by ⌘K and the
@@ -127,6 +138,8 @@ struct PanelQuestion {
     let detail: String
     let button: String
     let goAhead: () -> Void
+    /// Set for a question that is a form: the panel shows its fields in place of the detail.
+    var form: ShortcutForm?
 }
 
 enum Confirm {
@@ -201,6 +214,7 @@ enum FileActions {
                 host.dismiss()
             },
             ItemAction(title: String(localized: "Quick Look", bundle: .floe, comment: "The name of the macOS feature that previews a file."), symbol: "eye", id: .quickLook) { host.quickLook(url) },
+            getInfoAction(url, host: host),
             nil,
         ]
         actions += copies(of: url, host: host)
@@ -300,6 +314,12 @@ enum AppActions {
                 NSWorkspace.shared.activateFileViewerSelecting([app.url])
                 host.dismiss()
             },
+            ItemAction(title: String(localized: "Show Package Contents", bundle: .floe, comment: "An action on an app, named as Finder names it: opens the folder inside the app."), symbol: "shippingbox", id: .showPackageContents) {
+                // Finder opens the inside of a package when asked to select what is in it.
+                NSWorkspace.shared.activateFileViewerSelecting([app.url.appendingPathComponent("Contents")])
+                host.dismiss()
+            },
+            FileActions.getInfoAction(app.url, host: host),
             nil,
         ]
         actions += FileActions.copies(of: app.url, host: host, includesFile: false)

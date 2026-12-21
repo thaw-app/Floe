@@ -158,7 +158,8 @@ final class LauncherSettingsLink {
                 IncomingURLRouter.shared.route(url)
             }
         case .quit:
-            NSApp.terminate(nil)
+            // On a later turn of the run loop: a quit begun in this main queue block never gets the answer it waits for.
+            NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0, inModes: [.common])
         default:
             break
         }

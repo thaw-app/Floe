@@ -54,6 +54,8 @@ struct SnippetsSettingsPage: View {
             } onDelete: {
                 store.remove(snippet)
                 editing = nil
+            } onDuplicate: {
+                editing = $0.duplicate()
             }
         }
     }
@@ -66,6 +68,8 @@ private struct SnippetEditor: View {
     let isNew: Bool
     let onDone: (Snippet?) -> Void
     let onDelete: () -> Void
+    /// Opens a copy of what is in the editor as a new snippet, and leaves this one as it was saved.
+    let onDuplicate: (Snippet) -> Void
     @State private var confirmingDelete = false
 
     private var problem: String? {
@@ -94,6 +98,8 @@ private struct SnippetEditor: View {
             HStack {
                 if !isNew {
                     Button("Delete…", role: .destructive) { confirmingDelete = true }
+                        .buttonStyle(.settingsGlass)
+                    Button("Duplicate") { onDuplicate(snippet) }
                         .buttonStyle(.settingsGlass)
                 }
                 Spacer()

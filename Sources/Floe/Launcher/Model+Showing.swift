@@ -32,12 +32,21 @@ extension LauncherModel {
         guard let reading = appUse.refreshIfStale(apps: catalog.apps) else { return nil }
         return Task { [weak self] in
             guard await reading.value, let self, !query.isEmpty else { return }
-            // A row the user moved to stays selected, so Return opens what they chose; otherwise the first row is.
-            let chosen = selection > 0 ? selectedRootItem?.id : nil
-            refresh()
-            if let chosen, let index = results.firstIndex(where: { $0.id == chosen }) {
-                selection = index
-            }
+            refreshKeepingChoice()
+        }
+    }
+
+    /// Searches again for an answer that came late. A row the user moved to stays selected, so Return opens what
+    /// they chose; otherwise the first row is.
+    func refreshKeepingChoice() {
+        refresh(keeping: selection > 0 ? selectedRootItem?.id : nil)
+    }
+
+    /// Searches again and keeps the selection on a row that is still listed.
+    func refresh(keeping id: String?) {
+        refresh()
+        if let id, let index = results.firstIndex(where: { $0.id == id }) {
+            selection = index
         }
     }
 }

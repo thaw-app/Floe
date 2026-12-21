@@ -27,8 +27,16 @@ final class NoteDeskModel: ObservableObject {
     }
 
     @Published var query = "" {
-        didSet { select(0) }
+        didSet {
+            select(0)
+            textSearch.look(for: query, in: notes)
+        }
     }
+
+    /// The notes whose text holds the words typed, by id, as the store last found them. They stay through the next
+    /// key until its own answer comes, so the list does not empty and fill again on each one.
+    @Published var foundInText: Set<String> = []
+    private(set) lazy var textSearch = NoteTextSearch(store: store) { [weak self] in self?.take($0) }
 
     @Published private(set) var notes: [FloatingNote] = []
     @Published private(set) var selection = 0
@@ -37,7 +45,10 @@ final class NoteDeskModel: ObservableObject {
         didSet { scheduleSave() }
     }
 
-    @Published var isEditing = false
+    @Published var isEditing = false {
+        didSet { takeHeld() }
+    }
+
     /// Why the note on screen has no text here, when it has none.
     @Published private(set) var notice: String?
     /// Why the notes could not be listed, when they could not.
@@ -116,16 +127,6 @@ final class NoteDeskModel: ObservableObject {
         return true
     }
 
-    var filtered: [FloatingNote] {
-        guard !query.isEmpty else { return notes }
-        return notes.ranked { Fuzzy.score(query, $0.name) }
-    }
-
-    var selected: FloatingNote? {
-        let shown = filtered
-        return shown.indices.contains(selection) ? shown[selection] : nil
-    }
-
     // MARK: Reading
 
     /// Lists the notes off the main thread and shows the newest, or the one with the id chosen. The task is for
@@ -154,12 +155,9 @@ final class NoteDeskModel: ObservableObject {
             failure = nil
             needsAutomation = false
             notes = found
+            textSearch.look(for: query, in: notes)
             await select(chosen.flatMap(index(of:)) ?? 0).value
         }
-    }
-
-    private func index(of id: String) -> Int? {
-        filtered.firstIndex { $0.id == id }
     }
 
     /// Moves the list to a note and shows it once the note on screen is saved. When that save fails, the note
@@ -315,6 +313,7 @@ final class NoteDeskModel: ObservableObject {
         edits.continuation.finish()
         saving?.cancel()
         saving = nil
+        textSearch.cancel()
         watch?.invalidate()
         watch = nil
         return Task { await saver.commit() }

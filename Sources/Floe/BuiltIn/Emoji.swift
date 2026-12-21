@@ -126,7 +126,8 @@ nonisolated enum EmojiCatalog {
 
     /// With an empty term: recent picks first, then common standbys. Otherwise the best
     /// name and keyword matches, nudged by how often and how recently each was used.
-    static func search(term: String, frecency: (String) -> Double, limit: Int = 8) -> [EmojiResult] {
+    /// The words are the user's own for an emoji, by its id: the aliases given to emoji, as ownWords reads them.
+    static func search(term: String, frecency: (String) -> Double, words: [String: [String]] = [:], limit: Int = 8) -> [EmojiResult] {
         let all = entries()
         let needle = term.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else {
@@ -142,14 +143,29 @@ nonisolated enum EmojiCatalog {
         }
         return all
             .compactMap { entry -> (Entry, Double)? in
-                guard let match = score(needle: needle, entry: entry) else { return nil }
+                let own = words.isEmpty ? nil : words[EmojiResult.id(for: entry.character)]
+                guard let match = score(needle: needle, entry: entry, own: own ?? []) else { return nil }
                 return (entry, Double(match) + min(20, frecency(entry.character) * 2))
             }
             .min(count: limit) { $0.1 > $1.1 }
             .map { EmojiResult(character: $0.0.character, name: $0.0.name) }
     }
 
-    private static func score(needle: String, entry: Entry) -> Int? {
+    /// The words the user gave each emoji, by its id, from the aliases: an emoji's alias is one or more words.
+    static func ownWords(in aliases: [String: String]) -> [String: [String]] {
+        aliases.filter { $0.key.hasPrefix("emoji:") }.mapValues { alias in
+            alias.lowercased().split { $0 == "," || $0.isWhitespace }.map(String.init)
+        }
+    }
+
+    private static func score(needle: String, entry: Entry, own: [String]) -> Int? {
+        // A word the user gave the emoji leads every name and keyword, typed whole or from its start.
+        if own.contains(needle) {
+            return 1200
+        }
+        if own.contains(where: { $0.hasPrefix(needle) }) {
+            return 1150
+        }
         // An exact name beats an exact word, so "fire" puts 🔥 before ❤️‍🔥 and 🚒.
         if entry.searchText == needle {
             return 1100

@@ -14,9 +14,13 @@ final class LauncherModel: ObservableObject {
     @Published var query = "" {
         didSet {
             refusal.clear()
+            Translate.forgetSelection(unless: query)
             typing.changed { [weak self] in self?.refresh() }
         }
     }
+
+    /// What the search field holds while an input method composes in it, when query has the composed letters too.
+    var heldWhileComposing: String?
 
     let typing = TypingSettle()
     /// The text the results on screen answer. While typing is paced it trails `query`, and rows mark their matches by it.
@@ -128,6 +132,8 @@ final class LauncherModel: ObservableObject {
     lazy var features = LauncherFeatures(model: self)
     /// Where in the remembered searches the field stands, while the Up arrow walks back through them.
     var recalledQuery: Int?
+    /// Whether a typed path lists hidden files too, as Command-Shift-Period switches it. Kept until Floe quits.
+    var showsHiddenFiles = false
     private var didAutorun = false
     private var pendingReset: DispatchWorkItem?
     /// What the command that closed the panel asked for the open command; read by the hide that follows.
@@ -168,7 +174,7 @@ final class LauncherModel: ObservableObject {
             .merge(with: runner.$session.dropFirst().map { _ in () })
             .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &cancellables)
-        CalendarAgenda.shared.onChange = { [weak self] in self?.refresh() }
+        CalendarAgenda.shared.onChange = { [weak self] in self?.refreshKeepingChoice() }
         resolvedApps.followChoices()
         refresh()
     }
@@ -342,6 +348,7 @@ final class LauncherModel: ObservableObject {
     func clearRootSearch() {
         recalledQuery = nil
         actionPanel.close()
+        heldWhileComposing = nil
         query = ""
     }
 }

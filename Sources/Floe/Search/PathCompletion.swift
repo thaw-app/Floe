@@ -108,14 +108,14 @@ nonisolated enum PathCompletion {
     }
 
     /// The entries whose name starts with the rest, in any case, best first, then in the order given, which the listing
-    /// keeps by name. A hidden entry only for a rest that starts with a dot, as the shell completes. Only the best are
-    /// kept as the entries are gone through, so a folder of thousands is not sorted on each key.
-    static func matches<Score: Comparable>(_ entries: [Entry], rest: String, score: (Entry) -> Score, limit: Int) -> [Entry] {
+    /// keeps by name. A hidden entry only for a rest that starts with a dot, as the shell completes, or with showsHidden.
+    /// Only the best are kept as the entries are gone through, so a folder of thousands is not sorted on each key.
+    static func matches<Score: Comparable>(_ entries: [Entry], rest: String, showsHidden: Bool = false, score: (Entry) -> Score, limit: Int) -> [Entry] {
         guard limit > 0 else { return [] }
         let start = rest.lowercased()
         let hidden = rest.hasPrefix(".")
         var best: [(entry: Entry, score: Score)] = []
-        for entry in entries where entry.name.hasPrefix(".") == hidden && entry.name.lowercased().hasPrefix(start) {
+        for entry in entries where (showsHidden || entry.name.hasPrefix(".") == hidden) && entry.name.lowercased().hasPrefix(start) {
             let value = score(entry)
             if best.count == limit, value <= best[limit - 1].score {
                 continue

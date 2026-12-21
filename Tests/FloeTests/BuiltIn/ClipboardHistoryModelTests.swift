@@ -192,6 +192,100 @@ final class ClipboardHistoryModelTests {
         #expect(dismissed == 0)
     }
 
+    @Test func commandPGoesThroughTheKindsOfCopyAndTheListFollows() async throws {
+        let model = await makeModel(["alpha", "https://example.com/page", "gamma"])
+        #expect(model.filteredEntries().map(\.kind) == [.text, .link, .text])
+        model.selection = 2
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == .text)
+        #expect(model.filteredEntries().map(\.text) == ["gamma", "alpha"])
+        #expect(model.selection == 0, "another list starts at its top")
+        model.query = "alp"
+        #expect(model.filteredEntries().map(\.text) == ["alpha"], "the search looks among the kind chosen")
+        model.query = ""
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.filteredEntries().map(\.text) == ["https://example.com/page"])
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == .image && model.filteredEntries().isEmpty)
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(try model.handleKey(key(35, characters: "p", flags: .command), .command))
+        #expect(model.kind == nil, "after the last kind, every kind again")
+        #expect(model.filteredEntries().count == 3)
+        #expect(try !model.handleKey(key(35, characters: "p"), []), "a letter alone is typed into the search")
+    }
+
+    @Test func commandSSavesTheSelectedTextAsASnippetNamedAfterItsFirstLineOnce() async throws {
+        let long = "\n  A first line that is rather longer than a name should ever be\nand a second"
+        let model = await makeModel(["alpha", long])
+        var kept: [Snippet] = []
+        var said: [String] = []
+        model.host.showHUD = { said.append($0) }
+        model.saveSnippet = { snippet in
+            guard !kept.contains(where: { $0.text == snippet.text }) else { return false }
+            kept.append(snippet)
+            return true
+        }
+        #expect(try model.handleKey(key(1, characters: "s", flags: .command), .command))
+        #expect(try model.handleKey(key(1, characters: "s", flags: .command), .command))
+        #expect(kept.map(\.name) == ["A first line that is rather longer than"], "forty letters at most")
+        #expect(kept.first?.text == long && kept.first?.keyword.isEmpty == true)
+        #expect(said == ["Saved as a snippet", "This text is already a snippet"])
+
+        var image = try #require(model.selectedEntry)
+        image.kind = .image
+        image.text = nil
+        #expect(image.asSnippet == nil, "only a text is a snippet")
+        model.saveAsSnippet(image)
+        #expect(kept.count == 1)
+    }
+
+    @Test func theFilterListsEveryKindFirstThenEachOne() {
+        #expect(ClipboardHistoryModel.kindEntries == [
+            .item(title: "All Types", value: ""), .item(title: "Text", value: "text"), .item(title: "Links", value: "link"),
+            .item(title: "Images", value: "image"), .item(title: "Files", value: "file"),
+        ])
+        #expect(ClipboardEntry.Kind(rawValue: "") == nil, "the value of every kind chooses none")
+        #expect(ClipboardEntry.Kind.allCases.map(\.name) == ["Text", "Link", "Image", "File"])
+    }
+
+    @Test func returnPastesTheEntryWholeAndShiftReturnWithoutItsFormatting() async throws {
+        let model = await makeModel()
+        var events: [String] = []
+        model.writeEntry = { _ in
+            events.append("whole")
+            return true
+        }
+        model.writePlain = { _ in
+            events.append("plain")
+            return true
+        }
+        var canPress = true
+        model.pressPaste = {
+            if canPress {
+                events.append("paste")
+            }
+            return canPress
+        }
+        var dismissals = 0
+        var said: [String] = []
+        model.host.dismiss = { dismissals += 1 }
+        model.host.showHUD = { said.append($0) }
+
+        #expect(try model.handleKey(key(36), []))
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(events == ["whole", "paste", "plain", "paste"], "the copy is on the pasteboard before the keys are pressed")
+        #expect(dismissals == 2)
+        #expect(said.isEmpty)
+
+        canPress = false
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(said == ["Copied. Press ⌘V to paste."], "without Accessibility the text waits on the clipboard")
+
+        model.writePlain = { _ in false }
+        #expect(try model.handleKey(key(36, flags: .shift), .shift))
+        #expect(dismissals == 3, "a write the pasteboard refused leaves the history open")
+    }
+
     @Test func commandCCopiesTheSelectedEntryAndDismissesTheHistory() async throws {
         let model = await makeModel()
         var copied: [ClipboardEntry] = []

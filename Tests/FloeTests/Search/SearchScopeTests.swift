@@ -420,7 +420,7 @@ struct SearchScopeTests {
         let fileTitles = model.rootActions(for: rows[0]).map { $0?.title ?? "-" }
         #expect(fileTitles.first == "Open")
         #expect(fileTitles.contains("Show in Finder") && fileTitles.contains("Copy Path"))
-        #expect(model.rootActions(for: rows[1]).map { $0?.title ?? "-" } == ["Paste", "Copy"])
+        #expect(model.rootActions(for: rows[1]).map { $0?.title ?? "-" } == ["Paste", "Copy", "Save as Snippet"])
         #expect(model.rootActions(for: rows[2]).map { $0?.title ?? "-" } == ["Click Item"])
     }
 

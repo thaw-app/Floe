@@ -79,6 +79,30 @@ nonisolated enum NoteDesk {
         return (text, attributes?[.modificationDate] as? Date)
     }
 
+    /// The words of a search to look for in the notes' text. None for a single letter, which most notes hold.
+    static func words(in query: String) -> [String] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.joined().count < 2 ? [] : words
+    }
+
+    /// Whether a text holds every word, whatever its case and its accents.
+    static func holds(_ text: String, _ words: [String]) -> Bool {
+        words.allSatisfy { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
+    /// The files among these whose text holds every word. Each is read and let go, so no note's text is kept, and
+    /// the reading stops once the search it was for has moved on.
+    @concurrent static func files(_ paths: [String], holding words: [String]) async -> Set<String> {
+        var found: Set<String> = []
+        for path in paths {
+            guard !Task.isCancelled else { return [] }
+            if let text = read(URL(fileURLWithPath: path))?.text, holds(text, words) {
+                found.insert(path)
+            }
+        }
+        return found
+    }
+
     enum Saved: Equatable, Sendable {
         case written(modified: Date?)
         /// The file changed under the editor: it is left as it is, and the editor's text is beside it.

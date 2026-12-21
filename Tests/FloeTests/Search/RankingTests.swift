@@ -366,7 +366,7 @@ struct RankingTests {
     @Test func anAppUsedOutsideFloeLeadsTheSameMatch() {
         let now = Date()
         let uses = ["/Applications/Calculator.app": AppUse(days: 9, lastUsed: now.addingTimeInterval(-600))]
-        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
+        let results = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, learned: .init(appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }))
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
 
@@ -383,7 +383,7 @@ struct RankingTests {
             favorites: [],
             alias: { _ in nil },
             frecency: { $0 == self.id("Calendar") ? 3 : 0 },
-            appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) }
+            learned: .init(appUse: { Ranking.appUseBoost(uses[$0.url.path], now: now) })
         )
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
     }
@@ -411,9 +411,56 @@ struct RankingTests {
         #expect(results.first?.item.title == "Hacker News")
     }
 
+    @Test func aRowPickedFromTheSameSearchBeforeLeadsABetterUsedMatch() {
+        let calendar = id("Calendar"), calculator = id("Calculator")
+        func found(picks: [String: Int]) -> [String] {
+            Ranking.search(items, query: "cal", favorites: [calendar], alias: { _ in nil }, frecency: { $0 == calendar ? 1000 : 0 }, learned: .init(picks: picks)).map(\.item.title)
+        }
+        #expect(found(picks: [:]) == ["Calendar", "Calculator"])
+        #expect(found(picks: [calculator: 1]) == ["Calendar", "Calculator"], "one pick does not outweigh a favorite used all day")
+        #expect(found(picks: [calculator: 2]) == ["Calculator", "Calendar"])
+        #expect(found(picks: [calculator: 2, calendar: 1]) == ["Calendar", "Calculator"])
+    }
+
+    @Test func onePickLeadsTheSameMatchUsedAsMuch() {
+        let picked = Ranking.search(items, query: "cal", favorites: [], alias: { _ in nil }, frecency: { _ in 0 }, learned: .init(picks: [id("Calculator"): 1]))
+        #expect(picked.map(\.item.title) == ["Calculator", "Calendar"])
+    }
+
+    @Test(arguments: [(-1, 0.0), (0, 0), (1, 20), (2, 40), (3, 60), (9, 60)])
+    func picksLiftARowUpToThreeOfThem(picks: Int, boost: Double) {
+        #expect(Ranking.pickBoost(picks) == boost)
+    }
+
+    @Test func aPickAddsOneToItsRowAndTakesOneFromEveryOther() {
+        #expect(Ranking.picks([:], adding: "a") == ["a": 1])
+        #expect(Ranking.picks(["a": 3], adding: "a") == ["a": 3])
+        #expect(Ranking.picks(["a": 3, "b": 1], adding: "c") == ["a": 2, "c": 1])
+        #expect(Ranking.picks(["a": 1, "b": 2], adding: "b") == ["b": 3])
+    }
+
+    @Test func picksDoNotOutrankAnExactAlias() {
+        let results = Ranking.search(items, query: "c", favorites: [], alias: { $0.title == "Hacker News" ? "c" : nil }, frecency: { _ in 0 }, learned: .init(picks: [id("Calculator"): 3]))
+        #expect(results.first?.item.title == "Hacker News")
+    }
+
     @Test func favoritesGetASmallBoostInSearch() {
         let results = Ranking.search(items, query: "cal", favorites: [id("Calculator")], alias: { _ in nil }, frecency: { _ in 0 })
         #expect(results.map(\.item.title) == ["Calculator", "Calendar"])
+    }
+
+    @Test func aSnippetIsFoundByItsTextUnderTheRowsFoundByAName() {
+        let signOff = RootItem.snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Un café, por favor.\nKind regards"))
+        let all: [RootItem] = [signOff, Fixture.app("Cafe Planner"), Fixture.app("Notes")]
+        let search: (String) -> [String] = { query in
+            Ranking.search(all, query: query, favorites: [], alias: { _ in nil }, frecency: { _ in 0 }).map(\.item.title)
+        }
+        #expect(search("regards") == ["Sign-off"])
+        #expect(search("KIND REG") == ["Sign-off"], "whatever the case")
+        #expect(search("cafe") == ["Cafe Planner", "Sign-off"], "an accent is no obstacle, and a name comes first")
+        #expect(search("re") == [], "two letters are in most texts")
+        #expect(search("regards kind") == [], "the words as they are written")
+        #expect(Ranking.heldTextScore("notes", in: Fixture.app("Notes")) == nil, "only a snippet has a text")
     }
 
     @Test func searchRespectsTheLimit() {

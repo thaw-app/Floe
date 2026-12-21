@@ -8,6 +8,59 @@
 import AppKit
 import ThawUI
 
+/// A result's alias and hotkey, edited in the launcher's panel as its row in Settings edits them.
+struct ShortcutForm: Equatable {
+    /// The result's key for aliases and hotkeys, as RootItem.settingsKey gives it.
+    let key: String
+    /// False for a result that is only found by an alias, such as a snippet.
+    let takesHotkey: Bool
+
+    /// What the row that opens the form is called, in the Actions menu and in Settings.
+    static func title(takesHotkey: Bool) -> String {
+        takesHotkey
+            ? String(localized: "Set Alias and Hotkey…", bundle: .floe, comment: "An action on a search result: opens a small form for the short name that finds it and the keys that run it.")
+            : String(localized: "Set Alias…", bundle: .floe, comment: "An action on a search result: opens a small form for the short name that finds it.")
+    }
+}
+
+extension LauncherModel {
+    /// Whether a hotkey can run the result from anywhere: an app, a command, a script, or one of Floe's own.
+    static func takesHotkey(_ item: RootItem) -> Bool {
+        switch item {
+        case .app, .command, .script, .system: true
+        default: hotkeyViews.contains { $0.id == item.id }
+        }
+    }
+
+    /// The row that opens the form, for a result that can have an alias.
+    func shortcutActions(for item: RootItem) -> [ItemAction] {
+        guard let key = item.settingsKey else { return [] }
+        let form = ShortcutForm(key: key, takesHotkey: Self.takesHotkey(item))
+        return [ItemAction(title: ShortcutForm.title(takesHotkey: form.takesHotkey), symbol: "keyboard", id: .setAlias) { [weak self] in self?.editShortcuts(form, of: item) }]
+    }
+
+    /// An emoji's alias is the user's own words for it, set from its row as any alias is.
+    func emojiWordActions(for item: RootItem) -> [ItemAction] {
+        if case .emoji = item {
+            return shortcutActions(for: item)
+        }
+        return []
+    }
+
+    func editShortcuts(_ form: ShortcutForm, of item: RootItem) {
+        question = PanelQuestion(
+            title: item.title,
+            detail: "",
+            button: String(localized: "Done", bundle: .floe),
+            goAhead: {
+                // What is typed and recorded is kept at once, so there is nothing to go ahead with.
+            },
+            form: form
+        )
+        panelHost.showPanel()
+    }
+}
+
 /// Floe's own commands that a hotkey can run from anywhere: its views and the system commands.
 extension LauncherModel {
     /// The views, in the order Settings lists them.

@@ -92,6 +92,9 @@ struct ClipboardAppPicker: View {
             Button("Clear History") { ProcessLink.current?.send(.clearClipboardHistory) }
                 .buttonStyle(.settingsGlass)
         }
+        if settings.clipboardHandler == .floe {
+            ClipboardExcludedAppsRows(settings: settings)
+        }
     }
 
     private func chooseApp() {

@@ -25,6 +25,7 @@ extension LauncherModel {
         runner.endOpenCommand()
         setup = nil
         enter(.clipboardHistory)
+        clipboardHistory.kind = nil
         clipboardHistory.query = ""
         clipboardHistory.selection = 0
         panelHost.showPanel()

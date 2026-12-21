@@ -142,16 +142,26 @@ struct ScreenshotSearchView: View {
 private struct ScreenshotGrid: View {
     @ObservedObject var search: ScreenshotSearchModel
     @State private var perRow = 1
+    @State private var width: CGFloat = 0
 
-    private static let tile: CGFloat = 160
     private static let spacing = ThawSpacing.base
+
+    private var tile: CGFloat {
+        search.tileSize
+    }
+
+    /// Counts the thumbnails a row holds now, for the grid and for the model's Up and Down.
+    private func fit() {
+        perRow = Screenshots.perRow(width: width, tile: tile, spacing: Self.spacing)
+        search.perRow = perRow
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.tile), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
                     ForEach(Array(search.results.enumerated()), id: \.element.id) { index, shot in
-                        ScreenshotTile(shot: shot, side: Self.tile, selected: index == search.selection)
+                        ScreenshotTile(shot: shot, side: tile, selected: index == search.selection)
                             .id(shot.id)
                             .onTapGesture(count: 2) { search.paste(shot) }
                             .onTapGesture { search.selection = index }
@@ -162,9 +172,10 @@ private struct ScreenshotGrid: View {
             .scrollEdgeEffectStyle(.soft, for: .vertical)
             .contentMargins(.all, ThawSpacing.base, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width - 2 * ThawSpacing.base } action: { width in
-                perRow = Screenshots.perRow(width: width, tile: Self.tile, spacing: Self.spacing)
-                search.perRow = perRow
+                self.width = width
+                fit()
             }
+            .onChange(of: search.tileSize) { fit() }
             .onChange(of: search.selection, initial: true) {
                 if let shot = search.selectedScreenshot {
                     proxy.scrollTo(shot.id)
@@ -216,7 +227,13 @@ private struct ScreenshotThumbnail: View {
                     .fill(.quaternary)
             }
         }
-        .task(id: url) { thumbnail = await FileThumbnail.thumbnail(of: url, side: side) }
+        .task(id: ThumbnailRequest(url: url, side: side)) { thumbnail = await FileThumbnail.thumbnail(of: url, side: side) }
+    }
+
+    /// A thumbnail is made again for another file and for another size.
+    private struct ThumbnailRequest: Hashable {
+        let url: URL
+        let side: CGFloat
     }
 }
 

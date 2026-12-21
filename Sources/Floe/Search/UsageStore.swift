@@ -31,12 +31,26 @@ final class UsageStore {
         defaults.data(forKey: Self.pathUsesKey).flatMap { try? JSONDecoder().decode([String: Record].self, from: $0) } ?? [:]
     }
 
+    /// How many of the last few picks from the search typed, in small letters, went to each row. Search history, kept
+    /// and forgotten as the searches are. A property list and not JSON, since the search reads it on every key.
+    func picks(for query: String) -> [String: Int] {
+        guard let search = Self.pickedSearch(query) else { return [:] }
+        // Asked of the dictionary as the defaults hold it, so only this search's entry is carried over into Swift.
+        return Self.counts(in: (defaults.object(forKey: Self.picksKey) as? NSDictionary)?[search])
+    }
+
     static let queryLimit = 50
+    /// The most searches whose picks are kept, the latest used.
+    static let pickedSearchLimit = 200
+    nonisolated static let longestPickedSearch = 50
     /// The most completions kept, the latest used: the search reads them all on each key typed in a path.
     static let pathUseLimit = 200
     private static let defaultsKey = "usage"
     private static let queriesKey = "queries"
     private static let pathUsesKey = "pathUses"
+    private static let picksKey = "picks"
+    private static let pickCounts = "rows"
+    private static let pickDate = "used"
     /// How long a burst of uses is gathered before the map is written once.
     static let saveDelay: TimeInterval = 1
     private let defaults: UserDefaults
@@ -70,10 +84,59 @@ final class UsageStore {
         defaults.set(queries, forKey: Self.queriesKey)
     }
 
-    /// Forgets the search history: the searches and the completions of typed paths.
+    /// Forgets the search history: the searches, what was picked from them and the completions of typed paths.
     func forgetQueries() {
         defaults.removeObject(forKey: Self.queriesKey)
         defaults.removeObject(forKey: Self.pathUsesKey)
+        defaults.removeObject(forKey: Self.picksKey)
+    }
+
+    /// Forgets how much a row was used: its uses, as a typed path's completion too, and its picks from every search.
+    /// The search then ranks it as a row never opened. What macOS knows of an app's use is not Floe's to forget.
+    func forget(_ id: String) {
+        records[id] = nil
+        flush()
+        var paths = pathUses
+        if paths.removeValue(forKey: id) != nil {
+            write(paths)
+        }
+        var picks = storedPicks
+        var picked = false
+        for (search, entry) in picks {
+            var counts = Self.counts(in: entry)
+            guard counts.removeValue(forKey: id) != nil else { continue }
+            picked = true
+            picks[search] = counts.isEmpty ? nil : [Self.pickCounts: counts, Self.pickDate: (entry as? [String: Any])?[Self.pickDate] ?? now()]
+        }
+        if picked {
+            defaults.set(picks, forKey: Self.picksKey)
+        }
+    }
+
+    private var storedPicks: [String: Any] {
+        defaults.object(forKey: Self.picksKey) as? [String: Any] ?? [:]
+    }
+
+    private static func counts(in stored: Any?) -> [String: Int] {
+        (stored as? [String: Any])?[pickCounts] as? [String: Int] ?? [:]
+    }
+
+    /// The search a pick is kept under. Nil for none, and for a text too long to be a search someone types twice.
+    private static func pickedSearch(_ query: String) -> String? {
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return search.isEmpty || search.count > longestPickedSearch ? nil : search
+    }
+
+    /// Counts a row as picked from a search, as Ranking weighs the picks. Written at once, as a typed path's uses are.
+    func recordPick(of id: String, for query: String) {
+        guard let search = Self.pickedSearch(query) else { return }
+        var picks = storedPicks
+        picks[search] = [Self.pickCounts: Ranking.picks(Self.counts(in: picks[search]), adding: id), Self.pickDate: now()]
+        if picks.count > Self.pickedSearchLimit {
+            let used: (Any) -> Date = { ($0 as? [String: Any])?[Self.pickDate] as? Date ?? .distantPast }
+            picks = Dictionary(uniqueKeysWithValues: picks.sorted { used($0.value) > used($1.value) }.prefix(Self.pickedSearchLimit).map { ($0.key, $0.value) })
+        }
+        defaults.set(picks, forKey: Self.picksKey)
     }
 
     /// Counts a completion of a typed path as used. Written at once: there are few, and Settings forgets them in
@@ -87,7 +150,11 @@ final class UsageStore {
         if uses.count > Self.pathUseLimit {
             uses = Dictionary(uniqueKeysWithValues: uses.sorted { $0.value.lastUsed > $1.value.lastUsed }.prefix(Self.pathUseLimit).map { ($0.key, $0.value) })
         }
-        if let data = try? JSONEncoder().encode(uses) {
+        write(uses)
+    }
+
+    private func write(_ pathUses: [String: Record]) {
+        if let data = try? JSONEncoder().encode(pathUses) {
             defaults.set(data, forKey: Self.pathUsesKey)
         }
     }

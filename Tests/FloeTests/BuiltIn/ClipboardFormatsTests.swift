@@ -226,6 +226,26 @@ final class ClipboardFormatsTests {
         #expect(formatFiles().count == 2)
     }
 
+    @Test func aPlainTextGoesBackWithoutItsFormattingAndIsStillFloesOwn() async throws {
+        let store = await makeStore()
+        store.record(formatted("bold", at: 1))
+        store.flush()
+        let entry = try #require(store.entries.first)
+        #expect(entry.hasFormatting)
+        #expect(ClipboardHistoryStore.writeToPasteboard(entry, plain: true, board: board, directory: directory))
+        #expect(board.string(forType: .string) == "bold")
+        #expect(board.data(forType: .rtf) == nil)
+        #expect(board.data(forType: .html) == nil)
+
+        guard case let .own(id) = ClipboardCapture.reading(board) else {
+            Issue.record("Floe's own write was not recognised")
+            return
+        }
+        store.take(.own(id))
+        #expect(store.entries.first?.formats == entry.formats, "the copy in the history keeps its formatting")
+        #expect(!ClipboardEntry.files(["/tmp/floe-report.pdf"], date: Date(), sourceApp: nil).hasFormatting, "only a text has any")
+    }
+
     @Test func filesGoBackMarkedToo() {
         let entry = ClipboardEntry.files(["/tmp/floe-report.pdf"], date: Date(), sourceApp: nil)
         #expect(ClipboardHistoryStore.writeToPasteboard(entry, board: board, directory: directory))

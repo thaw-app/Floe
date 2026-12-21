@@ -92,7 +92,11 @@ extension LauncherModel {
     }
 
     /// Return goes ahead and Escape does not; any other key is held back, so nothing changes behind the question.
+    /// A form's other keys are its field's, and every key is the recorder's while it records a hotkey.
     func answer(_ question: PanelQuestion, with event: NSEvent) -> Bool {
+        if question.form != nil, settings.isRecordingHotkey || ![36, 76, 53].contains(event.keyCode) {
+            return false
+        }
         switch event.keyCode {
         case 36, 76: answer(question, yes: true)
         case 53: answer(question, yes: false)
@@ -105,6 +109,11 @@ extension LauncherModel {
         self.question = nil
         if yes {
             question.goAhead()
+        }
+        if question.form != nil {
+            // The form's field had the keys: they go back to the search.
+            settings.isRecordingHotkey = false
+            focusToken += 1
         }
     }
 
@@ -147,7 +156,8 @@ extension LauncherModel {
 
     /// The root search, when nothing else has the panel.
     private func handleRootKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
-        if event.keyCode == 126, recallOlderQuery() {
+        // With Option the key is a row's own, as the one that moves a favorite up, also on the top row.
+        if event.keyCode == 126, !flags.contains(.option), recallOlderQuery() {
             return true
         }
         // The selected row's keys come first: its owner's, its actions', and Tab and Space.
@@ -158,13 +168,8 @@ extension LauncherModel {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
-            // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
-            typing.browsed()
-            let before = selection
-            selection = max(0, min(selection + delta, results.count - 1))
-            if selection != before, results.indices.contains(selection) {
-                Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
-            }
+            // Command with an arrow goes a section at a time.
+            moveSelection(by: delta, aSection: flags == .command && [125, 126].contains(event.keyCode))
             return true
         }
         switch event.keyCode {
@@ -176,9 +181,44 @@ extension LauncherModel {
             }
         case 40 where flags == .command:
             panelHost.showActions()
+        default: return handlePathKey(event, flags)
+        }
+        return true
+    }
+
+    /// The keys of a typed path: Command-Shift-Period for hidden files, as in Finder, and Command-Shift-S for the next order.
+    private func handlePathKey(_ event: NSEvent, _ flags: NSEvent.ModifierFlags) -> Bool {
+        guard flags == [.command, .shift], PathCompletion.isPathShaped(query) else { return false }
+        switch event.keyCode {
+        case 47: toggleHiddenFiles()
+        case 1: sortPathNext()
         default: return false
         }
         return true
+    }
+
+    private func moveSelection(by delta: Int, aSection: Bool) {
+        // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
+        typing.browsed()
+        let before = selection
+        selection = aSection ? results.sectionJump(from: selection, down: delta > 0) : max(0, min(selection + delta, results.count - 1))
+        if selection != before, results.indices.contains(selection) {
+            Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
+        }
+    }
+
+    private func toggleHiddenFiles() {
+        showsHiddenFiles.toggle()
+        panelHost.showHUD(showsHiddenFiles
+            ? String(localized: "Showing hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path list hidden files too.")
+            : String(localized: "Hiding hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path leave hidden files out again."))
+        refresh()
+    }
+
+    private func sortPathNext() {
+        settings.pathSort = settings.pathSort.next
+        panelHost.showHUD(settings.pathSort.said)
+        refresh()
     }
 
     /// Return on the selected result. With Command an emoji is copied, not pasted, and a shell command opens in a terminal.

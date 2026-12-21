@@ -73,6 +73,13 @@ struct PathCompletionTests {
         #expect(PathCompletion.matches(all, rest: ".", score: { _ in 0 }, limit: 8).map(\.name) == [".zshrc", ".config"])
     }
 
+    @Test func hiddenEntriesAreAmongTheOthersWhenTheyAreShown() {
+        let all = entries([("Docs", false), (".zshrc", false), (".config", true)])
+        #expect(PathCompletion.matches(all, rest: "", showsHidden: true, score: { _ in 0 }, limit: 8).map(\.name) == ["Docs", ".zshrc", ".config"])
+        #expect(PathCompletion.matches(all, rest: "d", showsHidden: true, score: { _ in 0 }, limit: 8).map(\.name) == ["Docs"])
+        #expect(PathCompletion.matches(all, rest: ".z", showsHidden: true, score: { _ in 0 }, limit: 8).map(\.name) == [".zshrc"])
+    }
+
     @Test func theLimitCuts() {
         let all = (1 ... 20).map { PathCompletion.Entry(name: "f\($0)", isFolder: false) }
         #expect(PathCompletion.matches(all, rest: "f", score: { _ in 0 }, limit: 8).count == 8)

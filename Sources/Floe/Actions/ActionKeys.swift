@@ -81,7 +81,11 @@ struct ActionKeys: Equatable {
     }
 
     private static func favorite(on layout: KeyLayout) -> [ActionID: KeyCombination] {
-        [.toggleFavorite: KeyCombination(key: layout.key(typing: "f"), modifiers: [.command, .shift])]
+        [
+            .toggleFavorite: KeyCombination(key: layout.key(typing: "f"), modifiers: [.command, .shift]),
+            .moveFavoriteUp: KeyCombination(key: .upArrow, modifiers: [.command, .option]),
+            .moveFavoriteDown: KeyCombination(key: .downArrow, modifiers: [.command, .option]),
+        ]
     }
 
     private static func files(on layout: KeyLayout) -> [ActionID: KeyCombination] {

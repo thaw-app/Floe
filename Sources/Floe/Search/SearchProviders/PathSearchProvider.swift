@@ -43,13 +43,14 @@ struct PathSearchProvider: SearchProvider, Sendable {
             let typedRow = entries.contains(where: isTyped) && TypedPath.file(for: context.pathQuery ?? context.trimmed, home: home, kind: kind) != nil
             let candidates = typedRow ? entries.filter { !isTyped($0) } : entries
             // Only the rows shown are made: a folder may hold thousands of entries.
-            let found = PathCompletion.matches(candidates, rest: listing.rest, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
+            let found = PathCompletion.matches(candidates, rest: listing.rest, showsHidden: context.showsHiddenFiles, score: { score($0, path: base + "/" + $0.name, context: context, now: now) }, limit: Self.limit)
             let shown = displayPath(listing.folder, home)
             return SearchContribution(pinned: found.map { RootResult(item: .file(row(for: $0, in: listing.folder, shown: shown)), section: Self.section) })
         }
     }
 
-    /// Floe's own use decides; Spotlight's, use elsewhere, only orders entries Floe used as much.
+    /// Floe's own use decides; Spotlight's, use elsewhere, only orders entries Floe used as much. In an order the
+    /// user chose, every entry ranks alike, so the listing's order stands.
     private struct Rank: Comparable {
         let used: Double
         let elsewhere: Double
@@ -60,7 +61,8 @@ struct PathSearchProvider: SearchProvider, Sendable {
     }
 
     private func score(_ entry: PathCompletion.Entry, path: String, context: SearchContext, now: Date) -> Rank {
-        Rank(used: context.frecency("file:" + path), elsewhere: entry.lastUsed.map { Ranking.frecency(count: 1, age: now.timeIntervalSince($0)) } ?? 0)
+        guard context.pathSort == .used else { return Rank(used: 0, elsewhere: 0) }
+        return Rank(used: context.frecency("file:" + path), elsewhere: entry.lastUsed.map { Ranking.frecency(count: 1, age: now.timeIntervalSince($0)) } ?? 0)
     }
 
     private func row(for entry: PathCompletion.Entry, in folder: String, shown: String) -> FileResult {

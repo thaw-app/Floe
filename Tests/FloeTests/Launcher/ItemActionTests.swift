@@ -87,7 +87,7 @@ struct ItemActionTests {
     @Test func aResultThatIsGoneNextTimeHasNoFavoriteToggle() {
         let model = makeModel()
         #expect(titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))) == ["Copy to Clipboard", "Paste Answer", "Copy Calculation", "-", "Put Answer in Search Field", "Show History"])
-        #expect(titles(model.rootActions(for: .searchFiles("notes"))) == ["Open"])
+        #expect(titles(model.rootActions(for: .searchFiles("notes"))) == ["Open", "-", "Remove from Fallbacks"], "a fallback is managed from its row")
         #expect(titles(model.rootActions(for: .system(.toggleMute))).suffix(2) == ["Add to Favorites", "Hide from Search"])
     }
 
@@ -213,6 +213,158 @@ struct ItemActionTests {
         #expect(usage.queries.last == "calendar", "nothing is kept once it is switched off")
     }
 
+    @Test func aRowOpenedFromASearchLeadsThatSearchUntilSearchesAreNoLongerRemembered() {
+        let usage = UsageStore(defaults: scratchDefaults())
+        let settings = AppSettings(defaults: scratchDefaults())
+        let apps = ["Tidepool", "Tidewater"].map { AppEntry(name: $0, url: URL(fileURLWithPath: "/Applications/\($0).app")) }
+        let model = LauncherModel(settings: settings, usage: usage, snapshot: CatalogSnapshot(apps: apps, commands: []))
+        func found(_ query: String) -> [String] {
+            model.query = ""
+            model.query = query
+            return model.results.map(\.item).filter(\.isApp).map(\.title)
+        }
+        // The other app is the one used most, so only a pick from the search can lead it.
+        (0 ..< 5).forEach { _ in usage.recordUse(of: RootItem.app(apps[0]).id) }
+        #expect(found("tide") == ["Tidepool", "Tidewater"])
+
+        model.rememberOpening(.app(apps[1]))
+        #expect(usage.queries == ["tide"])
+        #expect(usage.frecency(of: RootItem.app(apps[1]).id) > 0, "its use is counted as before")
+        #expect(found("tide") == ["Tidewater", "Tidepool"])
+        #expect(found("tid") == ["Tidepool", "Tidewater"], "other letters are another search")
+
+        settings.remembersSearches = false
+        usage.forgetQueries()
+        #expect(found("tide") == ["Tidepool", "Tidewater"])
+        model.rememberOpening(.app(apps[1]))
+        #expect(usage.picks(for: "tide").isEmpty, "nothing is kept once it is switched off")
+    }
+
+    @Test func resettingAResultsRankingForgetsItsUseAndItsPicksAndTakesTheRowAway() throws {
+        let usage = UsageStore(defaults: scratchDefaults(), later: { _, _ in })
+        let safari = Fixture.app("Safari")
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
+
+        usage.recordUse(of: safari.id)
+        usage.recordPick(of: safari.id, for: "s")
+        #expect(titles(model.rootActions(for: safari)).suffix(3) == ["Add to Favorites", "Hide from Search", "Reset Ranking"])
+        let calculation = RootItem.calculator(expression: "2+2", result: "4")
+        usage.recordUse(of: calculation.id)
+        #expect(!titles(model.rootActions(for: calculation)).contains("Reset Ranking"), "a row that is gone next time is not ranked by its use")
+
+        try #require(model.rootActions(for: safari).last??.id == .resetRanking)
+        model.rootActions(for: safari).last??.run()
+        #expect(usage.frecency(of: safari.id) == 0)
+        #expect(usage.picks(for: "s").isEmpty)
+        #expect(usage.frecency(of: calculation.id) > 0, "another result keeps its own")
+        #expect(said == ["Reset the ranking of Safari"])
+        #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
+    }
+
+    @Test func aFallbackIsMovedRemovedAndAddedFromItsActionsMenu() throws {
+        let translate = Fixture.command("translate", extension: "lingo", arguments: [Fixture.field("text", type: "text", required: true)])
+        let plain = Fixture.command("plain", extension: "lingo")
+        let model = LauncherModel(
+            settings: AppSettings(defaults: scratchDefaults()), usage: UsageStore(defaults: scratchDefaults(), later: { _, _ in }),
+            snapshot: CatalogSnapshot(apps: [], commands: [translate, plain])
+        )
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        model.settings.fallbacks = ["search-files", "command:" + translate.id]
+        model.query = "hola"
+        let fallbacks = { model.results.filter { $0.section == FallbackSearchProvider.section }.map(\.item) }
+        let managing = { (item: RootItem) in self.titles(model.rootActions(for: item)).filter { $0.hasSuffix("Fallbacks") } }
+        #expect(fallbacks().map(\.id) == ["files-for:hola", "fallback-command:" + translate.id])
+        #expect(managing(fallbacks()[0]) == ["Move Down in Fallbacks", "Remove from Fallbacks"])
+        #expect(managing(fallbacks()[1]) == ["Move Up in Fallbacks", "Remove from Fallbacks"])
+        #expect(managing(.command(translate)) == ["Remove from Fallbacks"], "its own row is not among the fallbacks, so it has no place to move from")
+        #expect(managing(.command(plain)).isEmpty, "a command that takes no text is added on the Fallbacks page")
+        #expect(managing(Fixture.app("Safari")).isEmpty)
+        #expect(managing(.shell(ShellRow(text: "ls", origin: .typed), terminal: nil)).isEmpty, "a command line typed as one is not the fallback's row")
+
+        let last = fallbacks()[1]
+        model.moveFallback(.command(translate.id), by: -1, keeping: last)
+        #expect(model.settings.fallbacks == ["command:" + translate.id, "search-files"])
+        #expect(model.selectedRootItem?.id == last.id, "the selection stays on the row that moved")
+
+        model.rootActions(for: last).first { $0?.title == "Remove from Fallbacks" }??.run()
+        #expect(model.settings.fallbacks == ["search-files"])
+        #expect(managing(.command(translate)) == ["Add to Fallbacks"])
+        model.rootActions(for: .command(translate)).first { $0?.title == "Add to Fallbacks" }??.run()
+        #expect(model.settings.fallbacks == ["search-files", "command:" + translate.id])
+        #expect(said == ["Removed from Fallbacks", "Added to Fallbacks"])
+    }
+
+    @Test func aResultsAliasAndHotkeyAreSetInAFormOverThePanel() throws {
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        let safari = Fixture.app("Safari")
+        let snippet = RootItem.snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Best"))
+        #expect(titles(model.rootActions(for: safari)).contains("Set Alias and Hotkey…"))
+        #expect(titles(model.rootActions(for: .system(.lockScreen))).contains("Set Alias and Hotkey…"))
+        #expect(titles(model.rootActions(for: snippet)).contains("Set Alias…"), "a snippet is found by an alias, and no hotkey runs it")
+        #expect(!titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))).contains { $0.hasPrefix("Set Alias") })
+
+        model.rootActions(for: safari).first { $0?.title == "Set Alias and Hotkey…" }??.run()
+        let question = try #require(model.question)
+        #expect(question.title == "Safari")
+        #expect(question.form == ShortcutForm(key: try #require(safari.settingsKey), takesHotkey: true))
+
+        let letter = try key(0, "a")
+        let escape = try key(53, "\u{1B}")
+        #expect(!model.handlePanelKey(letter, layout: .extended), "a letter is typed into the form's field")
+        model.settings.isRecordingHotkey = true
+        #expect(!model.handlePanelKey(escape, layout: .extended), "while a hotkey is recorded every key is the recorder's")
+        #expect(model.question != nil)
+        model.settings.isRecordingHotkey = false
+        let focus = model.focusToken
+        #expect(model.handlePanelKey(escape, layout: .extended))
+        #expect(model.question == nil)
+        #expect(model.focusToken == focus + 1, "the keys go back to the search")
+    }
+
+    @Test func getInfoAsksFinderForTheInfoWindowAndSaysWhenFinderDoesNotShowIt() async {
+        let url = URL(filePath: "/tmp/A \"quoted\" name.txt")
+        #expect(FileActions.getInfoScript(for: url).contains(#"open information window of (POSIX file "/tmp/A \"quoted\" name.txt" as alias)"#))
+        #expect(FileActions.actions(for: url, host: host).contains { $0?.id == .getInfo })
+
+        let asked = CallLog()
+        for outcome in [AppleScriptOutcome.text(""), .refused, .failed] {
+            var host = ActionHost(showHUD: { asked.note("hud: \($0)") }, dismiss: {})
+            host.runScript = { script in
+                asked.note(script.contains("information window") ? "script" : "another script")
+                return outcome
+            }
+            host.askForAutomation = { asked.note("automation: \($0)") }
+            await FileActions.getInfo(url, host: host)
+        }
+        #expect(asked.all == ["script", "script", "automation: Finder", "script", "hud: Finder couldn't show the info"])
+    }
+
+    @Test func anEventWithAMeetingOffersItsLinkToCopy() throws {
+        let rows = EventRows()
+        let event: (URL?) -> RootItem = {
+            .event(CalendarEvent(identifier: "1", title: "Review", startDate: .now, endDate: .now, isAllDay: false, calendarTitle: "Work", meetingURL: $0))
+        }
+        let actions = try #require(try rows.actions(for: event(#require(URL(string: "https://meet.example.com/abc")))))
+        #expect(actions.map { $0?.id } == [.copyAddress])
+        #expect(titles(actions) == ["Copy Address"])
+        #expect(rows.actions(for: event(nil))?.isEmpty == true, "an event with no meeting has no link")
+        #expect(rows.actions(for: .fileSearch) == nil, "another row is not the calendar's")
+    }
+
+    @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
+        let usage = UsageStore(defaults: scratchDefaults())
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.query = "invoice"
+        model.rememberOpening(.searchFiles("invoice"))
+        #expect(usage.queries == ["invoice"])
+        #expect(usage.picks(for: "invoice").isEmpty)
+        #expect(usage.frecency(of: RootItem.searchFiles("invoice").id) == 0)
+    }
+
     @Test func returnConfirmsADestructiveQuestionAndEscapeCancelsIt() {
         let alert = Confirm.destructiveAlert("Empty Trash", detail: "Empty the Trash? This can't be undone.", button: "Empty Trash")
         let confirm = alert.buttons[0]
@@ -226,10 +378,10 @@ struct ItemActionTests {
         #expect(!Confirm.destructive("Empty Trash", detail: "", button: "Empty Trash") { _ in .alertSecondButtonReturn }, "Cancel")
     }
 
-    private func key(_ code: UInt16) throws -> NSEvent {
+    private func key(_ code: UInt16, _ characters: String = "") throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-            characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code
+            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
         ))
     }
 
@@ -291,7 +443,9 @@ struct ActionIDTests {
             .copyAddress: "floe:copyAddress", .copy: "floe:copy", .hide: "floe:hide", .quit: "floe:quit",
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
-            .openIn(.terminal): "floe:openIn/terminal",
+            .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
+            .showPackageContents: "floe:showPackageContents", .pastePlain: "floe:pastePlain", .getInfo: "floe:getInfo", .setAlias: "floe:setAlias", .saveAsSnippet: "floe:saveAsSnippet",
+            .moveFavoriteUp: "floe:moveFavoriteUp", .moveFavoriteDown: "floe:moveFavoriteDown",
         ]
         for (id, name) in names {
             #expect(id.rawValue == name)

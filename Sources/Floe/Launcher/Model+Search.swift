@@ -51,6 +51,9 @@ extension LauncherModel {
         // Only a typed path's completions were counted there, and they are read from the defaults: once per search.
         let pathUses = PathCompletion.isPathShaped(query) ? usage.pathUses : [:]
         context.frecency = { [usage] in usage.frecency(of: $0, pathUses: pathUses) }
+        context.picks = usage.picks(for: query)
+        context.showsHiddenFiles = showsHiddenFiles
+        context.pathSort = settings.pathSort
         context.appUses = appUse.uses
         context.commands = commands
         context.scripts = catalog.searchedScripts

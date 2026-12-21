@@ -24,6 +24,74 @@ struct PathTabTests {
         return model
     }
 
+    @Test func commandShiftPeriodListsHiddenFilesWhileAPathIsTyped() async throws {
+        let model = makeModel([.init(name: "Notes", isFolder: true), .init(name: ".zshrc", isFolder: false)])
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        let period = try commandShift(47, ".")
+        #expect(!model.handleKey(period), "no path is typed")
+        #expect(!model.showsHiddenFiles)
+
+        await type("~/", in: model)
+        let hidden = "file:\(home)/.zshrc"
+        #expect(!model.results.contains { $0.id == hidden })
+        #expect(model.handleKey(period))
+        #expect(model.results.contains { $0.id == hidden })
+        #expect(model.results.contains { $0.id == "file:\(home)/Notes" })
+        #expect(model.handleKey(period))
+        #expect(!model.results.contains { $0.id == hidden })
+        #expect(said == ["Showing hidden files", "Hiding hidden files"])
+    }
+
+    @Test func commandShiftSListsATypedPathsFolderInTheNextOrderAndKeepsIt() async throws {
+        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        let model = LauncherModel(settings: settings, usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let home = home
+        let listed = Mutex(0)
+        let changed = ["FloeSort b": 3.0, "FloeSort c": 2.0, "FloeSort a": 1.0]
+        model.pathListing = PathListing(
+            home: { home }, asked: { _ in true },
+            list: { folder in
+                listed.withLock { $0 += 1 }
+                return folder == home ? changed.keys.map { .init(name: $0, isFolder: false) } : nil
+            },
+            lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }
+        )
+        model.pathListing.order = { sort, entries, folder in
+            sort.ordered(entries, in: folder, isProtected: { _ in false }) { path in
+                changed[(path as NSString).lastPathComponent].map { PathSort.Dates(modified: Date(timeIntervalSince1970: $0), created: Date(timeIntervalSince1970: -$0)) }
+            }
+        }
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        let key = try commandShift(1, "s")
+        func names() -> [String] {
+            model.results.map(\.item.title).filter { $0.hasPrefix("FloeSort") }
+        }
+        #expect(!model.handleKey(key), "no path is typed")
+
+        await type("~/FloeSort", in: model)
+        #expect(names() == ["FloeSort a", "FloeSort b", "FloeSort c"])
+        #expect(model.handleKey(key))
+        await model.pathListing.settled()
+        #expect(settings.pathSort == .name)
+        #expect(model.handleKey(key))
+        await model.pathListing.settled()
+        #expect(names() == ["FloeSort b", "FloeSort c", "FloeSort a"], "the one changed last comes first")
+        #expect(model.handleKey(key))
+        await model.pathListing.settled()
+        #expect(names() == ["FloeSort a", "FloeSort c", "FloeSort b"], "the one made last comes first")
+        #expect(said == ["Sorted by name", "Sorted by date modified", "Sorted by date created"])
+        #expect(listed.withLock { $0 } == 4, "the folder is listed again for each order")
+    }
+
+    private func commandShift(_ code: UInt16, _ character: String) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command, .shift], timestamp: 0, windowNumber: 0,
+            context: nil, characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: code
+        ))
+    }
+
     private func tab() throws -> NSEvent {
         try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,

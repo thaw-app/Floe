@@ -7,12 +7,18 @@
 
 import Foundation
 
-/// Upcoming events for a query that asks for the agenda, split into Today and Tomorrow.
+/// Upcoming events for a query that asks for the agenda, split into Today and Tomorrow. With nothing typed,
+/// the meeting about to start.
 struct CalendarSearchProvider: SearchProvider {
-    /// The agenda is read through this, so a test can stand in for the user's calendars.
+    /// The agenda is read through these, so a test can stand in for the user's calendars.
     var events: (String) -> [CalendarEvent] = { CalendarAgenda.shared.events(matching: $0) }
+    var upNext: () -> CalendarEvent? = { CalendarAgenda.shared.upNext() }
 
     func contribution(for context: SearchContext) -> SearchContribution {
+        guard !context.query.isEmpty else {
+            let section = String(localized: "Up Next", bundle: .floe, comment: "A section title above the meeting that is about to start.")
+            return SearchContribution(sectioned: upNext().map { [RootResult(item: .event($0), section: section)] } ?? [])
+        }
         let agenda = events(context.query)
         let today = agenda.filter { Calendar.current.isDateInToday($0.startDate) }
         let tomorrow = agenda.filter { !Calendar.current.isDateInToday($0.startDate) }
@@ -31,7 +37,8 @@ struct EmojiSearchProvider: SearchProvider {
         guard context.query.hasPrefix(Self.prefix), !context.isOff(.emojiSearch) else { return SearchContribution() }
         let matches = EmojiCatalog.search(
             term: String(context.query.dropFirst(Self.prefix.count)),
-            frecency: { context.frecency(EmojiResult.id(for: $0)) }
+            frecency: { context.frecency(EmojiResult.id(for: $0)) },
+            words: EmojiCatalog.ownWords(in: context.aliases)
         )
         let section = String(localized: "Emoji & Symbols", bundle: .floe)
         return SearchContribution(sectioned: matches.map { RootResult(item: .emoji($0.toned(context.emojiSkinTone)), section: section) })

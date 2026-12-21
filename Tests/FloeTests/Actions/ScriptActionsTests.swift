@@ -157,7 +157,7 @@ struct ScriptActionsTests {
         #expect(ActionSubject.of(snippet, kind: .text)?.text == "Best,\n{name}", "as written, before its placeholders are filled")
         let picture = ClipboardEntry(id: UUID(), kind: .image, text: nil, date: .now, pinned: false)
         #expect(SubjectKind.of(.clipboardEntry(picture)) == nil, "a picture is not a text")
-        #expect(ActionKeys.floe(for: .text).keys == [.toggleFavorite: FloeKeys.commandShiftF], "a snippet keeps the favorite key it had")
+        #expect(ActionKeys.floe(for: .text).keys[.toggleFavorite] == FloeKeys.commandShiftF, "a snippet keeps the favorite key it had")
     }
 
     @Test func aNameIsHandedOverAsItIs() {

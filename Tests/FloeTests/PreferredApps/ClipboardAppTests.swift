@@ -408,8 +408,8 @@ struct ClipboardAppTests {
 
     @Test func theSettingsSearchFindsTheRoleAndClearing() {
         let entries = SearchIndex.applicationsEntries.filter { SearchIndex.clipboardEntries.map(\.id).contains($0.id) }
-        #expect(entries.map(\.id) == ["applications.clipboardApp", "applications.clearClipboardHistory"])
-        #expect(entries.map(\.section) == ["Preferred Apps", "Preferred Apps"])
+        #expect(entries.map(\.id) == ["applications.clipboardApp", "applications.clearClipboardHistory", "applications.clipboardExcludedApps"])
+        #expect(entries.map(\.section) == ["Preferred Apps", "Preferred Apps", "Preferred Apps"])
         #expect(entries.first?.title == AppRole.clipboard.title)
         #expect(entries.first?.descriptionText == AppRole.clipboard.detail)
         #expect(AppRole.clipboard.detail == "Opens from Clipboard History in the search. With Off or another app, Floe saves no new copies and keeps the ones it has.")

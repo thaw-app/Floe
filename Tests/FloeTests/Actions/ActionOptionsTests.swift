@@ -91,7 +91,32 @@ struct ActionOptionsTests {
         let model = makeModel()
         let menu = try model.floeActions(for: .app(AppEntry(name: "Floe Options Test", url: makeApp(in: folder))))
         #expect(menu.contains { $0?.id == .copyBundleIdentifier } && menu.contains { $0?.id == .moveToTrash })
+        #expect(menu.contains { $0?.id == .showPackageContents })
         #expect(differences(menu, kind: .app, roleApps: model.resolvedApps.apps) == [])
+    }
+
+    @Test func aResultThatWasOpenedHasItsRankingRowListed() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-options-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let usage = UsageStore(defaults: MemoryDefaults(), later: { _, _ in })
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let results: [(SubjectKind, RootItem)] = try [
+            (.app, .app(AppEntry(name: "Floe Options Test", url: makeApp(in: folder)))),
+            (.text, .snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Best"))),
+        ]
+        for (kind, item) in results {
+            #expect(!model.floeActions(for: item).contains { $0?.id == .resetRanking }, "nothing to reset before it was opened")
+            usage.recordUse(of: item.id)
+            let menu = model.floeActions(for: item)
+            #expect(menu.last??.id == .resetRanking, "\(kind.title)")
+            #expect(differences(menu, kind: kind, roleApps: model.resolvedApps.apps) == [], "\(kind.title)")
+        }
+        // A copied text is gone from the search next time, so it has no ranking, and one with formatting has a paste without it.
+        let formatted = RootItem.clipboardEntry(ClipboardEntry(id: UUID(), kind: .text, text: "hello", date: .now, pinned: false, formats: ["public.rtf": "hello.rtf"]))
+        usage.recordUse(of: formatted.id)
+        let menu = model.floeActions(for: formatted)
+        #expect(menu.compactMap { $0?.id } == [.pastePlain, .copy, .saveAsSnippet])
+        #expect(differences(menu, kind: .text, roleApps: model.resolvedApps.apps) == [])
     }
 
     @Test func anAppFoundAsAFileHasItsRowsListed() throws {
@@ -178,18 +203,18 @@ struct ActionOptionsTests {
 
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
-            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile,
-            .copyBundleIdentifier, .moveToTrash, .toggleFavorite, .hideFromSearch,
+            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .showPackageContents, .quickLook, .getInfo, .copyPath,
+            .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
-        #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile, .moveToTrash])
+        #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .copyPath, .copyName, .copyFile, .moveToTrash])
         #expect(file.prefix(3).map(\.title) == ["Open With", "Open in Ghostty", "Open in Zed"], "a role's row is named after its app now")
         #expect(ActionOption.rows(for: .folder, roleApps: Fake.roleApps) == file)
         #expect(ActionOption.rows(for: .url, roleApps: Fake.roleApps).map(\.id) == [.openWith, .copyAddress])
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)
         #expect(Set(submenus.map(\.id)) == [.openWith], "Open With is the one submenu")
         #expect(!ActionOption.rows(for: .file, roleApps: []).contains { $0.id == .openIn(.editor) }, "a role without an app has no row, as in the menu")
-        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .hideFromSearch])
+        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.pastePlain, .copy, .saveAsSnippet, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])
     }
 
