@@ -55,13 +55,13 @@ struct PathTabTests {
                 listed.withLock { $0 += 1 }
                 return folder == home ? changed.keys.map { .init(name: $0, isFolder: false) } : nil
             },
-            lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) },
-            order: { sort, entries, folder in
-                sort.ordered(entries, in: folder, isProtected: { _ in false }) { path in
-                    changed[(path as NSString).lastPathComponent].map { PathSort.Dates(modified: Date(timeIntervalSince1970: $0), created: Date(timeIntervalSince1970: -$0)) }
-                }
-            }
+            lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) }
         )
+        model.pathListing.order = { sort, entries, folder in
+            sort.ordered(entries, in: folder, isProtected: { _ in false }) { path in
+                changed[(path as NSString).lastPathComponent].map { PathSort.Dates(modified: Date(timeIntervalSince1970: $0), created: Date(timeIntervalSince1970: -$0)) }
+            }
+        }
         var said: [String] = []
         model.panelHost.showHUD = { said.append($0) }
         let key = try commandShift(1, "s")

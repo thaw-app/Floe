@@ -367,6 +367,23 @@ import ThawUI
         #expect(desk.filtered.map(\.name) == ["Alpha"])
     }
 
+    @Test func anAnswerThatCameWhileANoteWasWrittenShowsOnceTheWritingEnds() async throws {
+        let store = HeldNotes()
+        let desk = NoteDeskModel(place: .appleNotes, store: store)
+        desk.textSearch.delay = .zero
+        await desk.start().value
+        desk.query = "al"
+        await desk.pending?.value
+        try await waitUntil(store, wasAsked: 1)
+        desk.toggleEditing()
+        store.answer(["b"])
+        await desk.textSearch.task?.value
+        desk.toggleEditing()
+        #expect(!desk.isEditing)
+        #expect(desk.filtered.map(\.name) == ["Alpha", "Beta"])
+        #expect(desk.selected?.name == "Alpha", "the note that was written stays on screen")
+    }
+
     @Test func anAnswerToASearchThatWasTypedOverIsDropped() async throws {
         let store = HeldNotes()
         let desk = NoteDeskModel(place: .appleNotes, store: store)

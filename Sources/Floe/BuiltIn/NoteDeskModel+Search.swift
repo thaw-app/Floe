@@ -14,6 +14,8 @@ final class NoteTextSearch {
     var delay = Duration.milliseconds(150)
     /// The search that is out. A test waits on it.
     private(set) var task: Task<Void, Never>?
+    /// What was found while a note was being written, shown once the writing ends.
+    var held: Set<String>?
     private let store: any FloatingNoteStore
     private let found: (Set<String>) -> Void
 
@@ -69,7 +71,12 @@ extension NoteDeskModel {
     /// Shows what a search of the text found. The note on screen stays selected while it is still listed, and
     /// nothing moves under a note that is being written.
     func take(_ found: Set<String>) {
-        guard found != foundInText, !isEditing else { return }
+        guard !isEditing else {
+            textSearch.held = found
+            return
+        }
+        textSearch.held = nil
+        guard found != foundInText else { return }
         let shown = selected?.id
         foundInText = found
         if let index = shown.flatMap(index(of:)) {
@@ -78,6 +85,12 @@ extension NoteDeskModel {
             }
         } else if shown != nil || !filtered.isEmpty {
             select(0)
+        }
+    }
+
+    func takeHeld() {
+        if !isEditing, let held = textSearch.held {
+            take(held)
         }
     }
 }

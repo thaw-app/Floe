@@ -48,8 +48,15 @@ extension LauncherModel {
     }
 
     func editShortcuts(_ form: ShortcutForm, of item: RootItem) {
-        // What is typed and recorded is kept at once, so there is nothing to go ahead with.
-        question = PanelQuestion(title: item.title, detail: "", button: String(localized: "Done", bundle: .floe), goAhead: {}, form: form)
+        question = PanelQuestion(
+            title: item.title,
+            detail: "",
+            button: String(localized: "Done", bundle: .floe),
+            goAhead: {
+                // What is typed and recorded is kept at once, so there is nothing to go ahead with.
+            },
+            form: form
+        )
         panelHost.showPanel()
     }
 }

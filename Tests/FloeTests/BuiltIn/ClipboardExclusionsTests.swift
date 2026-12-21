@@ -40,6 +40,8 @@ struct ClipboardExclusionsTests {
         defer { board.releaseGlobally() }
         #expect(CopySource(name: "Passwords", bundleIdentifier: "com.1password.1password").isPasswordManager)
         #expect(CopySource(name: "KeePassXC", bundleIdentifier: nil).isPasswordManager)
+        #expect(CopySource(name: "1Password 7", bundleIdentifier: nil).isPasswordManager)
+        #expect(!CopySource(name: "Openpass Notes", bundleIdentifier: nil).isPasswordManager, "the letters of enpass inside a word name no password manager")
         #expect(!bank.isPasswordManager)
         #expect(ClipboardCapture.read(board, from: CopySource(name: "Bitwarden", bundleIdentifier: "com.bitwarden.desktop")) == nil)
     }

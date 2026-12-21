@@ -45,7 +45,10 @@ final class NoteDeskModel: ObservableObject {
         didSet { scheduleSave() }
     }
 
-    @Published var isEditing = false
+    @Published var isEditing = false {
+        didSet { takeHeld() }
+    }
+
     /// Why the note on screen has no text here, when it has none.
     @Published private(set) var notice: String?
     /// Why the notes could not be listed, when they could not.
