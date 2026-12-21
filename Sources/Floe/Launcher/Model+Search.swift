@@ -41,6 +41,8 @@ extension LauncherModel {
               !context.isTypingQuicklinkOrScript else { return false }
 
         clearRootSearch()
+        // End the previous scope now, even when the empty query is waiting for the next typing window.
+        typing.flush()
         if notes != nil {
             openNoteDesk()
             noteDesk?.host.openedByAlias = true

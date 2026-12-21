@@ -343,6 +343,24 @@ struct SearchScopeTests {
         #expect(model.results.map(\.item.title) == ["fresh.pdf"])
     }
 
+    @Test func openingANotesAliasStopsThePreviousScopeBeforeTheNextTypingWindow() async {
+        let model = makeModel(scopes: [files])
+        model.settings.notesApp = .antinote
+        model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.panelWillShow()
+        defer { model.closeNoteDesk() }
+        model.query = "files inv"
+        #expect(model.isAwaitingResults)
+        files.send([.file(file("late.pdf"))], for: "inv")
+        model.typing.window = 60
+        model.query = "#meeting"
+        #expect(model.noteDesk?.query == "meeting")
+        #expect(model.activeScope == nil)
+        #expect(!model.isAwaitingResults)
+        await Task.yield()
+        #expect(!model.results.contains { $0.item.title == "late.pdf" })
+    }
+
     @Test func rowsThatArriveAfterTheScopeWasLeftAreDropped() async {
         let model = makeModel(scopes: [files])
         model.query = "files inv"
