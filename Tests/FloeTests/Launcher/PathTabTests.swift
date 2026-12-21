@@ -20,7 +20,12 @@ struct PathTabTests {
     private func makeModel(_ entries: [PathCompletion.Entry]) -> LauncherModel {
         let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
         let home = home
-        model.pathListing = PathListing(home: { home }, asked: { _ in true }, list: { $0 == home ? entries : nil }, lastUsed: { _, _ in [:] }, area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) })
+        // The clock stands still: a listing is kept for five seconds, and a slow run takes longer than that between two keys.
+        model.pathListing = PathListing(
+            home: { home }, asked: { _ in true }, list: { $0 == home ? entries : nil }, lastUsed: { _, _ in [:] },
+            area: { path, home, _ in ProtectedArea.area(containing: path, home: home, volumeKind: { _ in nil }) },
+            now: { Date(timeIntervalSince1970: 0) }
+        )
         return model
     }
 
