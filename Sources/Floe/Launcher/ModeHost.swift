@@ -19,6 +19,8 @@ struct ModeHost {
     var dismiss: () -> Void = { /* no panel */ }
     /// Puts the keyboard back in the search field.
     var refocus: () -> Void = { /* no field */ }
+    /// Backspace in an empty search field can undo the alias that opened this view.
+    var openedByAlias = false
     /// Leaves the mode for the root search.
     var close: () -> Void = { /* no root search */ }
     /// Opens or closes the Actions menu of the view on screen.

@@ -176,6 +176,7 @@ final class LauncherModel: ObservableObject {
     /// Recomputes the search's results.
     func refresh() {
         let started = Date()
+        let isNewQuery = searchedQuery != query
         searchedQuery = query
         defer {
             if Date().timeIntervalSince(started) >= Log.slowSearch {
@@ -186,6 +187,7 @@ final class LauncherModel: ObservableObject {
         // A source that is switched on also answers to its keyword, after the scopes that are always there.
         let enabled = RootSearch.enabled(sources, in: settings.searchSources).filter { !context.isOff($0.builtIn) }
         guard let match = RootSearch.scope(in: context, scopes: ClipboardApps.scopes(scopes, handler: settings.clipboardHandler, parked: settings.clipboardHistoryIsParked) + enabled) else {
+            if isNewQuery, openSearchAlias(in: context) { return }
             activeScope = nil
             scopeUpdates.cancel()
             selection = 0

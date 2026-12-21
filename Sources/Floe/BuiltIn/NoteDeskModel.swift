@@ -117,8 +117,8 @@ final class NoteDeskModel: ObservableObject {
     }
 
     var filtered: [FloatingNote] {
-        guard !query.isEmpty else { return notes }
-        return notes.ranked { Fuzzy.score(query, $0.name) }
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? notes : notes.ranked { Fuzzy.score(name, $0.name) }
     }
 
     var selected: FloatingNote? {
@@ -377,7 +377,7 @@ extension NoteDeskModel {
         switch event.keyCode {
         case 36, 76:
             toggleEditing()
-        case 53 where query.isEmpty:
+        case 53 where query.isEmpty, 51 where host.openedByAlias && flags.isEmpty && query.isEmpty:
             requestClose()
         case 53:
             query = ""

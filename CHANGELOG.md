@@ -47,6 +47,7 @@ these four.
 
 ### Fixed
 
+- **When using a symbol as an alias, search works as expected** A symbol can go right before the name, like `'fire`, or with a space, like alphanumeric aliases.
 - **Extensions that draw images are now displayed correctly**, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.

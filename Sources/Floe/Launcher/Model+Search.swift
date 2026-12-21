@@ -32,6 +32,26 @@ extension LauncherModel {
         pathListing.holdsOrder = typing.isBrowsing || selection != 0
     }
 
+    /// Move the query into the view's own field. Once it is empty, Backspace removes the alias
+    /// by returning to the empty launcher search.
+    func openSearchAlias(in context: SearchContext) -> Bool {
+        guard isPanelShown, onScreen.isRootSearch else { return false }
+        if let text = context.text(afterAliasOf: .noteDesk) {
+            clearRootSearch()
+            openNoteDesk()
+            noteDesk?.host.openedByAlias = true
+            noteDesk?.query = text
+        } else if let text = context.text(afterAliasOf: .screenshotSearch) {
+            clearRootSearch()
+            openScreenshotSearch()
+            screenshotSearch?.host.openedByAlias = true
+            screenshotSearch?.query = text
+        } else {
+            return false
+        }
+        return true
+    }
+
     /// Everything the search providers may know, read once per search.
     func searchContext() -> SearchContext {
         var context = SearchContext(query: query)

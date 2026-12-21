@@ -80,11 +80,40 @@ extension SearchContext {
     func text(after keyword: String) -> String? {
         guard trimmed.lowercased().hasPrefix(keyword.lowercased() + " ") else { return nil }
         let text = trimmed.dropFirst(keyword.count + 1).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty,
-              QuicklinkSearchProvider.keywordSearchResult(query: trimmed, links: quicklinks) == nil,
-              !scripts.contains(where: { $0.argumentsText(in: trimmed) != nil })
-        else { return nil }
+        guard !text.isEmpty, !matchesQuicklinkOrScript else { return nil }
         return text
+    }
+
+    /// A symbol can go right before the query. Words and path prefixes need a space so “f” leaves “fire” alone
+    /// and “/” still completes “/Us” while “/ fire” searches by name.
+    func text(afterAliasOf item: RootItem) -> String? {
+        guard let alias = RootSearch.alias(for: item, aliases: aliases), !isOff(item), !isReservedAlias(alias) else { return nil }
+        guard alias.count == 1, let symbol = alias.first, symbol.isPunctuation || symbol.isSymbol,
+              !PathCompletion.isPathShaped(alias)
+        else {
+            return text(after: alias)
+        }
+
+        // Smart quotes can change the apostrophe in either field. Keep quotes inside the query as typed.
+        let quotes = "'‘’"
+        guard let first = trimmed.first,
+              first == symbol || (quotes.contains(first) && quotes.contains(symbol)),
+              !matchesQuicklinkOrScript
+        else { return nil }
+        return trimmed.dropFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
+    private func isReservedAlias(_ alias: String) -> Bool {
+        if let prefix = CommandPrefix(rawValue: alias) {
+            return shell.runs && shell.prefix == prefix
+        }
+        return alias.lowercased() == definitionKeyword || WordDefinition.isTaken(alias)
+    }
+
+    private var matchesQuicklinkOrScript: Bool {
+        QuicklinkSearchProvider.keywordSearchResult(query: trimmed, links: quicklinks) != nil
+            || scripts.contains { $0.argumentsText(in: trimmed) != nil }
     }
 
     /// As text(after:), and empty for the keyword alone: for a scope whose word by itself lists everything.

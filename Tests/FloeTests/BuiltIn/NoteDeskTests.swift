@@ -96,6 +96,22 @@ import ThawUI
         #expect(desk.selection == 1)
     }
 
+    @Test func aSpaceTypedAfterTheNotesAliasLeavesTheNameSearchable() async throws {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.notesApp = .folder
+        settings.notesFolder = vault.path
+        settings.aliases[RootItem.noteDeskKey] = "#"
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.panelWillShow()
+        model.query = "#"
+        let desk = try #require(model.noteDesk)
+        defer { model.closeNoteDesk() }
+        desk.query = " Ideas"
+        await desk.start().value
+        #expect(desk.filtered.map(\.name) == ["Ideas"])
+        #expect(desk.text == "ideas\n")
+    }
+
     @Test func theNewestNoteIsOnScreenAndTheArrowsMoveThroughTheList() async throws {
         let desk = await makeDesk()
         #expect(desk.place == .folder(vault, owner: nil))

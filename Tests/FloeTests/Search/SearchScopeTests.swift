@@ -15,6 +15,7 @@ private final class SlowScope: SearchScope {
     let keyword: String
     let title = "Slow"
     let emptyTitle = "Nothing slow"
+    var builtIn: RootItem?
     var immediate: [RootItem] = []
     /// The texts searched for, in order.
     private(set) var started: [String] = []
@@ -106,6 +107,91 @@ struct SearchScopeTests {
         #expect(scope("  files   invoice  ")?.text == "invoice", "the space around the text is not part of it")
     }
 
+    private func fileAlias(_ query: String, alias: String = "f", configure: (inout SearchContext) -> Void = { _ in }) -> ScopeMatch? {
+        var context = SearchContext(query: query)
+        context.aliases[RootItem.fileSearchKey] = alias
+        configure(&context)
+        return RootSearch.scope(in: context, scopes: [FileSearchScope(), SlowScope(keyword: "menu")])
+    }
+
+    @Test func aSymbolAliasTakesAFileNameWithOrWithoutASpace() {
+        #expect(fileAlias("'", alias: "'")?.text == "", "the alias alone asks for recent files")
+        #expect(fileAlias("'fire", alias: "'")?.text == "fire")
+        #expect(fileAlias("'  Fire 2026  ", alias: "'")?.text == "Fire 2026")
+        #expect(fileAlias("‘Sam’s Notes", alias: "'")?.text == "Sam’s Notes")
+        #expect(fileAlias("'fire", alias: "’")?.text == "fire")
+        #expect(fileAlias("#fire", alias: "#")?.text == "fire")
+        #expect(fileAlias("fire'", alias: "'") == nil)
+        #expect(fileAlias("'fire", alias: "'") { $0.disabledBuiltIns = [RootItem.fileSearchKey] } == nil)
+        #expect(fileAlias(":fire", alias: ":") == nil)
+    }
+
+    @Test func onlyTheActiveShellPrefixIsReserved() {
+        for prefix in CommandPrefix.allCases {
+            let alias = prefix.rawValue
+            var context = SearchContext(query: alias + "fire")
+            context.aliases[RootItem.screenshotSearchKey] = alias
+            context.shell = ShellSettings()
+            context.shell.prefix = prefix
+            #expect(context.text(afterAliasOf: .screenshotSearch) == nil)
+            context.shell.runs = false
+            #expect(context.text(afterAliasOf: .screenshotSearch) == "fire")
+            context.shell.runs = true
+            context.shell.prefix = prefix == .greaterThan ? .dollar : .greaterThan
+            #expect(context.text(afterAliasOf: .screenshotSearch) == "fire")
+        }
+    }
+
+    @Test func pathAliasesNeedASpaceBeforeTheFileName() {
+        for path in ["/", "/Us", "/Users/", "/Users/My Documents", "/unmatched"] {
+            #expect(fileAlias(path, alias: "/") == nil)
+        }
+        #expect(fileAlias("/ fire", alias: "/")?.text == "fire")
+        #expect(fileAlias("~", alias: "~") == nil)
+        #expect(fileAlias("~/Desktop", alias: "~") == nil)
+        #expect(fileAlias("~ fire", alias: "~")?.text == "fire")
+    }
+
+    @Test func theFileSearchAliasTakesAQueryWithoutReturn() {
+        #expect(fileAlias("  F   Invoice 2026  ")?.query == "files Invoice 2026")
+        #expect(fileAlias("files invoice")?.text == "invoice")
+        #expect(fileAlias("f") == nil)
+        #expect(fileAlias("f ") == nil)
+        #expect(fileAlias("find invoice") == nil)
+        #expect(fileAlias("f invoice") { $0.disabledBuiltIns = [RootItem.fileSearchKey] } == nil)
+        #expect(fileAlias("menu wifi", alias: "menu")?.scope.keyword == "menu")
+        #expect(fileAlias("d invoice", alias: "d") { $0.definitionKeyword = "d" } == nil)
+        #expect(fileAlias(": smile", alias: ":") == nil)
+        #expect(fileAlias("gh invoice", alias: "gh") { $0.quicklinks = [github] } == nil)
+    }
+
+    @Test func menuAndClipboardAliasesUseTheirExistingScopes() throws {
+        let scopes: [any SearchScope] = [MenuItemSearchScope(), MenuBarSearchScope(), ClipboardSearchScope()]
+        for scope in scopes {
+            let key = try #require(scope.builtIn?.id)
+            for query in ["'Export", "' Export", "m Export"] {
+                var context = SearchContext(query: query)
+                context.aliases[key] = query.hasPrefix("'") ? "'" : "m"
+                let match = RootSearch.scope(in: context, scopes: scopes)
+                #expect(match?.scope.keyword == scope.keyword)
+                #expect(match?.text == "Export")
+                context.disabledBuiltIns = [key]
+                #expect(RootSearch.scope(in: context, scopes: scopes) == nil)
+            }
+        }
+    }
+
+    @Test func theEmojiAliasAndTheColonFindTheSameEmoji() {
+        var context = SearchContext(query: "#fire")
+        context.aliases[RootItem.emojiSearchKey] = "#"
+        let provider = EmojiSearchProvider()
+        let usual = provider.contribution(for: SearchContext(query: ":fire")).sectioned.map(\.id)
+        #expect(!usual.isEmpty)
+        #expect(provider.contribution(for: context).sectioned.map(\.id) == usual)
+        context.disabledBuiltIns = [RootItem.emojiSearchKey]
+        #expect(provider.contribution(for: context).sectioned.isEmpty)
+    }
+
     @Test func theKeywordAloneIsAnOrdinarySearch() {
         #expect(scope("files") == nil)
         #expect(scope("files ") == nil, "a space with nothing after it asks for nothing yet")
@@ -140,6 +226,32 @@ struct SearchScopeTests {
     }
 
     // MARK: In the root search
+
+    @Test func typingAnApostropheAliasShowsFilesWithoutFallbacks() {
+        files.builtIn = .fileSearch
+        files.immediate = [.file(file("invoice.pdf"))]
+        let model = makeModel(scopes: [files])
+        model.settings.aliases[RootItem.fileSearchKey] = "'"
+        model.query = "'"
+        #expect(model.activeScope?.text == "")
+        model.query = "'inv"
+        #expect(files.started == ["", "inv"])
+        #expect(model.results.map(\.id) == ["file:/floe-tests-no-such-folder/invoice.pdf"])
+        model.query = ""
+        #expect(model.activeScope == nil)
+    }
+
+    @Test func aFileFoundWithTheSlashAliasDoesNotCompleteAPath() throws {
+        files.builtIn = .fileSearch
+        let folder = FileResult(url: URL(fileURLWithPath: "/Applications", isDirectory: true), name: "Applications", displayPath: "/", contentType: nil, lastUsed: nil)
+        files.immediate = [.file(folder)]
+        let model = makeModel(scopes: [files], usage: UsageStore(defaults: MemoryDefaults()))
+        model.settings.aliases[RootItem.fileSearchKey] = "/"
+        model.query = "/ app"
+        try #require(model.activeScope?.text == "app")
+        #expect(!model.features.paths.tab(on: folder))
+        #expect(model.query == "/ app")
+    }
 
     @Test func aScopeShowsOnlyItsOwnRowsUnderItsTitle() {
         files.immediate = [.file(file("invoice.pdf"))]

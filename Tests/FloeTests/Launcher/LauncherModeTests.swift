@@ -142,6 +142,113 @@ struct LauncherModeTests {
         #expect(model.mode?.kind == .clipboardHistory)
     }
 
+    private func backspace(_ flags: NSEvent.ModifierFlags = []) throws -> Bool {
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+            context: nil, characters: "\u{7f}", charactersIgnoringModifiers: "\u{7f}", isARepeat: false, keyCode: 51
+        ))
+        return model.handlePanelKey(event, layout: .extended)
+    }
+
+    @Test func backspaceLeavesAnEmptyNotesAliasSearch() async throws {
+        model.settings.notesApp = .antinote
+        model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.panelWillShow()
+        model.query = "#"
+        let desk = try #require(model.noteDesk)
+        desk.query = "meeting"
+        while !desk.query.isEmpty {
+            try #require(try !backspace(), "the search field deletes the next character")
+            desk.query.removeLast()
+        }
+        desk.isEditing = true
+        #expect(try !backspace(), "the note editor keeps Backspace")
+        desk.isEditing = false
+        #expect(try !backspace(.option))
+        #expect(try backspace())
+        await desk.pending?.value
+        #expect(model.onScreen.isRootSearch)
+        #expect(model.query.isEmpty)
+    }
+
+    @Test func backspaceLeavesAnEmptyScreenshotAliasSearch() throws {
+        model.features.screenshots.environment.search.find = { _ in [] }
+        model.settings.shell.prefix = .greaterThan
+        model.settings.aliases[RootItem.screenshotSearchKey] = "$"
+        model.panelWillShow()
+        model.query = "$meeting"
+        let search = try #require(model.screenshotSearch)
+        #expect(try !backspace())
+        search.query = ""
+        #expect(try !backspace(.shift))
+        #expect(try backspace())
+        #expect(model.onScreen.isRootSearch)
+        #expect(model.query.isEmpty)
+    }
+
+    @Test func backspaceDoesNotCloseSearchesOpenedByHotkey() throws {
+        model.settings.notesApp = .antinote
+        model.features.screenshots.environment.search.find = { _ in [] }
+        defer { model.leaveAllModes() }
+        model.runFromHotkey(.noteDesk)
+        #expect(model.noteDesk != nil)
+        #expect(try !backspace())
+        model.runFromHotkey(.screenshotSearch)
+        #expect(model.screenshotSearch != nil)
+        #expect(try !backspace())
+    }
+
+    @Test func theNotesAliasOpensTheDeskWithTheTypedTextAndLeavesAnEmptyRoot() {
+        model.settings.notesApp = .antinote
+        model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.panelWillShow()
+        model.query = "#Trip ideas"
+        #expect(model.noteDesk?.query == "Trip ideas")
+        model.closeNoteDesk()
+        model.refresh()
+        #expect(model.mode == nil)
+        #expect(model.query.isEmpty)
+    }
+
+    @Test(arguments: ["ss fire", "$fire", "$ fire", "$"])
+    func aScreenshotAliasFiltersTheScreenshotsWhenTheyArrive(_ input: String) async throws {
+        model.features.screenshots.environment.search.find = { _ in
+            ["fire", "water"].map { Screenshot(url: URL(fileURLWithPath: "/screens/\($0).png"), taken: .distantPast, modified: .distantPast) }
+        }
+        model.features.screenshots.environment.search.defaults = MemoryDefaults()
+        model.settings.shell.prefix = .greaterThan
+        model.settings.aliases[RootItem.screenshotSearchKey] = input.hasPrefix("$") ? "$" : "ss"
+        model.panelWillShow()
+        model.query = input
+        let search = try #require(model.screenshotSearch)
+        defer { model.closeScreenshotSearch() }
+        search.stopReading()
+        if input == "$" {
+            #expect(search.query.isEmpty)
+            for letter in "fire" {
+                search.query.append(letter)
+            }
+        }
+        await search.loading?.value
+        #expect(search.query == "fire")
+        #expect(search.results.map(\.url.lastPathComponent) == ["fire.png"])
+    }
+
+    @Test func aViewAliasCannotOpenOverAnotherModeOrWhenDisabledOrHidden() {
+        model.settings.notesApp = .antinote
+        model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.query = "#hidden"
+        #expect(model.mode == nil)
+        model.panelWillShow()
+        model.settings.setOn(false, .noteDesk)
+        model.query = "#disabled"
+        #expect(model.mode == nil)
+        model.settings.setOn(true, .noteDesk)
+        model.enter(.clipboardHistory)
+        model.query = "#covered"
+        #expect(model.mode?.kind == .clipboardHistory)
+    }
+
     @Test func theNotesShortcutOpensOverTheViewOnScreen() {
         // A desk with no store of its own, so no other app is asked for notes.
         model.settings.notesApp = .antinote
