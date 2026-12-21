@@ -104,6 +104,15 @@ nonisolated enum Translate {
         return typed
     }
 
+    /// A search that no longer holds the selection as it was typed forgets it, so the same words typed later name a language.
+    @MainActor static func forgetSelection(unless query: String) {
+        guard let selected else { return }
+        let held = "\(keyword) \(selected)"
+        if query.trimmingCharacters(in: .whitespaces) != held {
+            self.selected = nil
+        }
+    }
+
     /// "to german good morning" names its language; anything else is all text.
     static func request(from typed: String, names: [String: Locale.Language]) -> Request {
         let words = typed.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)

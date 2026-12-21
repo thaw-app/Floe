@@ -137,6 +137,10 @@ struct TranslateTests {
     @MainActor @Test func typingASelectionRemembersItAsItIsTyped() {
         #expect(Translate.typing(selection: "  to German\n customers ") == "translate to German customers")
         #expect(Translate.selected == "to German customers")
+        Translate.forgetSelection(unless: "translate to German customers")
+        #expect(Translate.selected == "to German customers", "the search still holds it")
+        Translate.forgetSelection(unless: "translate to German customer")
+        #expect(Translate.selected == nil, "typed over, and the same words typed later name a language")
     }
 
     @MainActor @Test func aSearchThatMovesOnIsNotTranslated() async throws {
