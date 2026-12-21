@@ -82,6 +82,37 @@ nonisolated enum DisplayStep: Sendable {
     }
 }
 
+/// The frames windows had before Floe moved them, for Restore Window to put one back. A window Floe moves again
+/// keeps the frame from before the first move, and one the user moved in between starts over.
+nonisolated struct WindowFrames<Window: Hashable> {
+    /// The most windows remembered, the latest moved: one closed since is never asked for again.
+    static var limit: Int {
+        64
+    }
+
+    private var kept: [Window: (before: CGRect, placed: CGRect)] = [:]
+    private var order: [Window] = []
+
+    func before(_ window: Window) -> CGRect? {
+        kept[window]?.before
+    }
+
+    mutating func moved(_ window: Window, from before: CGRect, to placed: CGRect) {
+        let earlier = kept[window].flatMap { $0.placed == before ? $0.before : nil }
+        kept[window] = (earlier ?? before, placed)
+        order.removeAll { $0 == window }
+        order.append(window)
+        if order.count > Self.limit {
+            kept[order.removeFirst()] = nil
+        }
+    }
+
+    mutating func forget(_ window: Window) {
+        kept[window] = nil
+        order.removeAll { $0 == window }
+    }
+}
+
 /// The window being tiled, as far as tiling needs it. Frames use Accessibility's coordinates: the origin
 /// is the top left of the main display and y grows downward.
 nonisolated protocol TilableWindow {
@@ -98,6 +129,7 @@ nonisolated enum WindowTiling {
         case fullScreen
         case refused
         case oneDisplay
+        case notMoved
 
         /// The line for the HUD. A window that moved says enough by moving.
         var message: String? {
@@ -107,6 +139,7 @@ nonisolated enum WindowTiling {
             case .fullScreen: String(localized: "A full-screen window can't be moved", bundle: .floe)
             case .refused: String(localized: "This window can't be moved", bundle: .floe)
             case .oneDisplay: String(localized: "There's no other display to move the window to", bundle: .floe, comment: "Shown when the user asks to move a window to another display and only one is connected.")
+            case .notMoved: String(localized: "Floe hasn't moved this window", bundle: .floe, comment: "Shown when the user asks to put a window back where it was, and Floe never tiled or moved it.")
             }
         }
     }
@@ -115,6 +148,14 @@ nonisolated enum WindowTiling {
         guard !window.isFullScreen else { return .fullScreen }
         guard let current = window.frame, let area = area(for: current, among: screens) else { return .noWindow }
         return place(window, at: tile.frame(in: area, for: current.size), from: current, in: area)
+    }
+
+    /// Puts the window back to the frame it had before Floe moved it, on the screen that holds most of that frame.
+    static func restore(_ window: some TilableWindow, to frame: CGRect?, screens: [CGRect]) -> Outcome {
+        guard !window.isFullScreen else { return .fullScreen }
+        guard let current = window.frame else { return .noWindow }
+        guard let frame, let area = area(for: frame, among: screens) else { return .notMoved }
+        return place(window, at: frame, from: current, in: area)
     }
 
     /// Moves the window to the next or previous display, wrapping around at the ends.

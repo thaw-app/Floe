@@ -45,6 +45,7 @@ these four.
 - **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
 - **Show Package Contents in an app's Actions menu** opens the folder inside the app in Finder.
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
+- **Restore Window** puts the window in front back where it was, at the size it had, before Floe tiled or moved it.
 - **Get Info in the Actions menu of a file, a folder or an app** opens Finder's info window for it.
 - **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
 - **Search Screenshots takes `name:`, `text:` and `date:`**, such as `date:yesterday text:error`, to look only in names, only in the text read, or only at a day, a week or a month.

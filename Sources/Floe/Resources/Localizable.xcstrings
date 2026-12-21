@@ -2157,6 +2157,9 @@
     "Floe has no sign-in of its own yet. For now the browser returns through raycast.com, and some extensions get their token from Raycast’s servers. This is temporary and may stop working. Floe’s own sign-in service is planned to replace it." : {
 
     },
+    "Floe hasn't moved this window" : {
+      "comment" : "Shown when the user asks to put a window back where it was, and Floe never tiled or moved it."
+    },
     "Floe holds the rates of %@." : {
       "comment" : "The placeholder is a date as the bank writes it, such as 2026-10-07."
     },
@@ -3996,6 +3999,9 @@
     },
     "Restore Original Name" : {
 
+    },
+    "Restore Window" : {
+      "comment" : "A command that puts the window in front back where it was, at the size it had, before Floe tiled or moved it."
     },
     "Result" : {
 
@@ -6060,6 +6066,9 @@
     },
     "restart, reboot" : {
       "comment" : "Words that find the Restart command, separated by commas."
+    },
+    "restore, undo tile, previous size, previous position, put back, window management" : {
+      "comment" : "Words that find the Restore Window command, separated by commas."
     },
     "return, enter, primary action, default action, actions menu, keys, keyboard shortcut, hide, show, apps, files, folders, links, open with, copy path, quick look" : {
       "comment" : "Words that find the Actions on Results setting in the settings search, separated by commas."
