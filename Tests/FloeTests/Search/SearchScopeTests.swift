@@ -19,6 +19,7 @@ private final class SlowScope: SearchScope {
     var immediate: [RootItem] = []
     /// The texts searched for, in order.
     private(set) var started: [String] = []
+    private(set) var cancelled: Set<String> = []
     private var continuations: [String: AsyncStream<[RootItem]>.Continuation] = [:]
 
     init(keyword: String = "slow") {
@@ -32,6 +33,10 @@ private final class SlowScope: SearchScope {
     func updates(for text: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
         started.append(text)
         let (stream, continuation) = AsyncStream.makeStream(of: [RootItem].self)
+        continuation.onTermination = { [weak self] reason in
+            guard case .cancelled = reason else { return }
+            Task { @MainActor in self?.cancelled.insert(text) }
+        }
         continuations[text] = continuation
         return stream
     }
@@ -360,21 +365,26 @@ struct SearchScopeTests {
         #expect(model.results.map(\.item.title) == ["fresh.pdf"])
     }
 
-    @Test func openingANotesAliasStopsThePreviousScopeBeforeTheNextTypingWindow() async {
+    @Test(arguments: ["#meeting", "%meeting"])
+    func openingAViewAliasStopsThePreviousScopeBeforeTheNextTypingWindow(_ input: String) async {
         let model = makeModel(scopes: [files])
         model.settings.notesApp = .antinote
+        model.features.screenshots.environment.search.find = { _ in [] }
         model.settings.aliases[RootItem.noteDeskKey] = "#"
+        model.settings.aliases[RootItem.screenshotSearchKey] = "%"
         model.panelWillShow()
-        defer { model.closeNoteDesk() }
+        defer { model.leaveAllModes() }
         model.query = "files inv"
+        files.send([.file(file("invoice.pdf"))], for: "inv")
+        await waitFor("the first batch") { model.results.first?.item.title == "invoice.pdf" }
         #expect(model.isAwaitingResults)
-        files.send([.file(file("late.pdf"))], for: "inv")
         model.typing.window = 60
-        model.query = "#meeting"
-        #expect(model.noteDesk?.query == "meeting")
+        model.query = input
+        #expect((model.noteDesk?.query ?? model.screenshotSearch?.query) == "meeting")
         #expect(model.activeScope == nil)
         #expect(!model.isAwaitingResults)
-        await Task.yield()
+        files.send([.file(file("late.pdf"))], for: "inv")
+        await waitFor("the file search to stop") { files.cancelled.contains("inv") }
         #expect(!model.results.contains { $0.item.title == "late.pdf" })
     }
 
