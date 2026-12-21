@@ -382,7 +382,7 @@ final nonisolated class ClipboardHistoryWorker: Sendable {
             return (made.entry, made.files.mapValues(\.count))
         }
         guard let png = storedPNG(data) else {
-            return fallbackText.flatMap { ClipboardEntry.text($0, date: capture.date, sourceApp: capture.sourceApp) }.map { ($0, [:]) }
+            return fallbackText.flatMap { ClipboardEntry.text($0, date: capture.date, sourceApp: capture.sourceApp, bundleID: capture.sourceBundleID) }.map { ($0, [:]) }
         }
         return imageEntry(png, for: capture, files: files)
     }
@@ -395,6 +395,6 @@ final nonisolated class ClipboardHistoryWorker: Sendable {
         } catch {
             return nil
         }
-        return (.image(named: name, png: png, date: capture.date, sourceApp: capture.sourceApp, file: file, fileStamp: fileStamp), [name: png.count])
+        return (.image(named: name, png: png, date: capture.date, sourceApp: capture.sourceApp, bundleID: capture.sourceBundleID, file: file, fileStamp: fileStamp), [name: png.count])
     }
 }

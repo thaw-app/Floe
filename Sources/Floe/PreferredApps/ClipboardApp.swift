@@ -172,5 +172,6 @@ extension SearchIndex {
                 comment: "Words that find the Clear clipboard history setting in the settings search, separated by commas."
             ).searchTerms
         ),
+        clipboardExcludedAppsEntry,
     ]
 }

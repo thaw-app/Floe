@@ -111,6 +111,7 @@ extension LauncherModel {
                     self?.clipboardHistory.saveAsSnippet(entry)
                 })
             }
+            actions += exclusionActions(for: entry)
         case .webAddress, .quicklink, .bookmark:
             actions += linkActions(for: item)
         default:

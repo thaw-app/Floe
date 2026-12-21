@@ -151,9 +151,10 @@ struct PreferredAppsTests {
     }
 
     @Test func theSettingsSearchFindsEveryRoleUnderPreferredApps() {
-        let entries = SearchIndex.applicationsEntries.filter { $0.section == "Preferred Apps" }.dropLast()
+        let preferred = SearchIndex.applicationsEntries.filter { $0.section == "Preferred Apps" }
+        let entries = preferred.dropLast(2)
         #expect(entries.map(\.id) == ["applications.terminalApp", "applications.editorApp", "applications.browserApp", "applications.notesApp", "applications.clipboardApp"])
-        #expect(SearchIndex.applicationsEntries.last { $0.section == "Preferred Apps" }?.id == "applications.clearClipboardHistory", "clearing sits under the clipboard's picker")
+        #expect(preferred.suffix(2).map(\.id) == ["applications.clearClipboardHistory", "applications.clipboardExcludedApps"], "clearing sits under the clipboard's picker, the excluded apps under it")
         #expect(entries.map(\.title) == AppRole.allCases.map(\.title))
         #expect(entries.map(\.descriptionText) == AppRole.allCases.map(\.detail))
     }

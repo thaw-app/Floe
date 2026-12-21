@@ -720,6 +720,9 @@
     "Add %@ to the menu bar?" : {
       "comment" : "The title of a question asked after installing an extension. The placeholder is the extension's name."
     },
+    "Add App…" : {
+
+    },
     "Add Event" : {
 
     },
@@ -1474,6 +1477,9 @@
     "Copied. Press ⌘V to paste." : {
 
     },
+    "Copies from %@ are no longer saved" : {
+      "comment" : "Shown briefly after an app was left out of the clipboard history. The placeholder is the app's name, such as Safari."
+    },
     "Copies you make show up here." : {
 
     },
@@ -1930,6 +1936,9 @@
     },
     "Event: %@" : {
       "comment" : "The title of the row that adds a calendar event. The placeholder is what the event is called, such as lunch with Ana."
+    },
+    "Excluded apps" : {
+      "comment" : "A setting: the apps whose copies the clipboard history does not save."
     },
     "Expand keywords as you type" : {
 
@@ -4632,6 +4641,9 @@
     "Status" : {
 
     },
+    "Stop Saving Copies from %@" : {
+      "comment" : "An action on a copy in the clipboard history. The placeholder is the name of the app it was copied in, such as Safari."
+    },
     "Stop Timer" : {
 
     },
@@ -5494,6 +5506,9 @@
     "What is offered under your results, and in what order." : {
 
     },
+    "What you copy while one of these apps is in front is not saved. Copies from password managers are never saved." : {
+
+    },
     "What’s New" : {
 
     },
@@ -5694,6 +5709,9 @@
     },
     "clipboard, history, clear, delete, remove, copies" : {
       "comment" : "Words that find the Clear clipboard history setting in the settings search, separated by commas."
+    },
+    "clipboard, history, exclude, ignore, disabled applications, private, password, copies" : {
+      "comment" : "Words that find the Excluded apps setting in the settings search, separated by commas."
     },
     "color, colour, eyedropper, color picker, hex" : {
       "comment" : "Words that find the Pick Color from Screen command, separated by commas."
