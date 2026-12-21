@@ -4602,6 +4602,18 @@
     "Something else is where %@ was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
+    "Sorted by date created" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of when they were made, newest first."
+    },
+    "Sorted by date modified" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of when they were last changed, newest first."
+    },
+    "Sorted by name" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of their names."
+    },
+    "Sorted by what you use" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of how much and how lately they were opened."
+    },
     "Sound (System Settings)" : {
       "comment" : "The name of a pane of System Settings.",
       "extractionState" : "extracted_with_value",

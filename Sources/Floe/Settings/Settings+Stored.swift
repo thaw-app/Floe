@@ -85,6 +85,7 @@ extension AppSettings {
         var fetchesExchangeRates: Bool?
         var focusShortcut: String?
         var definitionKeyword: String?
+        var pathSort: PathSort?
         var screenshotFolders: [String]?
         var readsScreenshotText: Bool?
         var aiSourceByExtension: [String: AISource]?
@@ -229,6 +230,7 @@ extension AppSettings {
         stored.fetchesExchangeRates = fetchesExchangeRates
         stored.focusShortcut = focusShortcut
         stored.definitionKeyword = definitionKeyword
+        stored.pathSort = pathSort
         stored.screenshotFolders = screenshotFolders
         stored.readsScreenshotText = readsScreenshotText
         stored.aiSourceByExtension = aiSourceByExtension

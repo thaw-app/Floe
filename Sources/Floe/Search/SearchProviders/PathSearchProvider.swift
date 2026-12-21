@@ -49,7 +49,8 @@ struct PathSearchProvider: SearchProvider, Sendable {
         }
     }
 
-    /// Floe's own use decides; Spotlight's, use elsewhere, only orders entries Floe used as much.
+    /// Floe's own use decides; Spotlight's, use elsewhere, only orders entries Floe used as much. In an order the
+    /// user chose, every entry ranks alike, so the listing's order stands.
     private struct Rank: Comparable {
         let used: Double
         let elsewhere: Double
@@ -60,7 +61,8 @@ struct PathSearchProvider: SearchProvider, Sendable {
     }
 
     private func score(_ entry: PathCompletion.Entry, path: String, context: SearchContext, now: Date) -> Rank {
-        Rank(used: context.frecency("file:" + path), elsewhere: entry.lastUsed.map { Ranking.frecency(count: 1, age: now.timeIntervalSince($0)) } ?? 0)
+        guard context.pathSort == .used else { return Rank(used: 0, elsewhere: 0) }
+        return Rank(used: context.frecency("file:" + path), elsewhere: entry.lastUsed.map { Ranking.frecency(count: 1, age: now.timeIntervalSince($0)) } ?? 0)
     }
 
     private func row(for entry: PathCompletion.Entry, in folder: String, shown: String) -> FileResult {

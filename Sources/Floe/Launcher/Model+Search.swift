@@ -53,6 +53,7 @@ extension LauncherModel {
         context.frecency = { [usage] in usage.frecency(of: $0, pathUses: pathUses) }
         context.picks = usage.picks(for: query)
         context.showsHiddenFiles = showsHiddenFiles
+        context.pathSort = settings.pathSort
         context.appUses = appUse.uses
         context.commands = commands
         context.scripts = catalog.searchedScripts

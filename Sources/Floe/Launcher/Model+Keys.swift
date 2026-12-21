@@ -191,6 +191,7 @@ extension LauncherModel {
         guard flags == [.command, .shift], PathCompletion.isPathShaped(query) else { return false }
         switch event.keyCode {
         case 47: toggleHiddenFiles()
+        case 1: sortPathNext()
         default: return false
         }
         return true
@@ -211,6 +212,12 @@ extension LauncherModel {
         panelHost.showHUD(showsHiddenFiles
             ? String(localized: "Showing hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path list hidden files too.")
             : String(localized: "Hiding hidden files", bundle: .floe, comment: "Shown briefly after a key made a typed path leave hidden files out again."))
+        refresh()
+    }
+
+    private func sortPathNext() {
+        settings.pathSort = settings.pathSort.next
+        panelHost.showHUD(settings.pathSort.said)
         refresh()
     }
 

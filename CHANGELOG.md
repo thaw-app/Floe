@@ -50,6 +50,7 @@ these four.
 - **⌘⇧. shows hidden files while you type a path**, and hides them again.
 - **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
 - **Search Screenshots takes `name:`, `text:` and `date:`**, such as `date:yesterday text:error`, to look only in names, only in the text read, or only at a day, a week or a month.
+- **⌘⇧S sorts the folder of a typed path** by what you use, by name, by date modified or by date created, and Floe keeps the order you chose.
 - **Duplicate in a snippet's or a quicklink's editor in Settings** starts a new one from it.
 - **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.
 - **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.

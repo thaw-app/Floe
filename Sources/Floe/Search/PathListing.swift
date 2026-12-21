@@ -36,6 +36,10 @@ final class PathListing {
     /// Whether the folder's names differ by case alone, as on a case-sensitive volume.
     private let caseSensitive: @Sendable (String) -> Bool
     private let lastUsed: @Sendable (String, [PathCompletion.Entry]) -> [String: Date]
+    /// Puts a folder's entries in an order. A test answers for the disk's dates.
+    private let order: @Sendable (PathSort, [PathCompletion.Entry], String) -> [PathCompletion.Entry]
+    /// The order the folders are listed in, taken from each search.
+    private var sort = PathSort.used
     private let area: @Sendable (String, String, Set<ProtectedArea>) -> ProtectedArea?
     private let now: () -> Date
     private(set) var answer: Answer?
@@ -80,7 +84,8 @@ final class PathListing {
             PathCompletion.lastUsed(in: folder, of: entries, read: PathCompletion.spotlightLastUsed)
         },
         area: @escaping @Sendable (String, String, Set<ProtectedArea>) -> ProtectedArea? = { path, home, allowed in ProtectedArea.area(resolving: path, home: home, allows: allowed.contains) },
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        order: @escaping @Sendable (PathSort, [PathCompletion.Entry], String) -> [PathCompletion.Entry] = { $0.ordered($1, in: $2) }
     ) {
         self.home = home
         self.asked = asked
@@ -89,6 +94,7 @@ final class PathListing {
         self.lastUsed = lastUsed
         self.area = area
         self.now = now
+        self.order = order
     }
 
     deinit {
@@ -116,6 +122,11 @@ final class PathListing {
         guard let (folder, rest) = PathCompletion.split(query, home: home(), keepingParents: true).map({ ($0.folder, $0.rest) }) else {
             cancel()
             return
+        }
+        if context.pathSort != sort {
+            // What was listed is in the order before, so every folder is listed again.
+            sort = context.pathSort
+            forget()
         }
         listings = listings.filter { now().timeIntervalSince($0.value.taken) < Self.cacheLifetime }
         if query == wanted?.query, listings[folder] != nil || tasks[folder] != nil {
@@ -153,6 +164,8 @@ final class PathListing {
         let area = area
         let asked = asked
         let home = home()
+        let sort = sort
+        let order = order
         let generation = generation
         let before = forgotten[folder]?.task
         tasks[folder] = Task { [weak self] in
@@ -177,11 +190,11 @@ final class PathListing {
                 self?.finish(folder, state: .needsAccess(found, refused: false), generation: generation)
                 return
             }
-            // Kept by name, as Finder sorts, once here: the search on each key keeps that order for a tie.
+            // Put in the chosen order once here: the search on each key keeps that order for a tie.
             let (resolved, entries, caseSensitive) = await Task.detached(executorPreference: DiskReads.shared) {
                 let resolved = Self.resolveParent(in: folder)
                 let path = resolved ?? folder
-                let entries = list(path)?.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                let entries = list(path).map { order(sort, $0, path) }
                 return (resolved, entries, entries?.isEmpty != false || caseSensitive(path))
             }.value
             self?.finish(folder, state: Self.state(for: entries, area: found), generation: generation, resolved: resolved, caseSensitive: caseSensitive)

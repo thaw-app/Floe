@@ -155,6 +155,8 @@ final class AppSettings: ObservableObject {
     @Published var focusShortcut = ""
     /// What the user calls `define`, as typed.
     @Published var definitionKeyword = WordDefinition.keyword
+    /// The order the folder of a typed path is listed in.
+    @Published var pathSort = PathSort.used
     /// Folders Search Screenshots also looks in, for apps that do not mark their screenshots for Spotlight.
     @Published var screenshotFolders: [String] = []
     /// Whether Search Screenshots reads the text in screenshots and keeps it in Floe's caches to search by.
@@ -293,6 +295,7 @@ final class AppSettings: ObservableObject {
         fetchesExchangeRates = stored.fetchesExchangeRates ?? false
         focusShortcut = stored.focusShortcut ?? ""
         definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
+        pathSort = stored.pathSort ?? .used
         screenshotFolders = stored.screenshotFolders ?? []
         readsScreenshotText = stored.readsScreenshotText ?? true
         aiSourceByExtension = stored.aiSourceByExtension ?? aiSourceByExtension

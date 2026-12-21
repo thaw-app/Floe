@@ -103,6 +103,7 @@ samples instead, including `diagnostics`, which fails on purpose to exercise the
 | ⌘↑, ⌘↓ | root | move a section at a time: down to the first row of the next section, up to the first row of this one and then of the one before |
 | ⌥⌘↑, ⌥⌘↓ | root, empty search | move the selected favorite up or down among the favorites |
 | ⌘⇧. | root, a typed path | list hidden files among the others, or leave them out again, until Floe quits |
+| ⌘⇧S | root, a typed path | list the folder in the next order: by use, by name, by date modified, by date created. Kept in the settings |
 | ↵ / ⌘↵ | extension lists | first / second action |
 | ⌘K | lists | action menu; type to search it, → and ← in and out of submenus |
 | ⌘↵, ⌘Y, ⌘⇧C, ⌘⇧F | a selected result | Show in Finder, Quick Look, Copy Path, Favorites: Floe's keys for its Actions menu rows, by kind of result, in `ActionKeys.floe(for:)`. Settings › Actions changes or clears them for apps, files, folders and links, and the keys in force come from `ActionKeys.inForce` |
