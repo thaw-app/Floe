@@ -94,6 +94,30 @@ struct ActionOptionsTests {
         #expect(differences(menu, kind: .app, roleApps: model.resolvedApps.apps) == [])
     }
 
+    @Test func aResultThatWasOpenedHasItsRankingRowListed() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-options-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let usage = UsageStore(defaults: MemoryDefaults(), later: { _, _ in })
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        let results: [(SubjectKind, RootItem)] = try [
+            (.app, .app(AppEntry(name: "Floe Options Test", url: makeApp(in: folder)))),
+            (.text, .snippet(Snippet(name: "Sign-off", keyword: "sig", text: "Best"))),
+        ]
+        for (kind, item) in results {
+            #expect(!model.floeActions(for: item).contains { $0?.id == .resetRanking }, "nothing to reset before it was opened")
+            usage.recordUse(of: item.id)
+            let menu = model.floeActions(for: item)
+            #expect(menu.last??.id == .resetRanking, "\(kind.title)")
+            #expect(differences(menu, kind: kind, roleApps: model.resolvedApps.apps) == [], "\(kind.title)")
+        }
+        // A copied text is gone from the search next time, so it has no ranking, and one with formatting has a paste without it.
+        let formatted = RootItem.clipboardEntry(ClipboardEntry(id: UUID(), kind: .text, text: "hello", date: .now, pinned: false, formats: ["public.rtf": "hello.rtf"]))
+        usage.recordUse(of: formatted.id)
+        let menu = model.floeActions(for: formatted)
+        #expect(menu.compactMap { $0?.id } == [.copy])
+        #expect(differences(menu, kind: .text, roleApps: model.resolvedApps.apps) == [])
+    }
+
     @Test func anAppFoundAsAFileHasItsRowsListed() throws {
         // Typing an app's path, or searching files, finds it as a file: it is an app, with a file's menu.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-options-\(UUID().uuidString)")
@@ -178,8 +202,8 @@ struct ActionOptionsTests {
 
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
-            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile,
-            .copyBundleIdentifier, .moveToTrash, .toggleFavorite, .hideFromSearch,
+            .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath,
+            .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .toggleFavorite, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
         #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .copyPath, .copyName, .copyFile, .moveToTrash])
@@ -189,7 +213,7 @@ struct ActionOptionsTests {
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)
         #expect(Set(submenus.map(\.id)) == [.openWith], "Open With is the one submenu")
         #expect(!ActionOption.rows(for: .file, roleApps: []).contains { $0.id == .openIn(.editor) }, "a role without an app has no row, as in the menu")
-        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .hideFromSearch])
+        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.copy, .toggleFavorite, .hideFromSearch, .resetRanking])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])
     }
 

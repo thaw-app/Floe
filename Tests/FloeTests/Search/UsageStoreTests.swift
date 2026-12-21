@@ -131,6 +131,42 @@ struct UsageStorePickTests {
         #expect(store.picks(for: "s").isEmpty)
     }
 
+    @Test func forgettingARowForgetsItsUsesAndItsPicksAndLeavesTheOthers() throws {
+        let store = store()
+        store.recordUse(of: "app:safari")
+        store.recordUse(of: "app:slack")
+        store.recordPick(of: "app:safari", for: "s")
+        store.recordPick(of: "app:slack", for: "s")
+        store.recordPick(of: "app:safari", for: "saf")
+
+        store.forget("app:safari")
+        #expect(store.frecency(of: "app:safari") == 0)
+        #expect(store.frecency(of: "app:slack") > 0)
+        #expect(store.picks(for: "s") == ["app:slack": 1])
+        #expect(store.picks(for: "saf").isEmpty)
+        #expect((scratch.defaults.object(forKey: "picks") as? [String: Any])?.keys.sorted() == ["s"], "a search with no pick left is dropped")
+        // Written at once, so another store on the same defaults, as Settings is, reads it gone.
+        #expect(self.store().records.keys.sorted() == ["app:slack"])
+        let stored = try #require(scratch.defaults.object(forKey: "picks"))
+        #expect(PropertyListSerialization.propertyList(stored, isValidFor: .binary))
+    }
+
+    @Test func forgettingARowForgetsItsUseAsATypedPathsCompletion() {
+        let store = store()
+        store.recordPathUse(of: "file:/Users/me/Notes")
+        store.recordPathUse(of: "file:/Users/me/Plans")
+        store.forget("file:/Users/me/Notes")
+        #expect(store.frecency(of: "file:/Users/me/Notes", pathUses: store.pathUses) == 0)
+        #expect(store.pathUses.keys.sorted() == ["file:/Users/me/Plans"])
+    }
+
+    @Test func forgettingARowThatWasNeverPickedWritesNoPicks() {
+        let store = store()
+        store.recordUse(of: "app:safari")
+        store.forget("app:safari")
+        #expect(scratch.defaults.object(forKey: "picks") == nil)
+    }
+
     @Test func theSearchesUsedLongestAgoGiveWayPastTheLimit() {
         var time: TimeInterval = 0
         let store = UsageStore(defaults: scratch.defaults, now: { Date(timeIntervalSince1970: time) }, later: { _, _ in })

@@ -26,6 +26,16 @@ extension ActionOption {
             + scripts.acting(on: kind).map { ActionOption(id: $0.actionID, title: $0.title) }
     }
 
+    /// The rows of a result that is there every time, which end its menu: its alias, its place among the
+    /// favorites, and whether the search shows and ranks it. Only an app has a hotkey among these kinds.
+    private static func keptRows(for kind: SubjectKind) -> [ActionOption] {
+        [
+            ActionOption(id: .toggleFavorite, title: String(localized: "Add to or Remove from Favorites", bundle: .floe, comment: "An action on an app, as Settings lists it. The Actions menu shows Add to Favorites or Remove from Favorites, whichever the app needs.")),
+            ActionOption(id: .hideFromSearch, title: String(localized: "Hide from Search", bundle: .floe)),
+            ActionOption(id: .resetRanking, title: String(localized: "Reset Ranking", bundle: .floe, comment: "An action on a search result: forget how often it was opened, so the search ranks it as new.")),
+        ]
+    }
+
     private static func floeRows(for kind: SubjectKind, roleApps: [RoleApp]) -> [ActionOption] {
         let openWith = ActionOption(id: .openWith, title: String(localized: "Open With", bundle: .floe, comment: "The title of a submenu that lists apps."), isSubmenu: true)
         let roles = roleApps.map { entry in
@@ -39,8 +49,6 @@ extension ActionOption {
         ]
         let copyFile = ActionOption(id: .copyFile, title: String(localized: "Copy File", bundle: .floe))
         let trash = ActionOption(id: .moveToTrash, title: String(localized: "Move to Trash…", bundle: .floe))
-        let favorite = ActionOption(id: .toggleFavorite, title: String(localized: "Add to or Remove from Favorites", bundle: .floe, comment: "An action on an app, as Settings lists it. The Actions menu shows Add to Favorites or Remove from Favorites, whichever the app needs."))
-        let hideFromSearch = ActionOption(id: .hideFromSearch, title: String(localized: "Hide from Search", bundle: .floe))
         switch kind {
         case .app:
             // An app found as a file, such as by its path, has a file's menu, so its rows are an app's too.
@@ -54,16 +62,14 @@ extension ActionOption {
                 copyFile,
                 ActionOption(id: .copyBundleIdentifier, title: String(localized: "Copy Bundle Identifier", bundle: .floe)),
                 trash,
-                favorite,
-                hideFromSearch,
-            ]
+            ] + keptRows(for: kind)
         case .file, .folder:
             return [openWith] + roles + [showInFinder, quickLook] + copies + [copyFile, trash]
         case .url:
             return [openWith, ActionOption(id: .copyAddress, title: String(localized: "Copy Address", bundle: .floe))]
         case .text:
             // A clipboard entry has Copy; a snippet keeps its place in the search, so it has the favorite and hide rows.
-            return [ActionOption(id: .copy, title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard.")), favorite, hideFromSearch]
+            return [ActionOption(id: .copy, title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."))] + keptRows(for: kind)
         }
     }
 }

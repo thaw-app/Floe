@@ -62,6 +62,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let copyNumber = ActionID(floe: "copyNumber")
     static let copyCalculation = ActionID(floe: "copyCalculation")
     static let answerToSearch = ActionID(floe: "answerToSearch")
+    static let resetRanking = ActionID(floe: "resetRanking")
     /// The Open With submenu itself.
     static let openWith = ActionID(floe: "openWith")
 

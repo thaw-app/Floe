@@ -40,6 +40,7 @@ these four.
 - **`5pm ldn in sf` takes a time of day from one place to another**, and `time in 4 hours` and `time diff paris` answer too.
 - **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings › Privacy.
 - **Results you pick come first next time:** a result you open a few times from the same letters leads them, such as Safari for `s`, unless Remember searches is off in Settings › Privacy.
+- **Reset Ranking in a result's Actions menu** clears how often you opened it, so the search ranks it as new.
 
 ### Changed
 

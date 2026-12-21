@@ -3913,6 +3913,12 @@
     "Report a Bug" : {
 
     },
+    "Reset Ranking" : {
+      "comment" : "An action on a search result: forget how often it was opened, so the search ranks it as new."
+    },
+    "Reset the ranking of %@" : {
+      "comment" : "Shown briefly after the search forgot how often a result was opened. The placeholder is the result's name, such as Safari."
+    },
     "Resistance" : {
       "comment" : "A kind of unit, named in a calculator error."
     },

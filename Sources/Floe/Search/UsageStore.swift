@@ -91,6 +91,28 @@ final class UsageStore {
         defaults.removeObject(forKey: Self.picksKey)
     }
 
+    /// Forgets how much a row was used: its uses, as a typed path's completion too, and its picks from every search.
+    /// The search then ranks it as a row never opened. What macOS knows of an app's use is not Floe's to forget.
+    func forget(_ id: String) {
+        records[id] = nil
+        flush()
+        var paths = pathUses
+        if paths.removeValue(forKey: id) != nil {
+            write(paths)
+        }
+        var picks = storedPicks
+        var picked = false
+        for (search, entry) in picks {
+            var counts = Self.counts(in: entry)
+            guard counts.removeValue(forKey: id) != nil else { continue }
+            picked = true
+            picks[search] = counts.isEmpty ? nil : [Self.pickCounts: counts, Self.pickDate: (entry as? [String: Any])?[Self.pickDate] ?? now()]
+        }
+        if picked {
+            defaults.set(picks, forKey: Self.picksKey)
+        }
+    }
+
     private var storedPicks: [String: Any] {
         defaults.object(forKey: Self.picksKey) as? [String: Any] ?? [:]
     }
@@ -128,7 +150,11 @@ final class UsageStore {
         if uses.count > Self.pathUseLimit {
             uses = Dictionary(uniqueKeysWithValues: uses.sorted { $0.value.lastUsed > $1.value.lastUsed }.prefix(Self.pathUseLimit).map { ($0.key, $0.value) })
         }
-        if let data = try? JSONEncoder().encode(uses) {
+        write(uses)
+    }
+
+    private func write(_ pathUses: [String: Record]) {
+        if let data = try? JSONEncoder().encode(pathUses) {
             defaults.set(data, forKey: Self.pathUsesKey)
         }
     }

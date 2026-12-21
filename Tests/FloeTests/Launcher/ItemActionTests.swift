@@ -240,6 +240,30 @@ struct ItemActionTests {
         #expect(usage.picks(for: "tide").isEmpty, "nothing is kept once it is switched off")
     }
 
+    @Test func resettingAResultsRankingForgetsItsUseAndItsPicksAndTakesTheRowAway() throws {
+        let usage = UsageStore(defaults: scratchDefaults(), later: { _, _ in })
+        let safari = Fixture.app("Safari")
+        let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
+
+        usage.recordUse(of: safari.id)
+        usage.recordPick(of: safari.id, for: "s")
+        #expect(titles(model.rootActions(for: safari)).suffix(3) == ["Add to Favorites", "Hide from Search", "Reset Ranking"])
+        let calculation = RootItem.calculator(expression: "2+2", result: "4")
+        usage.recordUse(of: calculation.id)
+        #expect(!titles(model.rootActions(for: calculation)).contains("Reset Ranking"), "a row that is gone next time is not ranked by its use")
+
+        try #require(model.rootActions(for: safari).last??.id == .resetRanking)
+        model.rootActions(for: safari).last??.run()
+        #expect(usage.frecency(of: safari.id) == 0)
+        #expect(usage.picks(for: "s").isEmpty)
+        #expect(usage.frecency(of: calculation.id) > 0, "another result keeps its own")
+        #expect(said == ["Reset the ranking of Safari"])
+        #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
+    }
+
     @Test func theRowThatSearchesFilesForTheTextIsRememberedAsASearchAndNotAsAPick() {
         let usage = UsageStore(defaults: scratchDefaults())
         let model = LauncherModel(settings: AppSettings(defaults: scratchDefaults()), usage: usage, snapshot: CatalogSnapshot(apps: [], commands: []))
@@ -328,7 +352,7 @@ struct ActionIDTests {
             .copyAddress: "floe:copyAddress", .copy: "floe:copy", .hide: "floe:hide", .quit: "floe:quit",
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",
             .toggleFavorite: "floe:toggleFavorite", .hideFromSearch: "floe:hideFromSearch", .openWith: "floe:openWith",
-            .openIn(.terminal): "floe:openIn/terminal",
+            .openIn(.terminal): "floe:openIn/terminal", .resetRanking: "floe:resetRanking",
         ]
         for (id, name) in names {
             #expect(id.rawValue == name)

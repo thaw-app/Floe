@@ -120,7 +120,23 @@ extension LauncherModel {
                 self?.hideFromSearch(item)
             })
         }
-        return actions
+        return actions + rankingActions(for: item)
+    }
+
+    /// Only a result that is there every time, and was opened, has a ranking of its own to lose: the search weighs
+    /// no other row by how often it was opened from here.
+    private func rankingActions(for item: RootItem) -> [ItemAction?] {
+        guard Self.keepsItsPlace(item), usage.records[item.id] != nil else { return [] }
+        let reset = ItemAction(title: String(localized: "Reset Ranking", bundle: .floe, comment: "An action on a search result: forget how often it was opened, so the search ranks it as new."), symbol: "arrow.counterclockwise", id: .resetRanking) { [weak self] in
+            self?.resetRanking(of: item)
+        }
+        return [reset]
+    }
+
+    func resetRanking(of item: RootItem) {
+        usage.forget(item.id)
+        panelHost.showHUD(String(localized: "Reset the ranking of \(item.title)", bundle: .floe, comment: "Shown briefly after the search forgot how often a result was opened. The placeholder is the result's name, such as Safari."))
+        refresh()
     }
 
     /// Keeps the search that just opened something, and the row it opened when one is named, unless the user
