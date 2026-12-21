@@ -759,6 +759,9 @@
     "Add an event when you type event and a sentence." : {
       "comment" : "The second occurrence of event is a command the user types and stays in English."
     },
+    "Add to Fallbacks" : {
+
+    },
     "Add to Favorites" : {
 
     },
@@ -776,6 +779,9 @@
     },
     "Added the reminder %@" : {
       "comment" : "The placeholder is what the reminder is about, such as call mom."
+    },
+    "Added to Fallbacks" : {
+
     },
     "Added to Favorites" : {
 
@@ -2943,10 +2949,16 @@
     "Move Down" : {
 
     },
+    "Move Down in Fallbacks" : {
+
+    },
     "Move Down in Favorites" : {
 
     },
     "Move Up" : {
+
+    },
+    "Move Up in Fallbacks" : {
 
     },
     "Move Up in Favorites" : {
@@ -3880,6 +3892,9 @@
     "Remove folder" : {
 
     },
+    "Remove from Fallbacks" : {
+
+    },
     "Remove from Favorites" : {
 
     },
@@ -3893,6 +3908,9 @@
 
     },
     "Remove “%@”?" : {
+
+    },
+    "Removed from Fallbacks" : {
 
     },
     "Removed from Favorites" : {

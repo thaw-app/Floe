@@ -119,7 +119,8 @@ extension LauncherModel {
                 self?.hideFromSearch(item)
             })
         }
-        return actions + rankingActions(for: item)
+        let fallbacks = fallbackActions(for: item)
+        return actions + (fallbacks.isEmpty ? [] : [nil] + fallbacks) + rankingActions(for: item)
     }
 
     /// Only a result that is there every time, and was opened, has a ranking of its own to lose: the search weighs

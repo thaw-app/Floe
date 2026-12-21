@@ -410,12 +410,12 @@ struct BrowserTests {
         let google = Quicklink(name: "Google", keyword: "g", url: "https://www.google.com/search?q={query}", isFallback: true)
         let maps = Quicklink(name: "Apple Maps", keyword: "maps", url: "maps://?q={query}")
         let web = model.rootActions(for: .quicklink(google, queryText: "swift", fallback: true, keywordSearch: false))
-        #expect(titles(web) == ["Open", "Open With"])
+        #expect(titles(web) == ["Open", "Open With", "-", "Add to Fallbacks"], "a link that searches can be a fallback")
         #expect(web[1]?.children.map(\.title) == ["Arc", "Zen"])
         web[1]?.children.first?.run()
         #expect(opened.links == ["https://www.google.com/search?q=swift"])
         #expect(opened.apps == [Fake.arc])
-        #expect(titles(model.rootActions(for: .quicklink(maps, queryText: "coffee", fallback: false, keywordSearch: true))) == ["Open"])
+        #expect(titles(model.rootActions(for: .quicklink(maps, queryText: "coffee", fallback: false, keywordSearch: true))) == ["Open", "-", "Add to Fallbacks"])
     }
 
     // MARK: Settings

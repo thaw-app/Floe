@@ -87,7 +87,7 @@ struct ItemActionTests {
     @Test func aResultThatIsGoneNextTimeHasNoFavoriteToggle() {
         let model = makeModel()
         #expect(titles(model.rootActions(for: .calculator(expression: "2+2", result: "4"))) == ["Copy to Clipboard", "Paste Answer", "Copy Calculation", "-", "Put Answer in Search Field", "Show History"])
-        #expect(titles(model.rootActions(for: .searchFiles("notes"))) == ["Open"])
+        #expect(titles(model.rootActions(for: .searchFiles("notes"))) == ["Open", "-", "Remove from Fallbacks"], "a fallback is managed from its row")
         #expect(titles(model.rootActions(for: .system(.toggleMute))).suffix(2) == ["Add to Favorites", "Hide from Search"])
     }
 
@@ -262,6 +262,40 @@ struct ItemActionTests {
         #expect(usage.frecency(of: calculation.id) > 0, "another result keeps its own")
         #expect(said == ["Reset the ranking of Safari"])
         #expect(!titles(model.rootActions(for: safari)).contains("Reset Ranking"))
+    }
+
+    @Test func aFallbackIsMovedRemovedAndAddedFromItsActionsMenu() throws {
+        let translate = Fixture.command("translate", extension: "lingo", arguments: [Fixture.field("text", type: "text", required: true)])
+        let plain = Fixture.command("plain", extension: "lingo")
+        let model = LauncherModel(
+            settings: AppSettings(defaults: scratchDefaults()), usage: UsageStore(defaults: scratchDefaults(), later: { _, _ in }),
+            snapshot: CatalogSnapshot(apps: [], commands: [translate, plain])
+        )
+        var said: [String] = []
+        model.panelHost.showHUD = { said.append($0) }
+        model.settings.fallbacks = ["search-files", "command:" + translate.id]
+        model.query = "hola"
+        let fallbacks = { model.results.filter { $0.section == FallbackSearchProvider.section }.map(\.item) }
+        let managing = { (item: RootItem) in self.titles(model.rootActions(for: item)).filter { $0.hasSuffix("Fallbacks") } }
+        #expect(fallbacks().map(\.id) == ["files-for:hola", "fallback-command:" + translate.id])
+        #expect(managing(fallbacks()[0]) == ["Move Down in Fallbacks", "Remove from Fallbacks"])
+        #expect(managing(fallbacks()[1]) == ["Move Up in Fallbacks", "Remove from Fallbacks"])
+        #expect(managing(.command(translate)) == ["Remove from Fallbacks"], "its own row is not among the fallbacks, so it has no place to move from")
+        #expect(managing(.command(plain)).isEmpty, "a command that takes no text is added on the Fallbacks page")
+        #expect(managing(Fixture.app("Safari")).isEmpty)
+        #expect(managing(.shell(ShellRow(text: "ls", origin: .typed), terminal: nil)).isEmpty, "a command line typed as one is not the fallback's row")
+
+        let last = fallbacks()[1]
+        model.moveFallback(.command(translate.id), by: -1, keeping: last)
+        #expect(model.settings.fallbacks == ["command:" + translate.id, "search-files"])
+        #expect(model.selectedRootItem?.id == last.id, "the selection stays on the row that moved")
+
+        model.rootActions(for: last).first { $0?.title == "Remove from Fallbacks" }??.run()
+        #expect(model.settings.fallbacks == ["search-files"])
+        #expect(managing(.command(translate)) == ["Add to Fallbacks"])
+        model.rootActions(for: .command(translate)).first { $0?.title == "Add to Fallbacks" }??.run()
+        #expect(model.settings.fallbacks == ["search-files", "command:" + translate.id])
+        #expect(said == ["Removed from Fallbacks", "Added to Fallbacks"])
     }
 
     @Test func aResultsAliasAndHotkeyAreSetInAFormOverThePanel() throws {
