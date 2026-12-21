@@ -17,6 +17,18 @@ struct RootResult: Identifiable {
     }
 }
 
+extension [RootResult] {
+    /// Where Command with an arrow takes the selection: down to the first row of the next section, up to the first
+    /// row of this one, and from there to the first of the one before. With no section that way, the end of the list.
+    func sectionJump(from index: Int, down: Bool) -> Int {
+        let starts = indices.filter { $0 == 0 || self[$0].section != self[$0 - 1].section }
+        if down {
+            return starts.first { $0 > index } ?? Swift.max(0, count - 1)
+        }
+        return starts.last { $0 < index } ?? 0
+    }
+}
+
 enum RootItem: Identifiable {
     case app(AppEntry)
     case command(ExtensionCommand)

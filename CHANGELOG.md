@@ -41,6 +41,7 @@ these four.
 - **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings › Privacy.
 - **Results you pick come first next time:** a result you open a few times from the same letters leads them, such as Safari for `s`, unless Remember searches is off in Settings › Privacy.
 - **Reset Ranking in a result's Actions menu** clears how often you opened it, so the search ranks it as new.
+- **⌘↑ and ⌘↓ move through the search a section at a time.**
 
 ### Changed
 

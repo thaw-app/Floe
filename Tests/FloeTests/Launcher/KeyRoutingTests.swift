@@ -145,6 +145,41 @@ struct KeyRoutingTests {
         #expect(model.selection == 1)
     }
 
+    @Test(arguments: [
+        (0, true, 2), (1, true, 2), (2, true, 3), (3, true, 5), (5, true, 5),
+        (5, false, 3), (4, false, 3), (3, false, 2), (1, false, 0), (0, false, 0),
+    ])
+    func aSectionJumpLandsOnTheFirstRowOfASection(from: Int, down: Bool, to: Int) {
+        let sections: [String?] = ["A", "A", "B", nil, nil, "C"]
+        let rows = sections.map { RootResult(item: .fileSearch, section: $0) }
+        #expect(rows.sectionJump(from: from, down: down) == to)
+        #expect([RootResult]().sectionJump(from: 0, down: down) == 0)
+    }
+
+    @Test func commandWithAnArrowGoesASectionAtATime() throws {
+        // Nothing was used here, so the list has no suggestions between the favorites and the commands.
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        let commands = model.results.map(\.item)
+        #expect(commands.count > 3)
+        model.toggleFavorite(commands[1])
+        model.toggleFavorite(commands[2])
+        model.refresh()
+        #expect(model.results.prefix(3).map(\.section) == ["Favorites", "Favorites", "Commands"])
+        let last = model.results.count - 1
+
+        model.selection = 0
+        #expect(model.handleKey(try key(125, "\u{F701}", .command)))
+        #expect(model.selection == 2, "the first command")
+        #expect(model.handleKey(try key(125, "\u{F701}", .command)))
+        #expect(model.selection == last, "with no section below, the end of the list")
+        #expect(model.handleKey(try key(126, "\u{F700}", .command)))
+        #expect(model.selection == 2, "the top of its own section first")
+        #expect(model.handleKey(try key(126, "\u{F700}", .command)))
+        #expect(model.selection == 0)
+        #expect(model.handleKey(try key(125, "\u{F701}")))
+        #expect(model.selection == 1, "an arrow alone still goes a row at a time")
+    }
+
     @Test func theArrowsCanBeSwitchedOff() throws {
         model.settings.panelKeys.set(KeyCombination(key: .j, modifiers: .control), for: .selectNext)
         model.settings.panelKeys.set(KeyCombination(key: .k, modifiers: .control), for: .selectPrevious)
@@ -152,5 +187,7 @@ struct KeyRoutingTests {
         model.selection = 0
         _ = model.handleKey(try key(125, "\u{F701}"))
         #expect(model.selection == 0)
+        _ = model.handleKey(try key(125, "\u{F701}", .command))
+        #expect(model.selection == 0, "and so is Command with one")
     }
 }

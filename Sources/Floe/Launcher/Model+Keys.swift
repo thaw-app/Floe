@@ -158,13 +158,8 @@ extension LauncherModel {
             return true
         }
         if let delta = settings.panelKeyMap.navigationDelta(for: event) {
-            // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
-            typing.browsed()
-            let before = selection
-            selection = max(0, min(selection + delta, results.count - 1))
-            if selection != before, results.indices.contains(selection) {
-                Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
-            }
+            // Command with an arrow goes a section at a time.
+            moveSelection(by: delta, aSection: flags == .command && [125, 126].contains(event.keyCode))
             return true
         }
         switch event.keyCode {
@@ -179,6 +174,16 @@ extension LauncherModel {
         default: return false
         }
         return true
+    }
+
+    private func moveSelection(by delta: Int, aSection: Bool) {
+        // Browsing is known before the selection moves, so a first row kept with Up holds its place too.
+        typing.browsed()
+        let before = selection
+        selection = aSection ? results.sectionJump(from: selection, down: delta > 0) : max(0, min(selection + delta, results.count - 1))
+        if selection != before, results.indices.contains(selection) {
+            Spoken.row(results[selection].item.title, results[selection].item.rowLabel)
+        }
     }
 
     /// Return on the selected result. With Command an emoji is copied, not pasted, and a shell command opens in a terminal.
