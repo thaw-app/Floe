@@ -8,6 +8,8 @@
 // Node's fetch takes certificate and proxy settings from an agent or an undici dispatcher; Bun's takes them as
 // tls and proxy, and ignores the others. Self-hosted servers with their own certificate, and proxies, need them.
 
+import { brokerTokenURL } from "../broker";
+
 type TLS = { rejectUnauthorized?: boolean; ca?: unknown; cert?: unknown; key?: unknown; checkServerIdentity?: unknown };
 type Settings = { tls?: TLS; proxy?: string };
 type Init = RequestInit & { agent?: unknown; dispatcher?: object; tls?: TLS; proxy?: string };
@@ -78,7 +80,18 @@ function isFormData(body: unknown): body is { getBoundary(): string; getBuffer()
   return typeof body === "object" && body !== null && typeof (body as { getBoundary?: unknown }).getBoundary === "function" && typeof (body as { getBuffer?: unknown }).getBuffer === "function";
 }
 
+// A request for tokens addressed to Raycast's sign-in service goes to Floe's, when the app names one.
+function viaBroker(input: unknown): unknown {
+  const address = addressOf(input);
+  const token = address === undefined ? undefined : brokerTokenURL(address);
+  if (token === undefined) return input;
+  return input instanceof Request ? new Request(token, input) : token;
+}
+
 export function withNodeOptions<F extends (input: never, init?: never) => Promise<unknown>>(fetch: F): F {
-  const wrapped = (input: unknown, init?: Init) => fetch(input as never, bunInit(input, init) as never);
+  const wrapped = (input: unknown, init?: Init) => {
+    const target = viaBroker(input);
+    return fetch(target as never, bunInit(target, init) as never);
+  };
   return Object.assign(wrapped, fetch) as unknown as F;
 }

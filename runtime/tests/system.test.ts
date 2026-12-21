@@ -1029,6 +1029,48 @@ describe("OAuth with sign-in on", () => {
     await expect(authorized).resolves.toEqual({ authorizationCode: "abc" });
   });
 
+  test("a sign-in addressed to Raycast's service opens Floe's for the providers it serves, and its return is read the same", async () => {
+    process.env.FLOE_OAUTH_BROKER = "http://localhost:3000/";
+    try {
+      for (const provider of ["github", "linear", "notion"]) {
+        const client = new api.OAuth.PKCEClient(clientOptions);
+        const request = await client.authorizationRequest({ endpoint: `https://${provider}.oauth.raycast.com/authorize`, clientId: "c", scope: "s" });
+        const authorized = client.authorize(request);
+        const ask = sent("request").at(-1);
+        const opened = new URL(ask.params.url);
+        expect(`${opened.origin}${opened.pathname}`).toBe(`http://localhost:3000/floe/oauth/${provider}/authorize`);
+        expect(Object.fromEntries(opened.searchParams)).toEqual({ state: request.state, code_challenge: request.codeChallenge });
+        expect(ask.params.state).toBe(request.state);
+        handleReply({ id: ask.id, result: { url: `floe://oauth/callback?code=granted&state=${request.state}` } });
+        expect(await authorized).toEqual({ authorizationCode: "granted" });
+      }
+    } finally {
+      delete process.env.FLOE_OAUTH_BROKER;
+    }
+  });
+
+  test("a sign-in is opened as it was written for any other provider, and for every one while no service is named", async () => {
+    const opens = async (endpoint: string) => {
+      const client = new api.OAuth.PKCEClient(clientOptions);
+      const request = await client.authorizationRequest({ endpoint, clientId: "c", scope: "s" });
+      const authorized = client.authorize(request);
+      const ask = sent("request").at(-1);
+      handleReply({ id: ask.id, result: { url: `floe://oauth?code=abc&state=${request.state}` } });
+      await authorized;
+      return [ask.params.url, request.toURL()];
+    };
+    delete process.env.FLOE_OAUTH_BROKER;
+    const [unnamed, written] = await opens("https://github.oauth.raycast.com/authorize");
+    expect(unnamed).toBe(written);
+    process.env.FLOE_OAUTH_BROKER = "http://localhost:3000";
+    try {
+      const [other, asWritten] = await opens("https://slack.oauth.raycast.com/authorize");
+      expect(other).toBe(asWritten);
+    } finally {
+      delete process.env.FLOE_OAUTH_BROKER;
+    }
+  });
+
   test("getTokens answers undefined without stored tokens and a TokenSet with them", async () => {
     const client = new api.OAuth.PKCEClient(clientOptions);
     const missing = client.getTokens();
