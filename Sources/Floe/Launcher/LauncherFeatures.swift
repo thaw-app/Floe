@@ -201,6 +201,7 @@ final class LauncherFeatures {
         system.controlMusic = { [music] in _ = music.controlMusic($0) }
         screenshots.host = model?.modeHost { /* The panel is not shown. */ } ?? ModeHost()
         system.pasteLatestScreenshot = { [screenshots] in screenshots.pasteLatest() }
+        system.translateSelection = { Task { await model?.translateSelection() } }
         notes.host = host
         notes.openFloatingNote = { model?.openFloatingNote() }
         found.host = host
@@ -248,7 +249,7 @@ final class LauncherFeatures {
                 paths.opened(item)
                 guard !item.isScopeResult else { return }
                 model?.usage.recordUse(of: item.id)
-                model?.rememberQuery()
+                model?.rememberQuery(opening: item.id)
             },
             // Hide is on offer only while an app runs and is in sight, and Quit, Restart and Force Quit while it runs.
             // The Favorites row is named after what it will do, and an Open in row after the app chosen for its role.

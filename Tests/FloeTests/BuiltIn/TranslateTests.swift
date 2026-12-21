@@ -43,6 +43,13 @@ struct TranslateTests {
         #expect(names["klingon"] == nil)
     }
 
+    @Test func aSelectedTextIsTypedOnOneLineAndNoLongerThanAPage() {
+        #expect(Translate.typed(for: "  Hola\n\n  mundo \r\n") == "translate Hola mundo")
+        let long = Translate.typed(for: String(repeating: "palabra ", count: 1000))
+        #expect(long.count == "translate ".count + Translate.longestTyped)
+        #expect(Translate.typed(for: "") == "translate ")
+    }
+
     @Test func aLanguageIsNamedOnlyByToAndAWordThatIsOne() {
         let names = Translate.names(of: [Self.german, Self.spanish], locale: englishLocale)
         #expect(Translate.request(from: "to german good morning", names: names) == .init(text: "good morning", target: Self.german))
@@ -110,6 +117,30 @@ struct TranslateTests {
         let done = try #require(try await rows("hola").first)
         #expect(FoundRows().returnTitle(for: done) == "Copy to Clipboard")
         #expect(done.kind == "Apple Translation")
+    }
+
+    @MainActor @Test func aSelectionOrTheClipboardIsAllTextWhateverItsFirstWords() async throws {
+        let asked = CallLog()
+        let selected = "to german clientes"
+        let scope = TranslateSearchScope(engine: engine(asked: asked), clipboard: { "to german proveedores" }, selected: { selected }, pause: .zero)
+        func sent(_ text: String) async throws -> String? {
+            for await _ in try #require(scope.updates(for: text, context: SearchContext(query: "translate " + text))) {}
+            return asked.all.last?.split(separator: ": ").last.map(String.init)
+        }
+        #expect(try await sent(selected) == "to german clientes")
+        #expect(try await sent("") == "to german proveedores")
+        let before = asked.all.count
+        _ = try await sent("to german clientes y más")
+        #expect(asked.all.count == before, "typed over, it names German, which is not downloaded")
+    }
+
+    @MainActor @Test func typingASelectionRemembersItAsItIsTyped() {
+        #expect(Translate.typing(selection: "  to German\n customers ") == "translate to German customers")
+        #expect(Translate.selected == "to German customers")
+        Translate.forgetSelection(unless: "translate to German customers")
+        #expect(Translate.selected == "to German customers", "the search still holds it")
+        Translate.forgetSelection(unless: "translate to German customer")
+        #expect(Translate.selected == nil, "typed over, and the same words typed later name a language")
     }
 
     @MainActor @Test func aSearchThatMovesOnIsNotTranslated() async throws {

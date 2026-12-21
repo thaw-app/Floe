@@ -37,6 +37,16 @@ struct QuicklinkURLTests {
         #expect(!Quicklink(name: "Link", keyword: "l", url: "https://example.com/?q={query}").fillsOnOpening)
     }
 
+    @Test func aDuplicateIsANewLinkWithNoKeywordThatIsNoFallback() {
+        let link = Quicklink(name: "Search GitHub", keyword: "gh", url: "https://github.com/search?q={query}", isFallback: true, symbol: "magnifyingglass")
+        let copy = link.duplicate()
+        #expect(copy.id != link.id)
+        #expect(copy.name == "Search GitHub copy")
+        #expect(copy.url == link.url && copy.symbol == link.symbol && copy.openWith == link.openWith)
+        #expect(copy.keyword.isEmpty, "two links cannot share a keyword")
+        #expect(!copy.isFallback)
+    }
+
     @Test func aLinkWithoutThePlaceholderOpensAsItIs() {
         #expect(link("https://example.com/?a=1&b=2", "ignored") == "https://example.com/?a=1&b=2")
     }

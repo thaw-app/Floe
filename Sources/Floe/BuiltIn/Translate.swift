@@ -85,6 +85,34 @@ nonisolated enum Translate {
         return names
     }
 
+    /// The most of a text that is typed for it: about a page, so the search is not held up by a whole document.
+    static let longestTyped = 2000
+
+    /// A text as the search takes it after the keyword: on one line, as the search field holds one.
+    static func typed(for text: String) -> String {
+        let line = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+        return keyword + " " + line.prefix(longestTyped)
+    }
+
+    /// The selection as Translate Selection typed it. While the search still holds it, none of it names a language.
+    @MainActor static var selected: String?
+
+    /// Types a selection after the keyword and remembers it as text that is all to be translated.
+    @MainActor static func typing(selection: String) -> String {
+        let typed = typed(for: selection)
+        selected = String(typed.dropFirst(keyword.count + 1)).trimmingCharacters(in: .whitespaces)
+        return typed
+    }
+
+    /// A search that no longer holds the selection as it was typed forgets it, so the same words typed later name a language.
+    @MainActor static func forgetSelection(unless query: String) {
+        guard let selected else { return }
+        let held = "\(keyword) \(selected)"
+        if query.trimmingCharacters(in: .whitespaces) != held {
+            self.selected = nil
+        }
+    }
+
     /// "to german good morning" names its language; anything else is all text.
     static func request(from typed: String, names: [String: Locale.Language]) -> Request {
         let words = typed.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)
@@ -99,9 +127,10 @@ nonisolated enum Translate {
         preferred.map { Locale.Language(identifier: $0) }.first { plain($0) != plain(source) }
     }
 
-    static func outcome(for typed: String, engine: Engine = .apple, preferred: [String] = Locale.preferredLanguages, locale: Locale = .current) async -> Outcome {
+    /// A text that was not typed, the selection or the clipboard, is whole: "to German customers" names no language.
+    static func outcome(for typed: String, isWhole: Bool = false, engine: Engine = .apple, preferred: [String] = Locale.preferredLanguages, locale: Locale = .current) async -> Outcome {
         let languages = await engine.languages()
-        let request = request(from: typed, names: names(of: languages, locale: locale))
+        let request = isWhole ? Request(text: typed.trimmingCharacters(in: .whitespacesAndNewlines), target: nil) : request(from: typed, names: names(of: languages, locale: locale))
         guard !request.text.isEmpty else { return .failed }
         let known = Set(languages.map(plain))
         guard let source = engine.detect(request.text), known.contains(plain(source)) else { return .unknownLanguage }
@@ -170,6 +199,7 @@ struct TranslateSearchScope: SearchScope {
     let emptyTitle = String(localized: "Nothing to translate", bundle: .floe)
     var engine = Translate.Engine.apple
     var clipboard: () -> String? = { NSPasteboard.general.string(forType: .string) }
+    var selected: () -> String? = { Translate.selected }
     var pause = Duration.milliseconds(300)
 
     /// The word alone translates the clipboard.
@@ -179,8 +209,9 @@ struct TranslateSearchScope: SearchScope {
 
     func updates(for text: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
         let typed = text.isEmpty ? clipboard() ?? "" : text
+        let isWhole = text.isEmpty || text.trimmingCharacters(in: .whitespaces) == selected()
         return .once(after: pause) { [engine] in
-            await Translate.row(for: Translate.outcome(for: typed, engine: engine)).map { [.answer($0)] } ?? []
+            await Translate.row(for: Translate.outcome(for: typed, isWhole: isWhole, engine: engine)).map { [.answer($0)] } ?? []
         }
     }
 }

@@ -12,12 +12,15 @@ import Foundation
 struct FallbackSearchProvider: SearchProvider {
     var shell = ShellCommandSearchProvider()
 
+    static var section: String {
+        String(localized: "Fallbacks", bundle: .floe, comment: "A section title above the searches offered when nothing else matches.")
+    }
+
     func contribution(for context: SearchContext) -> SearchContribution {
         let text = context.trimmed
         guard !text.isEmpty else { return SearchContribution() }
-        let section = String(localized: "Fallbacks", bundle: .floe, comment: "A section title above the searches offered when nothing else matches.")
         let rows = Fallback.order(chosen: context.fallbacks, quicklinks: context.quicklinks).compactMap { fallback in
-            item(for: fallback, text: text, context: context).map { RootResult(item: $0, section: section) }
+            item(for: fallback, text: text, context: context).map { RootResult(item: $0, section: Self.section) }
         }
         return SearchContribution(appended: rows)
     }

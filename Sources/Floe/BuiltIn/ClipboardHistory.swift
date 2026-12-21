@@ -12,8 +12,14 @@ import Combine
 
 /// One saved clipboard item: text, a link, an image or a set of files.
 nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
-    enum Kind: String, Codable, Sendable {
+    enum Kind: String, Codable, Sendable, CaseIterable {
         case text, link, image, file
+
+        /// The kind the history's filter goes to next: each one in turn after every kind, then every kind again.
+        static func next(after kind: Kind?) -> Kind? {
+            guard let kind else { return allCases.first }
+            return allCases.firstIndex(of: kind).flatMap { allCases.indices.contains($0 + 1) ? allCases[$0 + 1] : nil }
+        }
     }
 
     var id: UUID
@@ -30,6 +36,8 @@ nonisolated struct ClipboardEntry: Identifiable, Codable, Sendable, Equatable {
     var formats: [String: String]?
     /// For an image: the text in it, empty when it has none. Nil until it has been read.
     var recognizedText: String?
+    /// The bundle identifier of the app in front when it was copied. Nil for a copy saved by an earlier Floe.
+    var sourceBundleID: String?
 
     /// The files Quick Look can show for this copy: those copied, or the file an image was copied as, that are
     /// still there. A copied image itself is not written out for it: the history keeps it sealed.
@@ -168,9 +176,10 @@ final class ClipboardHistoryStore: ObservableObject {
     /// Makes the watcher over the real pasteboard and has it follow whether copies are kept.
     private func startMonitoring() {
         let board = NSPasteboard.general
+        let sources = CopySourceTracker { board.changeCount }
         let watcher = ClipboardWatcher(
             changeCount: { board.changeCount },
-            read: { ClipboardCapture.reading(board) },
+            read: { ClipboardCapture.reading(board, from: sources.source, excluding: AppSettings.shared.clipboardExcludedApps) },
             isRecording: { AppSettings.shared.recordsClipboardHistory },
             deliver: { [weak self] in self?.take($0) }
         )

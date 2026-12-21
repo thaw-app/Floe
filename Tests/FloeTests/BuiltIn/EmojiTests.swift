@@ -10,6 +10,17 @@ import Foundation
 import Testing
 
 struct EmojiTests {
+    @Test func aWordTheUserGaveAnEmojiFindsItFirstInAnySkinTone() {
+        let words = EmojiCatalog.ownWords(in: ["emoji:👍": "Ship, lgtm", "app:/Applications/Safari.app": "web"])
+        #expect(words == ["emoji:👍": ["ship", "lgtm"]], "only an emoji's alias, one word for each")
+        #expect(EmojiCatalog.search(term: "ship", frecency: { _ in 0 }).first?.character == "🚢")
+        #expect(EmojiCatalog.search(term: "ship", frecency: { _ in 0 }, words: words).first?.character == "👍")
+        #expect(EmojiCatalog.search(term: "lg", frecency: { _ in 0 }, words: words).first?.character == "👍", "from its start too")
+        let thumb = EmojiResult(character: "👍", name: "Thumbs Up")
+        #expect(RootItem.emoji(thumb).settingsKey == "emoji:👍")
+        #expect(RootItem.emoji(thumb.toned(.dark)).settingsKey == "emoji:👍")
+    }
+
     @Test func aReleasedTableIsBuiltAgainByTheNextSearch() {
         let before = EmojiCatalog.search(term: "fire", frecency: { _ in 0 }).map(\.character)
         let builds = EmojiCatalog.buildCount

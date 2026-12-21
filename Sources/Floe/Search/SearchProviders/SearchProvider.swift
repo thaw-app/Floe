@@ -39,6 +39,12 @@ struct SearchContext {
     var aliases: [String: String] = [:]
     var notesApp = NotesApp.appleNotes
     var frecency: (String) -> Double = { _ in 0 }
+    /// Whether a typed path lists the hidden files of its folder among the others.
+    var showsHiddenFiles = false
+    /// The order a typed path's folder is listed in.
+    var pathSort = PathSort.used
+    /// The rows opened from this query before, by id, as UsageStore counts them.
+    var picks: [String: Int] = [:]
     /// How much each app was used lately wherever it was opened, by its path, as RecentAppUse reads it.
     var appUses: [String: AppUse] = [:]
     var commands: [ExtensionCommand] = []

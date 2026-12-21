@@ -39,6 +39,12 @@ struct Quicklink: Codable, Identifiable, Equatable {
         self.openWith = openWith
     }
 
+    /// A copy to edit as a new link: named as one, and with no keyword, since two cannot share one.
+    func duplicate() -> Quicklink {
+        let copy = String(localized: "\(name) copy", bundle: .floe, comment: "The name of a duplicated snippet or quicklink. The placeholder is the name of the original.")
+        return Quicklink(name: copy, keyword: "", url: url, symbol: symbol, openWith: openWith)
+    }
+
     /// Whether the link is a search, with text to type after its keyword, and not one page to open.
     var takesQuery: Bool {
         url.contains("{query}")

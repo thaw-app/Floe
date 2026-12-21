@@ -7,21 +7,46 @@
 
 import AppKit
 import ApplicationServices
+import Synchronization
 
 extension WindowTiling {
     /// Tiles the focused window of the app in front. Moving a window waits on its app, so that happens
     /// off the main thread. What goes wrong is said through say.
     static func tileFrontWindow(to tile: WindowTile, say: @escaping @MainActor (String) -> Void) {
         withFrontWindow(say: say) { window, screens in
-            WindowTiling.tile(window, to: tile, screens: screens)
+            remembering(window) { WindowTiling.tile(window, to: tile, screens: screens) }
         }
     }
 
     /// Moves the focused window of the app in front to the next or previous display, as tileFrontWindow does.
     static func moveFrontWindow(by step: DisplayStep, say: @escaping @MainActor (String) -> Void) {
         withFrontWindow(say: say) { window, screens in
-            WindowTiling.move(window, by: step, screens: screens)
+            remembering(window) { WindowTiling.move(window, by: step, screens: screens) }
         }
+    }
+
+    /// Puts the focused window of the app in front back where it was before Floe tiled or moved it.
+    static func restoreFrontWindow(say: @escaping @MainActor (String) -> Void) {
+        withFrontWindow(say: say) { window, screens in
+            let key = WindowKey(element: window.element)
+            let outcome = WindowTiling.restore(window, to: frames.withLock { $0.before(key) }, screens: screens)
+            if outcome == .tiled {
+                frames.withLock { $0.forget(key) }
+            }
+            return outcome
+        }
+    }
+
+    private nonisolated static let frames = Mutex(WindowFrames<WindowKey>())
+
+    /// Runs a move and keeps the frame the window had before it, when the window did move.
+    private nonisolated static func remembering(_ window: AccessibilityWindow, _ move: () -> Outcome) -> Outcome {
+        let before = window.frame
+        let outcome = move()
+        if outcome == .tiled, let before, let placed = window.frame, placed != before {
+            frames.withLock { $0.moved(WindowKey(element: window.element), from: before, to: placed) }
+        }
+        return outcome
     }
 
     private static func withFrontWindow(
@@ -44,6 +69,19 @@ extension WindowTiling {
                 Task { @MainActor in say(message) }
             }
         }
+    }
+}
+
+/// A window as Accessibility names it, to remember it by: two elements for one window are the same window.
+nonisolated struct WindowKey: Hashable, @unchecked Sendable {
+    let element: AXUIElement
+
+    static func == (lhs: WindowKey, rhs: WindowKey) -> Bool {
+        CFEqual(lhs.element, rhs.element)
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(CFHash(element))
     }
 }
 

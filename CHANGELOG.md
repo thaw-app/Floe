@@ -38,10 +38,34 @@ these four.
 - **The calculator answers questions about dates**, such as `days until 25 dec`, `35 days ago`, `monday in 3 weeks` and `10pm to 2am`.
 - **More calculator functions and units**, such as `round(2.345, 2)`, `max`, `gcd`, `3.3 to nearest quarter`, `2rem in px` and `100 months in years and months`.
 - **`5pm ldn in sf` takes a time of day from one place to another**, and `time in 4 hours` and `time diff paris` answer too.
-- **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings > Privacy.
+- **`calc` and a space lists the calculations you copied an answer from**, kept for a month unless Remember searches is off in Settings › Privacy.
+- **Results you pick come first next time:** a result you open a few times from the same letters leads them, such as Safari for `s`, unless Remember searches is off in Settings › Privacy.
+- **Reset Ranking in a result's Actions menu** clears how often you opened it, so the search ranks it as new.
+- **⌘↑ and ⌘↓ move through the search a section at a time.**
+- **Paste as Plain Text in Clipboard History**, with ⇧↵, pastes a copied text without its formatting.
+- **Show Package Contents in an app's Actions menu** opens the folder inside the app in Finder.
+- **A calendar event with a meeting has Copy Address in its Actions menu**, which copies the meeting's link.
+- **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
+- **Restore Window** puts the window in front back where it was, at the size it had, before Floe tiled or moved it.
+- **Get Info in the Actions menu of a file, a folder or an app** opens Finder's info window for it.
+- **⌘⇧. shows hidden files while you type a path**, and hides them again.
+- **⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller**, and ⌘0 puts them back to the size they start at.
+- **Search Screenshots takes `name:`, `text:` and `date:`**, such as `date:yesterday text:error`, to look only in names, only in the text read, or only at a day, a week or a month.
+- **⌘⇧S sorts the folder of a typed path** by what you use, by name, by date modified or by date created, and Floe keeps the order you chose.
+- **Duplicate in a snippet's or a quicklink's editor in Settings** starts a new one from it.
+- **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.
+- **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.
+- **Set Alias and Hotkey in a result's Actions menu** opens a small form for both in the launcher.
+- **Save as Snippet in Clipboard History**, with ⌘S, keeps a copied text as a snippet named after its first line.
+- **Up Next shows the meeting about to start** above the empty search, once Floe has calendar access.
+- **Set Alias on an emoji** gives it words of your own to find it by.
+- **Clipboard History leaves out the apps you exclude** in Settings › Applications, or with Stop Saving Copies in the Actions menu of a copy found in the search.
+- **Translate Selection** translates the text selected in the app in front, and takes a hotkey in Settings › Commands.
 
 ### Changed
 
+- **Browse Notes finds notes by the words in them**, listed after the notes named like your search.
+- **The search finds a snippet by the words in its text**, from three letters on.
 - **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
 
@@ -52,9 +76,12 @@ these four.
 - **Progress icons that extensions draw in their lists no longer flash** as they update, such as Speedtest's.
 - **⌘C copies the selected item in Clipboard History** and closes the launcher.
 - **Shift-Delete removes the selected item in Clipboard History** and keeps your search text. Delete only edits the search field.
+- **A password copied in a password manager is no longer saved** when you switch to another app right after copying it.
 - **Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions** in the main window; the input method handles them instead.
+- **The search answers the letters an input method is still composing**, so `safari` typed in Chinese Pinyin finds Safari before you press Return.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
+- **⌘Q in Settings quits Floe.** Before, it could close Settings alone and leave Floe running.
 
 ## [0.7.0] - 2026-12-10
 

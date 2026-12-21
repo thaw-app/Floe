@@ -29,6 +29,14 @@ enum SettingsExit {
     static func isDue(windowOpen: Bool, otherWindowOpen: Bool, installing: Bool) -> Bool {
         !windowOpen && !otherWindowOpen && !installing
     }
+
+    /// How long a quit waits for the launcher to end this process, so a launcher that never answers cannot keep it open.
+    static let quitWait: TimeInterval = 2
+
+    /// A launcher told to quit ends this process as it goes. Leaving before it does can lose the message.
+    static func quitReply(launcherTold: Bool) -> NSApplication.TerminateReply {
+        launcherTold ? .terminateLater : .terminateNow
+    }
 }
 
 final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
@@ -217,7 +225,12 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
     /// Quit in this process quits Floe, as it did when Settings was one of the launcher's windows.
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
         link.send(.quit)
-        return .terminateNow
+        // Without the key nothing was sent, as when this process was started from a terminal.
+        let reply = SettingsExit.quitReply(launcherTold: linkKey != nil)
+        if reply == .terminateLater {
+            DispatchQueue.main.asyncAfter(deadline: .now() + SettingsExit.quitWait) { NSApp.reply(toApplicationShouldTerminate: true) }
+        }
+        return reply
     }
 
     func applicationWillTerminate(_: Notification) {

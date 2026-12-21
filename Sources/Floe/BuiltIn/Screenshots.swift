@@ -36,6 +36,25 @@ nonisolated enum ScreenshotLayout: String, CaseIterable, Sendable {
     }
 }
 
+/// How wide a thumbnail of the grid is, which Command with plus and minus change.
+nonisolated enum ScreenshotTileSize {
+    static let sizes: [Double] = [120, 160, 200, 260]
+    static let standard: Double = 160
+    /// Where the choice is kept, for the grid to open as it was left.
+    static let storageKey = "screenshotsTileSize"
+
+    /// The size kept, or the standard one for none or for one that is no longer a choice.
+    static func kept(_ stored: Double) -> Double {
+        sizes.contains(stored) ? stored : standard
+    }
+
+    /// The next size up or down, and the same one at either end.
+    static func stepped(from size: Double, larger: Bool) -> Double {
+        let index = sizes.firstIndex(of: size) ?? sizes.firstIndex(of: standard) ?? 0
+        return sizes[min(max(index + (larger ? 1 : -1), 0), sizes.count - 1)]
+    }
+}
+
 /// What Search Screenshots decides: which files count, the order they are shown in, which match a query, and
 /// where the arrows move the selection.
 nonisolated enum Screenshots {
@@ -73,7 +92,7 @@ nonisolated enum Screenshots {
         query.split(whereSeparator: \.isWhitespace).map { fold(String($0)) }
     }
 
-    private static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
@@ -87,11 +106,11 @@ nonisolated enum Screenshots {
         words.allSatisfy { haystack.contains($0) }
     }
 
-    /// The first line of the text that holds a word of the query the name does not, which says why a screenshot
-    /// matched. Nil when the name holds every word, or the text none of them.
-    static func excerpt(of text: String, name: String, words: [String]) -> String? {
+    /// The first line of the text that holds a word of the query the name does not, or one asked of the text
+    /// alone, which says why a screenshot matched. Nil when the name holds every word, or the text none of them.
+    static func excerpt(of text: String, name: String, words: [String], inText: [String] = []) -> String? {
         let folded = fold(name)
-        let missing = words.filter { !folded.contains($0) }
+        let missing = words.filter { !folded.contains($0) } + inText
         guard !missing.isEmpty else { return nil }
         return text.split(whereSeparator: \.isNewline).first { line in
             let line = fold(String(line))

@@ -15,6 +15,17 @@ struct SnippetTests {
     private let sig = Snippet(name: "Signature", keyword: ";sig", text: "Best,\nOwen")
     private let sigLong = Snippet(name: "Long signature", keyword: ";siglong", text: "Best regards")
 
+    @Test func aSnippetIsKeptOnceForItsText() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-snippets-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SnippetStore(file: folder.appendingPathComponent("snippets.json"))
+        #expect(store.keep(sig))
+        #expect(!store.keep(Snippet(name: "Again", keyword: "", text: sig.text)), "the same text under another name")
+        #expect(store.keep(sigLong))
+        #expect(store.snippets.map(\.name) == ["Signature", "Long signature"])
+    }
+
     @Test func placeholdersAreFilledIn() {
         let uuid = UUID()
         let text = Snippet.expand("{clipboard} {uuid} {missing}", clipboard: "copied", uuid: uuid)
@@ -96,6 +107,14 @@ struct SnippetTests {
         #expect(!Snippet.canExpand([sig], enabled: false), "expansion is switched off")
         #expect(!Snippet.canExpand([], enabled: true), "nothing to expand")
         #expect(!Snippet.canExpand([Snippet(name: "No keyword", keyword: "", text: "x")], enabled: true), "a snippet without a keyword is only inserted from the launcher")
+    }
+
+    @Test func aDuplicateIsANewSnippetWithTheSameTextAndNoKeyword() {
+        let copy = sig.duplicate()
+        #expect(copy.id != sig.id)
+        #expect(copy.name == sig.name + " copy")
+        #expect(copy.text == sig.text)
+        #expect(copy.keyword.isEmpty, "two snippets cannot share a keyword")
     }
 
     @Test func theFirstLineSkipsBlankLines() {

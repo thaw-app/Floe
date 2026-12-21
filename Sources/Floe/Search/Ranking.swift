@@ -82,6 +82,23 @@ enum Ranking {
         return min(10, frecency(count: use.days, age: now.timeIntervalSince(use.lastUsed)) / 4)
     }
 
+    /// The most a row's picks from one search count.
+    static let mostPicks = 3
+
+    /// The picks from a search after one more. The row picked gains one and every other row loses one, so a row
+    /// picked a few times running takes the place over, however long another held it.
+    static func picks(_ picks: [String: Int], adding id: String) -> [String: Int] {
+        var next = picks.compactMapValues { $0 > 1 ? $0 - 1 : nil }
+        next[id] = min(mostPicks, (picks[id] ?? 0) + 1)
+        return next
+    }
+
+    /// How far its picks from the search typed lift a row. One pick counts as much as all its use elsewhere can, and
+    /// three carry it past a better match that is used a lot. An exact alias still wins.
+    static func pickBoost(_ picks: Int) -> Double {
+        Double(min(max(picks, 0), mostPicks)) * 20
+    }
+
     /// An exact alias wins outright; an alias prefix ranks with a title prefix.
     static func score(query: String, title: String, alias: String?) -> Int? {
         let titleScore = Fuzzy.score(query, title)
@@ -114,15 +131,22 @@ enum Ranking {
             + apps.map { RootResult(item: $0, section: String(localized: "Applications", bundle: .floe)) }
     }
 
-    /// With a query: match quality first, nudged by how often and how recently each item is used. An app is nudged by
-    /// its use anywhere too, as appUse weighs it.
+    /// What nudges a row besides its use in Floe: an app's use anywhere, as appUse weighs it, and how often each row
+    /// was opened from this very query before, by id.
+    struct Learned {
+        var appUse: (AppEntry) -> Double = { _ in 0 }
+        var picks: [String: Int] = [:]
+    }
+
+    /// With a query: match quality first, nudged by how often and how recently each item is used, and by what was
+    /// learned of it.
     static func search(
         _ all: [RootItem],
         query: String,
         favorites: [String],
         alias: (RootItem) -> String?,
         frecency: (String) -> Double,
-        appUse: (AppEntry) -> Double = { _ in 0 },
+        learned: Learned = Learned(),
         limit: Int = 40
     ) -> [RootResult] {
         // A set, so the favorite check inside the loop is one hash lookup and not a walk of the list.
@@ -140,6 +164,9 @@ enum Ranking {
                     best = found
                 }
             }
+            if best == nil {
+                best = heldTextScore(query, in: item)
+            }
             // An app the query only misses by a typo or two, ranked under everything that matched without one.
             if best == nil, item.isApp, let typos {
                 best = ([item.title] + item.otherTitles).compactMap(typos.score).max()
@@ -149,8 +176,8 @@ enum Ranking {
             let id = item.id
             let usedInFloe = min(20, frecency(id) * 2)
             // The larger of the two, not their sum: macOS counts an app opened from Floe among its uses too.
-            let usedAnywhere = if case let .app(app) = item { appUse(app) } else { 0.0 }
-            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0)
+            let usedAnywhere = if case let .app(app) = item { learned.appUse(app) } else { 0.0 }
+            let boost = max(usedInFloe, usedAnywhere) + (favoriteIDs.contains(id) ? 5 : 0) + pickBoost(learned.picks[id] ?? 0)
             return (item, Double(match) + boost)
         }
         // Equal scores keep the order they came in, which a plain sort does not promise.
@@ -163,6 +190,14 @@ enum Ranking {
     static func keywordScore(_ query: String, _ keyword: String) -> Int? {
         // The tiers start at a substring's score, so nothing scattered is worked out only to be dropped.
         Fuzzy.tierScore(query, keyword).map { $0 - 15 }
+    }
+
+    /// A snippet is found by its text too, as a weak match: under any row whose name or keyword holds the search.
+    /// Not by a search under three letters, which most texts hold.
+    static func heldTextScore(_ query: String, in item: RootItem) -> Int? {
+        let words = query.trimmingCharacters(in: .whitespaces)
+        guard case let .snippet(snippet) = item, words.count >= 3 else { return nil }
+        return snippet.text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) == nil ? nil : 30
     }
 
     /// A menu bar item matches on its name, or less strongly on the app that owns it.

@@ -45,6 +45,9 @@
     "%@ can show in the menu bar. Floe adds a menu bar command only when you ask, and you can change this later under Commands." : {
       "comment" : "The placeholder is the names of one or more commands. Commands is the name of a settings page."
     },
+    "%@ copy" : {
+      "comment" : "The name of a duplicated snippet or quicklink. The placeholder is the name of the original."
+    },
     "%@ could not be run." : {
       "comment" : "The placeholder is the name of the command that could not run."
     },
@@ -720,6 +723,9 @@
     "Add %@ to the menu bar?" : {
       "comment" : "The title of a question asked after installing an extension. The placeholder is the extension's name."
     },
+    "Add App…" : {
+
+    },
     "Add Event" : {
 
     },
@@ -759,6 +765,9 @@
     "Add an event when you type event and a sentence." : {
       "comment" : "The second occurrence of event is a command the user types and stays in English."
     },
+    "Add to Fallbacks" : {
+
+    },
     "Add to Favorites" : {
 
     },
@@ -776,6 +785,9 @@
     },
     "Added the reminder %@" : {
       "comment" : "The placeholder is what the reminder is about, such as call mom."
+    },
+    "Added to Fallbacks" : {
+
     },
     "Added to Favorites" : {
 
@@ -833,6 +845,9 @@
     },
     "All" : {
       "comment" : "A choice in the Extension Store that lists every extension."
+    },
+    "All Types" : {
+      "comment" : "The choice in the clipboard history's filter that lists copies of every kind."
     },
     "All day · %@" : {
       "comment" : "The placeholder is the name of a calendar."
@@ -1465,6 +1480,9 @@
     "Copied. Press ⌘V to paste." : {
 
     },
+    "Copies from %@ are no longer saved" : {
+      "comment" : "Shown briefly after an app was left out of the clipboard history. The placeholder is the app's name, such as Safari."
+    },
     "Copies you make show up here." : {
 
     },
@@ -1841,6 +1859,9 @@
     "Drop shadow" : {
 
     },
+    "Duplicate" : {
+
+    },
     "Dynamic Glass" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
     },
@@ -1921,6 +1942,9 @@
     },
     "Event: %@" : {
       "comment" : "The title of the row that adds a calendar event. The placeholder is what the event is called, such as lunch with Ana."
+    },
+    "Excluded apps" : {
+      "comment" : "A setting: the apps whose copies the clipboard history does not save."
     },
     "Expand keywords as you type" : {
 
@@ -2031,7 +2055,7 @@
 
     },
     "Files" : {
-      "comment" : "Files on this Mac, as a source of search results.\nResults that are files, as one of the kinds of result whose actions are chosen in Settings.\nThe kind of a result, shown beside its title."
+      "comment" : "Copied files, as a choice in the clipboard history's filter.\nFiles on this Mac, as a source of search results.\nResults that are files, as one of the kinds of result whose actions are chosen in Settings.\nThe kind of a result, shown beside its title."
     },
     "Files you open will show up here." : {
 
@@ -2071,6 +2095,9 @@
     },
     "Finder" : {
 
+    },
+    "Finder couldn't show the info" : {
+      "comment" : "Shown when Finder did not open its Get Info window for a file."
     },
     "Finding screenshots…" : {
 
@@ -2135,6 +2162,9 @@
     },
     "Floe has no sign-in of its own yet. For now the browser returns through raycast.com, and some extensions get their token from Raycast’s servers. This is temporary and may stop working. Floe’s own sign-in service is planned to replace it." : {
 
+    },
+    "Floe hasn't moved this window" : {
+      "comment" : "Shown when the user asks to put a window back where it was, and Floe never tiled or moved it."
     },
     "Floe holds the rates of %@." : {
       "comment" : "The placeholder is a date as the bank writes it, such as 2026-10-07."
@@ -2348,6 +2378,9 @@
     "Get Directions" : {
       "comment" : "A button that opens the way to a place in Maps."
     },
+    "Get Info" : {
+      "comment" : "An action on a file or an app, named as Finder names it: opens Finder's info window for it."
+    },
     "Get Thaw" : {
 
     },
@@ -2457,6 +2490,9 @@
     "Hide the Apps Again" : {
       "comment" : "A command of the app Punkto, which hides the menu bar items of apps the user chose."
     },
+    "Hiding hidden files" : {
+      "comment" : "Shown briefly after a key made a typed path leave hidden files out again."
+    },
     "History" : {
       "comment" : "The kind of a result, shown beside its title. Here a command the user ran before."
     },
@@ -2471,6 +2507,9 @@
     },
     "Image" : {
       "comment" : "A copied picture."
+    },
+    "Images" : {
+      "comment" : "Copied pictures, as a choice in the clipboard history's filter."
     },
     "Immediately" : {
       "comment" : "A choice for when something happens: with no delay."
@@ -2749,7 +2788,7 @@
       "comment" : "A kind of copied thing.\nA web style link that opens an app, as a choice in a picker and as the label of its field."
     },
     "Links" : {
-      "comment" : "Results that are web addresses or bookmarks, as one of the kinds of result whose actions are chosen in Settings."
+      "comment" : "Copied web addresses, as a choice in the clipboard history's filter.\nResults that are web addresses or bookmarks, as one of the kinds of result whose actions are chosen in Settings."
     },
     "Liquid Glass" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
@@ -2943,7 +2982,19 @@
     "Move Down" : {
 
     },
+    "Move Down in Fallbacks" : {
+
+    },
+    "Move Down in Favorites" : {
+
+    },
     "Move Up" : {
+
+    },
+    "Move Up in Fallbacks" : {
+
+    },
+    "Move Up in Favorites" : {
 
     },
     "Move Window to Next Display" : {
@@ -3544,6 +3595,9 @@
     "Paste Latest Screenshot" : {
       "comment" : "A command that pastes the newest screenshot into the app in front."
     },
+    "Paste as Plain Text" : {
+      "comment" : "An action on a copied text that has formatting: paste it without the formatting."
+    },
     "Path" : {
       "comment" : "A label before the place of a command line tool on disk."
     },
@@ -3874,6 +3928,9 @@
     "Remove folder" : {
 
     },
+    "Remove from Fallbacks" : {
+
+    },
     "Remove from Favorites" : {
 
     },
@@ -3887,6 +3944,9 @@
 
     },
     "Remove “%@”?" : {
+
+    },
+    "Removed from Fallbacks" : {
 
     },
     "Removed from Favorites" : {
@@ -3912,6 +3972,12 @@
     },
     "Report a Bug" : {
 
+    },
+    "Reset Ranking" : {
+      "comment" : "An action on a search result: forget how often it was opened, so the search ranks it as new."
+    },
+    "Reset the ranking of %@" : {
+      "comment" : "Shown briefly after the search forgot how often a result was opened. The placeholder is the result's name, such as Safari."
     },
     "Resistance" : {
       "comment" : "A kind of unit, named in a calculator error."
@@ -3942,6 +4008,9 @@
     },
     "Restore Original Name" : {
 
+    },
+    "Restore Window" : {
+      "comment" : "A command that puts the window in front back where it was, at the size it had, before Floe tiled or moved it."
     },
     "Result" : {
 
@@ -4077,6 +4146,9 @@
     "Save as Script Command…" : {
 
     },
+    "Save as Snippet" : {
+      "comment" : "An action on a copied text: keeps it as a snippet."
+    },
     "Save screenshots to" : {
 
     },
@@ -4099,6 +4171,9 @@
           }
         }
       }
+    },
+    "Saved as a snippet" : {
+      "comment" : "Shown after a copied text was kept as a snippet."
     },
     "Saved the checkpoint %@" : {
       "comment" : "A receipt. The placeholder is the name the user gave a checkpoint."
@@ -4320,6 +4395,12 @@
     "Set %@'s preferences on its page first." : {
       "comment" : "The placeholder is the name of an extension."
     },
+    "Set Alias and Hotkey…" : {
+      "comment" : "An action on a search result: opens a small form for the short name that finds it and the keys that run it."
+    },
+    "Set Alias…" : {
+      "comment" : "An action on a search result: opens a small form for the short name that finds it."
+    },
     "Set Up %@" : {
       "comment" : "A heading. The placeholder is an extension's name."
     },
@@ -4413,6 +4494,9 @@
     "Show Manual for %@" : {
       "comment" : "The placeholder is the name of a command-line program."
     },
+    "Show Package Contents" : {
+      "comment" : "An action on an app, named as Finder names it: opens the folder inside the app."
+    },
     "Show Welcome" : {
 
     },
@@ -4443,6 +4527,9 @@
     "Show larger" : {
 
     },
+    "Show one kind of copy (⌘P)" : {
+      "comment" : "The tooltip of the clipboard history's filter, with the keys that go through its choices."
+    },
     "Show or Hide the Hidden Apps" : {
       "comment" : "A command of the app Punkto, which hides the menu bar items of apps the user chose."
     },
@@ -4454,6 +4541,9 @@
     },
     "Show your upcoming events and meeting links in the search." : {
 
+    },
+    "Showing hidden files" : {
+      "comment" : "Shown briefly after a key made a typed path list hidden files too."
     },
     "Shut Down" : {
       "comment" : "A command that turns the Mac off."
@@ -4511,6 +4601,18 @@
     },
     "Something else is where %@ was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
+    },
+    "Sorted by date created" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of when they were made, newest first."
+    },
+    "Sorted by date modified" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of when they were last changed, newest first."
+    },
+    "Sorted by name" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of their names."
+    },
+    "Sorted by what you use" : {
+      "comment" : "Shown briefly after a key put the files of a typed path in order of how much and how lately they were opened."
     },
     "Sound (System Settings)" : {
       "comment" : "The name of a pane of System Settings.",
@@ -4577,6 +4679,9 @@
     },
     "Status" : {
 
+    },
+    "Stop Saving Copies from %@" : {
+      "comment" : "An action on a copy in the clipboard history. The placeholder is the name of the app it was copied in, such as Safari."
     },
     "Stop Timer" : {
 
@@ -5019,6 +5124,9 @@
     "This source is not on this Mac, and Privacy allows only AI that runs on this Mac. Nothing is asked until one of them changes." : {
 
     },
+    "This text is already a snippet" : {
+      "comment" : "Shown when a copied text was not saved as a snippet because a snippet with the same text exists."
+    },
     "This update is ready to install. Use the update window to install it now or later." : {
 
     },
@@ -5172,6 +5280,9 @@
     "Translate" : {
       "comment" : "The name of the quicklink that opens Google Translate."
     },
+    "Translate Selection" : {
+      "comment" : "A command that translates the text selected in the app in front."
+    },
     "Translate a text with Apple's translation, on this Mac. Also translate to german good morning" : {
       "comment" : "The words after Also are typed as they are and stay in English."
     },
@@ -5288,6 +5399,9 @@
     },
     "Untitled" : {
       "comment" : "The title of a calendar event that has none."
+    },
+    "Up Next" : {
+      "comment" : "A section title above the meeting that is about to start."
     },
     "Update" : {
       "comment" : "A button that updates an extension to its newest version."
@@ -5435,6 +5549,9 @@
 
     },
     "What is offered under your results, and in what order." : {
+
+    },
+    "What you copy while one of these apps is in front is not saved. Copies from password managers are never saved." : {
 
     },
     "What’s New" : {
@@ -5637,6 +5754,9 @@
     },
     "clipboard, history, clear, delete, remove, copies" : {
       "comment" : "Words that find the Clear clipboard history setting in the settings search, separated by commas."
+    },
+    "clipboard, history, exclude, ignore, disabled applications, private, password, copies" : {
+      "comment" : "Words that find the Excluded apps setting in the settings search, separated by commas."
     },
     "color, colour, eyedropper, color picker, hex" : {
       "comment" : "Words that find the Pick Color from Screen command, separated by commas."
@@ -5977,6 +6097,9 @@
     "restart, reboot" : {
       "comment" : "Words that find the Restart command, separated by commas."
     },
+    "restore, undo tile, previous size, previous position, put back, window management" : {
+      "comment" : "Words that find the Restore Window command, separated by commas."
+    },
     "return, enter, primary action, default action, actions menu, keys, keyboard shortcut, hide, show, apps, files, folders, links, open with, copy path, quick look" : {
       "comment" : "Words that find the Actions on Results setting in the settings search, separated by commas."
     },
@@ -6162,6 +6285,9 @@
     },
     "top half, snap top, window top, window management" : {
       "comment" : "Words that find the Tile Window Top command, separated by commas."
+    },
+    "translate, translation, selected text, selection, language" : {
+      "comment" : "Words that find the Translate Selection command, separated by commas."
     },
     "url, link, address, query, template" : {
       "comment" : "Words that find the URL setting in the settings search, separated by commas."

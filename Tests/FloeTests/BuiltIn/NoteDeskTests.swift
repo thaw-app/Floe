@@ -309,6 +309,122 @@ import ThawUI
         #expect(try text(of: "Plan.md") == "# Plan\n\n- [x] ship\n")
     }
 
+    // MARK: The text of the notes
+
+    @Test(arguments: [("a", []), ("  ", []), ("ab", ["ab"]), (" ship   it ", ["ship", "it"]), ("a b", ["a", "b"])])
+    func aSearchOfOneLetterLooksInNoText(query: String, words: [String]) {
+        #expect(NoteDesk.words(in: query) == words)
+    }
+
+    @Test func aTextHoldsTheWordsWhateverTheirCaseAndAccents() {
+        #expect(NoteDesk.holds("Café in Münster", ["cafe", "MUNSTER"]))
+        #expect(!NoteDesk.holds("Café in Münster", ["cafe", "berlin"]))
+    }
+
+    @Test func theFilesThatHoldEveryWordAreFoundAndAFileThatIsGoneIsPassedOver() async {
+        let paths = ["Plan.md", "Projects/Ideas.md", "Old.md", "gone.md"].map { vault.appendingPathComponent($0).path }
+        #expect(await NoteDesk.files(paths, holding: ["SHIP"]) == [paths[0]])
+        #expect(await NoteDesk.files(paths, holding: ["ship", "ideas"]).isEmpty)
+    }
+
+    @Test func aNoteIsFoundByItsTextBehindTheOnesNamedLikeTheSearch() async throws {
+        try write("nothing here\n", to: "Shipping.md", changed: 50)
+        let desk = await makeDesk()
+        desk.textSearch.delay = .zero
+        desk.query = "ship"
+        #expect(desk.filtered.map(\.name) == ["Shipping"], "the names answer at once")
+        await desk.textSearch.task?.value
+        #expect(desk.filtered.map(\.name) == ["Shipping", "Plan"])
+        #expect(desk.selected?.name == "Shipping", "the note on screen stays selected")
+
+        desk.query = "old"
+        await desk.textSearch.task?.value
+        #expect(desk.filtered.map(\.name) == ["Old"], "a note found both ways is listed once")
+    }
+
+    @Test func aNoteFoundOnlyByItsTextIsShownAndStaysUntilTheNextSearchAnswers() async {
+        let desk = await makeDesk()
+        desk.textSearch.delay = .zero
+        desk.query = "ship"
+        #expect(desk.filtered.isEmpty)
+        await desk.textSearch.task?.value
+        await desk.pending?.value
+        #expect(desk.filtered.map(\.name) == ["Plan"])
+        #expect(desk.text == "# Plan\n\n- [ ] ship\n")
+
+        desk.query = "shipx"
+        #expect(desk.filtered.map(\.name) == ["Plan"], "the list does not empty while the new search is out")
+        await desk.textSearch.task?.value
+        await desk.pending?.value
+        #expect(desk.filtered.isEmpty)
+        #expect(desk.text.isEmpty)
+
+        desk.query = "ship"
+        await desk.textSearch.task?.value
+        desk.query = ""
+        #expect(desk.foundInText.isEmpty, "no search, nothing found")
+        #expect(desk.filtered.map(\.name) == ["Plan", "Ideas", "Old"])
+    }
+
+    /// Stops the test when the search never comes: an answer with nothing waiting for it would trap.
+    private func waitUntil(_ store: HeldNotes, wasAsked times: Int) async throws {
+        for _ in 0 ..< 10000 where store.searches.count < times {
+            await Task.yield()
+        }
+        try #require(store.searches.count >= times)
+    }
+
+    @Test func anAnswerThatComesWhileANoteIsWrittenMovesNothing() async throws {
+        let store = HeldNotes()
+        let desk = NoteDeskModel(place: .appleNotes, store: store)
+        desk.textSearch.delay = .zero
+        await desk.start().value
+        desk.query = "al"
+        await desk.pending?.value
+        try await waitUntil(store, wasAsked: 1)
+        desk.toggleEditing()
+        store.answer(["b"])
+        await desk.textSearch.task?.value
+        #expect(desk.isEditing)
+        #expect(desk.filtered.map(\.name) == ["Alpha"])
+    }
+
+    @Test func anAnswerThatCameWhileANoteWasWrittenShowsOnceTheWritingEnds() async throws {
+        let store = HeldNotes()
+        let desk = NoteDeskModel(place: .appleNotes, store: store)
+        desk.textSearch.delay = .zero
+        await desk.start().value
+        desk.query = "al"
+        await desk.pending?.value
+        try await waitUntil(store, wasAsked: 1)
+        desk.toggleEditing()
+        store.answer(["b"])
+        await desk.textSearch.task?.value
+        desk.toggleEditing()
+        #expect(!desk.isEditing)
+        #expect(desk.filtered.map(\.name) == ["Alpha", "Beta"])
+        #expect(desk.selected?.name == "Alpha", "the note that was written stays on screen")
+    }
+
+    @Test func anAnswerToASearchThatWasTypedOverIsDropped() async throws {
+        let store = HeldNotes()
+        let desk = NoteDeskModel(place: .appleNotes, store: store)
+        desk.textSearch.delay = .zero
+        await desk.start().value
+        desk.query = "al"
+        try await waitUntil(store, wasAsked: 1)
+        let older = desk.textSearch.task
+        desk.query = "alp"
+        try await waitUntil(store, wasAsked: 2)
+        #expect(store.searches == [["al"], ["alp"]])
+        store.answer(["b"])
+        await older?.value
+        #expect(desk.foundInText.isEmpty)
+        store.answer(["b"])
+        await desk.textSearch.task?.value
+        #expect(desk.filtered.map(\.name) == ["Alpha", "Beta"])
+    }
+
     // MARK: Apple Notes
 
     @Test func appleNotesAreListedReadAndSavedBackThroughFloesFolder() async {
@@ -329,6 +445,23 @@ import ThawUI
         await desk.openInApp().value
         #expect(notes.scripts.withLock { $0.last } == AppleNotesFolder.showScript(id: "p2"))
         #expect(said.isEmpty)
+    }
+
+    @Test func appleNotesAreSearchedByTheirTextWithOneScript() async {
+        let notes = ScriptedNotes()
+        let desk = NoteDeskModel(app: .appleNotes, folder: "", runScript: { notes.run($0) })
+        desk.textSearch.delay = .zero
+        await desk.start().value
+        desk.query = "rome"
+        await desk.textSearch.task?.value
+        #expect(desk.filtered.map(\.name) == ["Trip"])
+
+        let script = AppleNotesFolder.searchScript(["caf\"e", "list"])
+        #expect(script.contains(#"set found to (theText contains "caf\"e") and (theText contains "list")"#), "a word stays one literal")
+        #expect(script.contains("ignoring diacriticals"))
+
+        let refused = ScriptedNotes(refuses: true)
+        #expect(await AppleNotesStore(run: { refused.run($0) }).notes(holding: ["rome"], among: []).isEmpty, "the names still answer")
     }
 
     @Test func whenMacOSRefusesNotesTheDeskSaysHowToAllowIt() async {
@@ -379,9 +512,48 @@ private final nonisolated class ScriptedNotes: Sendable {
         case AppleNotesFolder.listScript(): .text("p1\u{1F}Groceries\u{1E}p2\u{1F}Trip\u{1E}")
         case AppleNotesFolder.readScript(id: "p1"): .text("Groceries\nmilk")
         case AppleNotesFolder.readScript(id: "p2"): .text("Trip\nRome")
+        case AppleNotesFolder.searchScript(["rome"]): .text("p2\u{1E}")
         // Notes names the note by the first line of what was written.
         case _ where source.contains("set body of theNote"): .text("Groceries list")
         default: .text("")
         }
+    }
+}
+
+/// Two notes whose text is searched for as long as the test holds the answer.
+private final class HeldNotes: FloatingNoteStore {
+    let place = ""
+    let sendsTo: NoteRecipient? = nil
+    private let all = [FloatingNote(id: "a", name: "Alpha"), FloatingNote(id: "b", name: "Beta")]
+    private var waiting: [CheckedContinuation<Set<String>, Never>] = []
+    private(set) var searches: [[String]] = []
+
+    func notes() async throws -> [FloatingNote] {
+        all
+    }
+
+    func read(_ note: FloatingNote) async throws -> (note: FloatingNote, text: String) {
+        (note, note.name)
+    }
+
+    func save(_: String, to note: FloatingNote) async throws -> FloatingNote {
+        note
+    }
+
+    func makeNote(named _: String) async throws -> FloatingNote {
+        all[0]
+    }
+
+    func changes(to _: FloatingNote) async -> (note: FloatingNote, text: String)? {
+        nil
+    }
+
+    func notes(holding words: [String], among _: [FloatingNote]) async -> Set<String> {
+        searches.append(words)
+        return await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func answer(_ found: Set<String>) {
+        waiting.removeFirst().resume(returning: found)
     }
 }

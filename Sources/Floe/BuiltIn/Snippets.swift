@@ -14,6 +14,11 @@ struct Snippet: Codable, Identifiable, Equatable {
     var keyword: String
     var text: String
 
+    /// A copy to edit as a new snippet: named as one, and with no keyword, since two cannot share one.
+    func duplicate() -> Snippet {
+        Snippet(name: String(localized: "\(name) copy", bundle: .floe, comment: "The name of a duplicated snippet or quicklink. The placeholder is the name of the original."), keyword: "", text: text)
+    }
+
     var firstLine: String {
         text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? ""
     }
@@ -124,6 +129,13 @@ final class SnippetStore: ObservableObject {
         } else {
             snippets.append(snippet)
         }
+    }
+
+    /// Keeps a snippet unless its text is one already. False when it was.
+    func keep(_ snippet: Snippet) -> Bool {
+        guard !snippets.contains(where: { $0.text == snippet.text }) else { return false }
+        upsert(snippet)
+        return true
     }
 
     func remove(_ snippet: Snippet) {

@@ -89,6 +89,8 @@ final class AppSettings: ObservableObject {
     var clipboardHistoryIsParked = ClipboardApps.ownHistoryIsParked
     @Published var clipboardApp: AppChoice?
     @Published var clipboardURL = ""
+    /// The apps whose copies are not saved to the clipboard history, by bundle identifier. Not synced.
+    @Published var clipboardExcludedApps: [String] = []
     /// Names given to menu bar items with Edit Name, keyed by `MenuBarExtra.id`.
     @Published var menuBarItemNames: [String: String] = [:]
     /// True while a hotkey recorder is listening, so the registry can stand down.
@@ -153,6 +155,8 @@ final class AppSettings: ObservableObject {
     @Published var focusShortcut = ""
     /// What the user calls `define`, as typed.
     @Published var definitionKeyword = WordDefinition.keyword
+    /// The order the folder of a typed path is listed in.
+    @Published var pathSort = PathSort.used
     /// Folders Search Screenshots also looks in, for apps that do not mark their screenshots for Spotlight.
     @Published var screenshotFolders: [String] = []
     /// Whether Search Screenshots reads the text in screenshots and keeps it in Floe's caches to search by.
@@ -291,6 +295,7 @@ final class AppSettings: ObservableObject {
         fetchesExchangeRates = stored.fetchesExchangeRates ?? false
         focusShortcut = stored.focusShortcut ?? ""
         definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
+        pathSort = stored.pathSort ?? .used
         screenshotFolders = stored.screenshotFolders ?? []
         readsScreenshotText = stored.readsScreenshotText ?? true
         aiSourceByExtension = stored.aiSourceByExtension ?? aiSourceByExtension
@@ -315,6 +320,7 @@ final class AppSettings: ObservableObject {
         clipboardHandler = stored.clipboardHandler ?? .floe
         clipboardApp = stored.clipboardApp
         clipboardURL = stored.clipboardURL ?? ""
+        clipboardExcludedApps = stored.clipboardExcludedApps ?? []
         menuBarApp = stored.menuBarApp
     }
 
@@ -324,24 +330,6 @@ final class AppSettings: ObservableObject {
         showInMenuBar = stored.showInMenuBar ?? true
         settingsTheme = stored.settingsTheme ?? .system
         textSize = stored.textSize.flatMap(ThawTextSize.init) ?? .default
-    }
-
-    /// How the launcher looks, taken in apart from the rest so neither list grows past reading.
-    private func applyAppearance(_ stored: Stored) {
-        launcherTintLight = stored.launcherTintLight ?? launcherTintLight
-        launcherTintDark = stored.launcherTintDark ?? launcherTintDark
-        launcherTintIsDynamic = stored.launcherTintIsDynamic ?? launcherTintIsDynamic
-        launcherBorder = stored.launcherBorder ?? launcherBorder
-        launcherShowsBorder = stored.launcherShowsBorder ?? launcherShowsBorder
-        launcherShowsShadow = stored.launcherShowsShadow ?? launcherShowsShadow
-        launcherGlass = stored.launcherGlass ?? launcherGlass
-        followsThawAppearance = stored.followsThawAppearance ?? followsThawAppearance
-        launcherLayout = stored.launcherLayout ?? launcherLayout
-        searchFieldCorners = stored.searchFieldCorners ?? stored.searchFieldShape.map(SearchFieldCorners.init) ?? .rounded
-        searchFieldBeam = stored.searchFieldBeam ?? .colorful
-        searchFieldBeamFrameRate = stored.searchFieldBeamFrameRate ?? 60
-        separatesSearchField = stored.separatesSearchField ?? false
-        launcherScreen = stored.launcherScreen ?? ""
     }
 
     /// Runs on its own shortly after any change; callable directly when the change must be on disk now.

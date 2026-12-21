@@ -98,35 +98,76 @@ extension LauncherModel {
         case let .file(file):
             actions += FileActions.actions(for: file.url, host: actionHost)
         case let .clipboardEntry(entry):
+            if entry.hasFormatting {
+                actions.append(ItemAction(title: ClipboardEntry.pastePlainTitle, symbol: "textformat", id: .pastePlain) { [weak self] in
+                    self?.clipboardHistory.paste(entry, plain: true)
+                })
+            }
             actions.append(ItemAction(title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."), symbol: "doc.on.doc", id: .copy) { [weak self] in
                 self?.clipboardHistory.copy(entry, dismissPanel: false)
             })
+            if entry.asSnippet != nil {
+                actions.append(ItemAction(title: ClipboardEntry.saveAsSnippetTitle, symbol: "text.badge.plus", id: .saveAsSnippet) { [weak self] in
+                    self?.clipboardHistory.saveAsSnippet(entry)
+                })
+            }
+            actions += exclusionActions(for: entry)
         case .webAddress, .quicklink, .bookmark:
             actions += linkActions(for: item)
         default:
-            actions += ownerActions(for: item) ?? []
+            actions += (ownerActions(for: item) ?? []) + emojiWordActions(for: item)
         }
         if Self.keepsItsPlace(item) {
             let favorite = isFavorite(item)
-            actions += [
-                nil,
+            actions += [nil] + shortcutActions(for: item) + [
                 ItemAction(title: favorite ? String(localized: "Remove from Favorites", bundle: .floe) : String(localized: "Add to Favorites", bundle: .floe), symbol: favorite ? "star.slash" : "star", id: .toggleFavorite) { [weak self] in
                     self?.toggleFavorite(item)
                 },
-            ]
+            ] + favoriteMoves(for: item)
         }
         if Self.canBeHidden(item) {
             actions.append(ItemAction(title: String(localized: "Hide from Search", bundle: .floe), symbol: "eye.slash", id: .hideFromSearch) { [weak self] in
                 self?.hideFromSearch(item)
             })
         }
-        return actions
+        let fallbacks = fallbackActions(for: item)
+        return actions + (fallbacks.isEmpty ? [] : [nil] + fallbacks) + rankingActions(for: item)
     }
 
-    /// Keeps the search that just opened something, unless the user switched that off.
-    func rememberQuery() {
-        if settings.remembersSearches {
-            usage.recordQuery(query)
+    /// Only a result that is there every time, and was opened, has a ranking of its own to lose: the search weighs
+    /// no other row by how often it was opened from here.
+    private func rankingActions(for item: RootItem) -> [ItemAction?] {
+        guard Self.keepsItsPlace(item), usage.records[item.id] != nil else { return [] }
+        let reset = ItemAction(title: String(localized: "Reset Ranking", bundle: .floe, comment: "An action on a search result: forget how often it was opened, so the search ranks it as new."), symbol: "arrow.counterclockwise", id: .resetRanking) { [weak self] in
+            self?.resetRanking(of: item)
+        }
+        return [reset]
+    }
+
+    func resetRanking(of item: RootItem) {
+        usage.forget(item.id)
+        panelHost.showHUD(String(localized: "Reset the ranking of \(item.title)", bundle: .floe, comment: "Shown briefly after the search forgot how often a result was opened. The placeholder is the result's name, such as Safari."))
+        refresh()
+    }
+
+    /// Keeps the search that just opened something, and the row it opened when one is named, unless the user
+    /// switched that off.
+    func rememberQuery(opening id: String? = nil) {
+        guard settings.remembersSearches else { return }
+        usage.recordQuery(query)
+        if let id {
+            usage.recordPick(of: id, for: query)
+        }
+    }
+
+    /// Counts a result opened from the search: its use, the search, and the row as picked from it.
+    func rememberOpening(_ item: RootItem) {
+        if case .searchFiles = item {
+            // A transient row for the query text: opening it records no frecency entry, and no pick from the search.
+            rememberQuery()
+        } else {
+            usage.recordUse(of: item.id)
+            rememberQuery(opening: item.id)
         }
     }
 

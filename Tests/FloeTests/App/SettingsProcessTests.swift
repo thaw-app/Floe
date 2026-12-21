@@ -102,6 +102,12 @@ struct SettingsModeTests {
         #expect(!SettingsExit.isDue(windowOpen: false, otherWindowOpen: true, installing: false), "the welcome or the release notes it opened are still up")
         #expect(!SettingsExit.isDue(windowOpen: false, otherWindowOpen: false, installing: true), "an extension is still being installed")
     }
+
+    @Test func quitWaitsForTheLauncherItToldToQuit() {
+        #expect(SettingsExit.quitReply(launcherTold: true) == .terminateLater, "the launcher ends this process as it quits")
+        #expect(SettingsExit.quitReply(launcherTold: false) == .terminateNow, "nothing was sent, so nothing would end it")
+        #expect(SettingsExit.quitWait > 0, "a launcher that never answers does not keep Settings open")
+    }
 }
 
 struct UpdatesLinkTests {

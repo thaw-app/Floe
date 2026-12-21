@@ -21,6 +21,7 @@ extension LauncherModel {
     func makeClipboardHistory() -> ClipboardHistoryModel {
         let history = ClipboardHistoryModel(usage: usage) { [unowned self] in clipboard }
         history.host = modeHost { [weak self] in self?.closeClipboardHistory() }
+        history.saveSnippet = { SnippetStore.shared.keep($0) }
         return history
     }
 

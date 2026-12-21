@@ -151,7 +151,7 @@ struct WindowTilingTests {
 
     @Test func onlyAFailureHasALineForTheHUD() {
         #expect(WindowTiling.Outcome.tiled.message == nil)
-        for outcome in [WindowTiling.Outcome.noWindow, .fullScreen, .refused, .oneDisplay] {
+        for outcome in [WindowTiling.Outcome.noWindow, .fullScreen, .refused, .oneDisplay, .notMoved] {
             #expect(outcome.message?.isEmpty == false)
         }
     }
@@ -160,6 +160,51 @@ struct WindowTilingTests {
         let tiling = SystemCommand.allCases.filter { $0.tile != nil }
         #expect(Set(tiling) == [.tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow])
         #expect(tiling.allSatisfy { $0.confirmation == nil }, "a tile is undone by choosing another")
+    }
+
+    // MARK: Restoring
+
+    @Test func aWindowGoesBackToTheFrameItHadBeforeItWasTiled() {
+        let window = FakeWindow(frame: Self.onFirstScreen)
+        #expect(WindowTiling.tile(window, to: .left, screens: Self.screens) == .tiled)
+        #expect(WindowTiling.restore(window, to: Self.onFirstScreen, screens: Self.screens) == .tiled)
+        #expect(window.frame == Self.onFirstScreen)
+    }
+
+    @Test func aWindowFloeNeverMovedOrThatIsFullScreenIsNotRestored() {
+        let window = FakeWindow(frame: Self.onFirstScreen)
+        #expect(WindowTiling.restore(window, to: nil, screens: Self.screens) == .notMoved)
+        #expect(window.calls.isEmpty)
+        window.isFullScreen = true
+        #expect(WindowTiling.restore(window, to: Self.onFirstScreen, screens: Self.screens) == .fullScreen)
+        #expect(WindowTiling.restore(FakeWindow(frame: nil), to: Self.onFirstScreen, screens: Self.screens) == .noWindow)
+        #expect(SystemCommand.restoreWindow.tile == nil && SystemCommand.restoreWindow.displayStep == nil)
+        #expect(SystemCommand.restoreWindow.confirmation == nil)
+    }
+
+    @Test func theFrameKeptIsTheOneBeforeTheFirstOfSeveralMoves() {
+        var frames = WindowFrames<Int>()
+        let left = CGRect(x: 0, y: 25, width: 500, height: 800)
+        let right = CGRect(x: 500, y: 25, width: 500, height: 800)
+        frames.moved(1, from: Self.onFirstScreen, to: left)
+        frames.moved(1, from: left, to: right)
+        #expect(frames.before(1) == Self.onFirstScreen, "tiled twice, the window goes back to where it started")
+        let dragged = CGRect(x: 40, y: 60, width: 500, height: 800)
+        frames.moved(1, from: dragged, to: left)
+        #expect(frames.before(1) == dragged, "the user moved it in between, so that is where it was")
+        #expect(frames.before(2) == nil)
+        frames.forget(1)
+        #expect(frames.before(1) == nil)
+    }
+
+    @Test func onlyTheWindowsMovedLastAreRemembered() {
+        var frames = WindowFrames<Int>()
+        for window in 0 ... WindowFrames<Int>.limit {
+            frames.moved(window, from: Self.onFirstScreen, to: Self.area)
+        }
+        #expect(frames.before(0) == nil)
+        #expect(frames.before(1) == Self.onFirstScreen)
+        #expect(frames.before(WindowFrames<Int>.limit) == Self.onFirstScreen)
     }
 
     // MARK: Moving between displays
@@ -259,6 +304,7 @@ struct WindowTilingTests {
     @Test(arguments: [
         ("left half", "system:tileWindowLeft"), ("snap right", "system:tileWindowRight"), ("top half", "system:tileWindowTop"),
         ("bottom half", "system:tileWindowBottom"), ("fullscreen", "system:maximizeWindow"), ("center", "system:centerWindow"),
+        ("undo tile", "system:restoreWindow"), ("put back", "system:restoreWindow"),
     ])
     func aWindowCommandIsFoundByWhatPeopleCallIt(query: String, id: String) {
         let results = Ranking.search(

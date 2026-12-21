@@ -27,12 +27,25 @@ struct ClipboardHistoryView: View {
 
     var body: some View {
         PanelSections {
-            SearchBar(placeholder: String(localized: "Search clipboard history…", bundle: .floe), text: $clipboard.query, focusToken: focusToken) { EmptyView() }
+            SearchBar(placeholder: String(localized: "Search clipboard history…", bundle: .floe), text: $clipboard.query, focusToken: focusToken) { kindFilter }
         } content: {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             bottomBar()
         }
+    }
+
+    private var kindFilter: some View {
+        Button {
+            DropdownMenu.open(ClipboardHistoryModel.kindEntries, current: clipboard.kind?.rawValue ?? "") { clipboard.kind = ClipboardEntry.Kind(rawValue: $0) }
+        } label: {
+            HStack(spacing: ThawSpacing.tight) {
+                Text(ClipboardHistoryModel.title(of: clipboard.kind))
+                Image(systemName: "chevron.up.chevron.down").font(ThawType.caption).foregroundStyle(.secondary)
+            }
+        }
+        .fixedSize()
+        .help(Text("Show one kind of copy (⌘P)", bundle: .floe, comment: "The tooltip of the clipboard history's filter, with the keys that go through its choices."))
     }
 
     @ViewBuilder
@@ -197,6 +210,12 @@ struct ClipboardHistoryView: View {
                     KeyCapView(text: "⌘")
                     KeyCapView(text: "C")
                 }
+                if entry.hasFormatting {
+                    ShortcutHintButton(title: ClipboardEntry.pastePlainTitle) { clipboard.paste(entry, plain: true) } hint: {
+                        KeyCapView(text: "⇧")
+                        KeyCapView(systemImage: "return")
+                    }
+                }
                 ShortcutHintButton(title: String(localized: "Paste", bundle: .floe, comment: "A button that pastes the selected entry.")) { clipboard.paste(entry) } hint: {
                     KeyCapView(systemImage: "return")
                 }
@@ -228,17 +247,6 @@ struct ClipboardHistoryView: View {
                 return Self.byteFormatter.string(fromByteCount: Int64(bytes))
             }
             return String(localized: "Image", bundle: .floe, comment: "A copied picture.")
-        }
-    }
-}
-
-extension ClipboardEntry.Kind {
-    var name: String {
-        switch self {
-        case .text: String(localized: "Text", bundle: .floe, comment: "A kind of copied thing.")
-        case .link: String(localized: "Link", bundle: .floe, comment: "A kind of copied thing.")
-        case .image: String(localized: "Image", bundle: .floe, comment: "A copied picture.")
-        case .file: String(localized: "File", bundle: .floe, comment: "A kind of copied thing.")
         }
     }
 }
@@ -335,6 +343,9 @@ private struct ClipboardRow: View {
             }
             Spacer(minLength: ThawSpacing.base)
             if isHovering {
+                if entry.asSnippet != nil {
+                    button(ClipboardEntry.saveAsSnippetTitle, symbol: "text.badge.plus") { clipboard.saveAsSnippet(entry) }
+                }
                 button(Self.pinTitle(for: entry), symbol: entry.pinned ? "pin.slash" : "pin") { clipboard.togglePin(entry) }
                 button(Self.deleteTitle, symbol: "trash") { clipboard.delete(entry) }
             } else if entry.pinned {

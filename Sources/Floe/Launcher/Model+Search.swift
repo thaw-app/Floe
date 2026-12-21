@@ -8,6 +8,13 @@
 import Foundation
 
 extension LauncherModel {
+    /// What is typed changed: the search waits for the typing to rest.
+    func queryChanged() {
+        refusal.clear()
+        Translate.forgetSelection(unless: query)
+        typing.changed { [weak self] in self?.refresh() }
+    }
+
     /// An untouched selection follows the new pinned answer, the dictionary's or the calculator's; an explicitly selected row stays selected.
     func showLateAnswers() {
         // A first row the user moved to with the arrows was picked as surely as any other.
@@ -74,6 +81,9 @@ extension LauncherModel {
         // Only a typed path's completions were counted there, and they are read from the defaults: once per search.
         let pathUses = PathCompletion.isPathShaped(query) ? usage.pathUses : [:]
         context.frecency = { [usage] in usage.frecency(of: $0, pathUses: pathUses) }
+        context.picks = usage.picks(for: query)
+        context.showsHiddenFiles = showsHiddenFiles
+        context.pathSort = settings.pathSort
         context.appUses = appUse.uses
         context.commands = commands
         context.scripts = catalog.searchedScripts

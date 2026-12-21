@@ -45,6 +45,7 @@ extension AppSettings {
         var clipboardHandler: ClipboardHandler?
         var clipboardApp: AppChoice?
         var clipboardURL: String?
+        var clipboardExcludedApps: [String]?
         var menuBarItemNames: [String: String]?
         var showInDock: Bool?
         var showInMenuBar: Bool?
@@ -84,6 +85,7 @@ extension AppSettings {
         var fetchesExchangeRates: Bool?
         var focusShortcut: String?
         var definitionKeyword: String?
+        var pathSort: PathSort?
         var screenshotFolders: [String]?
         var readsScreenshotText: Bool?
         var aiSourceByExtension: [String: AISource]?
@@ -123,6 +125,24 @@ nonisolated enum AppSearchFolders {
 }
 
 extension AppSettings {
+    /// How the launcher looks, taken in apart from the rest so neither list grows past reading.
+    func applyAppearance(_ stored: Stored) {
+        launcherTintLight = stored.launcherTintLight ?? launcherTintLight
+        launcherTintDark = stored.launcherTintDark ?? launcherTintDark
+        launcherTintIsDynamic = stored.launcherTintIsDynamic ?? launcherTintIsDynamic
+        launcherBorder = stored.launcherBorder ?? launcherBorder
+        launcherShowsBorder = stored.launcherShowsBorder ?? launcherShowsBorder
+        launcherShowsShadow = stored.launcherShowsShadow ?? launcherShowsShadow
+        launcherGlass = stored.launcherGlass ?? launcherGlass
+        followsThawAppearance = stored.followsThawAppearance ?? followsThawAppearance
+        launcherLayout = stored.launcherLayout ?? launcherLayout
+        searchFieldCorners = stored.searchFieldCorners ?? stored.searchFieldShape.map(SearchFieldCorners.init) ?? .rounded
+        searchFieldBeam = stored.searchFieldBeam ?? .colorful
+        searchFieldBeamFrameRate = stored.searchFieldBeamFrameRate ?? 60
+        separatesSearchField = stored.separatesSearchField ?? false
+        launcherScreen = stored.launcherScreen ?? ""
+    }
+
     func makeStored() -> Stored {
         var stored = Stored()
         storeCommandsAndBehavior(into: &stored)
@@ -174,6 +194,7 @@ extension AppSettings {
         stored.clipboardHandler = clipboardHandler
         stored.clipboardApp = clipboardApp
         stored.clipboardURL = clipboardURL
+        stored.clipboardExcludedApps = clipboardExcludedApps
         stored.launcherTintIsDynamic = launcherTintIsDynamic
         stored.launcherTintLight = launcherTintLight
         stored.launcherTintDark = launcherTintDark
@@ -209,6 +230,7 @@ extension AppSettings {
         stored.fetchesExchangeRates = fetchesExchangeRates
         stored.focusShortcut = focusShortcut
         stored.definitionKeyword = definitionKeyword
+        stored.pathSort = pathSort
         stored.screenshotFolders = screenshotFolders
         stored.readsScreenshotText = readsScreenshotText
         stored.aiSourceByExtension = aiSourceByExtension

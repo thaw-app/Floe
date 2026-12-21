@@ -9,11 +9,24 @@ import AppKit
 import ApplicationServices
 import Synchronization
 
+nonisolated extension ClipboardEntry {
+    /// Whether the copy is a text with formatting, which a paste can leave behind.
+    var hasFormatting: Bool {
+        (kind == .text || kind == .link) && !(formats ?? [:]).isEmpty
+    }
+
+    /// What pasting a text without its formatting is called, on its button and in the Actions menu.
+    static var pastePlainTitle: String {
+        String(localized: "Paste as Plain Text", bundle: .floe, comment: "An action on a copied text that has formatting: paste it without the formatting.")
+    }
+}
+
 extension ClipboardHistoryStore {
     /// Writes an entry back to a pasteboard, with its formatting when it has any and with the mark that
-    /// tells Floe's own watcher which entry it is. False when the pasteboard did not take it.
+    /// tells Floe's own watcher which entry it is. A plain text goes without the formatting, for the app pasted
+    /// into to give it its own. False when the pasteboard did not take it.
     @discardableResult
-    static func writeToPasteboard(_ entry: ClipboardEntry, board: NSPasteboard = .general, directory: URL = ClipboardHistoryStore.directory) -> Bool {
+    static func writeToPasteboard(_ entry: ClipboardEntry, plain: Bool = false, board: NSPasteboard = .general, directory: URL = ClipboardHistoryStore.directory) -> Bool {
         let before = board.changeCount
         board.clearContents()
         let written: Bool
@@ -22,7 +35,7 @@ extension ClipboardHistoryStore {
             guard let text = entry.text else { return false }
             let item = NSPasteboardItem()
             item.setString(text, forType: .string)
-            for (type, name) in entry.formats ?? [:] {
+            for (type, name) in entry.formats ?? [:] where !plain {
                 if let data = storedFile(name, in: directory) {
                     item.setData(data, forType: NSPasteboard.PasteboardType(type))
                 }

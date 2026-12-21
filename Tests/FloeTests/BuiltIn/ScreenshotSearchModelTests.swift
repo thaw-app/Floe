@@ -95,6 +95,29 @@ struct ScreenshotSearchModelTests {
         #expect(model.excerpt(of: Shots.error) == nil, "the name holds every word")
     }
 
+    @Test func aQueryCanAskForTheNameTheTextOrTheDayAlone() async {
+        var environment = environment()
+        environment.now = { Date(timeIntervalSince1970: 86400 + 25) }
+        let (model, file) = await loaded(environment)
+        defer { try? FileManager.default.removeItem(at: file) }
+        model.query = "name:receipt"
+        #expect(model.results == [Shots.receipt])
+        model.query = "text:screenshot"
+        #expect(model.results.isEmpty, "only their names say screenshot")
+        model.query = "screenshot text:fatal"
+        #expect(model.results == [Shots.error])
+        #expect(model.excerpt(of: Shots.error) == "Fatal error: disk full")
+        model.query = "date:yesterday"
+        #expect(model.results == Shots.all)
+        model.query = "date:yesterday text:error"
+        #expect(model.results == [Shots.error])
+        model.query = "date:today"
+        #expect(model.results.isEmpty)
+        #expect(model.emptiness == .noMatch)
+        model.query = "date:tod"
+        #expect(model.results == Shots.all, "a day still being typed is not held against them")
+    }
+
     @Test func withReadingOffOnlyNamesAreSearched() async {
         let reads = CallLog()
         let (model, _) = await loaded(environment(reads: reads), reading: false)
@@ -135,6 +158,34 @@ struct ScreenshotSearchModelTests {
         model.toggleLayout()
         #expect(model.layout == .list)
         #expect(ScreenshotSearchModel(folders: [], store: nil, environment: environment()).layout == .list)
+    }
+
+    @Test func commandWithPlusAndMinusResizeTheGridAndTheSizeIsKept() throws {
+        let model = ScreenshotSearchModel(folders: [], store: nil, environment: environment())
+        #expect(model.tileSize == ScreenshotTileSize.standard)
+        #expect(try model.handleKey(key(24, [.command, .shift]), [.command, .shift]), "plus is typed with Shift on most layouts")
+        #expect(model.tileSize == 200)
+        #expect(try model.handleKey(key(27, .command), .command))
+        #expect(try model.handleKey(key(27, .command), .command))
+        #expect(model.tileSize == 120)
+        #expect(ScreenshotSearchModel(folders: [], store: nil, environment: environment()).tileSize == 120)
+        #expect(try model.handleKey(key(29, .command), .command), "zero is the size they start at")
+        #expect(model.tileSize == ScreenshotTileSize.standard)
+        #expect(try model.handleKey(key(27, .command), .command))
+        #expect(try !model.handleKey(key(24), []), "without Command the key is typed into the search")
+        model.layout = .list
+        #expect(try !model.handleKey(key(24, .command), .command), "the list has no thumbnails to resize")
+        #expect(model.tileSize == 120)
+    }
+
+    @Test func theSizeStepsBetweenItsChoicesAndStopsAtTheEnds() {
+        #expect(ScreenshotTileSize.stepped(from: 160, larger: true) == 200)
+        #expect(ScreenshotTileSize.stepped(from: 160, larger: false) == 120)
+        #expect(ScreenshotTileSize.stepped(from: 120, larger: false) == 120)
+        #expect(ScreenshotTileSize.stepped(from: 260, larger: true) == 260)
+        #expect(ScreenshotTileSize.kept(0) == 160, "nothing was kept yet")
+        #expect(ScreenshotTileSize.kept(200) == 200)
+        #expect(ScreenshotTileSize.kept(173) == 160, "a size that is not a choice")
     }
 
     @Test func theArrowsMoveAcrossTheGridAndLeftAndRightStayWithTheFieldInTheList() async throws {

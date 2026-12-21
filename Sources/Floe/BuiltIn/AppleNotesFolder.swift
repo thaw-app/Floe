@@ -42,6 +42,23 @@ nonisolated enum AppleNotesFolder {
         """)
     }
 
+    /// The ids of the notes whose text holds every word. Notes hands over each note's text and AppleScript compares
+    /// it, without regard to case as it always does, and here to accents.
+    static func searchScript(_ words: [String]) -> String {
+        let holdsAll = words.map { "(theText contains \(AppleScript.literal($0)))" }.joined(separator: " and ")
+        return inFolder("""
+        set output to ""
+        repeat with theNote in notes of theFolder
+            set theText to plaintext of theNote
+            ignoring diacriticals
+                set found to \(holdsAll)
+            end ignoring
+            if found then set output to output & (id of theNote) & (character id \(noteCode))
+        end repeat
+        return output
+        """)
+    }
+
     /// The note's text without its formatting. Its first line is its name.
     static func readScript(id: String) -> String {
         inFolder("return plaintext of note id \(AppleScript.literal(id)) of theFolder")
@@ -107,6 +124,12 @@ final class AppleNotesStore: FloatingNoteStore {
 
     func read(_ note: FloatingNote) async throws -> (note: FloatingNote, text: String) {
         try await (note, perform(AppleNotesFolder.readScript(id: note.id)))
+    }
+
+    /// One script for the whole folder. A search Notes does not answer finds nothing, and the names still match.
+    func notes(holding words: [String], among _: [FloatingNote]) async -> Set<String> {
+        guard let found = try? await perform(AppleNotesFolder.searchScript(words)) else { return [] }
+        return Set(found.split(separator: AppleNotesFolder.noteSeparator).map(String.init))
     }
 
     func save(_ text: String, to note: FloatingNote) async throws -> FloatingNote {

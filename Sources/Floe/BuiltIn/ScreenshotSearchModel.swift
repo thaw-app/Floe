@@ -8,40 +8,6 @@
 import AppKit
 import ThawUI
 
-/// Putting a screenshot into the app the user came from, for Search Screenshots and Paste Latest Screenshot.
-struct ScreenshotPasting {
-    var png: @concurrent @Sendable (URL) async -> Data? = ScreenshotLibrary.png(of:)
-    var write: (URL, Data?) -> Bool = { ScreenshotLibrary.copy($0, png: $1) }
-    var canPasteDirectly: () -> Bool = { KeySimulation.canPress }
-    var pressPaste: () -> Void = { KeySimulation.pasteWhenClear() }
-    var frontApp: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
-
-    /// False when the pasteboard did not take it.
-    func copy(_ url: URL) async -> Bool {
-        write(url, await png(url))
-    }
-
-    /// The panel goes first, so the app the user came from is the one that gets Command-V. Without Accessibility
-    /// the screenshot stays on the clipboard and the HUD says so. A paste cancelled while the picture was made writes
-    /// nothing. A target is the app in front when a paste was asked for without the panel: should another app be in
-    /// front by now, or the launcher be open, the screenshot is only copied.
-    func paste(_ url: URL, host: ModeHost, into target: pid_t? = nil) async {
-        let png = await png(url)
-        guard !Task.isCancelled, write(url, png) else { return }
-        let copied = String(localized: "Copied. Press ⌘V to paste.", bundle: .floe)
-        if let target, host.isPanelShown() || frontApp() != target {
-            host.showHUD(copied)
-            return
-        }
-        host.dismiss()
-        if canPasteDirectly() {
-            pressPaste()
-        } else {
-            host.showHUD(copied)
-        }
-    }
-}
-
 /// Search Screenshots in the panel: finding them, matching their names and the text read in them, and what Return,
 /// the Actions menu and keys do on the selected one. A new model is made each time the view opens.
 final class ScreenshotSearchModel: ObservableObject {
@@ -53,6 +19,7 @@ final class ScreenshotSearchModel: ObservableObject {
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }
         var preview: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
         var defaults = UserDefaults.standard
+        var now: () -> Date = { Date() }
     }
 
     @Published var query = "" {
@@ -70,6 +37,10 @@ final class ScreenshotSearchModel: ObservableObject {
     @Published private(set) var unread = 0
     @Published var layout: ScreenshotLayout {
         didSet { environment.defaults.set(layout.rawValue, forKey: ScreenshotLayout.storageKey) }
+    }
+
+    @Published var tileSize: Double {
+        didSet { environment.defaults.set(tileSize, forKey: ScreenshotTileSize.storageKey) }
     }
 
     /// How many thumbnails a row of the grid holds, which the view measures. One in the list.
@@ -102,6 +73,7 @@ final class ScreenshotSearchModel: ObservableObject {
         self.store = store
         self.environment = environment
         layout = environment.defaults.string(forKey: ScreenshotLayout.storageKey).flatMap(ScreenshotLayout.init) ?? .grid
+        tileSize = ScreenshotTileSize.kept(environment.defaults.double(forKey: ScreenshotTileSize.storageKey))
     }
 
     var selectedScreenshot: Screenshot? {
@@ -131,7 +103,7 @@ final class ScreenshotSearchModel: ObservableObject {
 
     /// The line of its text that a screenshot matched the query by, when its name did not.
     func excerpt(of shot: Screenshot) -> String? {
-        texts[shot.id].flatMap { Screenshots.excerpt(of: $0, name: shot.name, words: Screenshots.words(of: query)) }
+        texts[shot.id].flatMap { Screenshots.excerpt(of: $0, name: shot.name, words: asked.words, inText: asked.textWords) }
     }
 
     /// Finds the screenshots, then reads the text of those not read yet, newest first.
@@ -206,13 +178,18 @@ final class ScreenshotSearchModel: ObservableObject {
                 haystacks[shot.id] = nil
                 unread = queue.count - index - 1
                 // Only this screenshot can have come to match, so the rest are matched again only when it did.
-                if !query.isEmpty, Screenshots.matches(haystack: haystack(of: shot), words: Screenshots.words(of: query)) {
+                if !query.isEmpty, asked.matches(shot, haystack: haystack(of: shot)) {
                     refilter()
                 }
             }
             await store.save(keeping: shots)
             self?.unread = 0
         }
+    }
+
+    /// The query taken apart: its words, and what it asks of the name, the text and the day alone.
+    private var asked: ScreenshotQuery {
+        ScreenshotQuery(query, now: environment.now())
     }
 
     private func haystack(of shot: Screenshot) -> String {
@@ -227,8 +204,8 @@ final class ScreenshotSearchModel: ObservableObject {
     /// Matches the query again, keeping the same screenshot selected when it still matches.
     private func refilter() {
         let selected = selectedScreenshot?.id
-        let words = Screenshots.words(of: query)
-        results = words.isEmpty ? all : all.filter { Screenshots.matches(haystack: haystack(of: $0), words: words) }
+        let asked = asked
+        results = asked.isEmpty ? all : all.filter { asked.matches($0, haystack: haystack(of: $0)) }
         if let selected, let index = results.firstIndex(where: { $0.id == selected }) {
             selection = index
         } else {
@@ -342,6 +319,8 @@ extension ScreenshotSearchModel {
             return true
         }
         switch event.keyCode {
+        case 24, 27, 29:
+            return resizeTiles(event.keyCode, flags)
         case 49 where flags.isEmpty && isBrowsing:
             return quickLook()
         case 36, 76:

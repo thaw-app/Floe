@@ -136,6 +136,32 @@ struct SearchProviderTests {
         #expect(provider.contribution(for: context("safari")).sectioned.isEmpty)
     }
 
+    @Test func theMeetingAboutToStartIsShownBeforeAnythingIsTyped() {
+        let standup = event("Standup", startsIn: 600)
+        let provider = CalendarSearchProvider(events: { _ in [] }, upNext: { standup })
+        let contribution = provider.contribution(for: context(""))
+        #expect(contribution.sectioned.map(\.id) == ["event:Standup"])
+        #expect(contribution.sectioned.map(\.section) == ["Up Next"])
+        #expect(provider.contribution(for: context("safari")).sectioned.isEmpty)
+        #expect(CalendarSearchProvider(events: { _ in [] }, upNext: { nil }).contribution(for: context("")).sectioned.isEmpty)
+    }
+
+    @Test func aMeetingIsUpNextFromHalfAnHourBeforeUntilTenMinutesIn() {
+        let now = Date()
+        let allDay = CalendarEvent(
+            identifier: "Holiday", title: "Holiday", startDate: now.addingTimeInterval(-300), endDate: now.addingTimeInterval(3600),
+            isAllDay: true, calendarTitle: "Home", meetingURL: nil
+        )
+        let late = event("Late", startsIn: -300)
+        let soon = event("Soon", startsIn: 1700)
+        let later = event("Later", startsIn: 2000)
+        #expect(CalendarEvent.upNext(among: [allDay, soon, later], now: now)?.title == "Soon", "a whole day is no meeting")
+        #expect(CalendarEvent.upNext(among: [later], now: now) == nil, "more than half an hour away")
+        #expect(CalendarEvent.upNext(among: [late, soon], now: now)?.title == "Late", "five minutes in, there is still time to join")
+        #expect(CalendarEvent.upNext(among: [event("Long", startsIn: -900)], now: now) == nil, "one under way for a while is left out")
+        #expect(CalendarEvent.upNext(among: [], now: now) == nil)
+    }
+
     @Test func aColonListsEmojiUnderTheirSection() {
         let contribution = EmojiSearchProvider().contribution(for: context(":smile"))
         #expect(!contribution.sectioned.isEmpty)
