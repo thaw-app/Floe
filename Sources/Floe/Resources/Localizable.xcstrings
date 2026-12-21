@@ -4116,6 +4116,9 @@
     "Save as Script Command…" : {
 
     },
+    "Save as Snippet" : {
+      "comment" : "An action on a copied text: keeps it as a snippet."
+    },
     "Save screenshots to" : {
 
     },
@@ -4138,6 +4141,9 @@
           }
         }
       }
+    },
+    "Saved as a snippet" : {
+      "comment" : "Shown after a copied text was kept as a snippet."
     },
     "Saved the checkpoint %@" : {
       "comment" : "A receipt. The placeholder is the name the user gave a checkpoint."
@@ -5066,6 +5072,9 @@
     },
     "This source is not on this Mac, and Privacy allows only AI that runs on this Mac. Nothing is asked until one of them changes." : {
 
+    },
+    "This text is already a snippet" : {
+      "comment" : "Shown when a copied text was not saved as a snippet because a snippet with the same text exists."
     },
     "This update is ready to install. Use the update window to install it now or later." : {
 

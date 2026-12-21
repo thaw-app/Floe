@@ -46,6 +46,9 @@ final class ClipboardHistoryModel: ObservableObject {
         return true
     }
 
+    /// Keeps a snippet, unless its text is one already. The launcher hands it the user's snippets.
+    var saveSnippet: (Snippet) -> Bool = { _ in false }
+
     /// Puts text on the clipboard; a test keeps the user's own.
     var copyString: (String) -> Void = { NSPasteboard.general.copy($0) }
     private let usage: UsageStore
@@ -135,6 +138,13 @@ final class ClipboardHistoryModel: ObservableObject {
         return true
     }
 
+    func saveAsSnippet(_ entry: ClipboardEntry) {
+        guard let snippet = entry.asSnippet else { return }
+        host.showHUD(saveSnippet(snippet)
+            ? String(localized: "Saved as a snippet", bundle: .floe, comment: "Shown after a copied text was kept as a snippet.")
+            : String(localized: "This text is already a snippet", bundle: .floe, comment: "Shown when a copied text was not saved as a snippet because a snippet with the same text exists."))
+    }
+
     /// Copies the text read from an image.
     func copyText(of entry: ClipboardEntry) {
         guard let text = entry.recognizedText, !text.isEmpty else { return }
@@ -183,6 +193,9 @@ final class ClipboardHistoryModel: ObservableObject {
         case "p":
             kind = ClipboardEntry.Kind.next(after: kind)
             Spoken.row(Self.title(of: kind))
+            return true
+        case "s":
+            selectedEntry.map(saveAsSnippet)
             return true
         default:
             return nil
@@ -238,6 +251,19 @@ extension ClipboardHistoryModel {
         if selection != before {
             Spoken.row(selectedEntry?.shownTitle)
         }
+    }
+}
+
+extension ClipboardEntry {
+    static var saveAsSnippetTitle: String {
+        String(localized: "Save as Snippet", bundle: .floe, comment: "An action on a copied text: keeps it as a snippet.")
+    }
+
+    /// The copy as a snippet, named after its first line and with no keyword yet. Nil for a copy that is no text.
+    var asSnippet: Snippet? {
+        guard kind == .text || kind == .link, let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let name = Snippet(name: "", keyword: "", text: text).firstLine.trimmingCharacters(in: .whitespaces)
+        return Snippet(name: name.prefix(40).trimmingCharacters(in: .whitespaces), keyword: "", text: text)
     }
 }
 

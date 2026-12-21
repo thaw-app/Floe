@@ -47,6 +47,7 @@ these four.
 - **A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks**, and a search quicklink or a command that takes text has Add to Fallbacks.
 - **Clipboard History has a filter for Text, Links, Images and Files** beside its search, and ⌘P goes through them.
 - **Set Alias and Hotkey in a result's Actions menu** opens a small form for both in the launcher.
+- **Save as Snippet in Clipboard History**, with ⌘S, keeps a copied text as a snippet named after its first line.
 - **Set Alias on an emoji** gives it words of your own to find it by.
 
 ### Changed

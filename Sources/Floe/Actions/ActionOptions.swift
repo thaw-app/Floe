@@ -76,6 +76,7 @@ extension ActionOption {
             return [
                 ActionOption(id: .pastePlain, title: ClipboardEntry.pastePlainTitle),
                 ActionOption(id: .copy, title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard.")),
+                ActionOption(id: .saveAsSnippet, title: ClipboardEntry.saveAsSnippetTitle),
             ] + keptRows(for: kind)
         }
     }

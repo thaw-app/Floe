@@ -343,6 +343,9 @@ private struct ClipboardRow: View {
             }
             Spacer(minLength: ThawSpacing.base)
             if isHovering {
+                if entry.asSnippet != nil {
+                    button(ClipboardEntry.saveAsSnippetTitle, symbol: "text.badge.plus") { clipboard.saveAsSnippet(entry) }
+                }
                 button(Self.pinTitle(for: entry), symbol: entry.pinned ? "pin.slash" : "pin") { clipboard.togglePin(entry) }
                 button(Self.deleteTitle, symbol: "trash") { clipboard.delete(entry) }
             } else if entry.pinned {

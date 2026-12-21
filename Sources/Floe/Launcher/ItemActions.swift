@@ -65,6 +65,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let resetRanking = ActionID(floe: "resetRanking")
     static let pastePlain = ActionID(floe: "pastePlain")
     static let setAlias = ActionID(floe: "setAlias")
+    static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
     static let moveFavoriteDown = ActionID(floe: "moveFavoriteDown")
     /// The Open With submenu itself.

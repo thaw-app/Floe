@@ -214,6 +214,31 @@ final class ClipboardHistoryModelTests {
         #expect(try !model.handleKey(key(35, characters: "p"), []), "a letter alone is typed into the search")
     }
 
+    @Test func commandSSavesTheSelectedTextAsASnippetNamedAfterItsFirstLineOnce() async throws {
+        let long = "\n  A first line that is rather longer than a name should ever be\nand a second"
+        let model = await makeModel(["alpha", long])
+        var kept: [Snippet] = []
+        var said: [String] = []
+        model.host.showHUD = { said.append($0) }
+        model.saveSnippet = { snippet in
+            guard !kept.contains(where: { $0.text == snippet.text }) else { return false }
+            kept.append(snippet)
+            return true
+        }
+        #expect(try model.handleKey(key(1, characters: "s", flags: .command), .command))
+        #expect(try model.handleKey(key(1, characters: "s", flags: .command), .command))
+        #expect(kept.map(\.name) == ["A first line that is rather longer than"], "forty letters at most")
+        #expect(kept.first?.text == long && kept.first?.keyword.isEmpty == true)
+        #expect(said == ["Saved as a snippet", "This text is already a snippet"])
+
+        var image = try #require(model.selectedEntry)
+        image.kind = .image
+        image.text = nil
+        #expect(image.asSnippet == nil, "only a text is a snippet")
+        model.saveAsSnippet(image)
+        #expect(kept.count == 1)
+    }
+
     @Test func theFilterListsEveryKindFirstThenEachOne() {
         #expect(ClipboardHistoryModel.kindEntries == [
             .item(title: "All Types", value: ""), .item(title: "Text", value: "text"), .item(title: "Links", value: "link"),

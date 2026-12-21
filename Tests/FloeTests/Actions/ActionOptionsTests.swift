@@ -114,7 +114,7 @@ struct ActionOptionsTests {
         let formatted = RootItem.clipboardEntry(ClipboardEntry(id: UUID(), kind: .text, text: "hello", date: .now, pinned: false, formats: ["public.rtf": "hello.rtf"]))
         usage.recordUse(of: formatted.id)
         let menu = model.floeActions(for: formatted)
-        #expect(menu.compactMap { $0?.id } == [.pastePlain, .copy])
+        #expect(menu.compactMap { $0?.id } == [.pastePlain, .copy, .saveAsSnippet])
         #expect(differences(menu, kind: .text, roleApps: model.resolvedApps.apps) == [])
     }
 
@@ -213,7 +213,7 @@ struct ActionOptionsTests {
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)
         #expect(Set(submenus.map(\.id)) == [.openWith], "Open With is the one submenu")
         #expect(!ActionOption.rows(for: .file, roleApps: []).contains { $0.id == .openIn(.editor) }, "a role without an app has no row, as in the menu")
-        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.pastePlain, .copy, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking])
+        #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.pastePlain, .copy, .saveAsSnippet, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])
     }
 

@@ -15,6 +15,17 @@ struct SnippetTests {
     private let sig = Snippet(name: "Signature", keyword: ";sig", text: "Best,\nOwen")
     private let sigLong = Snippet(name: "Long signature", keyword: ";siglong", text: "Best regards")
 
+    @Test func aSnippetIsKeptOnceForItsText() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-snippets-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SnippetStore(file: folder.appendingPathComponent("snippets.json"))
+        #expect(store.keep(sig))
+        #expect(!store.keep(Snippet(name: "Again", keyword: "", text: sig.text)), "the same text under another name")
+        #expect(store.keep(sigLong))
+        #expect(store.snippets.map(\.name) == ["Signature", "Long signature"])
+    }
+
     @Test func placeholdersAreFilledIn() {
         let uuid = UUID()
         let text = Snippet.expand("{clipboard} {uuid} {missing}", clipboard: "copied", uuid: uuid)

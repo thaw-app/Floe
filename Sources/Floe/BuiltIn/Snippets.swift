@@ -126,6 +126,13 @@ final class SnippetStore: ObservableObject {
         }
     }
 
+    /// Keeps a snippet unless its text is one already. False when it was.
+    func keep(_ snippet: Snippet) -> Bool {
+        guard !snippets.contains(where: { $0.text == snippet.text }) else { return false }
+        upsert(snippet)
+        return true
+    }
+
     func remove(_ snippet: Snippet) {
         snippets.removeAll { $0.id == snippet.id }
     }

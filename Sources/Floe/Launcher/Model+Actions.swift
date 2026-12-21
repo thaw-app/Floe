@@ -106,6 +106,11 @@ extension LauncherModel {
             actions.append(ItemAction(title: String(localized: "Copy", bundle: .floe, comment: "A verb: put the selection on the clipboard."), symbol: "doc.on.doc", id: .copy) { [weak self] in
                 self?.clipboardHistory.copy(entry, dismissPanel: false)
             })
+            if entry.asSnippet != nil {
+                actions.append(ItemAction(title: ClipboardEntry.saveAsSnippetTitle, symbol: "text.badge.plus", id: .saveAsSnippet) { [weak self] in
+                    self?.clipboardHistory.saveAsSnippet(entry)
+                })
+            }
         case .webAddress, .quicklink, .bookmark:
             actions += linkActions(for: item)
         default:
