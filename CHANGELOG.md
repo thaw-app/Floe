@@ -44,6 +44,7 @@ these four.
 - **⌘↑ and ⌘↓ move through the search a section at a time.**
 - **Move Up in Favorites and Move Down in Favorites**, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.
 - **Set Alias and Hotkey in a result's Actions menu** opens a small form for both in the launcher.
+- **Set Alias on an emoji** gives it words of your own to find it by.
 
 ### Changed
 

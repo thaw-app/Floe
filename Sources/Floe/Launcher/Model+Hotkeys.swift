@@ -39,6 +39,14 @@ extension LauncherModel {
         return [ItemAction(title: ShortcutForm.title(takesHotkey: form.takesHotkey), symbol: "keyboard", id: .setAlias) { [weak self] in self?.editShortcuts(form, of: item) }]
     }
 
+    /// An emoji's alias is the user's own words for it, set from its row as any alias is.
+    func emojiWordActions(for item: RootItem) -> [ItemAction] {
+        if case .emoji = item {
+            return shortcutActions(for: item)
+        }
+        return []
+    }
+
     func editShortcuts(_ form: ShortcutForm, of item: RootItem) {
         // What is typed and recorded is kept at once, so there is nothing to go ahead with.
         question = PanelQuestion(title: item.title, detail: "", button: String(localized: "Done", bundle: .floe), goAhead: {}, form: form)

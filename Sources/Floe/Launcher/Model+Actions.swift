@@ -104,7 +104,7 @@ extension LauncherModel {
         case .webAddress, .quicklink, .bookmark:
             actions += linkActions(for: item)
         default:
-            actions += ownerActions(for: item) ?? []
+            actions += (ownerActions(for: item) ?? []) + emojiWordActions(for: item)
         }
         if Self.keepsItsPlace(item) {
             let favorite = isFavorite(item)

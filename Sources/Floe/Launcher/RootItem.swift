@@ -311,8 +311,10 @@ enum RootItem: Identifiable {
         case .app, .sshHost, .shortcut, .snippet, .system, .menuBarSearch, .menuItemSearch, .emojiSearch, .clipboardHistory, .clipboardApp, .fileSearch, .screenshotSearch, .noteDesk, .floatingNote: id
         case let .command(command): command.id
         case let .script(script): script.id
+        // An emoji's alias is the user's own words for it. Its id is the same in every skin tone.
+        case let .emoji(emoji): emoji.id
         case let .focus(request, _): request == .toggle ? id : nil
-        case .settings, .extensionStore, .settingsPane, .note, .thaw, .punkto, .finderSelection, .calculator, .emoji, .quicklink, .searchFiles, .event, .fallbackCommand: nil
+        case .settings, .extensionStore, .settingsPane, .note, .thaw, .punkto, .finderSelection, .calculator, .quicklink, .searchFiles, .event, .fallbackCommand: nil
         case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
         }
     }

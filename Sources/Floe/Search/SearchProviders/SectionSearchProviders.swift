@@ -31,7 +31,8 @@ struct EmojiSearchProvider: SearchProvider {
         guard context.query.hasPrefix(Self.prefix), !context.isOff(.emojiSearch) else { return SearchContribution() }
         let matches = EmojiCatalog.search(
             term: String(context.query.dropFirst(Self.prefix.count)),
-            frecency: { context.frecency(EmojiResult.id(for: $0)) }
+            frecency: { context.frecency(EmojiResult.id(for: $0)) },
+            words: EmojiCatalog.ownWords(in: context.aliases)
         )
         let section = String(localized: "Emoji & Symbols", bundle: .floe)
         return SearchContribution(sectioned: matches.map { RootResult(item: .emoji($0.toned(context.emojiSkinTone)), section: section) })
