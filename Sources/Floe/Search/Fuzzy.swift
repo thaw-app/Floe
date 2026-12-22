@@ -84,8 +84,9 @@ nonisolated extension Fuzzy {
 
     /// Whether the text holds the words as one run, in any case and with or without accents. Foundation's search takes
     /// some 35 µs for a paragraph and runs at every key for every snippet, so plain text is compared as bytes.
+    /// Words with a line break are left to Foundation, which does not find a line feed inside a carriage return's pair.
     static func holds(_ words: String, in text: String) -> Bool {
-        guard isPlain(words), isPlain(text) else {
+        guard isPlain(words), !words.utf8.contains(0x0A), text.utf8.allSatisfy({ $0 < 0x80 }) else {
             return text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
         let needle = words.utf8.map(\.asciiLowercased)
