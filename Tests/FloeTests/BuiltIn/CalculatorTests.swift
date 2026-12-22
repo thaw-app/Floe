@@ -291,7 +291,7 @@ struct CalculatorTests {
         }
     }
 
-    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
+    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("10 km / h", .speed), ("10 Ω", .resistance), ("5 kΩ", .resistance), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
     func aTextIsOfTheKindOfItsLastUnit(text: String, kind: CalculatorUnitKind?) {
         #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
     }
