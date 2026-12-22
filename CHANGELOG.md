@@ -69,6 +69,7 @@ these four.
 - **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
 - **Extensions that signed in to GitHub, Linear or Notion through Raycast's servers use Floe's own service**, api.thaw.run, an address the Thaw project runs.
+- **Recording a shortcut shows the keys you hold as key caps**, and the control shakes when a key needs a modifier.
 
 ### Fixed
 
@@ -84,6 +85,7 @@ these four.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
 - **The calculator draws the root of a decimal number whole:** `2.5^0.5` reads √2.5. Before, it read 2.√5.
 - **⌘Q in Settings quits Floe.** Before, it could close Settings alone and leave Floe running.
+- **Confirmation messages show their whole text** instead of cutting off the end.
 
 ## [0.7.0] - 2026-12-10
 
