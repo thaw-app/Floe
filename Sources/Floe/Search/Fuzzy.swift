@@ -5,6 +5,8 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import Foundation
+
 /// What the matcher needs from one unit of text, so ASCII can run on bytes and the rest on characters.
 nonisolated protocol FuzzyUnit: Equatable {
     var isWordUnit: Bool { get }
@@ -69,9 +71,7 @@ nonisolated extension Fuzzy {
 
     /// `scattered` false stops at a run of characters: a caller that would drop a scattered match skips its cost.
     static func evaluate(_ query: String, _ candidate: String, wantPositions: Bool, scattered: Bool = true) -> Match? {
-        // A carriage return can join the next byte into one character, which would shift the offsets.
-        let isPlain = { (byte: UInt8) in byte < 0x80 && byte != 0x0D }
-        if query.utf8.allSatisfy(isPlain), candidate.utf8.allSatisfy(isPlain) {
+        if isPlain(query), isPlain(candidate) {
             // Most candidates lack the query's letters in order. They leave here, before either side is copied.
             guard isSubsequence(query.utf8.lazy.map(\.asciiLowercased), of: candidate.utf8.lazy.map(\.asciiLowercased)) else { return nil }
             let needle = query.utf8.map(\.asciiLowercased)
@@ -80,6 +80,24 @@ nonisolated extension Fuzzy {
         }
         let text = Array(candidate.lowercased())
         return evaluate(Array(query.lowercased()), in: text, original: { Array(candidate) }, wantPositions: wantPositions, allowScattered: scattered)
+    }
+
+    /// Whether the text holds the words as one run, in any case and with or without accents. Foundation's search takes
+    /// some 35 µs for a paragraph and runs at every key for every snippet, so plain text is compared as bytes.
+    static func holds(_ words: String, in text: String) -> Bool {
+        guard isPlain(words), isPlain(text) else {
+            return text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        let needle = words.utf8.map(\.asciiLowercased)
+        let haystack = text.utf8.map(\.asciiLowercased)
+        guard let first = needle.first, haystack.count >= needle.count else { return false }
+        return (0 ... haystack.count - needle.count).contains { haystack[$0] == first && haystack[$0...].starts(with: needle) }
+    }
+
+    /// Whether every byte is a character of its own. A carriage return can join the next byte into one character,
+    /// which would shift the offsets.
+    private static func isPlain(_ text: String) -> Bool {
+        text.utf8.allSatisfy { $0 < 0x80 && $0 != 0x0D }
     }
 
     private static func evaluate<Unit: FuzzyUnit>(

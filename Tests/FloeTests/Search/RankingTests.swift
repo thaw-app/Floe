@@ -47,6 +47,24 @@ struct FuzzyTests {
         #expect(Fuzzy.tierScore(query, candidate) == tierScore)
     }
 
+    /// On the plain path, on the one for other scripts, and with a line ending that joins two bytes into one character.
+    @Test(arguments: [
+        ("kind regards", "Kind Regards, René", true),
+        ("kind regards", "Kind Regards, Rene", true),
+        ("RENE", "Kind regards, René", true),
+        ("rené", "Kind regards, Rene", true),
+        ("regards", "Kind\r\nregards", true),
+        ("ne", "Rene", true),
+        ("aab", "aaab", true),
+        ("kindregards", "Kind Regards", false),
+        ("longer than it", "short", false),
+        ("", "short", false),
+    ])
+    func heldWordsAreFoundInAnyCaseAndAccent(words: String, text: String, isHeld: Bool) {
+        #expect(Fuzzy.holds(words, in: text) == isHeld)
+        #expect((text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) != nil) == isHeld)
+    }
+
     @Test func matchingIgnoresCase() {
         #expect(Fuzzy.score("SAF", "safari") == Fuzzy.score("saf", "Safari"))
     }
