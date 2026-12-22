@@ -82,7 +82,7 @@
   "warnings_status": "Met",
   "warnings_justification": "Uses Swift 6 language mode with complete concurrency checking, SwiftLint, and SonarCloud and CodeQL analysis.",
   "warnings_fixed_status": "Met",
-  "warnings_fixed_justification": "The latest CI build had no compiler warnings in project code, and swiftlint --strict fails CI on any new lint warning. Existing size and complexity violations (19) are recorded in .swiftlint.baseline.",
+  "warnings_fixed_justification": "The latest CI build had no compiler warnings in project code, and swiftlint --strict fails CI on any new lint warning.",
   "warnings_strict_status": "Met",
   "warnings_strict_justification": "Uses Swift 6 strict concurrency and swiftlint --strict. Compiler warnings do not fail the build, and Tests and Vendor are not linted.",
   "know_secure_design_status": "Met",

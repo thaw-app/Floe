@@ -138,66 +138,21 @@ nonisolated extension Calculator {
         let rightPart = String(lower[toRange.upperBound...]).trimmingCharacters(in: .whitespaces)
         guard !leftPart.isEmpty, !rightPart.isEmpty else { return nil }
 
-        let fromCategory = unitCategory(leftPart)
-        let toCategory = unitCategory(rightPart)
-        guard Self.opensWithAQuantity(leftPart) || (fromCategory != nil && toCategory != nil) else { return nil }
+        let fromKind = CalculatorUnitKind(ofUnitIn: leftPart)
+        let toKind = CalculatorUnitKind(ofUnitIn: rightPart)
+        guard Self.opensWithAQuantity(leftPart) || (fromKind != nil && toKind != nil) else { return nil }
 
-        if let from = fromCategory, let to = toCategory, from != to {
-            return String(localized: "Cannot convert \(from) to \(to).", bundle: .floe, comment: "A calculator error. Both placeholders are kinds of unit, such as Length and Time.")
+        if let from = fromKind, let to = toKind, from != to {
+            return String(localized: "Cannot convert \(from.name) to \(to.name).", bundle: .floe, comment: "A calculator error. Both placeholders are kinds of unit, such as Length and Time.")
         }
 
-        if let from = fromCategory, toCategory == nil {
-            return String(localized: "Cannot convert \(from) to '\(rightPart)'.", bundle: .floe, comment: "A calculator error. The first placeholder is a kind of unit, such as Length; the second is what was typed.")
+        if let from = fromKind, toKind == nil {
+            return String(localized: "Cannot convert \(from.name) to '\(rightPart)'.", bundle: .floe, comment: "A calculator error. The first placeholder is a kind of unit, such as Length; the second is what was typed.")
         }
 
         // "2 ways to code in rust" opens with a number and is no conversion: fend did not call it one.
-        guard refused || fromCategory != nil else { return nil }
+        guard refused || fromKind != nil else { return nil }
         return String(localized: "Incompatible unit conversion.", bundle: .floe, comment: "A calculator error.")
-    }
-
-    /// Determines the dimensional category of a unit string.
-    private func unitCategory(_ text: String) -> String? {
-        let lower = text.trimmingCharacters(in: .whitespaces).lowercased()
-        let unitStr: String = if let match = lower.range(of: #"[a-zA-Z°µΩ]+$"#, options: .regularExpression) {
-            String(lower[match])
-        } else {
-            lower
-        }
-
-        switch unitStr {
-        case "w", "kw", "mw", "gw", "hp":
-            return String(localized: "Power", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "j", "kj", "mj", "gj", "cal", "kcal", "wh", "kwh", "mwh", "ev", "btu":
-            return String(localized: "Energy", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "g", "kg", "mg", "ug", "µg", "lb", "lbs", "oz", "t", "ton", "tons", "tonne", "tonnes", "st", "stone":
-            return String(localized: "Mass", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "m", "km", "cm", "mm", "um", "µm", "nm", "pm", "mi", "mile", "miles", "yd", "yard", "yards", "ft", "foot", "feet", "in", "inch", "inches":
-            return String(localized: "Length", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "sqm", "sqft", "acre", "acres", "ha", "hectare", "hectares":
-            return String(localized: "Area", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "l", "ml", "cl", "dl", "gal", "gallon", "gallons", "qt", "pt", "cup", "cups", "tbsp", "tsp", "floz":
-            return String(localized: "Volume", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "s", "sec", "second", "seconds", "min", "minute", "minutes", "h", "hr", "hour", "hours", "d", "day", "days", "wk", "week", "weeks", "yr", "year", "years", "ms", "us", "ns":
-            return String(localized: "Time", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "c", "f", "k", "celsius", "fahrenheit", "kelvin", "°c", "°f":
-            return String(localized: "Temperature", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "kph", "kmh", "mph", "mps", "knot", "knots", "km/h", "km⁄h", "m/s", "m⁄s", "mi/h", "mi⁄h", "ft/s", "ft⁄s":
-            return String(localized: "Speed", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "pa", "kpa", "mpa", "bar", "mbar", "psi", "atm", "torr":
-            return String(localized: "Pressure", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "b", "kb", "mb", "gb", "tb", "pb", "kib", "mib", "gib", "tib", "bit", "kbit", "mbit", "gbit", "byte", "bytes":
-            return String(localized: "Digital Storage", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "v", "kv", "mv":
-            return String(localized: "Voltage", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "a", "ma", "ka":
-            return String(localized: "Current", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "ohm", "ohms":
-            return String(localized: "Resistance", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        case "hz", "khz", "mhz", "ghz":
-            return String(localized: "Frequency", bundle: .floe, comment: "A kind of unit, named in a calculator error.")
-        default:
-            return nil
-        }
     }
 
     /// Rejects dice rolls (e.g. `d6`, `2d20`, `roll`) and custom function definitions (`x: x + 1`, `f = ...`).

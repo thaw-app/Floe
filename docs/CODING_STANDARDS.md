@@ -71,8 +71,7 @@ differently, and CI fails on the difference. Before a commit:
     swiftformat .
     swiftlint lint --strict
 
-Tests and `Vendor/` are not linted. The size and complexity limits apply to new code only; what predates them is
-listed in `.swiftlint.baseline`.
+Tests and `Vendor/` are not linted. The size and complexity limits apply to everything in `Sources`.
 
 Both targets build in the Swift 6 language mode with the main actor as the default isolation and with approachable
 concurrency, which in this mode is two upcoming features, `InferIsolatedConformances` and

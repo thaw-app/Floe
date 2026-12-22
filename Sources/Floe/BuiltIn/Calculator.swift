@@ -167,82 +167,71 @@ final nonisolated class Calculator: @unchecked Sendable {
     private static let interruptedPreviewFloor: Duration = .milliseconds(150)
 
     private func computePreview(_ query: String) -> CalculationPreview? {
+        guard let expression = expression(in: query) else { return nil }
+        if isNonBaseTenNumber(expression) {
+            return evaluateNonBaseTenToDecimal(expression).map { Self.shown([FendSpan(string: $0, kind: .number)], for: expression) }
+        }
+        return lock.withLock {
+            context.flatMap { answer(to: expression, from: $0) }
+        }
+    }
+
+    /// What a query asks to work out, without the equals sign it may end with. Nil for text that is no calculation,
+    /// a dice roll or a function of the user's own.
+    private func expression(in query: String) -> String? {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
+        guard !trimmed.isEmpty, looksLikeCalculatorQuery(trimmed) || isAnsweredByFend(trimmed) else { return nil }
+        let expression = trimmed.hasSuffix("=") ? trimmed.dropLast().trimmingCharacters(in: .whitespaces) : trimmed
+        return expression.isEmpty || isDiceOrCustomFunction(expression) ? nil : expression
+    }
 
-        // Must look like a calculator query (contains operators, units, digits, base prefixes, or trailing '=')
-        guard looksLikeCalculatorQuery(trimmed) || isAnsweredByFend(trimmed) else { return nil }
+    /// Asks fend, with the lock held: for its preview, then for its whole answer where a preview comes back empty, as for 10^50.
+    private func answer(to expression: String, from context: FendContext) -> CalculationPreview? {
+        let normalized = normalizeExpressionForEvaluation(expression)
+        guard !Self.hasHugeFactorial(normalized) else { return Self.timedOut }
 
-        var exprToEvaluate = trimmed
-        if trimmed.hasSuffix("=") {
-            exprToEvaluate = String(trimmed.dropLast()).trimmingCharacters(in: .whitespaces)
-        }
-        guard !exprToEvaluate.isEmpty else { return nil }
-
-        // Reject custom function definitions and dice rolls
-        if isDiceOrCustomFunction(exprToEvaluate) {
-            return nil
-        }
-
-        // Automatic non-decimal base conversion (e.g. 0x..., 0b..., 0o...)
-        if isNonBaseTenNumber(exprToEvaluate) {
-            return evaluateNonBaseTenToDecimal(exprToEvaluate).map { Self.shown([FendSpan(string: $0, kind: .number)], for: exprToEvaluate) }
-        }
-
-        lock.lock()
-        defer { lock.unlock() }
-
-        guard let context else { return nil }
-
-        let normalized = normalizeExpressionForEvaluation(exprToEvaluate)
-
-        // A factorial this large runs into fend's time limit twice, in the preview and in the fallback: say so without waiting.
-        if let match = normalized.range(of: #"([0-9]+)\s*!"#, options: .regularExpression) {
-            let numStr = normalized[match].replacingOccurrences(of: "!", with: "").trimmingCharacters(in: .whitespaces)
-            if let n = Int(numStr), n >= 10000 {
-                return Self.timedOut
-            }
-        }
-
-        // Try evaluating with fend preview. A preview that comes back empty after running as long as
-        // fend's own time limit (200 ms; see TIME_LIMIT in FloeRust's fend.rs) was cut off, not empty: the
-        // whole-answer fallback would pay the same limit again on the main thread and end the same way.
+        // A preview that comes back empty after running as long as fend's own time limit (200 ms; see TIME_LIMIT in
+        // FloeRust's fend.rs) was cut off, not empty: the whole answer would pay the same limit again and end the same way.
         let clock = ContinuousClock()
         let previewStarted = clock.now
-        let res = context.preview(normalized)
-        if !res.isEmpty {
-            return Self.shown(res.spans, for: exprToEvaluate)
+        let preview = context.preview(normalized)
+        if !preview.isEmpty {
+            return Self.shown(preview.spans, for: expression)
         }
         if clock.now - previewStarted >= Self.interruptedPreviewFloor {
             return Self.timedOut
         }
 
-        // Some preview calls return empty value for valid queries (e.g. 10^50), try evaluate as fallback
         let evaluated = Result { try context.evaluate(normalized) as FendResult }
-        if case let .success(evalRes) = evaluated, !evalRes.isEmpty {
-            return Self.shown(evalRes.spans, for: exprToEvaluate)
+        if case let .success(result) = evaluated, !result.isEmpty {
+            return Self.shown(result.spans, for: expression)
         }
+        return explanation(of: evaluated, for: expression)
+    }
+
+    /// A factorial this large runs into fend's time limit twice, in the preview and in the whole answer.
+    private static func hasHugeFactorial(_ expression: String) -> Bool {
+        guard let factorial = expression.range(of: #"([0-9]+)\s*!"#, options: .regularExpression) else { return false }
+        let number = expression[factorial].dropLast().trimmingCharacters(in: .whitespaces)
+        return Int(number).map { $0 >= 10000 } ?? false
+    }
+
+    /// What to show for an expression fend has no answer to. Nil when it says nothing the user can act on.
+    private func explanation(of evaluated: Result<FendResult, Error>, for expression: String) -> CalculationPreview? {
         // The word fend's wrapper stops an evaluation with when its time is up.
         if case .failure(FendError.evaluationFailed("interrupted")) = evaluated {
             return Self.timedOut
         }
         // And the sentence it refuses money with: it has no rates to convert by.
         // Only of an amount: "all in one" names the lek to fend and is no question about money.
-        if case .failure(FendError.evaluationFailed("exchange rates are not available")) = evaluated, Self.opensWithAQuantity(exprToEvaluate) {
+        if case .failure(FendError.evaluationFailed("exchange rates are not available")) = evaluated, Self.opensWithAQuantity(expression) {
             return CalculationPreview(error: String(localized: "To convert money, switch on exchange rates in Settings, Privacy.", bundle: .floe, comment: "A calculator error."))
         }
-
-        // Check if query is an invalid unit conversion
-        if let unitError = unitConversionErrorMessage(exprToEvaluate, refused: Self.isRefusedConversion(evaluated)) {
-            return CalculationPreview(result: "", error: unitError)
+        if let unitError = unitConversionErrorMessage(expression, refused: Self.isRefusedConversion(evaluated)) {
+            return CalculationPreview(error: unitError)
         }
-
-        // If query is an incomplete expression (like "100 + " or "1 W to "), show empty result to keep block visible
-        if isIncompleteExpression(exprToEvaluate) {
-            return CalculationPreview(result: "", error: nil)
-        }
-
-        return nil
+        // An unfinished expression, like "100 + " or "1 W to ", keeps its block on screen with nothing in it.
+        return isIncompleteExpression(expression) ? CalculationPreview() : nil
     }
 
     /// Normalizes mathematical symbols (like √, ∛, ∜, ×, ÷, −) into standard syntax supported by fend.

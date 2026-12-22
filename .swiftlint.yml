@@ -17,13 +17,6 @@ disabled_rules:
   - opening_brace
   - todo
 
-# The file, function, type and complexity limits are on, but the violations that
-# predate them are grandfathered in .swiftlint.baseline, so only new ones warn.
-# That file holds those rules only; every other rule still reports. Regenerate
-# with `swiftlint lint --write-baseline .swiftlint.baseline` once the tree is
-# otherwise clean.
-baseline: .swiftlint.baseline
-
 opt_in_rules:
   - closure_end_indentation
   - closure_spacing

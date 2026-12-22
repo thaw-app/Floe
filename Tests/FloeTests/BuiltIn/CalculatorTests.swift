@@ -279,6 +279,18 @@ struct CalculatorTests {
         #expect(powerToUnknown?.error == "Cannot convert Power to 'foo'.")
     }
 
+    @Test(arguments: CalculatorUnitKind.allCases)
+    func everyUnitIsKnownByOneKind(kind: CalculatorUnitKind) {
+        for unit in kind.units {
+            #expect(CalculatorUnitKind.allCases.filter { $0.units.contains(unit) } == [kind], "\(unit)")
+        }
+    }
+
+    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("10 foo", nil), ("", nil)])
+    func aTextIsOfTheKindOfItsLastUnit(text: String, kind: CalculatorUnitKind?) {
+        #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
+    }
+
     @Test(arguments: ["how to code in rust", "how to", "sign in to github", "log in", "a to z", "2 ways to code in rust", "10 foo to bar", "all in one", "all in"])
     func aSentenceWithAConversionWordIsNotAConversion(typed: String) {
         #expect(calculator.evaluatePreview(typed) == nil)

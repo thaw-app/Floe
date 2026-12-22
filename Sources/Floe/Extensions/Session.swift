@@ -15,33 +15,6 @@ struct SessionFailure: Equatable {
     let details: String
 }
 
-struct ToastState: Equatable {
-    let id: Int
-    let style: String
-    let title: String
-    let message: String?
-    var primaryTitle: String?
-    var secondaryTitle: String?
-
-    /// The toast on one line, for where there is no footer to draw it in.
-    var line: String {
-        [title, message ?? ""].filter { !$0.isEmpty }.joined(separator: ": ")
-    }
-
-    /// False for a toast of spaces alone, which has nothing to read out.
-    private var hasWords: Bool {
-        ![title, message ?? ""].joined().allSatisfy(\.isWhitespace)
-    }
-
-    /// Whether VoiceOver is told of it. A toast sent again as it was is not, and its progress is said once.
-    func isSaid(after shown: ToastState?) -> Bool {
-        guard hasWords else { return false }
-        guard let shown, shown.id == id else { return true }
-        // Progress that opened with no words yet is said when its first words come.
-        return style == "animated" ? shown.style != "animated" || !shown.hasWords : shown.line != line || shown.style != style
-    }
-}
-
 /// An in-panel confirmation dialog from `confirmAlert`. The id is the host request it answers.
 struct AlertState: Equatable {
     let id: Int
@@ -218,40 +191,9 @@ final class ExtensionSession: ObservableObject {
     private func apply(_ fields: [String: Any]) {
         switch fields["type"] as? String {
         case "toast":
-            let id = fields["id"] as? Int ?? 0
-            if fields["hidden"] as? Bool == true {
-                if toast?.id == id {
-                    toast = nil
-                }
-            } else {
-                let state = ToastState(
-                    id: id,
-                    style: fields["style"] as? String ?? "success",
-                    title: fields["title"] as? String ?? "",
-                    message: fields["message"] as? String,
-                    primaryTitle: fields["primaryTitle"] as? String,
-                    secondaryTitle: fields["secondaryTitle"] as? String
-                )
-                toast = state
-                // The model shows it where this session has no footer on screen.
-                onMessage(fields)
-                // A toast with an action stays until it is dismissed or acted on.
-                guard state.style != "animated", state.primaryTitle == nil, state.secondaryTitle == nil else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-                    if self?.toast == state {
-                        self?.toast = nil
-                    }
-                }
-            }
+            applyToast(fields)
         case "error":
-            let text = fields["message"] as? String ?? String(localized: "Unknown error", bundle: .floe)
-            if fields["fatal"] as? Bool == true {
-                let details = [fields["stack"] as? String, log.isEmpty ? nil : log].compactMap(\.self).joined(separator: "\n\n")
-                failure = SessionFailure(kind: .error, message: text, details: details)
-            } else {
-                toast = ToastState(id: -1, style: "failure", title: String(localized: "Extension error", bundle: .floe), message: text)
-                onMessage(["type": "toast"])
-            }
+            applyError(fields)
         case "pong":
             pingSentAt = nil
             if failure?.kind == .unresponsive {
@@ -264,6 +206,37 @@ final class ExtensionSession: ObservableObject {
             if !recordedAccess(fields), !storedSubtitle(fields), !toggledQuickLook(fields), !handleRequest(fields) {
                 onMessage(fields)
             }
+        }
+    }
+
+    private func applyToast(_ fields: [String: Any]) {
+        let state = ToastState(fields: fields)
+        if fields["hidden"] as? Bool == true {
+            if toast?.id == state.id {
+                toast = nil
+            }
+            return
+        }
+        toast = state
+        // The model shows it where this session has no footer on screen.
+        onMessage(fields)
+        // A toast with an action stays until it is dismissed or acted on.
+        guard state.style != "animated", state.primaryTitle == nil, state.secondaryTitle == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            if self?.toast == state {
+                self?.toast = nil
+            }
+        }
+    }
+
+    private func applyError(_ fields: [String: Any]) {
+        let text = fields["message"] as? String ?? String(localized: "Unknown error", bundle: .floe)
+        if fields["fatal"] as? Bool == true {
+            let details = [fields["stack"] as? String, log.isEmpty ? nil : log].compactMap(\.self).joined(separator: "\n\n")
+            failure = SessionFailure(kind: .error, message: text, details: details)
+        } else {
+            toast = ToastState(id: -1, style: "failure", title: String(localized: "Extension error", bundle: .floe), message: text)
+            onMessage(["type": "toast"])
         }
     }
 
