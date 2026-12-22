@@ -84,6 +84,7 @@ these four.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
 - **The calculator draws the root of a decimal number whole:** `2.5^0.5` reads √2.5. Before, it read 2.√5.
+- **A conversion that cannot be done calls `km/h` and `m/s` a speed.** Before, the calculator called them a time.
 - **⌘Q in Settings quits Floe.** Before, it could close Settings alone and leave Floe running.
 - **Confirmation messages show their whole text** instead of cutting off the end.
 

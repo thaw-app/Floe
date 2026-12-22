@@ -98,7 +98,7 @@ nonisolated extension CalculatorFormatter {
 
     /// The first call of the function with something after its name: "sqrt(x + 1)", "sqrt 16", or "sqrt(x" while it is typed.
     private static func rootCall(named name: String, in text: String) -> RootCall? {
-        guard let found = text.range(of: "\\b\(name)\\b", options: .regularExpression) else { return nil }
+        guard let found = text.range(of: "\\b\(name)\\b(?= *[(a-zA-Z0-9_.])", options: .regularExpression) else { return nil }
         let argument = text[found.upperBound...].drop { $0 == " " }
         guard argument.first == "(" else {
             guard let word = argument.range(of: "[a-zA-Z0-9_.]+", options: [.regularExpression, .anchored]) else { return nil }

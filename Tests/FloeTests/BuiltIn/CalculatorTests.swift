@@ -117,6 +117,7 @@ struct CalculatorTests {
         #expect(CalculatorFormatter.formatString("cbrt(x)") == "∛x")
         #expect(CalculatorFormatter.formatString("cbrt(x + 1)") == "∛(x + 1)")
         #expect(CalculatorFormatter.formatString("cbrt 8") == "∛8")
+        #expect(CalculatorFormatter.formatString("sqrt + sqrt(4)") == "sqrt + √4", "a name with nothing after it is passed over")
     }
 
     @Test func rootSymbolRenderingForFractionalPowers() {
@@ -279,6 +280,8 @@ struct CalculatorTests {
         #expect(powerToUnknown != nil)
         #expect(powerToUnknown?.result == "")
         #expect(powerToUnknown?.error == "Cannot convert Power to 'foo'.")
+
+        #expect(calculator.evaluatePreview("60 km/h to kg")?.error == "Cannot convert Speed to Mass.")
     }
 
     @Test(arguments: CalculatorUnitKind.allCases)
@@ -288,7 +291,7 @@ struct CalculatorTests {
         }
     }
 
-    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("10 foo", nil), ("", nil)])
+    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
     func aTextIsOfTheKindOfItsLastUnit(text: String, kind: CalculatorUnitKind?) {
         #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
     }
