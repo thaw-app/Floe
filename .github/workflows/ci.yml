@@ -61,8 +61,9 @@ jobs:
   # there is no Xcode 26 job as in Thaw.
   build:
     if: github.repository == 'thaw-app/Floe'
-    # GitHub-hosted Xcode 27 preview image (arm64).
-    runs-on: xcode-27
+    # GitHub's image with Xcode 27 (arm64). When GitHub has no runner free, the repository variable MACOS_RUNNER names
+    # another one, such as blacksmith-6vcpu-macos-27. Releases always build on GitHub's, for their provenance.
+    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     needs: changes
     timeout-minutes: 45
     env:
