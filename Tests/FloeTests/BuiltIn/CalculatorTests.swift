@@ -93,6 +93,8 @@ struct CalculatorTests {
         #expect(CalculatorFormatter.formatString("8^(1/3") == "∛8")
         #expect(CalculatorFormatter.formatString("x^(1/4") == "∜x")
         #expect(CalculatorFormatter.formatString("32^(1/5") == "⁵√32")
+        #expect(CalculatorFormatter.formatString("2.5^0.5") == "√2.5")
+        #expect(CalculatorFormatter.formatString("2 + 2.5^(1/3)") == "2 + ∛2.5")
         #expect(CalculatorFormatter.formatString("x^(1/n") == "ⁿ√x")
         #expect(CalculatorFormatter.formatString("(x + 1)^(1/2") == "√(x + 1)")
 

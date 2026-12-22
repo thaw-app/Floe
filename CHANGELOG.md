@@ -82,6 +82,7 @@ these four.
 - **The search answers the letters an input method is still composing**, so `safari` typed in Chinese Pinyin finds Safari before you press Return.
 - **`1,5 + 2` is 3.5 where your region writes decimals with a comma.** Before, the calculator dropped the comma and answered 17.
 - **`100 + 5 * 10%` is 100.5.** Before, the calculator took the percentage of the whole sum and answered 10.5.
+- **The calculator draws the root of a decimal number whole:** `2.5^0.5` reads √2.5. Before, it read 2.√5.
 - **⌘Q in Settings quits Floe.** Before, it could close Settings alone and leave Floe running.
 
 ## [0.7.0] - 2026-12-10

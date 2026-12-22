@@ -148,7 +148,7 @@ nonisolated extension CalculatorFormatter {
             let inner = text[text.index(after: open) ..< last].trimmingCharacters(in: .whitespaces)
             return (open, isSimpleRadicand(inner) ? inner : "(\(inner))")
         }
-        let before = text[...last].lastIndex { !($0.isLetter || $0.isNumber || $0 == "_") }
+        let before = text[...last].lastIndex { !($0.isLetter || $0.isNumber || $0 == "_" || $0 == ".") }
         let start = before.map(text.index(after:)) ?? text.startIndex
         return start <= last ? (start, String(text[start ... last])) : nil
     }
