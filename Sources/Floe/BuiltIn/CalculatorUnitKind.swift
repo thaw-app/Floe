@@ -14,7 +14,7 @@ nonisolated enum CalculatorUnitKind: CaseIterable {
     /// The kind of the unit a text ends with. Nil when its last word is no unit Floe has a name for.
     init?(ofUnitIn text: String) {
         let written = text.trimmingCharacters(in: .whitespaces).lowercased()
-        let unit = written.range(of: #"[a-zA-Z°µΩ]+([/⁄][a-zA-Z°µΩ]+)*$"#, options: .regularExpression).map { String(written[$0]) } ?? written
+        let unit = written.range(of: #"[a-z°µω]+(\s*[/⁄]\s*[a-z°µω]+)*$"#, options: .regularExpression).map { written[$0].filter { !$0.isWhitespace } } ?? written
         guard let kind = Self.byUnit[unit] else { return nil }
         self = kind
     }
@@ -37,7 +37,7 @@ nonisolated enum CalculatorUnitKind: CaseIterable {
         case .digitalStorage: ["b", "kb", "mb", "gb", "tb", "pb", "kib", "mib", "gib", "tib", "bit", "kbit", "mbit", "gbit", "byte", "bytes"]
         case .voltage: ["v", "kv", "mv"]
         case .current: ["a", "ma", "ka"]
-        case .resistance: ["ohm", "ohms"]
+        case .resistance: ["ohm", "ohms", "ω", "kω", "mω"]
         case .frequency: ["hz", "khz", "mhz", "ghz"]
         }
     }

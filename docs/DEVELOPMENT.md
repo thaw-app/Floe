@@ -155,6 +155,13 @@ changed, `lint` runs SwiftLint and checks formatting with SwiftFormat, and `buil
 the memory budget, the signing script tests and the Swift and runtime suites with coverage. A change to other paths skips
 that work. `development` requires `lint`, `build`, `sonarqube` and `dependency-sca` to pass before a merge.
 
+When GitHub has no macOS runner free, `build` is cancelled after 15 minutes. To build on Blacksmith instead, set the
+repository variable and rerun the job. Its free minutes cover about ten builds a month, so delete the variable afterwards.
+A pull request from a fork cannot read the variable and stays on GitHub's runners.
+
+    gh variable set MACOS_RUNNER --body blacksmith-6vcpu-macos-27
+    gh variable delete MACOS_RUNNER
+
 ## Dependencies
 
 Check what Swift and Apple already provide before adding a dependency. Propose a new one in its issue or pull request,
