@@ -98,6 +98,8 @@
 		<string>https://github.com/thaw-app/Thaw</string>
 		<key>translate</key>
 		<string>https://crowdin.com/project/floe</string>
+		<key>trust</key>
+		<string>https://www.getthaw.app/trust#floe</string>
 	</dict>
 	<key>GitCommitSHA</key>
 	<string>unknown</string>

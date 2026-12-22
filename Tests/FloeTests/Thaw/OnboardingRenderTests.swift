@@ -62,6 +62,14 @@ struct OnboardingRenderTests {
         }
     }
 
+    @Test func theAccessPageMakesRoomForTheTrustLink() async throws {
+        let url = try #require(URL(string: "https://example.com/trust"))
+        let plain = await size(of: ThawPermissionsView(permissions: permissions(granted: false), trustURL: nil, onContinue: {}, onClose: {}))
+        let linked = await size(of: ThawPermissionsView(permissions: permissions(granted: false), trustURL: url, onContinue: {}, onClose: {}))
+        #expect(linked.height > plain.height)
+        #expect(linked.height < 800)
+    }
+
     @Test func theWindowFollowsThePageFromOneHeightToTheNext() async {
         let page = PageHeight()
         let window = OnboardingWindowController.makeWindow(for: PageOfHeight(page: page))

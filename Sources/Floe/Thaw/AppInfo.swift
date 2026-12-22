@@ -29,6 +29,11 @@ nonisolated enum AppInfo {
         link("repository")
     }
 
+    /// The page that says what Floe can reach on the Mac and over the network.
+    static var trustURL: URL? {
+        link("trust")
+    }
+
     /// The changelog as text, for the release notes reader, and as a page, for the browser.
     static let changelogURL = URL(string: "https://raw.githubusercontent.com/thaw-app/Floe/development/CHANGELOG.md")!
     static let changelogPageURL = URL(string: "https://github.com/thaw-app/Floe/blob/development/CHANGELOG.md")!

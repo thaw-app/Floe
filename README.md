@@ -15,7 +15,8 @@
   <a href="https://www.getthaw.app/docs/floe"><strong>Documentation</strong></a> ·
   <a href="https://www.getthaw.app/changelog/floe"><strong>Changelog</strong></a> ·
   <a href="https://www.getthaw.app/floe/roadmap"><strong>Roadmap</strong></a> ·
-  <a href="https://www.getthaw.app/floe/community"><strong>Community</strong></a>
+  <a href="https://www.getthaw.app/floe/community"><strong>Community</strong></a> ·
+  <a href="https://www.getthaw.app/trust#floe"><strong>Trust</strong></a>
 </p>
 
 <p align="center">
