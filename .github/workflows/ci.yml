@@ -62,7 +62,7 @@ jobs:
   build:
     if: github.repository == 'thaw-app/Floe'
     # GitHub's image with Xcode 27 (arm64). When GitHub has no runner free, the repository variable MACOS_RUNNER names
-    # another one, such as blacksmith-6vcpu-macos-27. Releases always build on GitHub's, for their provenance.
+    # another one, such as blacksmith-6vcpu-macos-27. Releases have their own, RELEASE_RUNNER.
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     needs: changes
     timeout-minutes: 45

@@ -314,6 +314,13 @@ Each release:
 Pushing the appcast needs "Publish release" checked, because the appcast links to the release's ZIP. The
 Sparkle tools version in `release.yml` (`sparkle-version` and its checksum) must match `Package.resolved`.
 
+When GitHub has no macOS runner free, the run fails after 15 minutes. To build and publish on WarpBuild instead, set the
+repository variable and dispatch again. The signing secrets are then on WarpBuild's machine during those jobs. It needs
+"Allow public repositories" in the organization's `Default` runner group and access to Floe in the WarpBuild app.
+
+    gh variable set RELEASE_RUNNER --body warp-macos-26-arm64-6x
+    gh variable delete RELEASE_RUNNER
+
 The workflow has to run on the tag, because the provenance names the commit a run was dispatched from; `release.sh`
 does that. The shared build runs `scripts/prepare-release-build.sh` first, for Floe's Bun and Rust. To check a download,
 see [Verifying releases](VERIFYING_RELEASES.md).

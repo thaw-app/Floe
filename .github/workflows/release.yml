@@ -66,8 +66,7 @@ jobs:
   # No secrets here, so a tag that cannot ship stops before anyone is asked to approve a build.
   meta:
     if: github.repository == 'thaw-app/Floe'
-    # PlistBuddy needs macOS.
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
@@ -125,8 +124,12 @@ jobs:
 
           # The app's version is written in Info.plist, not derived from the
           # tag, so a tag that disagrees would ship a mislabelled build.
-          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
+          # Prints nothing for a key the file does not have.
+          plist() {
+            python3 -c 'import plistlib, sys; print(plistlib.load(open("Resources/Info.plist", "rb")).get(sys.argv[1], ""))' "$1"
+          }
+          version="$(plist CFBundleShortVersionString)"
+          build="$(plist CFBundleVersion)"
           if [[ "$TAG_NAME" != "$version" && "$TAG_NAME" != "$version"-* ]]; then
             echo "::error::Tag $TAG_NAME does not match CFBundleShortVersionString $version at that tag. Update the version in project.yml, regenerate, and tag again."
             exit 1
@@ -155,8 +158,8 @@ jobs:
 
           # Sparkle is switched on by the tag itself: a build without a public
           # key cannot verify an update, so it gets no ZIP and no appcast item.
-          public_key="$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' Resources/Info.plist 2>/dev/null || true)"
-          feed_url="$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' Resources/Info.plist 2>/dev/null || true)"
+          public_key="$(plist SUPublicEDKey)"
+          feed_url="$(plist SUFeedURL)"
           updates=false
           if [[ -n "${public_key// }" ]]; then
             updates=true
@@ -255,8 +258,9 @@ jobs:
       dmg-name: Floe.dmg
       asset-prefix: Floe
       environment: prod
-      # GitHub-hosted Xcode 27 preview image (arm64); xcode-27-xlarge for more cores.
-      runner: xcode-27
+      # GitHub's image with Xcode 27 (arm64). When GitHub has no runner free, the repository variable RELEASE_RUNNER
+      # names another one, such as warp-macos-26-arm64-6x. The signing secrets are on that machine during the job.
+      runner: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
       prepare-script: scripts/prepare-release-build.sh
       # FLOE_PROFILE is the profile's own name. Without the PROVISIONING_PROFILE secret the build fails.
       build-settings: |
@@ -270,8 +274,8 @@ jobs:
   release:
     needs: [meta, build]
     if: github.repository == 'thaw-app/Floe'
-    # GitHub-hosted Xcode 27 preview image (arm64); xcode-27-xlarge for more cores.
-    runs-on: xcode-27
+    # The same runner as the build. The update key is on it during the job.
+    runs-on: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
     # The update key exists only in `prod`, which needs a reviewer's approval.
     environment: prod
     permissions:
