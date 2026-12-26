@@ -4,6 +4,85 @@
         <title>Floe</title>
         <language>en</language>
         <item>
+            <title>0.8.0</title>
+            <pubDate>Sat, 26 Dec 2026 20:45:53 +0000</pubDate>
+            <link>https://github.com/thaw-app/Floe/releases/tag/0.8.0</link>
+            <sparkle:version>17</sparkle:version>
+            <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h3>New</h3>
+<ul>
+<li><strong>Typing a path, such as <code class="notranslate">~/Desk</code>, completes it</strong>, and Tab fills in the selected file or folder. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/148" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/148/hovercard">#148</a>.</li>
+<li><strong>Run any of the first nine results with ⌘1 to ⌘9</strong> in the search, Clipboard History, Search Files and the menu bar search, or with keys of your own on the Keyboard page in Settings. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/146" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/146/hovercard">#146</a>.</li>
+<li><strong>Move Window to Next Display</strong> and <strong>Move Window to Previous Display</strong> send the window in front to another display, where a tiled window keeps its tile. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/unsecretised/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/unsecretised">@unsecretised</a> in <a href="https://github.com/thaw-app/Floe/pull/144" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/144/hovercard">#144</a>.</li>
+<li><strong>Switch to an ASCII-capable input source when opening Floe</strong> via an optional setting on the Keyboard page in Settings. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/poife/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/poife">@poife</a> in <a href="https://github.com/thaw-app/Floe/pull/158" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/158/hovercard">#158</a>.</li>
+<li><strong>Text size on the General page in Settings</strong> draws the whole app in Small, Default, Large or Extra Large, and the launcher grows with larger text.</li>
+<li><strong>VoiceOver reads the row the arrows are on</strong> in the launcher, its searches, extensions and Settings, and says toasts, errors and questions as they appear.</li>
+<li><strong>About says when Floe stays on a test release</strong> until the chosen update channel has a newer version, with a button to download the latest stable one.</li>
+<li><strong>The calculator converts an amount of money on its own</strong>, such as <code class="notranslate">500 yen</code> or <code class="notranslate">$20</code>, to your region's currency when exchange rates are on in Settings &gt; Privacy.</li>
+<li><strong>A calculator answer has actions:</strong> paste it into the app in front (⌘↩), copy its number without the unit, copy the whole calculation, put the answer in the search field, or swap the units of a conversion.</li>
+<li><strong>The calculator reads sums in words</strong>, such as <code class="notranslate">2 plus 2</code>, <code class="notranslate">square root of 625</code>, <code class="notranslate">20% off 80</code> and <code class="notranslate">5 as % of 20</code>.</li>
+<li><strong>The calculator answers questions about dates</strong>, such as <code class="notranslate">days until 25 dec</code>, <code class="notranslate">35 days ago</code>, <code class="notranslate">monday in 3 weeks</code> and <code class="notranslate">10pm to 2am</code>.</li>
+<li><strong>More calculator functions and units</strong>, such as <code class="notranslate">round(2.345, 2)</code>, <code class="notranslate">max</code>, <code class="notranslate">gcd</code>, <code class="notranslate">3.3 to nearest quarter</code>, <code class="notranslate">2rem in px</code> and <code class="notranslate">100 months in years and months</code>.</li>
+<li><strong><code class="notranslate">5pm ldn in sf</code> takes a time of day from one place to another</strong>, and <code class="notranslate">time in 4 hours</code> and <code class="notranslate">time diff paris</code> answer too.</li>
+<li><strong><code class="notranslate">calc</code> and a space lists the calculations you copied an answer from</strong>, kept for a month unless Remember searches is off in Settings › Privacy.</li>
+<li><strong>Results you pick come first next time:</strong> a result you open a few times from the same letters leads them, such as Safari for <code class="notranslate">s</code>, unless Remember searches is off in Settings › Privacy.</li>
+<li><strong>Reset Ranking in a result's Actions menu</strong> clears how often you opened it, so the search ranks it as new.</li>
+<li><strong>⌘↑ and ⌘↓ move through the search a section at a time.</strong></li>
+<li><strong>Paste as Plain Text in Clipboard History</strong>, with ⇧↵, pastes a copied text without its formatting.</li>
+<li><strong>Show Package Contents in an app's Actions menu</strong> opens the folder inside the app in Finder.</li>
+<li><strong>A calendar event with a meeting has Copy Address in its Actions menu</strong>, which copies the meeting's link.</li>
+<li><strong>Move Up in Favorites and Move Down in Favorites</strong>, with ⌥⌘↑ and ⌥⌘↓, put your favorites in the order you want when the search is empty.</li>
+<li><strong>Restore Window</strong> puts the window in front back where it was, at the size it had, before Floe tiled or moved it.</li>
+<li><strong>Get Info in the Actions menu of a file, a folder or an app</strong> opens Finder's info window for it.</li>
+<li><strong>⌘⇧. shows hidden files while you type a path</strong>, and hides them again.</li>
+<li><strong>⌘+ and ⌘− make the thumbnails in Search Screenshots larger or smaller</strong>, and ⌘0 puts them back to the size they start at.</li>
+<li><strong>Search Screenshots takes <code class="notranslate">name:</code>, <code class="notranslate">text:</code> and <code class="notranslate">date:</code></strong>, such as <code class="notranslate">date:yesterday text:error</code>, to look only in names, only in the text read, or only at a day, a week or a month.</li>
+<li><strong>⌘⇧S sorts the folder of a typed path</strong> by what you use, by name, by date modified or by date created, and Floe keeps the order you chose.</li>
+<li><strong>Duplicate in a snippet's or a quicklink's editor in Settings</strong> starts a new one from it.</li>
+<li><strong>A fallback's Actions menu has Move Up in Fallbacks, Move Down in Fallbacks and Remove from Fallbacks</strong>, and a search quicklink or a command that takes text has Add to Fallbacks.</li>
+<li><strong>Clipboard History has a filter for Text, Links, Images and Files</strong> beside its search, and ⌘P goes through them.</li>
+<li><strong>Set Alias and Hotkey in a result's Actions menu</strong> opens a small form for both in the launcher.</li>
+<li><strong>Save as Snippet in Clipboard History</strong>, with ⌘S, keeps a copied text as a snippet named after its first line.</li>
+<li><strong>Up Next shows the meeting about to start</strong> above the empty search, once Floe has calendar access.</li>
+<li><strong>Set Alias on an emoji</strong> gives it words of your own to find it by.</li>
+<li><strong>Clipboard History leaves out the apps you exclude</strong> in Settings › Applications, or with Stop Saving Copies in the Actions menu of a copy found in the search.</li>
+<li><strong>Translate Selection</strong> translates the text selected in the app in front, and takes a hotkey in Settings › Commands.</li>
+<li><strong>See what Floe can reach</strong> on the Privacy page in Settings and in the welcome window opens a web page with the permissions Floe asks for, the addresses it contacts and the risks that remain.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Browse Notes finds notes by the words in them</strong>, listed after the notes named like your search.</li>
+<li><strong>The search finds a snippet by the words in its text</strong>, from three letters on.</li>
+<li><strong>Rows and small buttons highlight under the pointer</strong> in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.</li>
+<li><strong>A toast shows a tick or a cross under Differentiate Without Color</strong>, where only its color told success from failure.</li>
+<li><strong>Recording a shortcut shows the keys you hold as key caps</strong>, and the control shakes when a key needs a modifier.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>When using a symbol as an alias, search works as expected.</strong> A symbol can go right before the name, like <code class="notranslate">'fire</code>, or with a space, like alphanumeric aliases. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/161" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/161/hovercard">#161</a>.</li>
+<li><strong>Extensions that draw images are now displayed correctly</strong>, such as the gauges in Speedtest. Before, they would incorrectly show an empty grey box. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/152" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/152/hovercard">#152</a>.</li>
+<li><strong>Progress icons that extensions draw in their lists no longer flash</strong> as they update, such as Speedtest's. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/152" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/152/hovercard">#152</a>.</li>
+<li><strong>⌘C copies the selected item in Clipboard History</strong> and closes the launcher. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/153" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/153/hovercard">#153</a>.</li>
+<li><strong>Shift-Delete removes the selected item in Clipboard History</strong> and keeps your search text. Delete only edits the search field. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/milch/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/milch">@milch</a> in <a href="https://github.com/thaw-app/Floe/pull/160" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/160/hovercard">#160</a>.</li>
+<li><strong>A password copied in a password manager is no longer saved</strong> when you switch to another app right after copying it.</li>
+<li><strong>Pressing Return, Escape, or navigation keys while composing with an input method (IME) no longer triggers launcher actions</strong> in the main window; the input method handles them instead. By <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/poife/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/poife">@poife</a> in <a href="https://github.com/thaw-app/Floe/pull/157" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/157/hovercard">#157</a>.</li>
+<li><strong>The search answers the letters an input method is still composing</strong>, so <code class="notranslate">safari</code> typed in Chinese Pinyin finds Safari before you press Return.</li>
+<li><strong><code class="notranslate">1,5 + 2</code> is 3.5 where your region writes decimals with a comma.</strong> Before, the calculator dropped the comma and answered 17.</li>
+<li><strong><code class="notranslate">100 + 5 * 10%</code> is 100.5.</strong> Before, the calculator took the percentage of the whole sum and answered 10.5.</li>
+<li><strong>The calculator draws the root of a decimal number whole:</strong> <code class="notranslate">2.5^0.5</code> reads √2.5. Before, it read 2.√5.</li>
+<li><strong>A conversion that cannot be done calls <code class="notranslate">km/h</code> and <code class="notranslate">m/s</code> a speed.</strong> Before, the calculator called them a time.</li>
+<li><strong>⌘Q in Settings quits Floe.</strong> Before, it could close Settings alone and leave Floe running.</li>
+<li><strong>Confirmation messages show their whole text</strong> instead of cutting off the end.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.8.0/Floe_0.8.0.zip" length="159470927" type="application/octet-stream" sparkle:edSignature="T8tZd4VlhHPHhgr7SNLF4kkJ5ARxXgMYoEOvt35pC6tzzCZW2FgOAU0XqyATq/5UC+m5iP7YQm8xLKIH461GBg=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.8.0/Floe17-16.delta" sparkle:deltaFrom="16" length="116066298" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="tHK61b0NGiYZHI3ROpV4bv+qLmLO7XIcyIdSLEk0MQew/eBHoLhropLZtBUWDuDPdXZ/HC7/WTOMFfsOCRxCDg=="/>
+                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.8.0/Floe17-15.delta" sparkle:deltaFrom="15" length="116515946" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="61cFOicizhdtWY+YUaM50LVD8GQxLNxKTgtH9tOgflm8ihqu2ssDQbOKgsYHUO6JpcmoNzhymOcgNtxTfplBBg=="/>
+                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.8.0/Floe17-14.delta" sparkle:deltaFrom="14" length="116646826" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="MGaR9lZcwnLQPEBo2iZ44IrtS+JnHJKOimiwfiTBI8+if4PWmHWpe1LvZoLZpNy/qlHDdhmUzm1otvfQmbqZDw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.7.0</title>
             <pubDate>Thu, 10 Dec 2026 12:49:43 +0000</pubDate>
             <link>https://github.com/thaw-app/Floe/releases/tag/0.7.0</link>
@@ -41,7 +120,8 @@
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/pedro-correia-tech/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/pedro-correia-tech">@pedro-correia-tech</a> asked for and added folders of your own for apps (<a href="https://github.com/thaw-app/Floe/issues/125" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/125/hovercard">#125</a>, <a href="https://github.com/thaw-app/Floe/pull/138" data-hovercard-type="pull_request" data-hovercard-url="/thaw-app/Floe/pull/138/hovercard">#138</a>).</li>
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/johnborell/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/johnborell">@johnborell</a> asked for searching screenshots (<a href="https://github.com/thaw-app/Floe/issues/126" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/126/hovercard">#126</a>), as did <a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/Nxt3/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/Nxt3">@Nxt3</a> (<a href="https://github.com/thaw-app/Floe/discussions/104">#104</a>).</li>
 <li><a class="user-mention notranslate" data-hovercard-type="user" data-hovercard-url="/users/Nosuchthing24/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/Nosuchthing24">@Nosuchthing24</a> asked for a <code class="notranslate">{cursor}</code> placeholder in snippets (<a href="https://github.com/thaw-app/Floe/issues/124" data-hovercard-type="issue" data-hovercard-url="/thaw-app/Floe/issues/124/hovercard">#124</a>).</li>
-</ul>]]></description>
+</ul>
+]]></description>
             <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.7.0/Floe_0.7.0.zip" length="82088184" type="application/octet-stream" sparkle:edSignature="RP+qVRaP1JIfgLcMJqw3mHkvr7R5hHgFtLnI5+cPsE07pkNSd+t5EYeW6pkssMUd2CpfYjL87ilL2R0ndH2WBA=="/>
             <sparkle:deltas>
                 <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.7.0/Floe16-15.delta" sparkle:deltaFrom="15" length="2964370" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="CvkveUmJTnjkTS9hWJxWK48PbUJor/wkPO3Vos11/hoS+mNACodmb6dtpEAB03iitnXEz2N+lS67YEgJu9CtBA=="/>
@@ -68,33 +148,6 @@
                 <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.1/Floe15-14.delta" sparkle:deltaFrom="14" length="1990926" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="yHN2nuTpRhEPhqK5Mve4/d6Lg4jhL8nN37FbpC8k/FW0QbECzpiamimuMGtbc00d+iwW33nQ+vaZT41ihIB5Ag=="/>
                 <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.1/Floe15-13.delta" sparkle:deltaFrom="13" length="2367066" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="NuNL/LAwA7myZUDXnI5dddnfxv64B4S11QXCiKzQzZSeLrjbK04RABZbNPVIHDpIUh3Dv6TgRSiZ266iANWSDA=="/>
                 <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.1/Floe15-12.delta" sparkle:deltaFrom="12" length="2955390" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="6InKYEE5bGhBuIA3JUpNUd4AqFAOFPN77Gk3EpmHcZ7wEPPbvroTJXtW1qYd1lojPCvAr8i2NI1DDygqs5b2DQ=="/>
-            </sparkle:deltas>
-        </item>
-        <item>
-            <title>0.6.0</title>
-            <pubDate>Mon, 30 Nov 2026 09:47:14 +0000</pubDate>
-            <link>https://github.com/thaw-app/Floe/releases/tag/0.6.0</link>
-            <sparkle:version>14</sparkle:version>
-            <sparkle:shortVersionString>0.6.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p><strong>macOS 26 and later · Build 14</strong></p>
-<h3>New</h3>
-<ul>
-<li><strong>The Extension Store shows extensions as a list or as icons.</strong> The list also shows each extension's author, how many commands it has, and whether it needs setup.</li>
-<li><strong>The Extension Store can show only installed extensions, or only those with an update</strong>, and Update All updates them in one go.</li>
-<li><strong>Switch AI off</strong> in Settings › AI. Ask AI leaves the search, and extensions that ask AI are told it's off.</li>
-<li><strong>Switch off any built-in command</strong> in Settings › Commands, such as File Search or Clipboard History, and it leaves the search with its keyword and hotkey. Clipboard History off also stops recording what you copy, and File Search off stops the file index and deletes its list of file names.</li>
-</ul>
-<h3>Changed</h3>
-<ul>
-<li><strong>Updates come from a new address.</strong> Floe now asks updates.thaw.run, an address the Thaw project runs, whether a newer version exists. That address sends Floe on to the same signed files on GitHub. Settings › Privacy names it.</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.0/Floe_0.6.0.zip" length="81669537" type="application/octet-stream" sparkle:edSignature="oaREGbQrnPV1y+xQdrQinhGbP98Zaa63RUKdh8RaK79yN4bRWiZmP0kZ9hZKUaFRt/k8NKfA0SGjgcy1s0rOCA=="/>
-            <sparkle:deltas>
-                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.0/Floe14-13.delta" sparkle:deltaFrom="13" length="2158494" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="AQhMw0T695te6Sqw/Guk9FpIO3Uq0BrxrkzTPSTd9j8fTdcBh5MGLymEx6Us6bUNJCS+qT7GKhavFwl1v3aCAw=="/>
-                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.0/Floe14-12.delta" sparkle:deltaFrom="12" length="2847518" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="6K7GacOe3+3a2XI/1XyMBXDIR+McsHjT1ONuD136PExWhgK0vTwCz20Jr+Gdk/BD25xMTd+amndxucqQpa5uBQ=="/>
-                <enclosure url="https://github.com/thaw-app/floe-updates/releases/download/0.6.0/Floe14-5.delta" sparkle:deltaFrom="5" length="4431450" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976464" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="xQrwulvzQFetpu89Qlublzmlu31DRWwmB7LpL5m1oqLeoFNLou1b5iG7Gpd47DtSnOQ13hVT5A0N9DGbUGV6Aw=="/>
             </sparkle:deltas>
         </item>
         <item>
