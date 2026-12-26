@@ -190,14 +190,6 @@ nonisolated struct OAuthBrokerTests {
         #expect(!OAuthBroker.passesThroughRaycast(toAnApp, service: nil), "as before")
     }
 
-    @Test func theServiceIsFloesOwnUnlessTheAppWasStartedWithAnothersAddress() {
-        #expect(SignInService.address(in: [:])?.absoluteString == "https://api.thaw.run")
-        #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": "http://localhost:3000"])?.absoluteString == "http://localhost:3000")
-        for refused in ["http://192.168.1.20:8080", "https://example.com?to=elsewhere", ""] {
-            #expect(SignInService.address(in: ["FLOE_OAUTH_BROKER": refused]) == nil, "\(refused) is refused, and Floe's own does not stand in for it")
-        }
-    }
-
     @Test func aServiceUnderAPathServesThePagesUnderIt() throws {
         let service = try #require(SignInService.address(named: "https://example.com/api"))
         #expect(try SignInService.serves(#require(URL(string: "https://EXAMPLE.com/api/v1/floe/oauth/github/authorize?state=s1")), address: service))

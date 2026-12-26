@@ -45,14 +45,8 @@ nonisolated enum SignInService {
     /// Names the service's address to the app, and from the app to an extension's host.
     static let variable = "FLOE_OAUTH_BROKER"
 
-    static let address = address(in: ProcessInfo.processInfo.environment)
-
-    /// Floe's own service, unless the app was started with another's address, as for one running on this Mac.
-    /// An address that is refused names no service, and does not stand for Floe's own.
-    static func address(in environment: [String: String]) -> URL? {
-        guard let named = environment[variable] else { return URL(string: "https://api.thaw.run") }
-        return address(named: named)
-    }
+    /// Off until api.thaw.run serves the v1 routes: only an address the app was started with names a service.
+    static let address = address(named: ProcessInfo.processInfo.environment[variable])
 
     /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
     static func address(named text: String?) -> URL? {
