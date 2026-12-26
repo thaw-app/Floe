@@ -291,9 +291,14 @@ struct CalculatorTests {
         }
     }
 
-    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("10 km / h", .speed), ("10 Ω", .resistance), ("5 kΩ", .resistance), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
+    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("10 km / h", .speed), ("10 Ω", .resistance), ("5 kΩ", .resistance), ("5 \u{3BC}m", .length), ("5 \u{3BC}F", nil), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
     func aTextIsOfTheKindOfItsLastUnit(text: String, kind: CalculatorUnitKind?) {
         #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aLongWordThatEndsInNoUnitIsReadOnce() {
+        #expect(CalculatorUnitKind(ofUnitIn: String(repeating: "a", count: 100_000) + "!") == nil)
     }
 
     @Test(arguments: ["how to code in rust", "how to", "sign in to github", "log in", "a to z", "2 ways to code in rust", "10 foo to bar", "all in one", "all in"])

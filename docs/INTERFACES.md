@@ -8,7 +8,7 @@ What a released Floe accepts from other software and what it reaches out to. The
 
 | Link | What it does |
 | --- | --- |
-| `floe://oauth` | Returns from a sign-in in the browser. It must carry the state of a waiting sign-in. A sign-in with Floe's own service returns to its system sign-in session, which no other app receives |
+| `floe://oauth` | Returns from a sign-in in the browser. It must carry the state of a waiting sign-in |
 | `floe://thaw-appearance` | Thaw's answer about its menu bar look. It must answer a request Floe made |
 | `raycast://oauth`, `com.raycast:/oauth` | The same return, for an OAuth app that names Raycast's addresses. Floe holds these two schemes only while such a sign-in waits |
 | Any other `raycast://` or `com.raycast:` link | Passed on to Raycast, if it is installed |
@@ -116,7 +116,6 @@ An app found by Search Files, or by its path, is an app. The choices made for a 
 | `api.openai.com`, `openrouter.ai`, `api.z.ai`, or an address you type | AI services you choose |
 | `localhost:11434`, `localhost:1234` | Ollama and LM Studio on this Mac |
 | `raycast.com` | The page a browser sign-in returns through |
-| `api.thaw.run` | GitHub, Linear and Notion sign-ins that an extension addresses to Raycast's servers |
 | iCloud | Settings sync, in a release signed with the provisioning profile, when you switch it on |
 | An image's address | Remote icons named by an extension |
 

@@ -431,7 +431,7 @@ jobs:
       - name: Updates token
         id: updates-token
         if: needs.meta.outputs.updates == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -506,7 +506,7 @@ jobs:
       # the files they attest, so the release is never public without them.
       - name: Create GitHub Release (DMG + SBOM + provenance)
         if: ${{ !inputs.dry_run }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           # softprops v3 uses the token input (env GITHUB_TOKEN is ignored).
           token: ${{ github.token }}
@@ -529,7 +529,7 @@ jobs:
       # The appcast's enclosures, a draft until Publish updates release below.
       - name: Create updates GitHub Release (ZIP + deltas)
         if: ${{ needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           token: ${{ steps.updates-token.outputs.token }}
           repository: ${{ env.UPDATES_REPOSITORY }}
