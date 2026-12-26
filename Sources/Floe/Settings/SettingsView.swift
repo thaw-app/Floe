@@ -112,7 +112,7 @@ struct SettingsView: View {
         case .appearance:
             AppearanceSettingsPane(settings: settings, follower: stores.appearance)
         case .keyboard:
-            KeyboardSettingsView(settings: settings, scripts: catalog.allScripts)
+            KeyboardSettingsView(settings: settings, scripts: catalog.allScripts, accessibility: AppPermissions.shared.accessibility)
         case .privacy:
             PrivacySettingsPane(settings: settings, stores: stores)
         case .about:

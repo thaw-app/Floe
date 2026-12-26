@@ -37,6 +37,7 @@ struct StoredSettingsTests {
         stored.panelKeys = panelKeys
         stored.quickPickHints = .never
         stored.switchesToASCIIInput = true
+        stored.hyperKey = .capsLock
         stored.emojiSkinTone = .dark
         stored.rememberMenuBarQuery = true
         stored.searchSources = ["tabs"]

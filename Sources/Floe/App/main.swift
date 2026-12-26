@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var backgroundScheduler: BackgroundScheduler?
     private let outputSwitch = OutputSwitch()
     private var awakeItem: AwakeMenuBarItem?
+    private let hyperKey = HyperKeyController.live()
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -80,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // raycast:// links too, which run their command here when Raycast is not installed.
         IncomingURLRouter.shared.install { [weak self] url in Task { await self?.model.runCommandLinkFromOutside(url) } }
         TextExpander.shared.follow(SnippetStore.shared)
+        followHyperKey()
         settingsLink.start()
 
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] == nil {
@@ -116,6 +118,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func followSoundOutput() {
         outputSwitch.start()
         model.features.system.switchOutput = { [outputSwitch] in outputSwitch.flip() }
+    }
+
+    /// Makes the key chosen in Settings the hyper key, and gives it back when none is chosen.
+    private func followHyperKey() {
+        settings.$hyperKey.removeDuplicates()
+            .sink { [hyperKey] in hyperKey.use($0) }
+            .store(in: &cancellables)
     }
 
     /// Shows the cup in the menu bar while the Mac is kept awake, and lets the display sleep if the setting says so.
@@ -191,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Flushes what is kept and stops the processes Floe started, before quitting or ending a benchmark.
     func shutDown() {
+        hyperKey.stop()
         model.runner.stopAll()
         menuBarCommands?.stopAll()
         backgroundScheduler?.stopAll()

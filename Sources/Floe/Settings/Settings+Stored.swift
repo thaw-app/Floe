@@ -27,6 +27,7 @@ extension AppSettings {
         var panelKeys: PanelKeyChoices?
         var quickPickHints: QuickPickHints?
         var switchesToASCIIInput: Bool?
+        var hyperKey: HyperKey?
         var emojiSkinTone: EmojiSkinTone?
         var menuBarApp: MenuBarApp?
         var rememberMenuBarQuery: Bool?
@@ -175,6 +176,7 @@ extension AppSettings {
         stored.panelKeys = panelKeys
         stored.quickPickHints = quickPickHints
         stored.switchesToASCIIInput = switchesToASCIIInput
+        stored.hyperKey = hyperKey
         stored.emojiSkinTone = emojiSkinTone
         stored.menuBarApp = menuBarApp
         stored.rememberMenuBarQuery = rememberMenuBarQuery

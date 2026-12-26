@@ -1238,6 +1238,9 @@
         }
       }
     },
+    "Caps Lock" : {
+      "comment" : "The name of a key on the keyboard."
+    },
     "Case %@" : {
       "comment" : "The battery of the earbuds' charging case. The placeholder is a percentage."
     },
@@ -2280,6 +2283,9 @@
     "Floe needs Accessibility access to manage windows. Turn it on in System Settings." : {
 
     },
+    "Floe needs Accessibility to change what the key does." : {
+
+    },
     "Floe needs Accessibility to list your menu bar items" : {
       "comment" : "Accessibility is the name of a permission in System Settings."
     },
@@ -2601,10 +2607,16 @@
     "History" : {
       "comment" : "The kind of a result, shown beside its title. Here a command the user ran before."
     },
+    "Holding this key counts as holding ⌃⌥⇧⌘, for hotkeys no other app uses. It stops doing what it did before." : {
+
+    },
     "Hotkey" : {
       "comment" : "A tile of the welcome tour."
     },
     "How long a closed launcher keeps the command you had open." : {
+
+    },
+    "Hyper Key" : {
 
     },
     "Icons" : {
@@ -4249,6 +4261,18 @@
     },
     "Right %@" : {
       "comment" : "The battery of the right earbud. The placeholder is a percentage."
+    },
+    "Right Command" : {
+      "comment" : "The name of a key on the keyboard."
+    },
+    "Right Control" : {
+      "comment" : "The name of a key on the keyboard."
+    },
+    "Right Option" : {
+      "comment" : "The name of a key on the keyboard."
+    },
+    "Right Shift" : {
+      "comment" : "The name of a key on the keyboard."
     },
     "Round" : {
       "comment" : "The right end of the slider for the search field's corners."
@@ -6190,6 +6214,9 @@
     },
     "hotkey, shortcut, keyboard, global, toggle, show, launcher, summon" : {
       "comment" : "Words that find the Open Floe setting in the settings search, separated by commas."
+    },
+    "hyper, caps lock, modifier, right command, right option, remap" : {
+      "comment" : "Words that find the hyper key setting in the settings search, separated by commas."
     },
     "iCloud" : {
 

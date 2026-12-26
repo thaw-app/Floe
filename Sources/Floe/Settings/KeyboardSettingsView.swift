@@ -13,6 +13,7 @@ struct KeyboardSettingsView: View {
     @ObservedObject var settings: AppSettings
     var scripts: [ScriptCommand] = []
     var installed = AppLookup.system
+    var accessibility: Permission?
     /// Keys with a collision, shown under the row they were recorded for.
     @State private var collision: (command: PanelCommand, text: String)?
 
@@ -50,6 +51,7 @@ struct KeyboardSettingsView: View {
                 }
                 restore(Self.picks)
             }
+            HyperKeySection(settings: settings, accessibility: accessibility)
             ThawSection("Input Source") {
                 Toggle(isOn: $settings.switchesToASCIIInput) {
                     Text("Switch to ASCII when opening Floe")
@@ -120,6 +122,32 @@ struct KeyboardSettingsView: View {
     private func actionKeysInForce() -> [KeyCombination: String] {
         settings.actionKeysInForce { kind in
             ActionOption.rows(for: kind, roleApps: PreferredApps.apps(choice: settings.appChoice, installed: installed), scripts: scripts)
+        }
+    }
+}
+
+private struct HyperKeySection: View {
+    @ObservedObject var settings: AppSettings
+    let accessibility: Permission?
+
+    var body: some View {
+        ThawSection("Hyper Key") {
+            ThawPicker(selection: $settings.hyperKey) {
+                Text("Off").tag(HyperKey?.none)
+                ForEach(HyperKey.allCases, id: \.self) { Text($0.title).tag(HyperKey?.some($0)) }
+            } label: {
+                Text("Hyper Key")
+                Text("Holding this key counts as holding ⌃⌥⇧⌘, for hotkeys no other app uses. It stops doing what it did before.")
+            }
+            if settings.hyperKey != nil, let accessibility, !accessibility.hasPermission {
+                LabeledContent {
+                    Button("Grant Access") { accessibility.performRequest() }
+                        .buttonStyle(.settingsGlass)
+                } label: {
+                    Text("Accessibility is off")
+                    Text("Floe needs Accessibility to change what the key does.")
+                }
+            }
         }
     }
 }
