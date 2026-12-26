@@ -191,7 +191,7 @@ describe("token requests with Floe's sign-in service named", () => {
   test("node-fetch, undici and the global fetch's wrapper send a token request to the service, with what was posted", async () => {
     process.env.FLOE_OAUTH_BROKER = `http://localhost:${service.port}/`;
     const body = { grant_type: "authorization_code", code: "abc", code_verifier: "v".repeat(43), client_id: "cid" };
-    const expected = { method: "POST", path: "/floe/oauth/linear/token", body };
+    const expected = { method: "POST", path: "/v1/floe/oauth/linear/token", body };
     expect(await (await fetch("https://linear.oauth.raycast.com/token", post(body))).json()).toEqual(expected);
     expect(await (await undici.fetch(new URL("https://linear.oauth.raycast.com/token"), post(body))).json()).toEqual(expected);
     const wrapped = withNodeOptions(globalThis.fetch);
@@ -201,12 +201,17 @@ describe("token requests with Floe's sign-in service named", () => {
   test("a refresh goes to the same address", async () => {
     process.env.FLOE_OAUTH_BROKER = `http://localhost:${service.port}`;
     const body = { grant_type: "refresh_token", refresh_token: "r1" };
-    expect(await (await fetch("https://notion.oauth.raycast.com/refresh-token", post(body))).json()).toEqual({ method: "POST", path: "/floe/oauth/notion/token", body });
+    expect(await (await fetch("https://notion.oauth.raycast.com/refresh-token", post(body))).json()).toEqual({ method: "POST", path: "/v1/floe/oauth/notion/token", body });
+  });
+
+  test("a service under a path keeps the path", () => {
+    process.env.FLOE_OAUTH_BROKER = "https://service.example/api/";
+    expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBe("https://service.example/api/v1/floe/oauth/github/token");
   });
 
   test("only the token addresses of the providers the service serves are sent to it", () => {
     process.env.FLOE_OAUTH_BROKER = "https://service.example";
-    expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBe("https://service.example/floe/oauth/github/token");
+    expect(brokerTokenURL("https://github.oauth.raycast.com/token")).toBe("https://service.example/v1/floe/oauth/github/token");
     for (const address of [
       "https://slack.oauth.raycast.com/token",
       "https://github.oauth.raycast.com/authorize",
