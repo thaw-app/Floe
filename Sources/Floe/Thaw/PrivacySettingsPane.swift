@@ -26,12 +26,15 @@ struct PrivacySettingsPane: View {
     private let usage: UsageStore
     private let receipts: ReceiptStore
     private let calculations: CalculatorHistory
+    private let trustURL: URL?
+    @Environment(\.openURL) private var openURL
     @State private var forgotSearches = false
     @State private var forgotReceipts = false
     @State private var tab = PrivacyTab.access
 
-    init(settings: AppSettings, stores: SettingsStores) {
+    init(settings: AppSettings, stores: SettingsStores, trustURL: URL? = AppInfo.trustURL) {
         self.settings = settings
+        self.trustURL = trustURL
         fileIndex = stores.fileIndex
         permissions = stores.permissions
         usage = stores.usage
@@ -41,10 +44,19 @@ struct PrivacySettingsPane: View {
 
     var body: some View {
         Form {
-            SettingsPrivacyNotice(
-                title: "No analytics",
-                message: "Floe collects no analytics or usage data. What you open, and how often, stays in a file on this Mac. The network calls it makes are listed under Network."
-            )
+            ThawSection {
+                EmptyView()
+            } footer: {
+                // SettingsPrivacyNotice has no place for a link, so this is its pill with one.
+                SettingsWarningPill(
+                    title: "No analytics",
+                    message: "Floe collects no analytics or usage data. What you open, and how often, stays in a file on this Mac. The network calls it makes are listed under Network.",
+                    systemImage: "hand.raised.fill",
+                    tint: .green,
+                    secondaryActionTitle: trustURL == nil ? nil : LocalizedStringResource("See what Floe can reach", bundle: .floe, comment: "A link to the web page that lists what the app can reach on the Mac and over the network."),
+                    secondaryAction: trustURL.map { url in { openURL(url) } }
+                )
+            }
             SettingsTabs(selection: $tab)
             switch tab {
             case .access: accessSections

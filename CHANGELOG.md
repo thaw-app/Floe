@@ -21,7 +21,7 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-26
 
 ### New
 
@@ -61,6 +61,7 @@ these four.
 - **Set Alias on an emoji** gives it words of your own to find it by.
 - **Clipboard History leaves out the apps you exclude** in Settings › Applications, or with Stop Saving Copies in the Actions menu of a copy found in the search.
 - **Translate Selection** translates the text selected in the app in front, and takes a hotkey in Settings › Commands.
+- **See what Floe can reach** on the Privacy page in Settings and in the welcome window opens a web page with the permissions Floe asks for, the addresses it contacts and the risks that remain.
 
 ### Changed
 

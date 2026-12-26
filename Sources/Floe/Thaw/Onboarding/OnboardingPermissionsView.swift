@@ -21,6 +21,7 @@ struct ThawPermissionsView: View {
     private let isReplay: Bool
     /// The button's title when this is the last page: recovery, which shows this page alone.
     private let finishTitle: String?
+    private let trustURL: URL?
     private let onContinue: () -> Void
     private let onClose: () -> Void
 
@@ -28,12 +29,14 @@ struct ThawPermissionsView: View {
     ///   - permissions: What is asked for, and what has been granted.
     ///   - isReplay: The welcome was opened again from Settings.
     ///   - finishTitle: The button's title when this page ends the flow; nil when a page follows.
+    ///   - trustURL: The page that says what Floe can reach; nil leaves its link out.
     ///   - onContinue: Called once the user has finished with the step.
     ///   - onClose: Closes the window, for a welcome opened from Settings.
-    init(permissions: AppPermissions, isReplay: Bool = false, finishTitle: String? = nil, onContinue: @escaping () -> Void, onClose: @escaping () -> Void) {
+    init(permissions: AppPermissions, isReplay: Bool = false, finishTitle: String? = nil, trustURL: URL? = AppInfo.trustURL, onContinue: @escaping () -> Void, onClose: @escaping () -> Void) {
         self.permissions = permissions
         self.isReplay = isReplay
         self.finishTitle = finishTitle
+        self.trustURL = trustURL
         self.onContinue = onContinue
         self.onClose = onClose
     }
@@ -63,6 +66,15 @@ struct ThawPermissionsView: View {
                     groupTitle(Text("For other features", bundle: .floe, comment: "Above the optional permissions in the welcome window."))
                         .padding(.top, ThawSpacing.base)
                     PermissionList(permissions: permissions.allPermissions.filter { !$0.isRequired }, strings: .floe)
+                }
+
+                if let trustURL {
+                    Link(destination: trustURL) {
+                        Text("See what Floe can reach", bundle: .floe, comment: "A link to the web page that lists what the app can reach on the Mac and over the network.")
+                    }
+                    .buttonStyle(.thawLink)
+                    .font(ThawType.sublabel)
+                    .foregroundStyle(.tint)
                 }
             }
         } footer: {
