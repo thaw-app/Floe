@@ -68,7 +68,6 @@ these four.
 - **The search finds a snippet by the words in its text**, from three letters on.
 - **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
-- **Extensions that signed in to GitHub, Linear or Notion through Raycast's servers use Floe's own service**, api.thaw.run, an address the Thaw project runs.
 - **Recording a shortcut shows the keys you hold as key caps**, and the control shakes when a key needs a modifier.
 
 ### Fixed

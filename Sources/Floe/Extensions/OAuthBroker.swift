@@ -45,14 +45,8 @@ nonisolated enum SignInService {
     /// Names the service's address to the app, and from the app to an extension's host.
     static let variable = "FLOE_OAUTH_BROKER"
 
-    static let address = address(in: ProcessInfo.processInfo.environment)
-
-    /// Floe's own service, unless the app was started with another's address, as for one running on this Mac.
-    /// An address that is refused names no service, and does not stand for Floe's own.
-    static func address(in environment: [String: String]) -> URL? {
-        guard let named = environment[variable] else { return URL(string: "https://api.thaw.run") }
-        return address(named: named)
-    }
+    /// Off until api.thaw.run serves the v1 routes: only an address the app was started with names a service.
+    static let address = address(named: ProcessInfo.processInfo.environment[variable])
 
     /// Tokens pass through the service, so its address is one over https, or over http on this Mac alone.
     static func address(named text: String?) -> URL? {
@@ -65,7 +59,10 @@ nonisolated enum SignInService {
     /// Whether a sign-in's page is one of the service's.
     static func serves(_ page: URL, address: URL? = address) -> Bool {
         guard let address, page.scheme?.lowercased() == address.scheme?.lowercased(), page.host?.lowercased() == address.host?.lowercased(), port(of: page) == port(of: address) else { return false }
-        let root = address.path.hasSuffix("/") ? String(address.path.dropLast()) : address.path
+        var root = address.path
+        while root.hasSuffix("/") {
+            root.removeLast()
+        }
         return page.path.hasPrefix(root + "/v1/floe/oauth/")
     }
 
@@ -231,7 +228,8 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
     /// Closing the page cancels the sign-in, and a sign-in that ends any other way closes its page.
     private func authorizeInSession(extensionName: String, url: URL, state: String) async throws -> String {
         let page = await signInPage(url) { [weak self] callback in
-            if let callback {
+            // Another sign-in's state must not answer that one from this page.
+            if let callback, IncomingLink.oauthState(of: callback) == state {
                 self?.complete(url: callback)
             }
             // Does nothing once answered. A return that is not this sign-in's fails it, since no other will come.

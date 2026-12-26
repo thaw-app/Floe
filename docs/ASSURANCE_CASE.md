@@ -70,7 +70,7 @@ Out of scope: physical access to an unlocked Mac, bugs in macOS, and compromise 
 
 | Boundary | What crosses | Controls |
 | --- | --- | --- |
-| Other apps to Floe | `floe://`, `raycast://` and `com.raycast:` links | `IncomingLink` accepts known schemes and hosts only, and is fuzzed. A sign-in's return must carry the state of a waiting sign-in, used once, within ten minutes. A sign-in with Floe's own service runs in a system sign-in session, so its return doesn't go to another app that claims `floe://`. Thaw's answer must carry the random id of the request that is out, used once, within five seconds |
+| Other apps to Floe | `floe://`, `raycast://` and `com.raycast:` links | `IncomingLink` accepts known schemes and hosts only, and is fuzzed. A sign-in's return must carry the state of a waiting sign-in, used once, within ten minutes. Thaw's answer must carry the random id of the request that is out, used once, within five seconds |
 | Launcher to Settings process | Distributed notifications | Each message is signed with a key made for that settings process and handed over a pipe, and numbers must count up, so a copied or forged message is dropped |
 | Floe to an extension | NDJSON over stdin and stdout, and the process's environment | A record of what the extension reached, shown in Settings. This is a record and not a limit. Of your shell's environment the process gets only the variables `ExtensionEnvironment` lists, unless you pass it everything on its page, and the host takes the command's preferences out of the environment before the command runs |
 | Store to your Mac | Extension source from `raycast/extensions` over HTTPS | You choose what to install. Dependencies install with scripts off (`bun install --ignore-scripts`) |

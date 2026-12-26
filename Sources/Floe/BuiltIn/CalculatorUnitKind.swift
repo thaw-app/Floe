@@ -13,8 +13,10 @@ nonisolated enum CalculatorUnitKind: CaseIterable {
 
     /// The kind of the unit a text ends with. Nil when its last word is no unit Floe has a name for.
     init?(ofUnitIn text: String) {
-        let written = text.trimmingCharacters(in: .whitespaces).lowercased()
-        let unit = written.range(of: #"[a-z°µω]+(\s*[/⁄]\s*[a-z°µω]+)*$"#, options: .regularExpression).map { written[$0].filter { !$0.isWhitespace } } ?? written
+        // The Greek letter mu is typed for the micro sign, which is the one the units are listed with.
+        let written = text.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "\u{3BC}", with: "\u{B5}")
+        // A match starts only where a word does, or a long word is scanned again from each of its letters.
+        let unit = written.range(of: #"(?<![a-z°µω])[a-z°µω]+(\s*[/⁄]\s*[a-z°µω]+)*$"#, options: .regularExpression).map { written[$0].filter { !$0.isWhitespace } } ?? written
         guard let kind = Self.byUnit[unit] else { return nil }
         self = kind
     }
