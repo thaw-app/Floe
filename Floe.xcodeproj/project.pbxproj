@@ -296,6 +296,7 @@
 		8C3FC9BB1B1CFAC8425C478E /* ThawUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0539F14C5ECF7F15A371B8BA /* ThawUI */; };
 		8C6FDFF770264D326E56CF71 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4123E16098556123EBFA71CF /* StatusMenu.swift */; };
 		8C80EC86DA48EB600636BC1B /* Screenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3F10FDF04786072A2B8A5D /* Screenshots.swift */; };
+		8CBDB265ACC791DCFE5467CE /* InputSourceSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAC2C9DC874EF663A10F5D18 /* InputSourceSwitch.swift */; };
 		8CEE5B2AC0BC215538D26F98 /* MenuItemSearchScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA244C9C244EC6BCBB7039C9 /* MenuItemSearchScope.swift */; };
 		8D20C5B2FDFE7773234E085E /* EmojiRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E100E7CC5D879F30DB26F5 /* EmojiRows.swift */; };
 		8D2F0AA78B40E0096B679671 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C759E6D0A9F25D54A1D789 /* Places.swift */; };
@@ -990,6 +991,7 @@
 		D8D79EA3EB009DD3B96364B0 /* OnboardingDoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDoneView.swift; sourceTree = "<group>"; };
 		D967FA03573F90C35F2D5E9B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		D9E988DE65E609D0E3B8F836 /* ShellCommandsSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellCommandsSettingsSection.swift; sourceTree = "<group>"; };
+		DAC2C9DC874EF663A10F5D18 /* InputSourceSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputSourceSwitch.swift; sourceTree = "<group>"; };
 		DC14F1E0566FC342201715D0 /* Fuzzy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fuzzy.swift; sourceTree = "<group>"; };
 		DCCB9F3F8DDB2CECB63E93F0 /* QuicklinkSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuicklinkSearchProvider.swift; sourceTree = "<group>"; };
 		DCD165E46D914A7ED79C3DE0 /* Quicklinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quicklinks.swift; sourceTree = "<group>"; };
@@ -1745,6 +1747,7 @@
 				31D54FF1A21ED74AD3CB719E /* EarlierIdentifier.swift */,
 				C885054C138C2731794B68B3 /* IncomingLink.swift */,
 				C2E2C5C29CB5FB6EA6176046 /* IncomingURLRouter.swift */,
+				DAC2C9DC874EF663A10F5D18 /* InputSourceSwitch.swift */,
 				E136CF4B2667B202C87327F9 /* IntentHandler.swift */,
 				EC390EAE21E42043BD1A6D26 /* LauncherPanel.swift */,
 				779C5B731F068CF670E7537B /* LauncherScreen.swift */,
@@ -2212,6 +2215,7 @@
 				42FFD7AD94DBADD232B7E4DB /* IconView.swift in Sources */,
 				7EDEBC2C1E4F97E1E88B84C9 /* IncomingLink.swift in Sources */,
 				3A1E1665F4CCCE6EA9CC5F64 /* IncomingURLRouter.swift in Sources */,
+				8CBDB265ACC791DCFE5467CE /* InputSourceSwitch.swift in Sources */,
 				8299B29468D0927552F7A888 /* InstalledApps.swift in Sources */,
 				391349447472998780D63BFB /* IntentHandler.swift in Sources */,
 				5ED6B3D3214C8E5477D9FF2F /* ItemActionPanel.swift in Sources */,

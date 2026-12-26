@@ -40,6 +40,7 @@ these four.
 ### Changed
 
 - **Updates are about half the size on a Mac with Apple silicon**, starting with the one after this version.
+- **Your input source comes back when Floe closes**, when Floe switched to an ASCII-capable one as it opened.
 
 ### Fixed
 

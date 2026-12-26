@@ -13,7 +13,7 @@ import Testing
     private func launcher(
         idleTrimDelay: Duration = .seconds(300),
         outsideClicks: OutsideClickWatch = OutsideClickWatch(),
-        switchToASCII: @escaping @MainActor () -> Void = {}
+        inputSource: InputSourceSwitch = InputSourceSwitch(system: .init(current: { nil }, ascii: { nil }, select: { _ in }))
     ) -> (LauncherWindow, LauncherModel) {
         let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
         let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [], sources: [])
@@ -24,7 +24,7 @@ import Testing
                 panel.setFrameOrigin(NSPoint(x: -4000, y: -4000))
                 panel.orderFrontRegardless()
             },
-            switchToASCII: switchToASCII
+            inputSource: inputSource
         ) { _ in }
         return (window, model)
     }
@@ -104,16 +104,18 @@ import Testing
         #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))
     }
 
-    @Test func showingTheLauncherSwitchesToASCIIOnlyWhenEnabled() {
-        var switches = 0
-        let (launcher, model) = launcher { switches += 1 }
+    @Test func theLauncherTypesInASCIIWhileOpenOnlyWhenEnabled() {
+        let sources = InputSourcesStub(current: "kana")
+        let (launcher, model) = launcher(inputSource: InputSourceSwitch(system: sources.system))
         #expect(!model.settings.switchesToASCIIInput)
         launcher.show()
-        #expect(switches == 0, "off by default so users who type in an IME keep it")
+        #expect(sources.current == "kana", "off by default so users who type in an IME keep it")
         launcher.hide()
 
         model.settings.switchesToASCIIInput = true
         launcher.show()
-        #expect(switches == 1)
+        #expect(sources.current == "abc")
+        launcher.hide()
+        #expect(sources.current == "kana")
     }
 }
