@@ -8,6 +8,7 @@
 import CoreAudio
 @testable import Floe
 import Foundation
+import Synchronization
 import Testing
 
 @MainActor struct SoundDevicesTests {
@@ -91,6 +92,68 @@ import Testing
         #expect(SoundDevices.use(microphone, system: system(switched: switched)) == "The microphone is MacBook Pro Microphone")
         #expect(switched.all == ["René’s AirPods Pro", "MacBook Pro Microphone"])
         #expect(SoundDevices.use(display, system: system(works: false)) == "Couldn’t switch to Studio Display")
+    }
+
+    // MARK: Going back
+
+    /// A Mac whose output changes when it is told to, with the devices that are connected.
+    private final nonisolated class FakeMac: Sendable {
+        let state: Mutex<(connected: [AudioDevice], current: UInt32)>
+
+        init(_ connected: [AudioDevice], current: UInt32) {
+            state = Mutex((connected, current))
+        }
+
+        var current: UInt32 {
+            get { state.withLock { $0.current } }
+            set { state.withLock { $0.current = newValue } }
+        }
+
+        var system: SoundDevices.System {
+            SoundDevices.System(
+                devices: { self.state.withLock { $0.connected } },
+                current: { _ in self.current },
+                use: { device in
+                    self.current = device.platformID
+                    return true
+                },
+                bluetooth: { nil }
+            )
+        }
+    }
+
+    @Test func goingBackSwitchesBetweenTheLastTwoOutputs() {
+        let mac = FakeMac([speakers, airPods, display, microphone], current: 1)
+        let output = OutputSwitch(system: mac.system, defaults: MemoryDefaults())
+        var changed: (() -> Void)?
+        output.start { changed = $0 }
+        #expect(output.flip() == "No other sound output used yet")
+        #expect(mac.current == 1)
+
+        mac.current = 3
+        changed?()
+        mac.current = 2
+        changed?()
+        #expect(output.flip() == "Sound plays through Studio Display")
+        #expect(output.flip() == "Sound plays through René’s AirPods Pro")
+        #expect(mac.current == 2)
+    }
+
+    @Test func thePreviousOutputIsKnownAfterARestartAndAReconnection() {
+        let defaults = MemoryDefaults()
+        let mac = FakeMac([speakers, display], current: 3)
+        OutputSwitch(system: mac.system, defaults: defaults).start { _ in }
+        mac.state.withLock { $0 = ([speakers], 1) }
+
+        let restarted = OutputSwitch(system: mac.system, defaults: defaults)
+        restarted.start { _ in }
+        #expect(restarted.flip() == "The previous sound output isn't connected")
+        #expect(mac.current == 1)
+
+        let reconnected = AudioDevice(platformID: 9, uid: display.uid, name: display.name, role: .output)
+        mac.state.withLock { $0.connected.append(reconnected) }
+        #expect(restarted.flip() == "Sound plays through Studio Display")
+        #expect(mac.current == 9)
     }
 
     // MARK: The scope

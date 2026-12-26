@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var appWatcher: AppFolderWatcher?
     private var menuBarCommands: MenuBarCommands?
     private var backgroundScheduler: BackgroundScheduler?
+    private let outputSwitch = OutputSwitch()
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { _ in DispatchQueue.main.async { FloeShortcuts.updateAppShortcutParameters() } }
             .store(in: &cancellables)
         followCommands()
+        followSoundOutput()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -106,6 +108,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             .store(in: &cancellables)
+    }
+
+    /// Remembers which sound output came before the one in use, for the command that goes back to it.
+    private func followSoundOutput() {
+        outputSwitch.start()
+        model.features.system.switchOutput = { [outputSwitch] in outputSwitch.flip() }
     }
 
     /// The launcher hotkey plus one per command that has a hotkey assigned.

@@ -23,6 +23,10 @@ these four.
 
 ## [Unreleased]
 
+### New
+
+- **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
+
 ### Fixed
 
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.

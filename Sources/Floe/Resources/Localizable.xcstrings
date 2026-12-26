@@ -3256,6 +3256,9 @@
     "No open window matches" : {
 
     },
+    "No other sound output used yet" : {
+      "comment" : "Said when there is no earlier sound device to go back to."
+    },
     "No package matches" : {
       "comment" : "Shown when no Homebrew package has the name typed."
     },
@@ -4792,6 +4795,9 @@
     "Switch to ASCII when opening Floe" : {
 
     },
+    "Switch to Previous Sound Output" : {
+      "comment" : "A command that plays sound through the device used before the current one."
+    },
     "Switch to Tab" : {
 
     },
@@ -5092,6 +5098,9 @@
 
     },
     "The passphrase Raycast showed when it exported the backup. It's used once and not saved." : {
+
+    },
+    "The previous sound output isn't connected" : {
 
     },
     "The record is switched off. Settings › Privacy turns it on." : {
@@ -6250,6 +6259,9 @@
     },
     "store, install, update, remove, download, extensions, browse, raycast" : {
       "comment" : "Words that find the Extension Store page in the settings search, separated by commas."
+    },
+    "switch output, toggle output, last output, speakers, headphones, sound" : {
+      "comment" : "Words that find the Switch to Previous Sound Output command, separated by commas."
     },
     "symbol, icon, glyph" : {
       "comment" : "Words that find the Symbol setting in the settings search, separated by commas."

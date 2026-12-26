@@ -25,6 +25,12 @@ final class SystemRows {
         // Set by LauncherFeatures.
     }
 
+    /// Goes back to the sound output used before this one, and answers with the line for the HUD.
+    var switchOutput: () -> String = {
+        // Set at launch.
+        ""
+    }
+
     /// How a host's connection is opened. Tests replace it, so they open nothing.
     var sshConnector = SSHConnector.system
     /// How a Punkto row asks Punkto. Tests replace it, so no link reaches the Punkto on the Mac they run on.
@@ -58,6 +64,10 @@ final class SystemRows {
         }
         if command == .pasteLatestScreenshot {
             pasteLatestScreenshot()
+            return
+        }
+        if command == .previousSoundOutput {
+            host.showHUD(switchOutput())
             return
         }
         if command == .translateSelection {

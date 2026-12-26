@@ -22,6 +22,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case toggleMute
     case volumeUp
     case volumeDown
+    case previousSoundOutput
     case toggleBluetooth
     case ejectDisks
     case toggleKeepAwake
@@ -64,6 +65,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleMute: return String(localized: "Toggle Mute", bundle: .floe, comment: "A command that turns the sound off or back on.")
         case .volumeUp: return String(localized: "Volume Up", bundle: .floe, comment: "A command that makes the sound louder.")
         case .volumeDown: return String(localized: "Volume Down", bundle: .floe, comment: "A command that makes the sound quieter.")
+        case .previousSoundOutput: return String(localized: "Switch to Previous Sound Output", bundle: .floe, comment: "A command that plays sound through the device used before the current one.")
         case .toggleBluetooth: return String(localized: "Toggle Bluetooth", bundle: .floe, comment: "A command that turns Bluetooth on or off.")
         case .ejectDisks: return String(localized: "Eject All Disks", bundle: .floe, comment: "A command that ejects every external and network disk.")
         case .toggleKeepAwake: return String(localized: "Toggle Keep Awake", bundle: .floe, comment: "A command that stops the Mac from sleeping, or lets it sleep again.")
@@ -104,6 +106,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleMute: return "speaker.slash"
         case .volumeUp: return "speaker.wave.3"
         case .volumeDown: return "speaker.wave.1"
+        case .previousSoundOutput: return "hifispeaker.2"
         case .toggleBluetooth: return "dot.radiowaves.left.and.right"
         case .ejectDisks: return "eject"
         case .toggleKeepAwake: return "cup.and.saucer"
@@ -144,6 +147,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleMute: String(localized: "mute, unmute, sound, volume, silence", bundle: .floe, comment: "Words that find the Toggle Mute command, separated by commas.")
         case .volumeUp: String(localized: "volume up, louder, sound, increase volume", bundle: .floe, comment: "Words that find the Volume Up command, separated by commas.")
         case .volumeDown: String(localized: "volume down, quieter, sound, decrease volume", bundle: .floe, comment: "Words that find the Volume Down command, separated by commas.")
+        case .previousSoundOutput: String(localized: "switch output, toggle output, last output, speakers, headphones, sound", bundle: .floe, comment: "Words that find the Switch to Previous Sound Output command, separated by commas.")
         case .toggleBluetooth: String(localized: "bluetooth, turn bluetooth off, turn bluetooth on", bundle: .floe, comment: "Words that find the Toggle Bluetooth command, separated by commas.")
         case .ejectDisks: String(localized: "eject, unmount, disks, drives, volumes", bundle: .floe, comment: "Words that find the Eject All Disks command, separated by commas.")
         case .toggleKeepAwake: String(localized: "caffeinate, awake, prevent sleep, no sleep", bundle: .floe, comment: "Words that find the Toggle Keep Awake command, separated by commas.")

@@ -51,6 +51,16 @@ struct SystemRowsTests {
         #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.translateSelection).id), "a hotkey runs it from any app")
     }
 
+    @Test func goingBackToThePreviousOutputLeavesTheLauncherAndSaysWhereSoundGoes() {
+        rows.switchOutput = { [asked] in
+            asked.note("switch")
+            return "Sound plays through Kitchen"
+        }
+        #expect(rows.open(.system(.previousSoundOutput), flags: []))
+        #expect(asked.all == ["leave", "switch", "hud: Sound plays through Kitchen"])
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.previousSoundOutput).id), "a hotkey runs it from any app")
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")
