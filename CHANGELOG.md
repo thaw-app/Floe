@@ -68,6 +68,7 @@ these four.
 - **The search finds a snippet by the words in its text**, from three letters on.
 - **Rows and small buttons highlight under the pointer** in the Extension Store, Clipboard History and notes, and rows that a setting brings in settle into place.
 - **A toast shows a tick or a cross under Differentiate Without Color**, where only its color told success from failure.
+- **Recording a shortcut shows the keys you hold as key caps**, and the control shakes when a key needs a modifier.
 
 ### Fixed
 
@@ -84,6 +85,7 @@ these four.
 - **The calculator draws the root of a decimal number whole:** `2.5^0.5` reads √2.5. Before, it read 2.√5.
 - **A conversion that cannot be done calls `km/h` and `m/s` a speed.** Before, the calculator called them a time.
 - **⌘Q in Settings quits Floe.** Before, it could close Settings alone and leave Floe running.
+- **Confirmation messages show their whole text** instead of cutting off the end.
 
 ## [0.7.0] - 2026-12-10
 

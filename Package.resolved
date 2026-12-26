@@ -1,5 +1,5 @@
 {
-  "originHash" : "b491071188de62fb696a2355a8246777393cc43eeda5e708cef9aa356f4a61e7",
+  "originHash" : "91f3d081c14e730abea160163f6f4fec663878f750fcb85bbe878b84a96ffe10",
   "pins" : [
     {
       "identity" : "sparkle",
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "1f8301c9281184acc1aeee10c8798512334d891b",
-        "version" : "2.3.2"
+        "revision" : "4e04190cf4cf635d902b09bbb7a4fdcc8d671b23",
+        "version" : "2.3.3"
       }
     }
   ],
