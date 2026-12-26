@@ -151,9 +151,16 @@ measured file with a suite beside it.
     ./Tests/Fuzzing/.build/release/FuzzIncomingLink Tests/Fuzzing/Corpus/IncomingLink
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `development` and `main`. When code-related paths
-changed, `lint` runs SwiftLint and checks formatting with SwiftFormat, and `build` builds the app, then runs the selftest, the memory budget, the signing script
-tests and the Swift and runtime suites with coverage. A change to other paths skips those steps and still reports both
-checks. `development` requires them to pass before a merge.
+changed, `lint` runs SwiftLint and checks formatting with SwiftFormat, and `build` builds the app, then runs the selftest,
+the memory budget, the signing script tests and the Swift and runtime suites with coverage. A change to other paths skips
+that work. `development` requires `lint`, `build`, `sonarqube` and `dependency-sca` to pass before a merge.
+
+When GitHub has no macOS runner free, `build` is cancelled after 15 minutes. To build on Blacksmith instead, set the
+repository variable and rerun the job. Its free minutes cover about ten builds a month, so delete the variable afterwards.
+A pull request from a fork cannot read the variable and stays on GitHub's runners.
+
+    gh variable set MACOS_RUNNER --body blacksmith-6vcpu-macos-27
+    gh variable delete MACOS_RUNNER
 
 ## Dependencies
 

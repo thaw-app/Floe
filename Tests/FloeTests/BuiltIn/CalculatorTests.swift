@@ -93,6 +93,8 @@ struct CalculatorTests {
         #expect(CalculatorFormatter.formatString("8^(1/3") == "∛8")
         #expect(CalculatorFormatter.formatString("x^(1/4") == "∜x")
         #expect(CalculatorFormatter.formatString("32^(1/5") == "⁵√32")
+        #expect(CalculatorFormatter.formatString("2.5^0.5") == "√2.5")
+        #expect(CalculatorFormatter.formatString("2 + 2.5^(1/3)") == "2 + ∛2.5")
         #expect(CalculatorFormatter.formatString("x^(1/n") == "ⁿ√x")
         #expect(CalculatorFormatter.formatString("(x + 1)^(1/2") == "√(x + 1)")
 
@@ -115,6 +117,7 @@ struct CalculatorTests {
         #expect(CalculatorFormatter.formatString("cbrt(x)") == "∛x")
         #expect(CalculatorFormatter.formatString("cbrt(x + 1)") == "∛(x + 1)")
         #expect(CalculatorFormatter.formatString("cbrt 8") == "∛8")
+        #expect(CalculatorFormatter.formatString("sqrt + sqrt(4)") == "sqrt + √4", "a name with nothing after it is passed over")
     }
 
     @Test func rootSymbolRenderingForFractionalPowers() {
@@ -277,6 +280,25 @@ struct CalculatorTests {
         #expect(powerToUnknown != nil)
         #expect(powerToUnknown?.result == "")
         #expect(powerToUnknown?.error == "Cannot convert Power to 'foo'.")
+
+        #expect(calculator.evaluatePreview("60 km/h to kg")?.error == "Cannot convert Speed to Mass.")
+    }
+
+    @Test(arguments: CalculatorUnitKind.allCases)
+    func everyUnitIsKnownByOneKind(kind: CalculatorUnitKind) {
+        for unit in kind.units {
+            #expect(CalculatorUnitKind.allCases.filter { $0.units.contains(unit) } == [kind], "\(unit)")
+        }
+    }
+
+    @Test(arguments: [("10 KG", CalculatorUnitKind.mass as CalculatorUnitKind?), ("5 µm ", .length), ("20 °c", .temperature), ("60 km/h", .speed), ("5m⁄s", .speed), ("10 km / h", .speed), ("10 Ω", .resistance), ("5 kΩ", .resistance), ("5 \u{3BC}m", .length), ("5 \u{3BC}F", nil), ("100/s", .time), ("3 w/m", nil), ("10 foo", nil), ("", nil)])
+    func aTextIsOfTheKindOfItsLastUnit(text: String, kind: CalculatorUnitKind?) {
+        #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func aLongWordThatEndsInNoUnitIsReadOnce() {
+        #expect(CalculatorUnitKind(ofUnitIn: String(repeating: "a", count: 100_000) + "!") == nil)
     }
 
     @Test(arguments: ["how to code in rust", "how to", "sign in to github", "log in", "a to z", "2 ways to code in rust", "10 foo to bar", "all in one", "all in"])

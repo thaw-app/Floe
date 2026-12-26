@@ -197,7 +197,7 @@ enum Ranking {
     static func heldTextScore(_ query: String, in item: RootItem) -> Int? {
         let words = query.trimmingCharacters(in: .whitespaces)
         guard case let .snippet(snippet) = item, words.count >= 3 else { return nil }
-        return snippet.text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) == nil ? nil : 30
+        return Fuzzy.holds(words, in: snippet.text) ? 30 : nil
     }
 
     /// A menu bar item matches on its name, or less strongly on the app that owns it.

@@ -41,9 +41,12 @@ extension LauncherModel {
             return
         }
         rememberOpening(item)
-        if openByOwner(item, flags: flags) {
-            return
+        if !openByOwner(item, flags: flags) {
+            openWithoutOwner(item)
         }
+    }
+
+    private func openWithoutOwner(_ item: RootItem) {
         switch item {
         case let .app(app):
             NSWorkspace.shared.openWithoutWaiting(app.url)
@@ -55,13 +58,8 @@ extension LauncherModel {
             runner.run(command, arguments: Fallback.arguments(for: command, text: text), fallbackText: text)
         case .menuBarSearch, .clipboardHistory, .clipboardApp, .screenshotSearch, .noteDesk:
             openView(item)
-        case .emojiSearch:
-            query = EmojiSearchProvider.prefix
-            focusToken += 1
-        case .fileSearch:
-            openFileSearch(with: query)
-        case let .searchFiles(searchQuery):
-            openFileSearch(with: searchQuery)
+        case .emojiSearch, .fileSearch, .searchFiles:
+            openSearch(item)
         case .settings, .extensionStore:
             panelHost.hidePanel()
             panelHost.openSettings(item.settingsPage)
@@ -72,6 +70,21 @@ extension LauncherModel {
         case let .snippet(snippet):
             let expansion = Snippet.expansion(of: snippet.text, clipboard: runner.pasteboard.string(forType: .string) ?? "")
             runner.paste(text: expansion.text, cursorBack: expansion.cursorBack)
+        default:
+            break
+        }
+    }
+
+    /// The searches that open with text in the field: the emoji search with its keyword, the file search with what was typed.
+    private func openSearch(_ item: RootItem) {
+        switch item {
+        case .emojiSearch:
+            query = EmojiSearchProvider.prefix
+            focusToken += 1
+        case .fileSearch:
+            openFileSearch(with: query)
+        case let .searchFiles(text):
+            openFileSearch(with: text)
         default:
             break
         }

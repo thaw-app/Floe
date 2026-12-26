@@ -94,6 +94,28 @@ struct SignInSessionTests {
         #expect(try await signIn(returning: callback).outcome == "cancelled")
     }
 
+    @Test func aReturnWithAnotherSignInsStateLeavesThatOneWaiting() async throws {
+        var endOther: (@Sendable (URL?) -> Void)?
+        let broker = OAuthBroker(service: URL(string: "https://example.com"), signInPage: { url, ended in
+            ScriptedPage {
+                if url.absoluteString.hasSuffix("state=s2") {
+                    endOther = ended
+                } else {
+                    ended(URL(string: "floe://oauth/callback?code=wrong&state=s2"))
+                }
+            }
+        })
+        let otherPage = try #require(URL(string: "https://example.com/v1/floe/oauth/linear/authorize?state=s2"))
+        let other = Task { try await broker.authorize(extensionName: "linear", url: otherPage, state: "s2") }
+        while endOther == nil {
+            await Task.yield()
+        }
+        let first = try #require(URL(string: page))
+        await #expect(throws: OAuthError.self) { try await broker.authorize(extensionName: "notion", url: first, state: "s1") }
+        endOther?(URL(string: "floe://oauth/callback?code=right&state=s2"))
+        #expect(try await other.value == "floe://oauth/callback?code=right&state=s2")
+    }
+
     @Test func aSessionClosedBeforeItStartsOpensNothing() throws {
         let ended = Mutex(false)
         let session = try SignInSession(page: #require(URL(string: page))) { _ in ended.withLock { $0 = true } }
@@ -194,6 +216,8 @@ nonisolated struct OAuthBrokerTests {
         let service = try #require(SignInService.address(named: "https://example.com/api"))
         #expect(try SignInService.serves(#require(URL(string: "https://EXAMPLE.com/api/v1/floe/oauth/github/authorize?state=s1")), address: service))
         #expect(try !SignInService.serves(#require(URL(string: "https://example.com/v1/floe/oauth/github/authorize?state=s1")), address: service))
+        let withSlashes = try #require(SignInService.address(named: "http://localhost:3000//"))
+        #expect(try SignInService.serves(#require(URL(string: "http://localhost:3000/v1/floe/oauth/github/authorize?state=s1")), address: withSlashes))
         let withItsPort = try #require(SignInService.address(named: "HTTPS://example.com:443"))
         #expect(try SignInService.serves(#require(URL(string: "https://example.com/v1/floe/oauth/github/authorize?state=s1")), address: withItsPort))
     }

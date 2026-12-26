@@ -77,26 +77,6 @@ nonisolated enum HostRequest: Sendable, Equatable {
         case "ai.ask":
             guard let prompt = params["prompt"] as? String else { return nil }
             self = .askAI(prompt: prompt, model: params["model"] as? String)
-        case "oauth.authorize":
-            guard let url = params["url"] as? String,
-                  let state = params["state"] as? String,
-                  let providerName = params["providerName"] as? String
-            else { return nil }
-            self = .oauthAuthorize(url: url, state: state, providerName: providerName)
-        case "oauth.getTokens":
-            guard let providerId = params["providerId"] as? String else { return nil }
-            self = .oauthGetTokens(providerId: providerId)
-        case "oauth.setTokens":
-            // Sorted keys, so the same tokens are the same text.
-            guard let providerId = params["providerId"] as? String,
-                  let tokens = params["tokens"] as? [String: Any],
-                  let data = try? JSONSerialization.data(withJSONObject: tokens, options: [.sortedKeys]),
-                  let text = String(data: data, encoding: .utf8)
-            else { return nil }
-            self = .oauthSetTokens(providerId: providerId, tokens: text)
-        case "oauth.removeTokens":
-            guard let providerId = params["providerId"] as? String else { return nil }
-            self = .oauthRemoveTokens(providerId: providerId)
         case "selectedText":
             self = .selectedText
         case "selectedFinderItems":
@@ -111,6 +91,7 @@ nonisolated enum HostRequest: Sendable, Equatable {
     /// Methods read apart from the main switch, by the word before their first dot, so it stays readable.
     private static let families: [String: @Sendable (String, [String: Any]) -> HostRequest?] = [
         "environment": environmentRequest,
+        "oauth": oauthRequest,
         "browser": browserRequest,
         "windowManagement": { WindowManagement.Request(method: $0, params: $1).map(HostRequest.windowManagement) },
     ]
@@ -126,6 +107,34 @@ nonisolated enum HostRequest: Sendable, Equatable {
         case "environment.getApplications":
             guard let path = params["path"] as? String else { return nil }
             return .applications(path: path)
+        default:
+            return nil
+        }
+    }
+
+    /// The oauth methods: a sign-in, and the tokens it leaves.
+    private static func oauthRequest(method: String, params: [String: Any]) -> HostRequest? {
+        switch method {
+        case "oauth.authorize":
+            guard let url = params["url"] as? String,
+                  let state = params["state"] as? String,
+                  let providerName = params["providerName"] as? String
+            else { return nil }
+            return .oauthAuthorize(url: url, state: state, providerName: providerName)
+        case "oauth.getTokens":
+            guard let providerId = params["providerId"] as? String else { return nil }
+            return .oauthGetTokens(providerId: providerId)
+        case "oauth.setTokens":
+            // Sorted keys, so the same tokens are the same text.
+            guard let providerId = params["providerId"] as? String,
+                  let tokens = params["tokens"] as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: tokens, options: [.sortedKeys]),
+                  let text = String(data: data, encoding: .utf8)
+            else { return nil }
+            return .oauthSetTokens(providerId: providerId, tokens: text)
+        case "oauth.removeTokens":
+            guard let providerId = params["providerId"] as? String else { return nil }
+            return .oauthRemoveTokens(providerId: providerId)
         default:
             return nil
         }

@@ -61,66 +61,13 @@ nonisolated extension CalculatorFormatter {
     /// Formats explicit sqrt(...) and cbrt(...) function calls into proper root symbols.
     static func formatRootFunctions(_ text: String) -> String {
         var s = text
-        for (funcName, symbol) in [("sqrt", "√"), ("cbrt", "∛")] {
-            while true {
-                guard let range = s.range(of: "\\b" + funcName + "\\b", options: .regularExpression) else {
+        for (name, symbol) in [("sqrt", "√"), ("cbrt", "∛")] {
+            while let call = rootCall(named: name, in: s) {
+                s.replaceSubrange(call.range, with: symbol + call.radicand)
+                // An unclosed call holds the rest of the text, and a call inside it stays as typed.
+                if !call.isClosed {
                     break
                 }
-                var afterIdx = range.upperBound
-                while afterIdx < s.endIndex, s[afterIdx] == " " {
-                    afterIdx = s.index(after: afterIdx)
-                }
-                guard afterIdx < s.endIndex else { break }
-                if s[afterIdx] == "(" {
-                    var depth = 1
-                    var curIdx = s.index(after: afterIdx)
-                    while curIdx < s.endIndex, depth > 0 {
-                        if s[curIdx] == "(" {
-                            depth += 1
-                        } else if s[curIdx] == ")" {
-                            depth -= 1
-                        }
-                        if depth == 0 {
-                            break
-                        }
-                        curIdx = s.index(after: curIdx)
-                    }
-                    if depth == 0 {
-                        let inner = String(s[s.index(after: afterIdx) ..< curIdx]).trimmingCharacters(in: .whitespaces)
-                        let replacement: String = if inner.hasPrefix("("), inner.hasSuffix(")") {
-                            symbol + inner
-                        } else if isSimpleRadicand(inner) {
-                            symbol + inner
-                        } else {
-                            "\(symbol)(\(inner))"
-                        }
-                        s.replaceSubrange(range.lowerBound ... curIdx, with: replacement)
-                        continue
-                    } else {
-                        // Unclosed parenthesis: eager radical rendering
-                        let inner = String(s[s.index(after: afterIdx)...]).trimmingCharacters(in: .whitespaces)
-                        let replacement: String = if inner.isEmpty {
-                            symbol
-                        } else if inner.hasPrefix("("), inner.hasSuffix(")") {
-                            symbol + inner
-                        } else if isSimpleRadicand(inner) {
-                            symbol + inner
-                        } else {
-                            "\(symbol)(\(inner))"
-                        }
-                        s.replaceSubrange(range.lowerBound ..< s.endIndex, with: replacement)
-                        break
-                    }
-                } else {
-                    let remaining = String(s[afterIdx...])
-                    if let tokenMatch = remaining.range(of: #"^[a-zA-Z0-9_.]+"#, options: .regularExpression) {
-                        let token = String(remaining[tokenMatch])
-                        let fullEnd = s.index(afterIdx, offsetBy: token.count)
-                        s.replaceSubrange(range.lowerBound ..< fullEnd, with: symbol + token)
-                        continue
-                    }
-                }
-                break
             }
         }
         return s
@@ -130,116 +77,83 @@ nonisolated extension CalculatorFormatter {
     static func formatPowerRoots(_ text: String) -> String {
         var s = text
         var searchIndex = s.startIndex
-        while searchIndex < s.endIndex {
-            guard let caretRange = s[searchIndex...].range(of: "^") else {
-                break
-            }
-            let caretIdx = caretRange.lowerBound
-            let afterCaret = s[s.index(after: caretIdx)...]
-
-            var foundDegree: String?
-            var expEndIdx = afterCaret.startIndex
-
-            let afterCaretStr = String(afterCaret)
-            if let fracMatch = afterCaretStr.range(of: #"^\(\s*1\s*\/\s*([a-zA-Z0-9_]+)\s*\)?"#, options: .regularExpression) {
-                let fracStr = String(afterCaretStr[fracMatch])
-                if let nMatch = fracStr.range(of: #"1\s*\/\s*([a-zA-Z0-9_]+)"#, options: .regularExpression) {
-                    let parts = fracStr[nMatch].split(separator: "/")
-                    if parts.count == 2 {
-                        foundDegree = String(parts[1]).trimmingCharacters(in: .whitespaces)
-                    }
-                }
-                expEndIdx = s.index(afterCaret.startIndex, offsetBy: fracStr.count)
-            } else if let decMatch = afterCaretStr.range(of: #"^(0?\.[0-9]+)"#, options: .regularExpression) {
-                let decStr = String(afterCaretStr[decMatch])
-                if let deg = rootDegree(forDecimal: decStr) {
-                    foundDegree = deg
-                    expEndIdx = s.index(afterCaret.startIndex, offsetBy: decStr.count)
-                }
-            }
-
-            guard let deg = foundDegree, expEndIdx > caretIdx else {
-                searchIndex = s.index(after: caretIdx)
+        while let caret = s[searchIndex...].firstIndex(of: "^") {
+            guard let exponent = rootExponent(in: s[s.index(after: caret)...]), let base = rootBase(in: s[..<caret]) else {
+                searchIndex = s.index(after: caret)
                 continue
             }
-
-            // Find base before caret
-            var beforeIdx = caretIdx
-            while beforeIdx > s.startIndex {
-                let prev = s.index(before: beforeIdx)
-                if s[prev] == " " {
-                    beforeIdx = prev
-                } else {
-                    break
-                }
-            }
-            guard beforeIdx > s.startIndex else {
-                searchIndex = s.index(after: caretIdx)
-                continue
-            }
-            let charBeforeCaret = s.index(before: beforeIdx)
-
-            var baseStartIdx = charBeforeCaret
-            var radicand = ""
-
-            if s[charBeforeCaret] == ")" {
-                var depth = 1
-                var cur = charBeforeCaret
-                while cur > s.startIndex, depth > 0 {
-                    cur = s.index(before: cur)
-                    if s[cur] == ")" {
-                        depth += 1
-                    } else if s[cur] == "(" {
-                        depth -= 1
-                    }
-                }
-                guard depth == 0 else {
-                    searchIndex = s.index(after: caretIdx)
-                    continue
-                }
-                baseStartIdx = cur
-                let inner = String(s[s.index(after: cur) ..< charBeforeCaret]).trimmingCharacters(in: .whitespaces)
-                if isSimpleRadicand(inner) {
-                    radicand = inner
-                } else {
-                    radicand = "(\(inner))"
-                }
-            } else {
-                var cur = charBeforeCaret
-                while true {
-                    let ch = s[cur]
-                    if ch.isLetter || ch.isNumber || ch == "_" || "₀₁₂₃₄₅⁶⁷⁸⁹".contains(ch) {
-                        if cur == s.startIndex {
-                            baseStartIdx = cur
-                            break
-                        }
-                        cur = s.index(before: cur)
-                    } else {
-                        baseStartIdx = s.index(after: cur)
-                        break
-                    }
-                }
-                guard baseStartIdx <= charBeforeCaret else {
-                    searchIndex = s.index(after: caretIdx)
-                    continue
-                }
-                radicand = String(s[baseStartIdx ... charBeforeCaret])
-            }
-
-            let rootSymbol: String = if deg == "2" {
-                "√"
-            } else if deg == "3" {
-                "∛"
-            } else if deg == "4" {
-                "∜"
-            } else {
-                toSuperscript(deg) + "√"
-            }
-
-            let replacement = rootSymbol + radicand
-            s.replaceSubrange(baseStartIdx ..< expEndIdx, with: replacement)
-            searchIndex = s.index(baseStartIdx, offsetBy: replacement.count)
+            let root = rootSymbol(degree: exponent.degree) + base.radicand
+            s.replaceSubrange(base.start ..< exponent.end, with: root)
+            searchIndex = s.index(base.start, offsetBy: root.count)
         }
         return s
+    }
+
+    /// A root written as a function: the text it takes up and what goes under the root's symbol.
+    private struct RootCall {
+        let range: Range<String.Index>
+        let radicand: String
+        var isClosed = true
+    }
+
+    /// The first call of the function with something after its name: "sqrt(x + 1)", "sqrt 16", or "sqrt(x" while it is typed.
+    private static func rootCall(named name: String, in text: String) -> RootCall? {
+        guard let found = text.range(of: "\\b\(name)\\b(?= *[(a-zA-Z0-9_.])", options: .regularExpression) else { return nil }
+        let argument = text[found.upperBound...].drop { $0 == " " }
+        guard argument.first == "(" else {
+            guard let word = argument.range(of: "[a-zA-Z0-9_.]+", options: [.regularExpression, .anchored]) else { return nil }
+            return RootCall(range: found.lowerBound ..< word.upperBound, radicand: String(argument[word]))
+        }
+        guard let close = balance(of: argument, along: argument.indices) else {
+            let inner = argument.dropFirst().trimmingCharacters(in: .whitespaces)
+            return RootCall(range: found.lowerBound ..< text.endIndex, radicand: inner.isEmpty ? "" : grouped(inner), isClosed: false)
+        }
+        let inner = argument[..<close].dropFirst().trimmingCharacters(in: .whitespaces)
+        return RootCall(range: found.lowerBound ..< text.index(after: close), radicand: grouped(inner))
+    }
+
+    /// The radicand in parentheses, unless it is simple or already has them.
+    private static func grouped(_ radicand: String) -> String {
+        let hasParentheses = radicand.hasPrefix("(") && radicand.hasSuffix(")")
+        return hasParentheses || isSimpleRadicand(radicand) ? radicand : "(\(radicand))"
+    }
+
+    /// Where the parenthesis at the first of the places is matched, walking the places in order. Nil when it is not.
+    private static func balance(of text: Substring, along places: some Sequence<String.Index>) -> String.Index? {
+        var depth = 0
+        return places.first { place in
+            if text[place] == "(" {
+                depth += 1
+            } else if text[place] == ")" {
+                depth -= 1
+            }
+            return depth == 0
+        }
+    }
+
+    /// The degree of the root an exponent stands for, and where the exponent ends: "(1/3)", "(1/n" or "0.5".
+    private static func rootExponent(in text: Substring) -> (degree: String, end: String.Index)? {
+        if let fraction = text.prefixMatch(of: Calculator.kept(/\(\s*1\s*\/\s*([a-zA-Z0-9_]+)\s*\)?/)) {
+            return (String(fraction.1), fraction.range.upperBound)
+        }
+        guard let decimal = text.prefixMatch(of: Calculator.kept(/0?\.[0-9]+/)), let degree = rootDegree(forDecimal: String(decimal.0)) else { return nil }
+        return (degree, decimal.range.upperBound)
+    }
+
+    /// What a power raises: the parentheses, the name or the number that the text before its caret ends with.
+    private static func rootBase(in text: Substring) -> (start: String.Index, radicand: String)? {
+        guard let last = text.lastIndex(where: { $0 != " " }) else { return nil }
+        if text[last] == ")" {
+            guard let open = balance(of: text, along: text[...last].indices.reversed()) else { return nil }
+            let inner = text[text.index(after: open) ..< last].trimmingCharacters(in: .whitespaces)
+            return (open, isSimpleRadicand(inner) ? inner : "(\(inner))")
+        }
+        let before = text[...last].lastIndex { !($0.isLetter || $0.isNumber || $0 == "_" || $0 == ".") }
+        let start = before.map(text.index(after:)) ?? text.startIndex
+        return start <= last ? (start, String(text[start ... last])) : nil
+    }
+
+    private static func rootSymbol(degree: String) -> String {
+        ["2": "√", "3": "∛", "4": "∜"][degree] ?? toSuperscript(degree) + "√"
     }
 }

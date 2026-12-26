@@ -67,21 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.catalog.$allCommands
             .sink { _ in DispatchQueue.main.async { FloeShortcuts.updateAppShortcutParameters() } }
             .store(in: &cancellables)
-        let menuBarCommands = MenuBarCommands(model: model)
-        let backgroundScheduler = BackgroundScheduler(model: model, menuBarCommands: menuBarCommands)
-        self.menuBarCommands = menuBarCommands
-        self.backgroundScheduler = backgroundScheduler
-        model.catalog.$allCommands
-            .combineLatest(settings.$disabledExtensions.removeDuplicates(), settings.$disabledCommands.combineLatest(settings.$enabledCommands).removeDuplicates(by: ==), settings.$menuBarCommands.removeDuplicates())
-            .sink { [weak self] _, _, _, _ in
-                // After the publishers' willSet, so enabledCommands reads the new values.
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    self.menuBarCommands?.sync(self.model.enabledCommands)
-                    self.backgroundScheduler?.sync(self.model.enabledCommands)
-                }
-            }
-            .store(in: &cancellables)
+        followCommands()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -101,6 +87,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for delay in (ProcessInfo.processInfo.environment["FLOE_OPEN_SETTINGS"] ?? "").split(separator: ",").compactMap({ Double($0) }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.settingsLink.show() }
         }
+    }
+
+    /// Keeps the menu bar commands and the background runs in step with the commands that are switched on.
+    private func followCommands() {
+        let menuBarCommands = MenuBarCommands(model: model)
+        let backgroundScheduler = BackgroundScheduler(model: model, menuBarCommands: menuBarCommands)
+        self.menuBarCommands = menuBarCommands
+        self.backgroundScheduler = backgroundScheduler
+        model.catalog.$allCommands
+            .combineLatest(settings.$disabledExtensions.removeDuplicates(), settings.$disabledCommands.combineLatest(settings.$enabledCommands).removeDuplicates(by: ==), settings.$menuBarCommands.removeDuplicates())
+            .sink { [weak self] _, _, _, _ in
+                // After the publishers' willSet, so enabledCommands reads the new values.
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.menuBarCommands?.sync(self.model.enabledCommands)
+                    self.backgroundScheduler?.sync(self.model.enabledCommands)
+                }
+            }
+            .store(in: &cancellables)
     }
 
     /// The launcher hotkey plus one per command that has a hotkey assigned.
