@@ -10,6 +10,7 @@ import AppKit
 /// Open windows the search found: Return brings one forward, and its menu minimizes or closes it.
 final class WindowRows {
     var host = RowHost()
+    var askForAccess: () -> Void = { AppPermissions.shared.accessibility.performRequest() }
 
     static func title(for row: WindowRow) -> String {
         switch row {
@@ -25,7 +26,7 @@ final class WindowRows {
             host.leave()
             OpenWindows.focus(window)
         case .access:
-            MenuBarExtras.requestAccess()
+            askForAccess()
         }
     }
 

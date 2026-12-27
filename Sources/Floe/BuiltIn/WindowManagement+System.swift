@@ -17,7 +17,7 @@ nonisolated extension WindowManagement {
     @concurrent
     static func answer(_ request: Request) async throws -> Any {
         guard AXIsProcessTrusted() else {
-            throw RequestRefusal(errorDescription: String(localized: "Floe needs Accessibility access to manage windows. Turn it on in System Settings.", bundle: .floe))
+            throw RequestRefusal(errorDescription: AccessibilityNotice.manageWindows.text())
         }
         switch request {
         case .desktops: return await desktops()

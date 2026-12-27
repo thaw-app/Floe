@@ -54,7 +54,7 @@ extension WindowTiling {
         _ action: @escaping @Sendable (AccessibilityWindow, [CGRect]) -> Outcome
     ) {
         guard AXIsProcessTrusted() else {
-            say(String(localized: "Moving windows needs Accessibility access. Turn it on in System Settings.", bundle: .floe))
+            say(AccessibilityNotice.moveWindows.text())
             return
         }
         guard let target = MenuItems.frontApp() else {

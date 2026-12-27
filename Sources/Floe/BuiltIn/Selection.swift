@@ -23,7 +23,7 @@ enum SelectionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessibilityOff:
-            String(localized: "Getting the selected text needs Accessibility access. Turn it on under System Settings › Privacy & Security › Accessibility.", bundle: .floe)
+            AccessibilityNotice.selectedText.text()
         case .noSelectedText:
             // The sentence Raycast's API fails with, which an extension may look for. It stays as written.
             "Unable to get selected text from frontmost application"

@@ -95,7 +95,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             open: { NSWorkspace.shared.open($0) }
         )
         AppPermissions.shared.onPermissionTransition = { [weak self] permission, granted in
-            guard granted, permission === AppPermissions.shared.accessibility else { return }
+            guard permission === AppPermissions.shared.accessibility, granted || MenuBarExtras.isTrusted else { return }
             self?.model.accessibilityWasGranted()
         }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
