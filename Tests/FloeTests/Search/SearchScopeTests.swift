@@ -408,6 +408,13 @@ struct SearchScopeTests {
         #expect(model.results.map(\.item.title) == ["inventory.txt"])
     }
 
+    @Test func aGrantReadsTheScopeOnScreenAgain() {
+        let model = makeModel(scopes: [files])
+        model.query = "files inv"
+        model.accessibilityWasGranted()
+        #expect(files.started == ["inv", "inv"])
+    }
+
     @Test func rowsForASupersededQueryAreDropped() async {
         let model = makeModel(scopes: [files])
         model.query = "files inv"

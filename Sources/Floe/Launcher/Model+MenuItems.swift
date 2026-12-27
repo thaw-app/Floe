@@ -30,6 +30,8 @@ extension LauncherModel {
             search.scan()
         }
         refresh()
+        // The query is the same, so a typed scope, such as windows, is asked again on its own.
+        rereadScope()
     }
 
     func closeMenuItemSearch() {
