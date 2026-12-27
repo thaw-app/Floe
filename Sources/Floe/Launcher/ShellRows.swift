@@ -16,6 +16,8 @@ struct ShellEnvironment {
     var showOutput: (_ title: String, _ output: String) -> Void = { ScriptOutputWindow.show(title: $0, output: $1) }
     /// Ends a process, and answers whether the system took the request.
     var endProcess: (RunningProcess, _ force: Bool) -> Bool = { Processes.end($0, force: $1) }
+    /// Calls back once the process has ended, and answers with what calls the wait off. Nil when it has ended already.
+    var whenEnded: (RunningProcess, _ then: @escaping @MainActor () -> Void) -> (() -> Void)? = { Processes.whenEnded($0, then: $1) }
     /// Asks before a process is ended where it stands.
     var confirmsForceQuit: (RunningProcess, _ then: @escaping () -> Void) -> Void = { process, goAhead in
         Confirm.destructiveInPanel(
@@ -82,6 +84,8 @@ final class ShellRows {
     var environment = ShellEnvironment()
     var host = Host()
     private let settings: AppSettings
+    /// The processes asked to end that have not yet, by number, each with what calls its wait off.
+    private var ending: [Int32: () -> Void] = [:]
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -180,7 +184,7 @@ final class ShellRows {
         host.setQuery(settings.shell.prefix.rawValue + " " + row.text)
     }
 
-    /// Ends a process and says so. The panel stays, with the list read again, for the next one.
+    /// Ends a process and says so. The panel stays for the next one, and the list is read again once the process is gone.
     func end(_ process: RunningProcess, force: Bool) {
         if environment.endProcess(process, force) {
             host.record(Receipt(date: Date(), kind: .process, subject: process.name, detail: Processes.label(for: process)))
@@ -190,6 +194,16 @@ final class ShellRows {
         } else {
             host.showHUD(String(localized: "Couldn't quit \(process.name)", bundle: .floe, comment: "The placeholder is a program's name."))
         }
+        // It may take a while to quit, or ask about unsaved changes first, and is listed until then.
+        ending.removeValue(forKey: process.pid)?()
+        ending[process.pid] = environment.whenEnded(process) { [weak self] in self?.hasEnded(process) }
+        if ending[process.pid] == nil {
+            hasEnded(process)
+        }
+    }
+
+    private func hasEnded(_ process: RunningProcess) {
+        ending[process.pid] = nil
         Processes.forget()
         host.refresh()
     }

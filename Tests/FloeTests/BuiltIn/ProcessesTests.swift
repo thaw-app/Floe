@@ -221,4 +221,55 @@ struct ProcessesTests {
         #expect(ended == ["400 asked", "400 forced", "400 asked"])
         #expect(said == ["Quitting ThawNotch", "Forced ThawNotch to quit", "Couldn't quit ThawNotch"])
     }
+
+    @Test func theListIsReadAgainOnceAProcessHasEnded() {
+        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        let rows = ShellRows(settings: settings)
+        var waiting: [@MainActor () -> Void] = []
+        var calledOff = 0
+        var reads = 0
+        rows.environment.endProcess = { _, _ in true }
+        rows.environment.whenEnded = { _, then in
+            waiting.append(then)
+            return { calledOff += 1 }
+        }
+        rows.host.refresh = { reads += 1 }
+
+        rows.end(notch, force: false)
+        #expect(reads == 0, "it is still running")
+        rows.end(RunningProcess(pid: notch.pid, path: notch.path, memory: notch.memory + 1), force: true)
+        #expect(calledOff == 1, "one wait for each process, whatever memory it holds by then")
+        waiting.last?()
+        #expect(reads == 1)
+
+        rows.environment.whenEnded = { _, _ in nil }
+        rows.end(notch, force: false)
+        #expect(reads == 2, "one that is gone already is not waited for")
+        rows.environment.endProcess = { _, _ in false }
+        rows.end(notch, force: false)
+        #expect(reads == 3, "nor one that could not be asked because it had ended")
+    }
+
+    @Test func aProcessThatEndedLeavesTheSearchOnScreen() {
+        let running = Mutex([notch, thaw])
+        var scope = ProcessSearchScope()
+        scope.running = { running.withLock { $0 } }
+        let defaults = MemoryDefaults()
+        let model = LauncherModel(settings: AppSettings(defaults: defaults), usage: UsageStore(defaults: defaults), snapshot: CatalogSnapshot(apps: [], commands: []), scopes: [scope])
+        model.features.receipts.store = ReceiptStore(file: FileManager.default.temporaryDirectory.appendingPathComponent("floe-receipts-\(UUID().uuidString).json"))
+        model.features.shell.environment.endProcess = { _, _ in true }
+        var ended: (@MainActor () -> Void)?
+        model.features.shell.environment.whenEnded = { _, then in
+            ended = then
+            return { /* nothing to call off */ }
+        }
+        model.query = "kill thaw"
+        #expect(model.results.map(\.item.title) == ["Thaw", "ThawNotch"])
+        model.activate(.process(thaw))
+        #expect(model.results.count == 2)
+        running.withLock { $0 = [notch] }
+        ended?()
+        #expect(model.results.map(\.item.title) == ["ThawNotch"])
+        #expect(model.query == "kill thaw")
+    }
 }

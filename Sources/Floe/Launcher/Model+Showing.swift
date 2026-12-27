@@ -49,4 +49,20 @@ extension LauncherModel {
             selection = index
         }
     }
+
+    /// Asks the scope on screen again, after something it lists changed. Its rows stay until the new ones are there,
+    /// and an ordinary search is left as it is.
+    func rereadScope() {
+        guard let match = activeScope else { return }
+        let context = searchContext()
+        followUpdates(of: match, context: context)
+        if !isAwaitingResults {
+            showScoped(match.rows(match.scope.results(for: match.text, context: context)))
+        }
+    }
+
+    /// Rows that arrived after the query was typed. A selection the user moved stays on its row.
+    func showScoped(_ rows: [RootResult]) {
+        show(rows, keeping: selection == 0 ? nil : selectedRootItem?.id)
+    }
 }

@@ -108,7 +108,7 @@ final class LauncherFeatures {
                 model?.query = $0
                 model?.focusToken += 1
             },
-            refresh: { model?.refresh() },
+            refresh: { model?.rereadScope() },
             scriptsChanged: { model?.catalog.reloadScripts() }
         )
     }

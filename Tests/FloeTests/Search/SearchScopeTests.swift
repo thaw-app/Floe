@@ -390,6 +390,24 @@ struct SearchScopeTests {
         #expect(model.results.count == 2, "the rows stay once the search is done")
     }
 
+    @Test func aScopeReadAgainKeepsItsRowsUntilTheNewOnesArrive() async {
+        let model = makeModel(scopes: [files])
+        model.rereadScope()
+        #expect(files.started.isEmpty, "an ordinary search has no scope to ask")
+        model.query = "files inv"
+        files.send([.file(file("invoice.pdf")), .file(file("inventory.txt"))], for: "inv")
+        files.finish("inv")
+        await waitFor("the first reading") { model.results.count == 2 && !model.isAwaitingResults }
+
+        model.rereadScope()
+        #expect(files.started == ["inv", "inv"])
+        #expect(model.results.count == 2)
+        files.send([.file(file("inventory.txt"))], for: "inv")
+        files.finish("inv")
+        await waitFor("the second reading") { !model.isAwaitingResults }
+        #expect(model.results.map(\.item.title) == ["inventory.txt"])
+    }
+
     @Test func rowsForASupersededQueryAreDropped() async {
         let model = makeModel(scopes: [files])
         model.query = "files inv"

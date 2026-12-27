@@ -215,6 +215,10 @@ final class LauncherModel: ObservableObject {
         activeScope = match
         selection = 0
         results = match.rows(match.scope.results(for: match.text, context: context))
+        followUpdates(of: match, context: context)
+    }
+
+    func followUpdates(of match: ScopeMatch, context: SearchContext) {
         isAwaitingResults = scopeUpdates.follow(match.scope.updates(for: match.text, context: context)) { [weak self] items in
             self?.showScoped(match.rows(items))
         } finish: { [weak self] in
@@ -227,21 +231,18 @@ final class LauncherModel: ObservableObject {
         sourceSearch.isSearching || lateAnswers.contains { $0.showsProgress }
     }
 
-    /// Rows that arrived after the query was typed. A selection the user moved stays on its row.
-    private func showScoped(_ rows: [RootResult]) {
-        let selected = selection == 0 ? nil : selectedRootItem?.id
-        results = rows
-        selection = selected.flatMap { id in rows.firstIndex { $0.id == id } } ?? min(selection, max(rows.count - 1, 0))
-    }
-
     /// A source's rows arrived below the ranked ones, or a late answer above them. The providers are not asked
     /// again, and the selection stays on the row it was on.
     func showSourceRows() {
         guard let rootAnswer else { return }
-        let selected = selectedRootItem?.id
         isAwaitingResults = isWaitingOnAnswers
-        results = rootAnswer.results(sources: sourceSearch.rows)
-        selection = selected.flatMap { id in results.firstIndex { $0.id == id } } ?? min(selection, max(results.count - 1, 0))
+        show(rootAnswer.results(sources: sourceSearch.rows), keeping: selectedRootItem?.id)
+    }
+
+    /// Puts other rows on screen, with the selection on the row named when it is still among them.
+    func show(_ rows: [RootResult], keeping id: String?) {
+        results = rows
+        selection = id.flatMap { id in rows.firstIndex { $0.id == id } } ?? min(selection, max(rows.count - 1, 0))
     }
 
     /// `FLOE_AUTORUN=extension/command` opens a command at startup, for screenshots and debugging.
