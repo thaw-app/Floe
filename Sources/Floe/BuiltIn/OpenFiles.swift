@@ -76,8 +76,7 @@ nonisolated enum OpenFiles {
     /// early for a search that moved on.
     @concurrent
     static func users(of paths: [String], among pids: [Int32]? = nil) async -> Answer {
-        // On the disk's own threads: a network disk that stopped answering would hold up one that every task shares.
-        let resolved = await Task.detached(executorPreference: DiskReads.shared) { paths.map(resolved) }.value
+        guard let resolved = await answer(within: timeLimit, { paths.map(resolved) }) else { return Answer(isComplete: false) }
         let deadline = ContinuousClock.now + timeLimit
         return users(
             of: resolved,
@@ -85,6 +84,22 @@ nonisolated enum OpenFiles {
             isOutOfTime: { Task.isCancelled || ContinuousClock.now > deadline },
             openPaths: eachOpenPath
         )
+    }
+
+    /// What a question to the disk answers. Nil when that takes too long or the search moved on: a network disk may
+    /// never answer, so it is asked on the disk's own threads and not waited for.
+    static func answer<Value: Sendable>(within limit: Duration, _ ask: @escaping @Sendable () -> Value) async -> Value? {
+        let (answers, asked) = AsyncStream.makeStream(of: Value.self)
+        Task.detached(executorPreference: DiskReads.shared) {
+            asked.yield(ask())
+            asked.finish()
+        }
+        let timeout = Task {
+            try? await Task.sleep(for: limit)
+            asked.finish()
+        }
+        defer { timeout.cancel() }
+        return await answers.first { _ in true }
     }
 
     private static func allPIDs() -> [Int32] {
