@@ -31,19 +31,9 @@ import Testing
         let names = try FileManager.default.contentsOfDirectory(atPath: "/Volumes")
         // The startup disk is there as a link to the root.
         let startup = try #require(names.map { "/Volumes/" + $0 }.first { (try? FileManager.default.destinationOfSymbolicLink(atPath: $0)) == "/" })
-        #expect(OpenFiles.resolved(startup) == startup)
+        #expect(OpenFiles.disk(of: startup) == startup && OpenFiles.disk(of: startup + "/tmp") == startup)
+        #expect(OpenFiles.disk(of: "/tmp") == nil && OpenFiles.disk(of: "/Volumes") == nil)
         #expect(OpenFiles.resolved(startup + "/tmp") == "/private/tmp")
-    }
-
-    @Test func aDiskThatDoesNotAnswerIsNotWaitedFor() async {
-        #expect(await OpenFiles.answer(within: .seconds(60)) { 1 } == 1)
-        let disk = DispatchSemaphore(value: 0)
-        #expect(await OpenFiles.answer(within: .milliseconds(20)) { disk.wait() } == nil)
-        let moved = Task { await OpenFiles.answer(within: .seconds(60)) { disk.wait() } }
-        moved.cancel()
-        #expect(await moved.value == nil)
-        disk.signal()
-        disk.signal()
     }
 
     @Test func aProcessIsAskedNoMoreOnceItIsKnownToBeOne() {

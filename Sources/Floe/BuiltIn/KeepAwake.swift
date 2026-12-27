@@ -137,6 +137,8 @@ nonisolated enum AwakeRow: Hashable, Sendable {
 /// What Keep Awake reaches the Mac through. Tests replace all of it, so none keeps the Mac they run on awake.
 struct KeepAwakeEnvironment {
     var now: () -> Date = { Date() }
+    /// The time that passes whatever the clock is set to, also while the Mac sleeps.
+    var elapsed: () -> ContinuousClock.Instant = { .now }
     /// Holds the Mac awake, and its display too if asked, and answers with what lets it go. Nil when the system refused.
     var hold: (_ keepsDisplayOn: Bool) -> (() -> Void)? = { KeepAwake.hold(keepsDisplayOn: $0) }
     /// Calls back after that many seconds. What it answers calls the wait off.
@@ -176,6 +178,8 @@ final class KeepAwake {
 
     /// When it turns itself off, with a length of time as the moment it ends. Nil while it is off.
     private(set) var end: AwakeEnd?
+    /// When a length of time is over, in the time that passes. Nil for any other end.
+    private var elapsedEnd: ContinuousClock.Instant?
     private var letGo: (() -> Void)?
     private var stopWaiting: (() -> Void)?
 
@@ -212,8 +216,10 @@ final class KeepAwake {
         let now = environment.now()
         if case let .after(seconds) = end {
             self.end = .at(now.addingTimeInterval(seconds))
+            elapsedEnd = environment.elapsed() + .seconds(seconds)
         } else {
             self.end = end
+            elapsedEnd = nil
         }
         tellObservers()
         return displayMaySleep == letsDisplaySleep ? end.line(now: now) : Self.displayRefused
@@ -222,7 +228,9 @@ final class KeepAwake {
     /// Moves the time it ends at further away. Without such a time there is nothing to move.
     func extend(by seconds: TimeInterval) {
         guard case let .at(date) = end else { return }
-        let line = start(until: .at(date.addingTimeInterval(seconds)))
+        // A length of time stays one, so setting the clock does not change how long it lasts.
+        let left = elapsedEnd.map { environment.elapsed().duration(to: $0) / .seconds(1) }
+        let line = start(until: left.map { .after($0 + seconds) } ?? .at(date.addingTimeInterval(seconds)))
         if displayMaySleep != letsDisplaySleep {
             showHUD(line)
         }
@@ -276,6 +284,7 @@ final class KeepAwake {
         letGo?()
         letGo = nil
         end = nil
+        elapsedEnd = nil
         tellObservers()
     }
 

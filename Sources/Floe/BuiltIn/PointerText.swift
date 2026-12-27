@@ -19,6 +19,56 @@ nonisolated protocol PointedElement: SendableMetatype {
     var didNotAnswer: Bool { get }
 }
 
+/// An element whose app is asked nothing more once the time is up. Every question goes through here, and one that was
+/// not asked counts as one without an answer.
+private nonisolated struct TimedElement<Element: PointedElement>: PointedElement {
+    /// Shared by the elements of one reading.
+    private final class Time {
+        let isOut: () -> Bool
+        var hasRefused = false
+
+        init(isOut: @escaping () -> Bool) {
+            self.isOut = isOut
+        }
+
+        func ask<Value>(_ question: () -> Value?) -> Value? {
+            guard !hasRefused, !isOut() else {
+                hasRefused = true
+                return nil
+            }
+            return question()
+        }
+    }
+
+    private let element: Element
+    private let time: Time
+
+    init(_ element: Element, isOutOfTime: @escaping () -> Bool) {
+        self.init(element, time: Time(isOut: isOutOfTime))
+    }
+
+    private init(_ element: Element, time: Time) {
+        self.element = element
+        self.time = time
+    }
+
+    func text(_ attribute: String) -> String? {
+        time.ask { element.text(attribute) }
+    }
+
+    var parent: Self? {
+        time.ask { element.parent }.map { Self($0, time: time) }
+    }
+
+    var children: [Self] {
+        (time.ask { element.children } ?? []).map { Self($0, time: time) }
+    }
+
+    var didNotAnswer: Bool {
+        time.hasRefused || element.didNotAnswer
+    }
+}
+
 /// Which text of the element under the pointer is copied: its own, else what it holds, else what it sits in.
 nonisolated enum PointerText {
     enum Outcome: Equatable {
@@ -46,32 +96,30 @@ nonisolated enum PointerText {
 
     /// The text for the element under the pointer. Each question may wait on its app, so it stops asking
     /// once isOutOfTime says so, with what it has.
-    static func read(_ element: some PointedElement, isOutOfTime: () -> Bool = { false }) -> Outcome {
+    static func read(_ element: some PointedElement, isOutOfTime: @escaping () -> Bool = { false }) -> Outcome {
+        read(TimedElement(element, isOutOfTime: isOutOfTime))
+    }
+
+    private static func read(_ element: TimedElement<some PointedElement>) -> Outcome {
         // The element in front may be a part of the password field, such as the text it draws, so this comes first.
         // It may be any number of levels up.
-        let containers = containers(of: element, isOutOfTime: isOutOfTime)
-        for each in [element] + containers {
-            // Not known to be free of a password, so not read.
-            guard !isOutOfTime() else { return .nothing }
-            if isSecure(each) {
-                return .secure
-            }
+        let containers = containers(of: element)
+        if ([element] + containers).contains(where: { isSecure($0) }) {
+            return .secure
         }
+        // Not known to be free of a password, so not read.
         guard !element.didNotAnswer else { return .nothing }
-        if let text = saying(of: element, isOutOfTime: isOutOfTime) {
+        if let text = saying(of: element) {
             return .found(text)
         }
         for container in containers.prefix(levelsUp) {
-            if isOutOfTime() {
+            if isDialog(container) {
+                return saying(of: container).map(Outcome.found) ?? .nothing
+            }
+            if isLarge(container) {
                 break
             }
-            if isDialog(container, isOutOfTime: isOutOfTime) {
-                return saying(of: container, isOutOfTime: isOutOfTime).map(Outcome.found) ?? .nothing
-            }
-            if isLarge(container, isOutOfTime: isOutOfTime) {
-                break
-            }
-            if let text = ownText(of: container, isOutOfTime: isOutOfTime) {
+            if let text = ownText(of: container) {
                 return .found(text)
             }
         }
@@ -79,29 +127,29 @@ nonisolated enum PointerText {
     }
 
     /// Everything the element sits in, nearest first.
-    private static func containers<Element: PointedElement>(of element: Element, isOutOfTime: () -> Bool) -> [Element] {
+    private static func containers<Element: PointedElement>(of element: Element) -> [Element] {
         var found: [Element] = []
-        while !isOutOfTime(), let next = (found.last ?? element).parent {
+        while let next = (found.last ?? element).parent {
             found.append(next)
         }
         return found
     }
 
     /// What an element says by itself or through what it holds. A dialog says its message before its title.
-    private static func saying(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
-        if isDialog(element, isOutOfTime: isOutOfTime) {
-            return gathered(in: element, isOutOfTime: isOutOfTime) ?? ownText(of: element, isOutOfTime: isOutOfTime)
+    private static func saying(of element: some PointedElement) -> String? {
+        if isDialog(element) {
+            return gathered(in: element) ?? ownText(of: element)
         }
-        if let text = ownText(of: element, isOutOfTime: isOutOfTime) {
+        if let text = ownText(of: element) {
             return text
         }
-        return isLarge(element, isOutOfTime: isOutOfTime) ? nil : gathered(in: element, isOutOfTime: isOutOfTime)
+        return isLarge(element) ? nil : gathered(in: element)
     }
 
-    private static func ownText(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
+    private static func ownText(of element: some PointedElement) -> String? {
         // An app's name is not on the screen under the pointer.
-        guard !isOutOfTime(), element.text(kAXRoleAttribute) != kAXApplicationRole else { return nil }
-        for attribute in attributes where !isOutOfTime() {
+        guard element.text(kAXRoleAttribute) != kAXApplicationRole else { return nil }
+        for attribute in attributes {
             if let text = element.text(attribute).flatMap(trimmed) {
                 return text
             }
@@ -111,13 +159,12 @@ nonisolated enum PointerText {
 
     /// The texts inside an element, a line each. Nil when there are none, or too much to look through. Only a dialog's
     /// message is looked for in the large parts inside, as a long one scrolls.
-    private static func gathered(in element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
-        let entersLarge = isDialog(element, isOutOfTime: isOutOfTime)
+    private static func gathered(in element: some PointedElement) -> String? {
+        let entersLarge = isDialog(element)
         var lines: [String] = []
         var waiting = Array(element.children.prefix(elementsInside + 1).reversed())
         var seen = 0
         while let next = waiting.popLast() {
-            guard !isOutOfTime() else { break }
             seen += 1
             guard seen <= elementsInside else { return nil }
             // One that did not say whether it is a password field is not read either.
@@ -125,10 +172,10 @@ nonisolated enum PointerText {
                 continue
             }
             if let role = next.text(kAXRoleAttribute), textRoles.contains(role) {
-                if let text = ownText(of: next, isOutOfTime: isOutOfTime) {
+                if let text = ownText(of: next) {
                     lines.append(text)
                 }
-            } else if entersLarge || !isLarge(next, isOutOfTime: isOutOfTime) {
+            } else if entersLarge || !isLarge(next) {
                 waiting += next.children.prefix(elementsInside + 1).reversed()
             }
         }
@@ -139,17 +186,12 @@ nonisolated enum PointerText {
         element.text(kAXSubroleAttribute) == kAXSecureTextFieldSubrole
     }
 
-    /// True when there is no time to ask, so nothing more is looked for in it.
-    private static func isLarge(_ element: some PointedElement, isOutOfTime: () -> Bool) -> Bool {
-        isOutOfTime() || element.text(kAXRoleAttribute).map(largeRoles.contains) == true
+    private static func isLarge(_ element: some PointedElement) -> Bool {
+        element.text(kAXRoleAttribute).map(largeRoles.contains) == true
     }
 
-    private static func isDialog(_ element: some PointedElement, isOutOfTime: () -> Bool) -> Bool {
-        guard !isOutOfTime() else { return false }
-        if element.text(kAXRoleAttribute) == kAXSheetRole {
-            return true
-        }
-        return !isOutOfTime() && element.text(kAXSubroleAttribute).map(dialogSubroles.contains) == true
+    private static func isDialog(_ element: some PointedElement) -> Bool {
+        element.text(kAXRoleAttribute) == kAXSheetRole || element.text(kAXSubroleAttribute).map(dialogSubroles.contains) == true
     }
 
     private static func trimmed(_ text: String) -> String? {
@@ -171,6 +213,28 @@ nonisolated enum PointerText {
         let under = windows.filter { $0.frame.contains(point) }.map(\.pid)
         guard under.contains(ownPID) else { return nil }
         return Array(under.filter { $0 != ownPID }.uniqued())
+    }
+
+    /// What an app says is at a point.
+    enum Reply<Element> {
+        case element(Element)
+        /// Nothing but the app itself, so what is seen there is behind it.
+        case nothing
+        case noAnswer
+    }
+
+    /// The element of the first app that has one. A regular app that does not answer ends the search: its window may
+    /// cover the ones behind it, whose text is then not on the screen. The system's own windows and those of menu bar
+    /// apps can lie over everything unseen, so they do not.
+    static func firstElement<Element>(in apps: [pid_t], isRegular: (pid_t) -> Bool, ask: (pid_t) -> Reply<Element>) -> Element? {
+        for app in apps {
+            switch ask(app) {
+            case let .element(element): return element
+            case .noAnswer where isRegular(app): return nil
+            case .nothing, .noAnswer: continue
+            }
+        }
+        return nil
     }
 
     // MARK: Running
