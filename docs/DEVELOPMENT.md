@@ -270,22 +270,28 @@ Floe updates itself with [Sparkle](https://sparkle-project.org), the same way Th
   [`thaw-app/backend`](https://github.com/thaw-app/backend/tree/main/updates). Builds up to 0.5.0 read
   `https://thaw-app.github.io/Floe/appcast.xml`, so each release also copies the appcast to this
   repository's `gh-pages` branch.
+- Each release has two builds of the same commit: `Floe.dmg`, which is universal, and `Floe-arm64.dmg`, without Intel
+  code and about half the size, because Bun is most of the app. Sparkle allows one archive per build number in a feed,
+  so the second has its own, `appcast-arm64.xml`, named by `FloeAppleSiliconFeedURL` in `project.yml`. Floe reads that
+  one when its Apple silicon code is running, so a universal install moves to the smaller build with its next update.
 - `Sources/Floe/Thaw/Updates.swift` wraps Sparkle. While `SUPublicEDKey` is empty the app builds no
   updater: "Check for Updates…" is absent from the status menu, the About page has no updates card, and
   General has no "Automatically check for updates" switch. The rules are in `App/UpdateLogic.swift`.
 - With a key, the first time Settings opens a sheet asks whether to check automatically. Sparkle does
   nothing before that answer except a check the user starts.
-- `.github/workflows/release.yml` builds an existing tag and notarizes it in org-ci's
-  `build-macos-app.yml`, which attests the result (SLSA v1.0 Build L3), zips the app, signs an appcast
-  item for it with the `SPARKLE_ED25519_PRIVATE_KEY` secret (`prod` environment), puts the ZIP and its deltas
-  on a release of the same tag in `thaw-app/floe-updates`, and pushes `appcast.xml` there after both
-  releases are published. The workflow writes to that repository as the `thaw-release` GitHub App,
+- `.github/workflows/release.yml` builds an existing tag twice and notarizes it in org-ci's
+  `build-macos-app.yml`, which attests the results (SLSA v1.0 Build L3), and checks both apps' Bun and iCloud
+  signing. org-ci's `release-macos-app.yml` then zips the apps, signs an appcast item for each with the
+  `SPARKLE_ED25519_PRIVATE_KEY` secret (`prod` environment), puts the ZIPs and their deltas on a release of the same
+  tag in `thaw-app/floe-updates`, and pushes both feeds there after both releases are published. Before that,
+  `scripts/check-appcast-signature.sh` checks the signature against `SUPublicEDKey`. The workflow writes to that repository as the `thaw-release` GitHub App,
   which is installed on it: each run asks for a token that lasts an hour, with the app's key in the
-  `RELEASE_APP_PRIVATE_KEY` secret and its Client ID in the `RELEASE_APP_CLIENT_ID` variable (`prod`
-  environment). The key does not expire.
+  `RELEASE_APP_PRIVATE_KEY` secret (`prod` environment) and its Client ID in the `RELEASE_APP_CLIENT_ID` variable. That
+  one is a variable of the repository, because a shared workflow is not given an environment's. The key does not expire.
   A tag whose Info.plist has no key skips the Sparkle steps and ships the DMG alone.
 - Deltas: the release downloads the last three ZIPs of its channel, keeps each only if it matches the signature
-  the live appcast gives it, and puts a delta from each on the `floe-updates` release.
+  the live appcast gives it, and puts a delta from each on the `floe-updates` release. One with another Bun gets no
+  delta, which would take minutes to make and be nearly as large as the ZIP.
 - Once the release is published, its last job comments on each issue that the tag's New, Changed or Fixed
   entries name, saying which release shipped it, and closes the open issues a Fixed entry names (org-ci's
   `shipped-comments`). A dry run, or a release left as a draft, only logs the comments and closes in that job.
@@ -309,7 +315,7 @@ Each release:
    `git tag -s 0.2.0 -m "Floe 0.2.0"`, and push the tag.
 3. `./scripts/release.sh` picks the tag and dispatches the workflow. Try a dry run first: it builds and
    reports the appcast diff and publishes nothing. A dry run skips the attest job, so only a real release tests it.
-   A real release asks for `prod` approval three times: for the build, the attest job and publishing.
+   A real release asks for `prod` approval three times: for the two builds, the two attest jobs and publishing.
 
 Pushing the appcast needs "Publish release" checked, because the appcast links to the release's ZIP. The
 Sparkle tools version in `release.yml` (`sparkle-version` and its checksum) must match `Package.resolved`.

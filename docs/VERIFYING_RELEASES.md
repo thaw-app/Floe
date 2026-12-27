@@ -13,6 +13,10 @@ page is for checking a download yourself.
 | SLSA build provenance | The shared `thaw-app/org-ci` build workflow built the file from the tagged commit (SLSA v1.0 Build L3) | The DMG and the SBOM |
 | GPG tag signature | The maintainer tagged that commit | Git version tags, after 0.2.1 |
 
+Releases after 0.8.0 have two installers: `Floe.dmg` for every Mac and `Floe-arm64.dmg`, a smaller one for Apple silicon
+only. The checks below are the same for both. For the second, put `Floe-arm64` in place of `Floe` in the names of the
+files you download; the app inside is still `Floe.app`.
+
 Each release also has a CycloneDX SBOM, `Floe_<version>.cdx.json`, which lists the Swift packages linked into the app.
 
 The Apple credentials and the Sparkle private key are CI secrets, held in the repository's `prod` environment.
@@ -93,8 +97,8 @@ Floe checks every update against this public key, which is `SUPublicEDKey` in [`
 
     hEUA26fN0uTXfnilG4w6FP1zhtaEHVbS7TsUqGW8VsU=
 
-The app reads updates from `https://updates.thaw.run/floe/appcast.xml`, which redirects to the feed on GitHub. The feed
-itself is served over HTTPS and isn't signed; the updates it lists are.
+The app reads updates from `https://updates.thaw.run/floe/appcast.xml`, which redirects to the feed on GitHub. After
+0.8.0, a Mac with Apple silicon reads `appcast-arm64.xml` there. The feed itself is served over HTTPS and isn't signed; the updates it lists are.
 
 ## Report a problem
 
