@@ -40,6 +40,16 @@ struct JSONTextTests {
         #expect(problem?.isCutShort == true)
     }
 
+    @Test func whatIsWrittenHasALimit() throws {
+        #expect(try JSONText.written("[1,2]", .indented, longest: 12) == "[\n  1,\n  2\n]")
+        let problem = #expect(throws: JSONText.Problem.self) { try JSONText.written("[1,2]", .indented, longest: 11) }
+        #expect(problem?.isTooLong == true)
+        // A hundred kilobytes that would be written as fifty megabytes, nearly all of it spaces.
+        let deep = String(repeating: "[", count: 512) + String(repeating: "0,", count: 50000) + "0" + String(repeating: "]", count: 512)
+        #expect(TextChange.formatjson.row(for: deep)?.title == "This JSON is too large to format")
+        #expect(TextChange.minifyjson.row(for: deep)?.text == deep)
+    }
+
     @Test func nestingHasALimit() throws {
         let nested: (Int) -> String = { String(repeating: "[", count: $0) + String(repeating: "]", count: $0) }
         #expect(try JSONText.written(nested(512), .compact) == nested(512))

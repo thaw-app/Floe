@@ -117,7 +117,7 @@ import Testing
         let log = CallLog()
         let scope = OpenFilesScope(running: { [preview, helper, shell] in [shell, helper, own, preview] }, users: { path in
             log.note(path)
-            return [400, 402, getpid()]
+            return .init(pids: [400, 402, getpid()])
         })
         var rows: [RootItem] = []
         for await batch in try #require(scope.updates(for: "/tmp/a", context: SearchContext(query: "using /tmp/a"))) {
@@ -126,6 +126,17 @@ import Testing
         #expect(log.all == ["/tmp/a"])
         #expect(rows.map(\.id) == ["process:400", "process:402"])
         #expect(rows.first?.shellAction?.title == "Quit", "the same actions as any process")
+    }
+
+    @Test func aSearchCutShortDoesNotSayThatNobodyHasItOpen() async throws {
+        for (answer, title) in [(OpenFiles.Answer(isComplete: false), "Floe ran out of time before it had asked every app"), (.init(), nil), (.init(pids: [400], isComplete: false), "Preview")] {
+            let scope = OpenFilesScope(running: { [preview] in [preview] }, users: { _ in answer })
+            var rows: [RootItem] = []
+            for await batch in try #require(scope.updates(for: "/tmp/a", context: SearchContext(query: "using /tmp/a"))) {
+                rows = batch
+            }
+            #expect(rows.first?.title == title)
+        }
     }
 
     @Test func theActionOnAFileTypesTheSearchForIt() throws {

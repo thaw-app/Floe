@@ -57,6 +57,8 @@ private final class FakeElement: PointedElement {
         let page = FakeElement(kAXGroupRole, [:], (0 ... PointerText.elementsInside).map { .label("\($0)") })
         #expect(PointerText.read(page) == .nothing, "more than a label")
         #expect(PointerText.read(FakeElement(kAXScrollAreaRole, [:], [.label("a line")])) == .nothing)
+        let holder = FakeElement(kAXGroupRole, [:], [FakeElement(kAXScrollAreaRole, [:], [.label("a line")])])
+        #expect(PointerText.read(holder) == .nothing, "nor from a list inside it")
     }
 
     @Test func anElementThatHoldsNothingAnswersWithWhatItSitsIn() {
@@ -79,6 +81,12 @@ private final class FakeElement: PointedElement {
         #expect(PointerText.read(dialog) == .found("The disk wasn't ejected.\nError -47"))
         #expect(PointerText.read(blank) == .found("The disk wasn't ejected.\nError -47"))
         #expect(PointerText.read(FakeElement(kAXSheetRole, [kAXTitleAttribute: "Sheet"])) == .found("Sheet"))
+        let long = FakeElement(kAXSheetRole, [:], [FakeElement(kAXScrollAreaRole, [:], [.label("A long message")])])
+        #expect(PointerText.read(long) == .found("A long message"))
+        let icon = FakeElement(kAXImageRole)
+        let titled = FakeElement(kAXSheetRole, [kAXTitleAttribute: "Sheet"], [icon])
+        #expect(PointerText.read(icon) == .found("Sheet"), "as on the sheet itself")
+        withExtendedLifetime(titled) { /* As above. */ }
         let empty = FakeElement(kAXGroupRole)
         let sheet = FakeElement(kAXSheetRole, [:], [empty])
         #expect(PointerText.read(empty) == .nothing)
@@ -105,6 +113,18 @@ private final class FakeElement: PointedElement {
         let image = FakeElement(kAXImageRole, [:], [.label("late")])
         let button = FakeElement(kAXButtonRole, [kAXTitleAttribute: "late too"], [image])
         #expect(PointerText.read(image) { true } == .nothing)
+        #expect(image.asked.isEmpty && button.asked.isEmpty)
+
+        // The time runs out before it is known whether the text is a password.
+        let drawn = FakeElement.label("hunter2")
+        let field = FakeElement(kAXTextFieldRole, subrole: kAXSecureTextFieldSubrole, [drawn])
+        var questions = 0
+        let outcome = PointerText.read(drawn) {
+            questions += 1
+            return questions > 3
+        }
+        #expect(outcome == .nothing)
+        withExtendedLifetime(field) { /* As above. */ }
         withExtendedLifetime(button) { /* As above. */ }
     }
 
@@ -148,7 +168,7 @@ private final class FakeElement: PointedElement {
         environment.isTrusted = { true }
         environment.pointer = { nil }
         await PointerText.run(in: environment) { log.note($0) }.value
-        #expect(log.all == ["Copying the text under the pointer needs Accessibility access. Turn it on in System Settings.", "No text was found there"])
+        #expect(log.all == [AccessibilityNotice.pointerText.text(), "No text was found there"])
     }
 
     @Test func theCommandIsNamedAndFound() {

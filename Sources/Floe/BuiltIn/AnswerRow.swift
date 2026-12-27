@@ -34,7 +34,7 @@ nonisolated struct AnswerRow: Hashable, Sendable {
     init(id: String, text: String, subtitle: String? = nil, kind: String, symbol: String, isSecret: Bool = false) {
         self.id = "answer:" + id
         self.text = text
-        title = text.prefix(Self.longestTitle).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        title = text.drop(while: \.isWhitespace).prefix(Self.longestTitle).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         self.subtitle = subtitle
         self.kind = kind
         self.symbol = symbol

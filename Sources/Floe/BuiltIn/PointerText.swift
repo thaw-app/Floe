@@ -45,9 +45,13 @@ nonisolated enum PointerText {
     /// once isOutOfTime says so, with what it has.
     static func read(_ element: some PointedElement, isOutOfTime: () -> Bool = { false }) -> Outcome {
         // The element in front may be a part of the password field, such as the text it draws, so this comes first.
-        let containers = containers(of: element)
-        if isSecure(element) || containers.contains(where: isSecure) {
-            return .secure
+        let containers = containers(of: element, isOutOfTime: isOutOfTime)
+        for each in [element] + containers {
+            // Not known to be free of a password, so not read.
+            guard !isOutOfTime() else { return .nothing }
+            if isSecure(each) {
+                return .secure
+            }
         }
         if let text = saying(of: element, isOutOfTime: isOutOfTime) {
             return .found(text)
@@ -57,12 +61,12 @@ nonisolated enum PointerText {
                 break
             }
             if isDialog(container) {
-                return gathered(in: container, isOutOfTime: isOutOfTime).map(Outcome.found) ?? .nothing
+                return saying(of: container, isOutOfTime: isOutOfTime).map(Outcome.found) ?? .nothing
             }
             if isLarge(container) {
                 break
             }
-            if let text = ownText(of: container) {
+            if let text = ownText(of: container, isOutOfTime: isOutOfTime) {
                 return .found(text)
             }
         }
@@ -70,9 +74,9 @@ nonisolated enum PointerText {
     }
 
     /// What the element sits in, nearest first.
-    private static func containers<Element: PointedElement>(of element: Element) -> [Element] {
+    private static func containers<Element: PointedElement>(of element: Element, isOutOfTime: () -> Bool) -> [Element] {
         var found: [Element] = []
-        while found.count < levelsUp, let next = (found.last ?? element).parent {
+        while found.count < levelsUp, !isOutOfTime(), let next = (found.last ?? element).parent {
             found.append(next)
         }
         return found
@@ -81,22 +85,29 @@ nonisolated enum PointerText {
     /// What an element says by itself or through what it holds. A dialog says its message before its title.
     private static func saying(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
         if isDialog(element) {
-            return gathered(in: element, isOutOfTime: isOutOfTime) ?? ownText(of: element)
+            return gathered(in: element, isOutOfTime: isOutOfTime) ?? ownText(of: element, isOutOfTime: isOutOfTime)
         }
-        if let text = ownText(of: element) {
+        if let text = ownText(of: element, isOutOfTime: isOutOfTime) {
             return text
         }
         return isLarge(element) ? nil : gathered(in: element, isOutOfTime: isOutOfTime)
     }
 
-    private static func ownText(of element: some PointedElement) -> String? {
+    private static func ownText(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
         // An app's name is not on the screen under the pointer.
         guard element.text(kAXRoleAttribute) != kAXApplicationRole else { return nil }
-        return attributes.lazy.compactMap { element.text($0).flatMap(trimmed) }.first
+        for attribute in attributes where !isOutOfTime() {
+            if let text = element.text(attribute).flatMap(trimmed) {
+                return text
+            }
+        }
+        return nil
     }
 
-    /// The texts inside an element, a line each. Nil when there are none, or too much to look through.
+    /// The texts inside an element, a line each. Nil when there are none, or too much to look through. Only a dialog's
+    /// message is looked for in the large parts inside, as a long one scrolls.
     private static func gathered(in element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
+        let entersLarge = isDialog(element)
         var lines: [String] = []
         var waiting = Array(element.children.prefix(elementsInside + 1).reversed())
         var seen = 0
@@ -108,10 +119,10 @@ nonisolated enum PointerText {
                 continue
             }
             if let role = next.text(kAXRoleAttribute), textRoles.contains(role) {
-                if let text = ownText(of: next) {
+                if let text = ownText(of: next, isOutOfTime: isOutOfTime) {
                     lines.append(text)
                 }
-            } else {
+            } else if entersLarge || !isLarge(next) {
                 waiting += next.children.prefix(elementsInside + 1).reversed()
             }
         }
@@ -170,7 +181,7 @@ nonisolated enum PointerText {
         let point = environment.pointer()
         return Task {
             guard environment.isTrusted() else {
-                say(String(localized: "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings.", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings."))
+                say(AccessibilityNotice.pointerText.text())
                 return
             }
             guard let point else { return say(nothingFound) }

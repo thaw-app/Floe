@@ -22,7 +22,7 @@ final class AwakeMenuBarItem: NSObject, NSMenuDelegate {
         self.settings = settings
         self.host = host
         super.init()
-        awake.onChange = { [weak self] in self?.update() }
+        awake.observe { [weak self] in self?.update() }
         update()
     }
 
@@ -61,7 +61,7 @@ final class AwakeMenuBarItem: NSObject, NSMenuDelegate {
             }
         }
         add(String(localized: "Let the Display Sleep", bundle: .floe, comment: "A menu item with a checkmark: the screen may go dark while the Mac is kept awake."), #selector(flipDisplay), to: menu)
-            .state = settings.awakeLetsDisplaySleep ? .on : .off
+            .state = awake.displayMaySleep ? .on : .off
         menu.addItem(.separator())
         add(AwakeRow.stopTitle, #selector(stop), to: menu)
     }
@@ -79,7 +79,10 @@ final class AwakeMenuBarItem: NSObject, NSMenuDelegate {
     }
 
     @objc private func flipDisplay() {
-        settings.awakeLetsDisplaySleep.toggle()
+        let maySleep = !awake.displayMaySleep
+        settings.awakeLetsDisplaySleep = maySleep
+        // Asked again here too: after a refusal the setting may already say so.
+        awake.letsDisplaySleep = maySleep
     }
 
     @objc private func stop() {

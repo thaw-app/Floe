@@ -53,7 +53,7 @@ struct UnixTimeTests {
         #expect(time.timeIntervalSince(day) == 17.5 * 3600)
     }
 
-    @Test(arguments: ["", "tide", "2023-13-01", "2023-02-30", "99999999999999999999", "see you on 14 November 2023", "1,700", "2023-11-14T25:00:00Z"])
+    @Test(arguments: ["", "tide", "2023-13-01", "2023-02-30", "99999999999999999999", "see you on 14 November 2023", "1,700", "2023-11-14T25:00:00Z", "2023-11-14T22:13:20+00:99"])
     func anythingElseHasNoAnswer(text: String) {
         #expect(row(text) == nil)
     }

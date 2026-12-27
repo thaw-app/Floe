@@ -198,6 +198,7 @@ final class LauncherFeatures {
         scripts.typed = { model?.query ?? "" }
         scripts.recordUse = { model?.usage.recordUse(of: $0) }
         system.host = host
+        system.awake.observe { model?.awakeChanged() }
         system.controlMusic = { [music] in _ = music.controlMusic($0) }
         screenshots.host = model?.modeHost { /* The panel is not shown. */ } ?? ModeHost()
         system.pasteLatestScreenshot = { [screenshots] in screenshots.pasteLatest() }

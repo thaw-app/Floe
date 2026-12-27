@@ -106,6 +106,15 @@ nonisolated enum TextChange: String, CaseIterable, Sendable {
         guard !text.allSatisfy(\.isWhitespace) else { return nil }
         do {
             return try row(showing: JSONText.written(text, style))
+        } catch where error.isTooLong {
+            let size = ByteCountFormatter.string(fromByteCount: Int64(JSONText.longest), countStyle: .file)
+            return AnswerRow(
+                id: rawValue,
+                message: String(localized: "This JSON is too large to format", bundle: .floe, comment: "Shown in place of an answer. JSON is a format for data."),
+                subtitle: String(localized: "It would take up more than \(size).", bundle: .floe, comment: "Under This JSON is too large to format. The placeholder is a size, such as 25 MB."),
+                kind: kind,
+                symbol: "exclamationmark.triangle"
+            )
         } catch {
             return AnswerRow(
                 id: rawValue,

@@ -149,19 +149,16 @@ struct KeepAwakeEnvironment {
 /// assertion with the process.
 final class KeepAwake {
     var environment = KeepAwakeEnvironment()
-    /// Called after it is turned on or off, or given another end.
-    var onChange: () -> Void = {
-        // Set at launch.
-    }
+    /// Told after it is turned on or off, or given another end.
+    private var observers: [() -> Void] = []
 
     /// Whether the display may go dark while the Mac is kept awake. A change reaches the hold it has.
     var letsDisplaySleep = false {
-        didSet {
-            guard oldValue != letsDisplaySleep, let old = letGo, let new = environment.hold(!letsDisplaySleep) else { return }
-            letGo = new
-            old()
-        }
+        didSet { applyDisplayChoice() }
     }
+
+    /// What the hold in place allows: still the choice before when the system refused the change.
+    private(set) var displayMaySleep = false
 
     /// When it turns itself off, with a length of time as the moment it ends. Nil while it is off.
     private(set) var end: AwakeEnd?
@@ -170,6 +167,10 @@ final class KeepAwake {
 
     var isOn: Bool {
         letGo != nil
+    }
+
+    func observe(_ change: @escaping () -> Void) {
+        observers.append(change)
     }
 
     /// Turns it on without an end, or off along with the end it had. Answers with the line for the HUD.
@@ -200,7 +201,7 @@ final class KeepAwake {
         } else {
             self.end = end
         }
-        onChange()
+        tellObservers()
         return end.line(now: now)
     }
 
@@ -227,8 +228,24 @@ final class KeepAwake {
     private func hold() -> Bool {
         if letGo == nil {
             letGo = environment.hold(!letsDisplaySleep)
+            displayMaySleep = letsDisplaySleep
+        } else {
+            applyDisplayChoice()
         }
         return isOn
+    }
+
+    private func applyDisplayChoice() {
+        guard displayMaySleep != letsDisplaySleep, let old = letGo, let new = environment.hold(!letsDisplaySleep) else { return }
+        letGo = new
+        displayMaySleep = letsDisplaySleep
+        old()
+    }
+
+    private func tellObservers() {
+        for change in observers {
+            change()
+        }
     }
 
     private func stop() {
@@ -238,7 +255,7 @@ final class KeepAwake {
         letGo?()
         letGo = nil
         end = nil
-        onChange()
+        tellObservers()
     }
 
     /// Keeping the display on keeps the Mac awake too.
@@ -267,6 +284,8 @@ struct AwakeSearchScope: SearchScope {
     /// Any other text stays an ordinary search, which finds Toggle Keep Awake.
     func text(in context: SearchContext) -> String? {
         guard let text = context.text(after: keyword) else { return nil }
+        // With the command switched off, what it already started can still be ended.
+        guard text.lowercased() == "off" || !context.isOff(.system(.toggleKeepAwake)) else { return nil }
         let isKnown = switch text.lowercased() {
         case "on": true
         case "off": context.awakeEnd != nil

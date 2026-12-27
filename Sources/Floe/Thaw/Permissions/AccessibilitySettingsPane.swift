@@ -158,6 +158,7 @@ nonisolated enum AccessibilityNotice: CaseIterable {
     case manageWindows
     case moveWindows
     case selectedText
+    case pointerText
     case snippets
     case continueWithout
 
@@ -179,6 +180,7 @@ nonisolated enum AccessibilityNotice: CaseIterable {
         case .manageWindows: String(localized: "Floe needs Accessibility access to manage windows. Turn it on in System Settings.", bundle: .floe)
         case .moveWindows: String(localized: "Moving windows needs Accessibility access. Turn it on in System Settings.", bundle: .floe)
         case .selectedText: String(localized: "Getting the selected text needs Accessibility access. Turn it on under System Settings › Privacy & Security › Accessibility.", bundle: .floe)
+        case .pointerText: String(localized: "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings.", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings.")
         case .snippets: String(localized: "Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs Accessibility. Password fields are skipped.", bundle: .floe)
         case .continueWithout: String(localized: "Continue Without Accessibility", bundle: .floe, comment: "The button that leaves the permission step while Accessibility is not granted.")
         }
@@ -197,6 +199,7 @@ nonisolated enum AccessibilityNotice: CaseIterable {
         case .manageWindows: String(localized: "Floe needs \(name) to manage windows. Add Floe to it in System Settings › Privacy & Security.", bundle: .floe, comment: "The placeholder is the name of a permission, such as System & App Protection Override.")
         case .moveWindows: String(localized: "Moving windows needs \(name). Add Floe to it in System Settings › Privacy & Security.", bundle: .floe, comment: "The placeholder is the name of a permission, such as System & App Protection Override.")
         case .selectedText: String(localized: "Getting the selected text needs \(name). Add Floe to it in System Settings › Privacy & Security.", bundle: .floe, comment: "The placeholder is the name of a permission, such as System & App Protection Override.")
+        case .pointerText: String(localized: "Copying the text under the pointer needs \(name). Add Floe to it in System Settings › Privacy & Security.", bundle: .floe, comment: "The placeholder is the name of a permission, such as System & App Protection Override.")
         case .snippets: String(localized: "Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs \(name). Password fields are skipped.", bundle: .floe, comment: "The placeholder is the name of a permission, such as System & App Protection Override.")
         // The name is too long for a button.
         case .continueWithout: String(localized: "Continue Without Access", bundle: .floe, comment: "The button that leaves the permission step while System & App Protection Override is not granted.")

@@ -72,14 +72,24 @@ struct TextChangeSearchTests {
         #expect(changes == 1)
     }
 
+    @Test func theTitleOfALongTextStartsAtItsFirstWord() {
+        #expect(pinned("uppercase", clipboard: String(repeating: " ", count: 1000) + "hello").map(\.title) == ["HELLO"])
+    }
+
     @Test func aLongTextTypedPastIsDropped() async {
         var changes = 0
-        let search = TextChangeSearch(clipboard: { [long] in long })
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let search = TextChangeSearch(clipboard: { [long] in long }, change: { change, text in
+            // Held until the query has moved on. The wait is a task of its own, as a cancelled one would not wait.
+            await Task.detached { for await _ in gate { break } }.value
+            return change.row(for: text)
+        })
         search.start(SearchContext(query: "uppercase")) { changes += 1 }
+        let first = search.task
         var context = SearchContext(query: "lowercase tide")
         search.start(context) { changes += 1 }
-        await search.settled()
-        await Task.yield()
+        open.yield()
+        await first?.value
         search.answer(into: &context)
         #expect(context.changedText?.text == "tide")
         #expect(!search.showsProgress)

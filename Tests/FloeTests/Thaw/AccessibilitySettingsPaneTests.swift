@@ -76,6 +76,7 @@ struct AccessibilitySettingsPaneTests {
             "Floe needs Accessibility access to manage windows. Turn it on in System Settings.",
             "Moving windows needs Accessibility access. Turn it on in System Settings.",
             "Getting the selected text needs Accessibility access. Turn it on under System Settings › Privacy & Security › Accessibility.",
+            "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings.",
             "Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs Accessibility. Password fields are skipped.",
             "Continue Without Accessibility",
         ])
