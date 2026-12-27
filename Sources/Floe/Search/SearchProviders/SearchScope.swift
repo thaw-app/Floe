@@ -65,7 +65,7 @@ struct ScopeMatch {
 extension RootSearch {
     /// Each model gets its own: a scope may hold the search it is running.
     static func standardScopes(clipboard: @escaping () -> [ClipboardEntry]) -> [any SearchScope] {
-        [FileSearchScope(), ClipboardSearchScope(entries: clipboard), MenuBarSearchScope(), SSHSearchScope(), ProcessSearchScope(), PortSearchScope(), PortListSearchScope(), AwakeSearchScope(), ReceiptsSearchScope(), CalculatorHistoryScope(), AppleShortcutSearchScope(), TimersSearchScope(), ContactSearchScope(), WindowSearchScope(), MenuItemSearchScope(), BookmarkSearchScope(), BrewSearchScope(), SoundDeviceScope(role: .output), SoundDeviceScope(role: .input), TranslateSearchScope(), PlaceSearchScope(), RecentDocumentsScope(), KeywordSearchScope(), KeywordSearchScope(keyword: KeywordSearchScope.mark)]
+        [FileSearchScope(), ClipboardSearchScope(entries: clipboard), MenuBarSearchScope(), SSHSearchScope(), ProcessSearchScope(), PortSearchScope(), PortListSearchScope(), OpenFilesScope(), AwakeSearchScope(), ReceiptsSearchScope(), CalculatorHistoryScope(), AppleShortcutSearchScope(), TimersSearchScope(), ContactSearchScope(), WindowSearchScope(), MenuItemSearchScope(), BookmarkSearchScope(), BrewSearchScope(), SoundDeviceScope(role: .output), SoundDeviceScope(role: .input), TranslateSearchScope(), PlaceSearchScope(), RecentDocumentsScope(), KeywordSearchScope(), KeywordSearchScope(keyword: KeywordSearchScope.mark)]
     }
 
     /// The scope a query names with its keyword (see `SearchContext.text(after:)`). The scopes

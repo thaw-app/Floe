@@ -47,6 +47,7 @@ extension ActionOption {
         let showInFinder = ActionOption(id: .showInFinder, title: String(localized: "Show in Finder", bundle: .floe))
         let quickLook = ActionOption(id: .quickLook, title: String(localized: "Quick Look", bundle: .floe, comment: "The name of the macOS feature that previews a file."))
         let getInfo = ActionOption(id: .getInfo, title: String(localized: "Get Info", bundle: .floe, comment: "An action on a file or an app, named as Finder names it: opens Finder's info window for it."))
+        let showUsers = ActionOption(id: .showUsers, title: FileActions.showUsersTitle)
         let copies = [
             ActionOption(id: .copyPath, title: String(localized: "Copy Path", bundle: .floe)),
             ActionOption(id: .copyName, title: String(localized: "Copy Name", bundle: .floe)),
@@ -67,13 +68,14 @@ extension ActionOption {
                 ActionOption(id: .showPackageContents, title: String(localized: "Show Package Contents", bundle: .floe, comment: "An action on an app, named as Finder names it: opens the folder inside the app.")),
                 quickLook,
                 getInfo,
+                showUsers,
             ] + copies + [
                 copyFile,
                 ActionOption(id: .copyBundleIdentifier, title: String(localized: "Copy Bundle Identifier", bundle: .floe)),
                 trash,
             ] + keptRows(for: kind)
         case .file, .folder:
-            return [openWith] + roles + [showInFinder, quickLook, getInfo] + copies + [copyFile, trash]
+            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + copies + [copyFile, trash]
         case .url:
             return [openWith, ActionOption(id: .copyAddress, title: String(localized: "Copy Address", bundle: .floe))]
         case .text:

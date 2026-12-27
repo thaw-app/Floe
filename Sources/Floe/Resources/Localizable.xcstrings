@@ -323,6 +323,20 @@
     "%@, submenu" : {
       "comment" : "Said by VoiceOver for a row of the Actions menu that opens a submenu. The placeholder is the row's title."
     },
+    "%@. In use by %@" : {
+      "comment" : "The first placeholder is a sentence, such as Couldn't eject Backup. The second is a list of the apps that use the disk.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. In use by %2$@"
+          }
+        }
+      }
+    },
+    "%@. None of your apps is using it, but macOS or another user may be" : {
+      "comment" : "The placeholder is a sentence, such as Couldn't eject Backup."
+    },
     "%@: %@" : {
       "comment" : "The first placeholder says what failed, the second is the reason.",
       "localizations" : {
@@ -465,6 +479,9 @@
           }
         }
       }
+    },
+    "%lld more" : {
+      "comment" : "The end of a list of apps, such as Preview, Terminal, Zed and 2 more."
     },
     "%lld names, %@" : {
       "comment" : "How many file names Floe holds and the memory they take, such as “203,000 names, 8 MB”.",
@@ -3391,6 +3408,9 @@
         }
       }
     },
+    "None of your apps has it open. Floe can't see what macOS or other users have open" : {
+      "comment" : "Shown in place of the list of processes that have a file or folder open."
+    },
     "None yet" : {
       "comment" : "Shown in place of a log file's name when no log has been written."
     },
@@ -4465,6 +4485,9 @@
     "See what is listening on a port" : {
 
     },
+    "See which apps have a file or folder open" : {
+
+    },
     "Select" : {
       "comment" : "The label of a menu before anything is chosen in it."
     },
@@ -4616,6 +4639,9 @@
     },
     "Show Welcome" : {
 
+    },
+    "Show What's Using It" : {
+      "comment" : "An action on a file or folder: lists the apps and programs that have it open."
     },
     "Show as Grid" : {
       "comment" : "A button that shows the screenshots as thumbnails in a grid."
@@ -5597,6 +5623,9 @@
           }
         }
       }
+    },
+    "Using It Now" : {
+      "comment" : "A section title. The processes that have a file, or something in a folder, open."
     },
     "Version %@, build %@, commit %@" : {
       "localizations" : {

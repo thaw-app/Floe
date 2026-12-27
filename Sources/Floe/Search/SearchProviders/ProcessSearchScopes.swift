@@ -68,3 +68,29 @@ struct PortListSearchScope: SearchScope {
         }
     }
 }
+
+/// `using ~/Documents/report.pdf`: the processes that have the file, or something in the folder, open.
+struct OpenFilesScope: SearchScope {
+    let keyword = OpenFiles.keyword
+    let title = String(localized: "Using It Now", bundle: .floe, comment: "A section title. The processes that have a file, or something in a folder, open.")
+    let emptyTitle = String(localized: "None of your apps has it open. Floe can't see what macOS or other users have open", bundle: .floe, comment: "Shown in place of the list of processes that have a file or folder open.")
+    var running: @Sendable () -> [RunningProcess] = { Processes.running() }
+    var users: @Sendable (String) async -> Set<Int32> = { await OpenFiles.users(of: [$0]).pids }
+
+    func text(in context: SearchContext) -> String? {
+        context.text(after: keyword).flatMap { OpenFiles.path(typed: $0) == nil ? nil : $0 }
+    }
+
+    func updates(for text: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
+        guard let path = OpenFiles.path(typed: text) else { return nil }
+        // The path may still be typed, and each question asks every process.
+        return .once(after: .milliseconds(200)) { [running, users] in
+            let pids = await users(path)
+            return running()
+                .filter { pids.contains($0.pid) && $0.pid != getpid() }
+                .sorted { ($0.name.lowercased(), $0.pid) < ($1.name.lowercased(), $1.pid) }
+                .prefix(OpenFiles.rowLimit)
+                .map(RootItem.process)
+        }
+    }
+}

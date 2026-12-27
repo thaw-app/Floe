@@ -33,6 +33,14 @@ extension LauncherModel {
         return search
     }
 
+    /// Leaves whatever is on screen for the root search, with a text typed into it.
+    func search(for text: String) {
+        leaveAllModes()
+        clearRootSearch()
+        query = text
+        focusToken += 1
+    }
+
     func modeHost(close: @escaping () -> Void) -> ModeHost {
         ModeHost(
             showHUD: { [weak self] in self?.panelHost.showHUD($0) },
@@ -43,6 +51,7 @@ extension LauncherModel {
             },
             refocus: { [weak self] in self?.focusToken += 1 },
             close: close,
+            search: { [weak self] in self?.search(for: $0) },
             showActions: { [weak self] in self?.panelHost.showActions() },
             isPanelShown: { [weak self] in self?.isPanelShown ?? false },
             paste: { [weak self] in self?.runner.paste(text: $0) },

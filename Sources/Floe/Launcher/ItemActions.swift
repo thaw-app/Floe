@@ -66,6 +66,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let showPackageContents = ActionID(floe: "showPackageContents")
     static let pastePlain = ActionID(floe: "pastePlain")
     static let getInfo = ActionID(floe: "getInfo")
+    static let showUsers = ActionID(floe: "showUsers")
     static let setAlias = ActionID(floe: "setAlias")
     static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
@@ -102,6 +103,8 @@ struct ActionHost {
         // A host that keeps none.
     }
 
+    /// Types a search into the launcher and shows what it finds. Nil where there is no search to type into.
+    var search: ((String) -> Void)?
     var quickLook: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
     /// Runs a script that asks Finder for something. A test answers in its place.
     var runScript: AppleScriptRunner = AppleScript.run
@@ -215,13 +218,20 @@ enum FileActions {
             },
             ItemAction(title: String(localized: "Quick Look", bundle: .floe, comment: "The name of the macOS feature that previews a file."), symbol: "eye", id: .quickLook) { host.quickLook(url) },
             getInfoAction(url, host: host),
-            nil,
         ]
+        if let search = host.search {
+            actions.append(ItemAction(title: showUsersTitle, symbol: "questionmark.folder", id: .showUsers) { search(OpenFiles.query(for: url)) })
+        }
+        actions.append(nil)
         actions += copies(of: url, host: host)
         if canTrash(url) {
             actions += [nil, trashAction(url, host: host)]
         }
         return actions
+    }
+
+    static var showUsersTitle: String {
+        String(localized: "Show What's Using It", bundle: .floe, comment: "An action on a file or folder: lists the apps and programs that have it open.")
     }
 
     static func trashAction(_ url: URL, host: ActionHost) -> ItemAction {

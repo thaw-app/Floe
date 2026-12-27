@@ -90,7 +90,7 @@ final class FileSearchModel: ObservableObject {
     /// Floe's rows for a file and the user's scripts on it, with their keys, before the user's choices arrange the
     /// menu: a row the menu leaves out still runs by its keys.
     private func rows(for file: FileResult) -> [ItemAction?] {
-        let actionHost = ActionHost(showHUD: host.showHUD, dismiss: host.dismiss, preferredApps: preferredApps())
+        let actionHost = ActionHost(showHUD: host.showHUD, dismiss: host.dismiss, preferredApps: preferredApps(), search: host.search)
         return alternatives.rows(FileActions.actions(for: file.url, host: actionHost), for: .file(file))
     }
 

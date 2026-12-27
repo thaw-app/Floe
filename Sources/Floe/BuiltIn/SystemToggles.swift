@@ -161,11 +161,29 @@ enum SystemToggle {
         }
     }
 
-    static func ejectDisks() -> String {
+    static func ejectDisks() async -> String {
         let volumes = ejectableVolumes()
         guard !volumes.isEmpty else { return String(localized: "No disks to eject", bundle: .floe) }
         let refused = volumes.filter { (try? NSWorkspace.shared.unmountAndEjectDevice(at: $0)) == nil }
-        return ejectSummary(ejected: volumes.count - refused.count, refused: refused.map(\.lastPathComponent))
+        let summary = ejectSummary(ejected: volumes.count - refused.count, refused: refused.map(\.lastPathComponent))
+        return refused.isEmpty ? summary : await ejectRefusal(summary, disks: refused.map(\.path))
+    }
+
+    /// The line for disks that stayed, with the apps that keep them. Only the user's own can be named, and a search
+    /// cut short that found none says nothing of them.
+    static func ejectRefusal(
+        _ summary: String,
+        disks: [String],
+        users: @concurrent @Sendable ([String]) async -> OpenFiles.Answer = { await OpenFiles.users(of: $0) },
+        running: @concurrent @Sendable () async -> [RunningProcess] = { Processes.running() }
+    ) async -> String {
+        let answer = await users(disks)
+        let names = await OpenFiles.names(of: running().filter { answer.pids.contains($0.pid) })
+        guard names.isEmpty else {
+            return String(localized: "\(summary). In use by \(OpenFiles.list(names))", bundle: .floe, comment: "The first placeholder is a sentence, such as Couldn't eject Backup. The second is a list of the apps that use the disk.")
+        }
+        guard answer.isComplete, answer.pids.isEmpty else { return summary }
+        return String(localized: "\(summary). None of your apps is using it, but macOS or another user may be", bundle: .floe, comment: "The placeholder is a sentence, such as Couldn't eject Backup.")
     }
 
     /// The line for the HUD: how many went, or the names of the ones that are in use.
