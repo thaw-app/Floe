@@ -35,6 +35,17 @@ import Testing
         #expect(OpenFiles.resolved(startup + "/tmp") == "/private/tmp")
     }
 
+    @Test func aDiskThatDoesNotAnswerIsNotWaitedFor() async {
+        #expect(await OpenFiles.answer(within: .seconds(60)) { 1 } == 1)
+        let disk = DispatchSemaphore(value: 0)
+        #expect(await OpenFiles.answer(within: .milliseconds(20)) { disk.wait() } == nil)
+        let moved = Task { await OpenFiles.answer(within: .seconds(60)) { disk.wait() } }
+        moved.cancel()
+        #expect(await moved.value == nil)
+        disk.signal()
+        disk.signal()
+    }
+
     @Test func aProcessIsAskedNoMoreOnceItIsKnownToBeOne() {
         var visited: [String] = []
         let open: [Int32: [String]] = [1: ["/a/x", "/a/y"], 2: ["/b"], 3: ["/b", "/a"]]

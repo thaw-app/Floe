@@ -283,6 +283,7 @@ final class KeepAwake {
     static func wait(until date: Date, then: @escaping @MainActor () -> Void) -> () -> Void {
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(wallDeadline: .now() + max(0, date.timeIntervalSinceNow))
+        // Safe: the timer calls back on the main queue, which is the main actor's.
         timer.setEventHandler { MainActor.assumeIsolated(then) }
         timer.resume()
         return { timer.cancel() }
