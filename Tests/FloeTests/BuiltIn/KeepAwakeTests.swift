@@ -99,9 +99,15 @@ struct KeepAwakeTests {
         var ends: [() -> Void] = []
         var calledOff = 0
 
+        /// How far the clock was set, and how much time has passed.
+        var clockSet: TimeInterval = 0
+        var passed: TimeInterval = 0
+
         func environment(now: Date) -> KeepAwakeEnvironment {
-            KeepAwakeEnvironment(
-                now: { now },
+            let start = ContinuousClock.now
+            return KeepAwakeEnvironment(
+                now: { now.addingTimeInterval(self.passed + self.clockSet) },
+                elapsed: { start + .seconds(self.passed) },
                 hold: { keepsDisplayOn in
                     guard !self.refuses else { return nil }
                     self.holds += 1
@@ -245,6 +251,21 @@ struct KeepAwakeTests {
         #expect(awake.displayMaySleep && mac.holds == 1 && mac.displayHolds == 0, "asked again with the next end")
         _ = awake.turnOff()
         #expect(mac.holds == 0 && mac.displayHolds == 0)
+    }
+
+    @Test func moreTimeKeepsALengthOfTimeOneWhateverTheClockIsSetTo() {
+        let mac = FakeMac()
+        let awake = keepAwake(on: mac)
+        _ = awake.start(until: .after(7200))
+        mac.passed = 600
+        mac.clockSet = -3600
+        awake.extend(by: 1800)
+        #expect(mac.waited == [7200, 8400], "an hour and fifty minutes are left, and thirty more")
+        #expect(awake.end == .at(now.addingTimeInterval(600 - 3600 + 8400)))
+
+        _ = awake.start(until: .at(hours(2)))
+        awake.extend(by: 1800)
+        #expect(awake.end == .at(hours(2.5)), "a time of the clock stays one too")
     }
 
     @Test func aTimeOfTheClockIsWaitedForUnlessCalledOff() async {

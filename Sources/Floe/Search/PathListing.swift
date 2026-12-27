@@ -331,18 +331,3 @@ final class PathListing {
         await tasks[folder]?.value
     }
 }
-
-/// Where the listing reads the disk and asks Spotlight: on Dispatch's threads, which it adds to while one waits, not on
-/// the few that Swift's tasks share. A read of a share that stopped answering never ends, and a few stuck on the shared
-/// threads would hold up every task in the process. Work run here is still a task, so it sees its cancellation.
-nonisolated final class DiskReads: TaskExecutor {
-    static let shared = DiskReads()
-
-    func enqueue(_ job: consuming ExecutorJob) {
-        let job = UnownedJob(job)
-        let executor = asUnownedTaskExecutor()
-        DispatchQueue.global(qos: .userInitiated).async {
-            job.runSynchronously(on: executor)
-        }
-    }
-}

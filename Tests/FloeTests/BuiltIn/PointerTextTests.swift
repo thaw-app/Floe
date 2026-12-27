@@ -15,7 +15,8 @@ private final class FakeElement: PointedElement {
     private let texts: [String: String]
     let children: [FakeElement]
     private(set) weak var parent: FakeElement?
-    private(set) var asked: Set<String> = []
+    /// Every question, in order.
+    private(set) var asked: [String] = []
     var didNotAnswer = false
     /// Called with each attribute as it is asked for.
     var whenAsked: (String) -> Void = { _ in }
@@ -32,7 +33,7 @@ private final class FakeElement: PointedElement {
     }
 
     func text(_ attribute: String) -> String? {
-        asked.insert(attribute)
+        asked.append(attribute)
         whenAsked(attribute)
         return texts[attribute]
     }
@@ -106,11 +107,11 @@ private final class FakeElement: PointedElement {
         let drawn = FakeElement.label("hunter2")
         let around = FakeElement(kAXTextFieldRole, secret, subrole: kAXSecureTextFieldSubrole, [FakeElement(kAXGroupRole, [:], [drawn])])
         #expect(PointerText.read(drawn) == .secure)
-        #expect(drawn.asked.isDisjoint(with: secret.keys))
+        #expect(Set(drawn.asked).isDisjoint(with: secret.keys))
 
         let form = FakeElement(kAXGroupRole, [:], [.label("Password"), around])
         #expect(PointerText.read(form) == .found("Password"))
-        #expect(around.asked == [kAXSubroleAttribute])
+        #expect(around.asked == [kAXSubroleAttribute, kAXSubroleAttribute], "once by each reading")
     }
 
     @Test func aPasswordFieldIsFoundHoweverFarUpAndIfItCannotBeNothingIsRead() {
@@ -161,6 +162,23 @@ private final class FakeElement: PointedElement {
         #expect(outcome == .nothing)
         withExtendedLifetime(field) { /* As above. */ }
         withExtendedLifetime(button) { /* As above. */ }
+    }
+
+    @Test func anElementInsideIsNotAskedForAfterTheTimeIsUp() {
+        let inside = FakeElement.label("late")
+        let group = FakeElement(kAXGroupRole, [:], [inside])
+        #expect(PointerText.read(group) { inside.asked == [kAXSubroleAttribute] } == .nothing)
+        #expect(inside.asked == [kAXSubroleAttribute])
+    }
+
+    @Test func aRegularAppThatDoesNotAnswerHidesWhatIsBehindIt() {
+        let replies: [pid_t: PointerText.Reply<String>] = [1: .nothing, 2: .noAnswer, 3: .element("behind")]
+        let first: ([pid_t], Set<pid_t>) -> String? = { apps, regular in
+            PointerText.firstElement(in: apps, isRegular: regular.contains) { replies[$0] ?? .nothing }
+        }
+        #expect(first([1, 2, 3], [1, 3]) == "behind", "the system or a menu bar app may lie over it unseen")
+        #expect(first([1, 2, 3], [1, 2, 3]) == nil)
+        #expect(first([1], [1]) == nil)
     }
 
     @Test func aWindowOfFloesOverThePointIsLookedBehind() {

@@ -45,6 +45,7 @@ these four.
 
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
 - **An app you quit from `kill` or `port` leaves the list once it has closed**, without changing the search.
+- **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 
 ## [0.8.0] - 2026-12-26
 

@@ -76,30 +76,26 @@ nonisolated enum OpenFiles {
     /// early for a search that moved on.
     @concurrent
     static func users(of paths: [String], among pids: [Int32]? = nil) async -> Answer {
-        guard let resolved = await answer(within: timeLimit, { paths.map(resolved) }) else { return Answer(isComplete: false) }
         let deadline = ContinuousClock.now + timeLimit
+        var asked: [String] = []
+        for path in paths {
+            let disk = disk(of: path)
+            // A disk's own path has no links to follow, and is not looked at.
+            guard disk != path else {
+                asked.append(path)
+                continue
+            }
+            guard let real = await DiskQuestions.shared.answer(about: "using \(disk ?? path)", until: deadline, { resolved(path) }) else {
+                return Answer(isComplete: false)
+            }
+            asked.append(real)
+        }
         return users(
-            of: resolved,
+            of: asked,
             pids: pids ?? allPIDs(),
             isOutOfTime: { Task.isCancelled || ContinuousClock.now > deadline },
             openPaths: eachOpenPath
         )
-    }
-
-    /// What a question to the disk answers. Nil when that takes too long or the search moved on: a network disk may
-    /// never answer, so it is asked on the disk's own threads and not waited for.
-    static func answer<Value: Sendable>(within limit: Duration, _ ask: @escaping @Sendable () -> Value) async -> Value? {
-        let (answers, asked) = AsyncStream.makeStream(of: Value.self)
-        Task.detached(executorPreference: DiskReads.shared) {
-            asked.yield(ask())
-            asked.finish()
-        }
-        let timeout = Task {
-            try? await Task.sleep(for: limit)
-            asked.finish()
-        }
-        defer { timeout.cancel() }
-        return await answers.first { _ in true }
     }
 
     private static func allPIDs() -> [Int32] {
@@ -108,12 +104,15 @@ nonisolated enum OpenFiles {
         return pids.prefix(max(0, count)).filter { $0 > 0 }
     }
 
-    /// The path as the system names an open file, with links followed. A disk's own path has none to follow, and is
-    /// not looked at: a network disk that stopped answering would hold the question up.
-    static func resolved(_ path: String) -> String {
+    /// The disk a path is on, when it is one of those beside the startup disk.
+    static func disk(of path: String) -> String? {
         let parts = (path as NSString).pathComponents
-        let isDisk = parts.count == 3 && parts[1] == "Volumes"
-        guard !isDisk, let real = realpath(path, nil) else { return path }
+        return parts.count > 2 && parts[1] == "Volumes" ? "/Volumes/" + parts[2] : nil
+    }
+
+    /// The path as the system names an open file, with links followed. The disk it is on may never answer.
+    static func resolved(_ path: String) -> String {
+        guard let real = realpath(path, nil) else { return path }
         defer { free(real) }
         return String(cString: real)
     }

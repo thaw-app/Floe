@@ -93,32 +93,28 @@ nonisolated extension PointerText {
             AXUIElementSetMessagingTimeout(systemWide, AccessibilityElement.answerTime)
             // On the system-wide element the limit is the whole process's, so it is given back.
             defer { AXUIElementSetMessagingTimeout(systemWide, 0) }
-            return isOutOfTime() ? nil : element(at: point, in: systemWide).found
+            guard !isOutOfTime(), case let .element(found) = element(at: point, in: systemWide) else { return nil }
+            return found
         }
-        for pid in apps where !isOutOfTime() {
+        return firstElement(in: apps, isRegular: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular }, ask: { pid in
+            guard !isOutOfTime() else { return .noAnswer }
             let application = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(application, AccessibilityElement.answerTime)
-            let (found, didNotAnswer) = element(at: point, in: application)
-            if let found, !found.isApplication {
-                return found
-            }
-            // Its window may cover the ones behind it, whose text is then not on the screen. The system's own windows
-            // and those of menu bar apps can lie over everything unseen, so they do not end the search.
-            if didNotAnswer, NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular {
-                return nil
-            }
-        }
-        return nil
+            let reply = element(at: point, in: application)
+            guard case let .element(found) = reply else { return reply }
+            guard !isOutOfTime() else { return .noAnswer }
+            return found.isApplication ? .nothing : reply
+        })
     }
 
-    private static func element(at point: CGPoint, in root: AXUIElement) -> (found: AccessibilityElement?, didNotAnswer: Bool) {
+    private static func element(at point: CGPoint, in root: AXUIElement) -> Reply<AccessibilityElement> {
         var found: AXUIElement?
         let status = AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &found)
-        guard status == .success, let found else { return (nil, status == .cannotComplete) }
+        guard status == .success, let found else { return status == .cannotComplete ? .noAnswer : .nothing }
         // Floe's own elements would answer on this thread and not on the main one, which their views need.
         var pid: pid_t = 0
-        guard AXUIElementGetPid(found, &pid) == .success, pid != ProcessInfo.processInfo.processIdentifier else { return (nil, false) }
-        return (AccessibilityElement(found), false)
+        guard AXUIElementGetPid(found, &pid) == .success, pid != ProcessInfo.processInfo.processIdentifier else { return .nothing }
+        return .element(AccessibilityElement(found))
     }
 
     /// Whose windows are on the screen and where, front to back. Names and pictures would need Screen Recording; these do not.
