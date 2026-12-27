@@ -113,17 +113,17 @@ struct FolderContentsTests {
             await Task.yield()
         }
         first.cancel()
+        #expect(await first.value == nil, "cancelled, it neither waits for the folder nor says that no area is in the way")
         let passed = Task { await FolderContents.areas(of: folder, asked: { _ in true }, next: next) }
         let last = Task { await FolderContents.areas(of: folder, asked: { _ in true }, next: next) }
         #expect(await FolderContents.areas(of: "/floe-tests-other", asked: { _ in true }, next: { _, _ in nil }) == [], "another folder does not wait")
         passed.cancel()
+        #expect(await passed.value == nil, "nor does one that waited its turn")
         #expect(reads.withLock { $0 } == 1)
 
         answer.signal()
         answer.signal()
         #expect(await last.value == [])
-        #expect(await first.value == nil, "cancelled, it does not say that no area is in the way")
-        #expect(await passed.value == nil)
         #expect(reads.withLock { $0 } == 2)
     }
 

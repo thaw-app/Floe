@@ -49,11 +49,11 @@ nonisolated struct FolderContents: Equatable, Sendable {
 
     /// Reads a folder off the main thread. Nil when it cannot be read, is only in iCloud, or the task was cancelled.
     @MainActor static func read(_ folder: String) async -> FolderContents? {
-        await offMain(in: folder) {
-            withoutDownloading {
-                PathCompletion.list(folder, read: { Task.isCancelled ? nil : readdir($0) }).map(FolderContents.init)
-            }
-        } ?? nil
+        await offMain(in: folder) { withoutDownloading { list(folder) } } ?? nil
+    }
+
+    private static func list(_ folder: String) -> FolderContents? {
+        PathCompletion.list(folder, read: { Task.isCancelled ? nil : readdir($0) }).map(FolderContents.init)
     }
 
     /// The size of everything in a folder, worked out off the main thread until the task is cancelled.
@@ -103,18 +103,35 @@ nonisolated struct FolderContents: Equatable, Sendable {
     @MainActor private static var underWay: [String: Task<Void, Never>] = [:]
 
     /// On the disk's own threads, one read at a time in a folder: a share that stopped answering holds its thread, and
-    /// coming back to it must not take another. The work sees the task's cancellation. Nil when that came first.
+    /// coming back to it must not take another. The work sees the task's cancellation. Nil when that came first, without
+    /// waiting for a read that is stuck.
     @MainActor private static func offMain<Value: Sendable>(in folder: String, _ work: @escaping @Sendable () -> Value) async -> Value? {
         while let earlier = underWay[folder] {
-            await earlier.value
+            await finish(of: earlier)
+            guard !Task.isCancelled else { return nil }
         }
         guard !Task.isCancelled else { return nil }
         let task = Task.detached(executorPreference: DiskReads.shared, operation: work)
-        underWay[folder] = Task {
+        let read = Task {
             _ = await task.value
             underWay[folder] = nil
         }
-        let value = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-        return Task.isCancelled ? nil : value
+        underWay[folder] = read
+        await withTaskCancellationHandler { await finish(of: read) } onCancel: { task.cancel() }
+        return Task.isCancelled ? nil : await task.value
+    }
+
+    /// Waits for a read to end, or for the task that waits to be cancelled: a task's value alone is waited for
+    /// whatever happens, but a stream ends for a cancelled task.
+    @MainActor private static func finish(of read: Task<Void, Never>) async {
+        let end = AsyncStream<Never> { stream in
+            Task {
+                await read.value
+                stream.finish()
+            }
+        }
+        for await _ in end {
+            // Nothing comes before the end.
+        }
     }
 }
