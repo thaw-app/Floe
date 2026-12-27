@@ -116,6 +116,11 @@ struct KeepAwakeTests {
                     self.ends.append(end)
                     return { self.calledOff += 1 }
                 },
+                waitUntil: { date, end in
+                    self.waited.append(date.timeIntervalSince(now))
+                    self.ends.append(end)
+                    return { self.calledOff += 1 }
+                },
                 whenEnded: { _, end in
                     guard !self.isGone else { return nil }
                     self.ends.append(end)
@@ -240,6 +245,16 @@ struct KeepAwakeTests {
         #expect(awake.displayMaySleep && mac.holds == 1 && mac.displayHolds == 0, "asked again with the next end")
         _ = awake.turnOff()
         #expect(mac.holds == 0 && mac.displayHolds == 0)
+    }
+
+    @Test func aTimeOfTheClockIsWaitedForUnlessCalledOff() async {
+        let stop = KeepAwake.wait(until: Date(timeIntervalSinceNow: 0.01)) { Issue.record("It was called off") }
+        stop()
+        var last: (() -> Void)?
+        await withCheckedContinuation { came in
+            last = KeepAwake.wait(until: Date(timeIntervalSinceNow: 0.05)) { came.resume() }
+        }
+        last?()
     }
 
     private func awakeRow(_ item: RootItem) -> AwakeRow? {

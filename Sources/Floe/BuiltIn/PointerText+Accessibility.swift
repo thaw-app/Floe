@@ -93,25 +93,32 @@ nonisolated extension PointerText {
             AXUIElementSetMessagingTimeout(systemWide, AccessibilityElement.answerTime)
             // On the system-wide element the limit is the whole process's, so it is given back.
             defer { AXUIElementSetMessagingTimeout(systemWide, 0) }
-            return element(at: point, in: systemWide)
+            return isOutOfTime() ? nil : element(at: point, in: systemWide).found
         }
         for pid in apps where !isOutOfTime() {
             let application = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(application, AccessibilityElement.answerTime)
-            if let found = element(at: point, in: application), !found.isApplication {
+            let (found, didNotAnswer) = element(at: point, in: application)
+            if let found, !found.isApplication {
                 return found
+            }
+            // Its window may cover the ones behind it, whose text is then not on the screen. The system's own windows
+            // and those of menu bar apps can lie over everything unseen, so they do not end the search.
+            if didNotAnswer, NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular {
+                return nil
             }
         }
         return nil
     }
 
-    private static func element(at point: CGPoint, in root: AXUIElement) -> AccessibilityElement? {
+    private static func element(at point: CGPoint, in root: AXUIElement) -> (found: AccessibilityElement?, didNotAnswer: Bool) {
         var found: AXUIElement?
-        guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &found) == .success, let found else { return nil }
+        let status = AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &found)
+        guard status == .success, let found else { return (nil, status == .cannotComplete) }
         // Floe's own elements would answer on this thread and not on the main one, which their views need.
         var pid: pid_t = 0
-        guard AXUIElementGetPid(found, &pid) == .success, pid != ProcessInfo.processInfo.processIdentifier else { return nil }
-        return AccessibilityElement(found)
+        guard AXUIElementGetPid(found, &pid) == .success, pid != ProcessInfo.processInfo.processIdentifier else { return (nil, false) }
+        return (AccessibilityElement(found), false)
     }
 
     /// Whose windows are on the screen and where, front to back. Names and pictures would need Screen Recording; these do not.

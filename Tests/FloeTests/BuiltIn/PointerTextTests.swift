@@ -138,6 +138,12 @@ private final class FakeElement: PointedElement {
         #expect(label.asked == [kAXSubroleAttribute])
     }
 
+    @Test func timeThatRunsOutBetweenTwoQuestionsEndsTheReadingToo() {
+        let label = FakeElement.label("late")
+        #expect(PointerText.read(label) { label.asked.contains(kAXRoleAttribute) } == .nothing)
+        #expect(label.asked == [kAXSubroleAttribute, kAXRoleAttribute], "no text is asked for")
+    }
+
     @Test func aSlowAppIsAskedNoMoreOnceTheTimeIsUp() {
         let image = FakeElement(kAXImageRole, [:], [.label("late")])
         let button = FakeElement(kAXButtonRole, [kAXTitleAttribute: "late too"], [image])

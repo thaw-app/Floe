@@ -65,10 +65,10 @@ nonisolated enum PointerText {
             if isOutOfTime() {
                 break
             }
-            if isDialog(container) {
+            if isDialog(container, isOutOfTime: isOutOfTime) {
                 return saying(of: container, isOutOfTime: isOutOfTime).map(Outcome.found) ?? .nothing
             }
-            if isLarge(container) {
+            if isLarge(container, isOutOfTime: isOutOfTime) {
                 break
             }
             if let text = ownText(of: container, isOutOfTime: isOutOfTime) {
@@ -89,14 +89,13 @@ nonisolated enum PointerText {
 
     /// What an element says by itself or through what it holds. A dialog says its message before its title.
     private static func saying(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
-        guard !isOutOfTime() else { return nil }
-        if isDialog(element) {
+        if isDialog(element, isOutOfTime: isOutOfTime) {
             return gathered(in: element, isOutOfTime: isOutOfTime) ?? ownText(of: element, isOutOfTime: isOutOfTime)
         }
         if let text = ownText(of: element, isOutOfTime: isOutOfTime) {
             return text
         }
-        return isLarge(element) ? nil : gathered(in: element, isOutOfTime: isOutOfTime)
+        return isLarge(element, isOutOfTime: isOutOfTime) ? nil : gathered(in: element, isOutOfTime: isOutOfTime)
     }
 
     private static func ownText(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
@@ -113,7 +112,7 @@ nonisolated enum PointerText {
     /// The texts inside an element, a line each. Nil when there are none, or too much to look through. Only a dialog's
     /// message is looked for in the large parts inside, as a long one scrolls.
     private static func gathered(in element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
-        let entersLarge = isDialog(element)
+        let entersLarge = isDialog(element, isOutOfTime: isOutOfTime)
         var lines: [String] = []
         var waiting = Array(element.children.prefix(elementsInside + 1).reversed())
         var seen = 0
@@ -129,7 +128,7 @@ nonisolated enum PointerText {
                 if let text = ownText(of: next, isOutOfTime: isOutOfTime) {
                     lines.append(text)
                 }
-            } else if entersLarge || !isLarge(next) {
+            } else if entersLarge || !isLarge(next, isOutOfTime: isOutOfTime) {
                 waiting += next.children.prefix(elementsInside + 1).reversed()
             }
         }
@@ -140,12 +139,17 @@ nonisolated enum PointerText {
         element.text(kAXSubroleAttribute) == kAXSecureTextFieldSubrole
     }
 
-    private static func isLarge(_ element: some PointedElement) -> Bool {
-        element.text(kAXRoleAttribute).map(largeRoles.contains) == true
+    /// True when there is no time to ask, so nothing more is looked for in it.
+    private static func isLarge(_ element: some PointedElement, isOutOfTime: () -> Bool) -> Bool {
+        isOutOfTime() || element.text(kAXRoleAttribute).map(largeRoles.contains) == true
     }
 
-    private static func isDialog(_ element: some PointedElement) -> Bool {
-        element.text(kAXRoleAttribute) == kAXSheetRole || element.text(kAXSubroleAttribute).map(dialogSubroles.contains) == true
+    private static func isDialog(_ element: some PointedElement, isOutOfTime: () -> Bool) -> Bool {
+        guard !isOutOfTime() else { return false }
+        if element.text(kAXRoleAttribute) == kAXSheetRole {
+            return true
+        }
+        return !isOutOfTime() && element.text(kAXSubroleAttribute).map(dialogSubroles.contains) == true
     }
 
     private static func trimmed(_ text: String) -> String? {
