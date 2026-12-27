@@ -2314,7 +2314,7 @@
       "comment" : "The placeholder is the name of a browser."
     },
     "Floe ran out of time before it had asked every app" : {
-      "comment" : "Shown in place of the list of apps that have a file open, when looking for them took too long."
+      "comment" : "Shown in the list of apps that have a file open, when looking for them took too long."
     },
     "Floe reads the host names in your SSH configuration to find them in the search, and connects by handing the name to your terminal." : {
 
@@ -3732,6 +3732,9 @@
     },
     "Origins" : {
       "comment" : "The heading over the projects this app grew out of."
+    },
+    "Other apps may have it open too." : {
+      "comment" : "Under Floe ran out of time before it had asked every app, below the apps that were found."
     },
     "Other screenshot folders" : {
 

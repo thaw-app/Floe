@@ -133,13 +133,14 @@ import Testing
     }
 
     @Test func aSearchCutShortDoesNotSayThatNobodyHasItOpen() async throws {
-        for (answer, title) in [(OpenFiles.Answer(isComplete: false), "Floe ran out of time before it had asked every app"), (.init(), nil), (.init(pids: [400], isComplete: false), "Preview")] {
+        let cutShort = "Floe ran out of time before it had asked every app"
+        for (answer, titles) in [(OpenFiles.Answer(isComplete: false), [cutShort]), (.init(), []), (.init(pids: [400], isComplete: false), ["Preview", cutShort])] {
             let scope = OpenFilesScope(running: { [preview] in [preview] }, users: { _ in answer })
             var rows: [RootItem] = []
             for await batch in try #require(scope.updates(for: "/tmp/a", context: SearchContext(query: "using /tmp/a"))) {
                 rows = batch
             }
-            #expect(rows.first?.title == title)
+            #expect(rows.map(\.title) == titles)
         }
     }
 
