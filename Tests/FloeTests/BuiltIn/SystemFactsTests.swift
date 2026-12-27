@@ -61,7 +61,7 @@ struct SystemFactsTests {
     }
 
     @MainActor @Test func aFactGoesUnderTheRankedRowsSoTheAppOfThatNameStaysOnTop() {
-        let provider = AnswerRowSearchProvider(clipboard: { nil }, facts: readers())
+        let provider = AnswerRowSearchProvider(facts: readers())
         let contribution = provider.contribution(for: SearchContext(query: "disk"))
         #expect(contribution.pinned.isEmpty)
         #expect(contribution.appended.map(\.item.title) == ["212 GB free"])

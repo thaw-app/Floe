@@ -29,8 +29,8 @@ import Testing
         return row
     }
 
-    private func pinned(_ query: String, clipboard: String? = nil) -> [RootItem] {
-        AnswerRowSearchProvider(clipboard: { clipboard }).contribution(for: SearchContext(query: query)).pinned.map(\.item)
+    private func pinned(_ query: String) -> [RootItem] {
+        AnswerRowSearchProvider().contribution(for: SearchContext(query: query)).pinned.map(\.item)
     }
 
     @Test func aPlaceIsFoundByCityAliasOrAbbreviation() {
@@ -116,25 +116,7 @@ import Testing
         #expect(Generators.row(for: "uuid") != first, "asked again after another query, it is a new one")
     }
 
-    @Test func aTextIsChangedAndWhatCannotBeReadGivesNothing() {
-        #expect(TextChange.base64.applied(to: "hello") == "aGVsbG8=")
-        #expect(TextChange.unbase64.applied(to: "aGVsbG8=\n") == "hello")
-        #expect(TextChange.unbase64.row(for: "not base64!") == nil)
-        #expect(TextChange.urlencode.applied(to: "a b&c/d") == "a%20b%26c%2Fd")
-        #expect(TextChange.urldecode.applied(to: "a%20b%26c") == "a b&c")
-        #expect(TextChange.uppercase.applied(to: "Floe") == "FLOE")
-        #expect(TextChange.lowercase.applied(to: "Floe") == "floe")
-        #expect(TextChange.titlecase.applied(to: "the tide rises") == "The Tide Rises")
-        #expect(TextChange.sha256.applied(to: "abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
-        #expect(TextChange.base64.row(for: "") == nil)
-    }
-
-    @Test func theProviderPinsOneAnswerAndABareWordWorksOnTheClipboard() {
-        #expect(pinned("base64 hello").map(\.title) == ["aGVsbG8="])
-        #expect(pinned("Base64 hello").first?.kind == "Base64")
-        #expect(pinned("uppercase", clipboard: "from the clipboard").map(\.title) == ["FROM THE CLIPBOARD"])
-        #expect(pinned("uppercase", clipboard: nil).isEmpty)
-        #expect(pinned("uppercased text").isEmpty, "a longer word is not the keyword")
+    @Test func theProviderPinsOneAnswer() {
         #expect(pinned("time in tokyo").first?.kind == "Time")
         #expect(pinned("time").isEmpty)
         #expect(pinned("timer 5 minutes").isEmpty)
@@ -145,6 +127,6 @@ import Testing
     @Test func aQuicklinkWithTheSameKeywordKeepsIt() {
         var context = SearchContext(query: "time in tokyo")
         context.quicklinks = [Quicklink(name: "Time", keyword: "time", url: "https://time.is/{query}")]
-        #expect(AnswerRowSearchProvider(clipboard: { nil }).contribution(for: context).pinned.isEmpty)
+        #expect(AnswerRowSearchProvider().contribution(for: context).pinned.isEmpty)
     }
 }

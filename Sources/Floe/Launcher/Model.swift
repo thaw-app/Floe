@@ -106,10 +106,11 @@ final class LauncherModel: ObservableObject {
     var rootAnswer: RootSearchAnswer?
     lazy var definitionSearch = DefinitionSearch()
     lazy var calculatorSearch = CalculatorSearch()
+    lazy var textChangeSearch = TextChangeSearch()
     lazy var pathListing = PathListing(asked: { [weak self] in self?.features.paths.environment.asked($0) ?? false })
     /// The work each ordinary search starts that answers after the list is shown.
     var lateAnswers: [any LateAnswer] {
-        [definitionSearch, calculatorSearch, pathListing]
+        [definitionSearch, calculatorSearch, textChangeSearch, pathListing]
     }
 
     let settings: AppSettings

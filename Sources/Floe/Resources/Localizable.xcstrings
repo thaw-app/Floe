@@ -1274,6 +1274,17 @@
     "Check for Updates…" : {
 
     },
+    "Check line %lld, column %lld." : {
+      "comment" : "Under This is not valid JSON: where in the text the problem is.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check line %1$lld, column %2$lld."
+          }
+        }
+      }
+    },
     "Check only" : {
       "comment" : "Automatic updates: check, and do not download."
     },
@@ -1345,6 +1356,9 @@
     },
     "Claude stopped before finishing." : {
 
+    },
+    "Cleaned Text" : {
+      "comment" : "The kind of a result, shown beside its title. Here text copied from a PDF with its line breaks mended."
     },
     "Clear" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
@@ -2364,6 +2378,9 @@
     "Forget Them" : {
 
     },
+    "Formatted JSON" : {
+      "comment" : "The kind of a result, shown beside its title. JSON is a format for data."
+    },
     "Formula" : {
       "comment" : "Beside a Homebrew package. A formula is a command line tool Homebrew installs."
     },
@@ -2645,6 +2662,9 @@
     "Incompatible unit conversion." : {
       "comment" : "A calculator error."
     },
+    "Indent copied JSON. Also minifyjson" : {
+      "comment" : "JSON is a format for data. The word after Also is typed as it is and stays in English."
+    },
     "Input Source" : {
 
     },
@@ -2704,6 +2724,9 @@
     },
     "Join the Discord" : {
 
+    },
+    "Joined Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with its lines made into one."
     },
     "Keep %@ up to date?" : {
       "comment" : "The placeholder is the name of this app."
@@ -3012,6 +3035,9 @@
     "Memory" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "Mend the paragraphs of text copied from a PDF" : {
+
+    },
     "Menu Bar" : {
       "comment" : "A command that shows in the menu bar.\nThe heading over every menu bar item.\nThe kind of a result, shown beside its title."
     },
@@ -3041,6 +3067,9 @@
     },
     "Microphone Unmuted" : {
 
+    },
+    "Minified JSON" : {
+      "comment" : "The kind of a result, shown beside its title. Here JSON, a format for data, with the spaces taken out."
     },
     "Minimize" : {
       "comment" : "The Window menu item that puts the window in the Dock."
@@ -4745,6 +4774,12 @@
     "Something else is where %@ was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
+    "Sort the lines of a copied text. Also uniquelines, joinlines, removeaccents" : {
+      "comment" : "The words after Also are typed as they are and stay in English."
+    },
+    "Sorted Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with its lines in order."
+    },
     "Sorted by date created" : {
       "comment" : "Shown briefly after a key put the files of a typed path in order of when they were made, newest first."
     },
@@ -5209,6 +5244,9 @@
     "The system command failed." : {
 
     },
+    "The text ends too early. A bracket or a quote may be missing." : {
+      "comment" : "Under This is not valid JSON."
+    },
     "The text in this screenshot hasn't been read yet" : {
 
     },
@@ -5263,6 +5301,9 @@
     },
     "This is already %@" : {
       "comment" : "The placeholder is the name of a language."
+    },
+    "This is not valid JSON" : {
+      "comment" : "Shown in place of an answer. JSON is a format for data."
     },
     "This isn't a Raycast export" : {
 
@@ -5489,6 +5530,9 @@
     "Turn a Focus on for a while" : {
       "comment" : "Focus is the macOS feature that silences notifications."
     },
+    "Turn a Unix time into a date, or a date into a Unix time. Also unixms for milliseconds" : {
+      "comment" : "Unix time counts the seconds since 1970. The word unixms is typed as it is and stays in English."
+    },
     "Turn on %@ in Privacy & Security › Accessibility." : {
       "comment" : "Shown after the Accessibility request went unanswered. The placeholder is the name of this app; Privacy & Security and Accessibility are names in System Settings."
     },
@@ -5528,6 +5572,9 @@
     "URL Encoded" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "URL Slug" : {
+      "comment" : "The kind of a result, shown beside its title. A slug is the readable end of a web address, such as my-first-post."
+    },
     "Unavailable: this Mac is not signed in to iCloud." : {
 
     },
@@ -5542,6 +5589,12 @@
     },
     "Uninstall in Terminal" : {
       "comment" : "A button that runs the command removing a Homebrew package in the terminal."
+    },
+    "Unique Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text without the lines that repeat."
+    },
+    "Unix Time" : {
+      "comment" : "The kind of a result, shown beside its title. Unix time counts the seconds since 1970, and programmers use it."
     },
     "Unknown @floe.subjects %@. Use app, file, folder or url." : {
       "comment" : "The word that starts with @floe and the four kinds are typed into a script as they are, and the placeholder is the word the script names."
@@ -5760,8 +5813,14 @@
     "Window" : {
       "comment" : "The kind of a result, shown beside its title. Here an open window of an app.\nThe title of the Window menu in the menu bar."
     },
+    "Without Accents" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with é written as e."
+    },
     "Write" : {
       "comment" : "A verb on a button: start changing the note on screen."
+    },
+    "Write words as one name. Also pascalcase, snakecase, kebabcase, constantcase, and slug for a web address" : {
+      "comment" : "The words after Also are typed as they are and stay in English."
     },
     "Writes a log for troubleshooting to ~/Library/Logs/Floe." : {
 

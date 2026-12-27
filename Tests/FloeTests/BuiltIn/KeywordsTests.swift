@@ -50,7 +50,8 @@ struct KeywordsTests {
         let typed = [
             CommandPrefix.greaterThan.rawValue, Checkpoint.keyword, Processes.keyword, Processes.portKeyword, ReminderDraft.keyword, EventDraft.keyword,
             TimerDraft.keyword, FocusRequest.keyword, WordDefinition.keyword, AskAI.keyword, EmojiSearchProvider.prefix,
-            WorldTime.keyword, Generators.uuidKeyword, Generators.passwordKeyword, Generators.loremKeyword, TextChange.base64.rawValue, SystemFacts.battery.rawValue, ScreenTools.qrKeyword,
+            WorldTime.keyword, Generators.uuidKeyword, Generators.passwordKeyword, Generators.loremKeyword, TextChange.base64.rawValue,
+            TextChange.camelcase.rawValue, TextChange.sortlines.rawValue, TextChange.cleanpdf.rawValue, TextChange.formatjson.rawValue, TextChange.unixtime.rawValue, SystemFacts.battery.rawValue, ScreenTools.qrKeyword,
         ] + OutgoingDraft.Kind.allCases.map(\.keyword) + NoteAction.allCases.map(\.keyword)
         let listed = KeywordHint.all.map(\.keyword)
         #expect(Set(listed) == Set(scoped + typed), "a keyword that is added gets a row, and one that is gone loses it")
@@ -128,7 +129,7 @@ struct KeywordsTests {
         #expect(match.scope.results(for: match.text, context: context).map(\.title) == KeywordHint.all.map(\.example))
     }
 
-    @Test(arguments: [("keywords remind", ["remind"]), ("? calendar", ["event"]), ("? draft", ["mail", "message"]), ("keywords a line", ["append", "log"]), ("? nothing like this", [])])
+    @Test(arguments: [("keywords remind", ["remind"]), ("? calendar", ["event"]), ("? draft", ["mail", "message"]), ("keywords a line", ["append", "log", "sortlines"]), ("? nothing like this", [])])
     func typingMoreNarrowsTheListByThoseWords(query: String, found: [String]) throws {
         let context = everything(query)
         let match = try #require(RootSearch.scope(in: context, scopes: RootSearch.standardScopes { [] }))

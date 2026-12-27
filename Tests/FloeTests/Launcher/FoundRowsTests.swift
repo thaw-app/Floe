@@ -51,6 +51,15 @@ final class FoundRowsTests {
         #expect(rows.returnTitle(for: .answer(AnswerRow(id: "uuid", text: "1234", kind: "UUID", symbol: "number"))) == "Copy to Clipboard")
     }
 
+    @Test func returnOnARowThatOnlySaysSomethingLeavesTheClipboardAlone() {
+        board.copy("{ mine")
+        let message = RootItem.answer(AnswerRow(id: "formatjson", message: "This is not valid JSON", subtitle: "Check line 1, column 3.", kind: "JSON", symbol: "globe"))
+        #expect(rows.returnTitle(for: message) == nil)
+        #expect(rows.open(message, flags: []))
+        #expect(board.string(forType: .string) == "{ mine")
+        #expect(asked.all == ["hud: This is not valid JSON"])
+    }
+
     @Test func returnOnAnAnswerWithALinkReachesItAndCopiesNothing() {
         var answer = AnswerRow(id: "translate", text: "Spanish to German is not downloaded", kind: "Translation", symbol: "globe")
         answer.link = URL(string: "x-apple.systempreferences:com.apple.Localization")

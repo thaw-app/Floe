@@ -18,6 +18,8 @@ struct SearchContext {
     var definitionKeyword = WordDefinition.keyword
     /// The calculator's row, worked out off the main thread (see `CalculatorSearch`).
     var calculation: CalculatorRow?
+    /// The answer to a word that changes a text, such as `base64 hello` (see `TextChangeSearch`).
+    var changedText: AnswerRow?
     /// The folder a typed path is in, listed off the main thread (see `PathListing`).
     var pathListing: PathListing.Answer?
     var pathQuery: String?

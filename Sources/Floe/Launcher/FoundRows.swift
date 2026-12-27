@@ -42,6 +42,10 @@ final class FoundRows {
             host.reach(link)
             return
         }
+        guard !answer.text.isEmpty else {
+            host.showHUD(answer.title)
+            return
+        }
         if answer.isSecret {
             pasteboard.copySecret(answer.text)
         } else {
@@ -156,7 +160,7 @@ extension FoundRows: RowOwner {
         case .definition:
             String(localized: "Show Definition", bundle: .floe)
         case let .answer(row) where row.link == nil:
-            String(localized: "Copy to Clipboard", bundle: .floe)
+            row.text.isEmpty ? nil : String(localized: "Copy to Clipboard", bundle: .floe)
         case let .calculator(_, result, error, _) where error == nil && !result.isEmpty:
             String(localized: "Copy to Clipboard", bundle: .floe)
         case let .answer(row):
