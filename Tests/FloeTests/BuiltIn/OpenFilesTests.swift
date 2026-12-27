@@ -109,6 +109,10 @@ import Testing
         #expect(scope.text(in: SearchContext(query: "using")) == nil)
         #expect(OpenFiles.path(typed: "~/a b") == NSHomeDirectory() + "/a b")
         #expect(OpenFiles.path(typed: "~other") == nil)
+        #expect(OpenFiles.path(typed: "/tmp/") == "/tmp")
+        #expect(OpenFiles.path(typed: "/") == "/")
+        let spaced = OpenFiles.query(for: URL(filePath: "/tmp/report.txt "))
+        #expect(scope.text(in: SearchContext(query: spaced)).flatMap(OpenFiles.path) == "/tmp/report.txt ")
         #expect(OpenFiles.query(for: URL(fileURLWithPath: NSHomeDirectory() + "/a b")) == "using ~/a b")
     }
 

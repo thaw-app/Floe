@@ -16,6 +16,9 @@ private final class FakeElement: PointedElement {
     let children: [FakeElement]
     private(set) weak var parent: FakeElement?
     private(set) var asked: Set<String> = []
+    var didNotAnswer = false
+    /// Called with each attribute as it is asked for.
+    var whenAsked: (String) -> Void = { _ in }
 
     init(_ role: String, _ texts: [String: String] = [:], subrole: String? = nil, _ children: [FakeElement] = []) {
         var texts = texts
@@ -30,6 +33,7 @@ private final class FakeElement: PointedElement {
 
     func text(_ attribute: String) -> String? {
         asked.insert(attribute)
+        whenAsked(attribute)
         return texts[attribute]
     }
 
@@ -107,6 +111,31 @@ private final class FakeElement: PointedElement {
         let form = FakeElement(kAXGroupRole, [:], [.label("Password"), around])
         #expect(PointerText.read(form) == .found("Password"))
         #expect(around.asked == [kAXSubroleAttribute])
+    }
+
+    @Test func aPasswordFieldIsFoundHoweverFarUpAndIfItCannotBeNothingIsRead() {
+        let drawn = FakeElement.label("hunter2")
+        let field = (0 ... PointerText.levelsUp).reduce(drawn) { inner, _ in FakeElement(kAXGroupRole, [:], [inner]) }
+        let around = FakeElement(kAXTextFieldRole, subrole: kAXSecureTextFieldSubrole, [field])
+        #expect(PointerText.read(drawn) == .secure)
+        withExtendedLifetime(around) { /* A child only knows its parent while it lives. */ }
+
+        let label = FakeElement.label("maybe a password")
+        let silent = FakeElement(kAXGroupRole, [:], [label])
+        silent.whenAsked = { _ in label.didNotAnswer = true }
+        #expect(PointerText.read(label) == .nothing)
+        #expect(label.asked == [kAXSubroleAttribute], "its text is not asked for")
+
+        let inside = FakeElement.label("maybe a password")
+        inside.whenAsked = { _ in inside.didNotAnswer = true }
+        #expect(PointerText.read(FakeElement(kAXGroupRole, [:], [inside])) == .nothing)
+        #expect(inside.asked == [kAXSubroleAttribute])
+    }
+
+    @Test func timeThatRunsOutDuringAQuestionEndsTheReading() {
+        let label = FakeElement.label("late")
+        #expect(PointerText.read(label) { label.asked.contains(kAXSubroleAttribute) } == .nothing)
+        #expect(label.asked == [kAXSubroleAttribute])
     }
 
     @Test func aSlowAppIsAskedNoMoreOnceTheTimeIsUp() {

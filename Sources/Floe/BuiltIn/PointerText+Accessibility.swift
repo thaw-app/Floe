@@ -13,29 +13,50 @@ nonisolated struct AccessibilityElement: PointedElement {
     /// How long an app has to answer each question, as the other readers of Accessibility give it.
     static let answerTime: Float = 0.25
 
+    /// Shared by the elements of one reading.
+    private final class Answers {
+        var isMissingOne = false
+    }
+
     private let element: AXUIElement
+    private let answers: Answers
 
     init(_ element: AXUIElement) {
+        self.init(element, answers: Answers())
+    }
+
+    private init(_ element: AXUIElement, answers: Answers) {
         self.element = element
+        self.answers = answers
         AXUIElementSetMessagingTimeout(element, Self.answerTime)
     }
 
     func text(_ attribute: String) -> String? {
-        if let text: String = OpenWindows.value(element, attribute) {
-            return text
-        }
-        let styled: NSAttributedString? = OpenWindows.value(element, attribute)
-        return styled?.string
+        let value = value(attribute)
+        return value as? String ?? (value as? NSAttributedString)?.string
     }
 
     var parent: AccessibilityElement? {
-        let parent: AXUIElement? = OpenWindows.value(element, kAXParentAttribute)
-        return parent.map(AccessibilityElement.init)
+        guard let parent = value(kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return nil }
+        // Safe: its type was just checked, which a conditional cast cannot do for this one.
+        return AccessibilityElement(unsafeDowncast(parent, to: AXUIElement.self), answers: answers)
     }
 
     var children: [AccessibilityElement] {
-        let children: [AXUIElement]? = OpenWindows.value(element, kAXChildrenAttribute)
-        return (children ?? []).map(AccessibilityElement.init)
+        (value(kAXChildrenAttribute) as? [AXUIElement] ?? []).map { AccessibilityElement($0, answers: answers) }
+    }
+
+    var didNotAnswer: Bool {
+        answers.isMissingOne
+    }
+
+    private func value(_ attribute: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        if status == .cannotComplete {
+            answers.isMissingOne = true
+        }
+        return status == .success ? value : nil
     }
 
     /// Nothing but the app itself is there, so what is seen at the point is behind it.
