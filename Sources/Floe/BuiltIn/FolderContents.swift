@@ -33,11 +33,13 @@ nonisolated struct FolderContents: Equatable, Sendable {
         next: @escaping @Sendable (String, Set<ProtectedArea>) -> ProtectedArea? = nextArea
     ) async -> Set<ProtectedArea>? {
         var allowed: Set<ProtectedArea> = []
-        while let area = await offMain({ [allowed] in next(folder, allowed) }), !allowed.contains(area) {
-            guard !area.asksMacOS || asked(area), !Task.isCancelled else { return nil }
+        while true {
+            // Nil means the task was cancelled, which is not the same as no area.
+            guard let found = await offMain(in: folder, { [allowed] in next(folder, allowed) }) else { return nil }
+            guard let area = found, !allowed.contains(area) else { return allowed }
+            guard !area.asksMacOS || asked(area) else { return nil }
             allowed.insert(area)
         }
-        return allowed
     }
 
     /// The area on the way to a folder, its links followed, that is not among those allowed; the last one when all are.
@@ -45,24 +47,31 @@ nonisolated struct FolderContents: Equatable, Sendable {
         ProtectedArea.area(resolving: folder, home: NSHomeDirectory(), allows: { allowed.contains($0) })
     }
 
-    /// Reads a folder off the main thread. Nil when it cannot be read.
-    static func read(_ folder: String) async -> FolderContents? {
-        await offMain { PathCompletion.list(folder).map(FolderContents.init) }
+    /// Reads a folder off the main thread. Nil when it cannot be read, is only in iCloud, or the task was cancelled.
+    @MainActor static func read(_ folder: String) async -> FolderContents? {
+        await offMain(in: folder) {
+            withoutDownloading {
+                PathCompletion.list(folder, read: { Task.isCancelled ? nil : readdir($0) }).map(FolderContents.init)
+            }
+        } ?? nil
     }
 
     /// The size of everything in a folder, worked out off the main thread until the task is cancelled.
-    static func size(of folder: String, in areas: Set<ProtectedArea>) async -> Int64? {
-        await offMain { measure(folder, in: areas) }
+    @MainActor static func size(of folder: String, in areas: Set<ProtectedArea>) async -> Int64? {
+        await offMain(in: folder) { withoutDownloading { measure(folder, in: areas) } } ?? nil
+    }
+
+    /// Looking into a folder that is only in iCloud would download it. In here it fails instead.
+    private static func withoutDownloading<Value>(_ work: () -> Value) -> Value {
+        let policy = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD)
+        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
+        defer { setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, policy) }
+        return work()
     }
 
     /// Nil when the size would not be the whole of it: something could not be read, is in an area the folder is not in,
     /// is still in iCloud, or there is too much to go through.
     static func measure(_ folder: String, in areas: Set<ProtectedArea>, home: String = NSHomeDirectory(), limit: Int = walkLimit) -> Int64? {
-        // Looking into a folder that is only in iCloud would download it. With this it fails instead.
-        let policy = getiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD)
-        setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, IOPOL_MATERIALIZE_DATALESS_FILES_OFF)
-        defer { setiopolicy_np(IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES, IOPOL_SCOPE_THREAD, policy) }
-
         let home = DirectoryWatcher.real(home)
         let volumeKind = ProtectedArea.mountedVolumeKinds()
         var isWhole = true
@@ -90,9 +99,22 @@ nonisolated struct FolderContents: Equatable, Sendable {
         return isWhole ? total : nil
     }
 
-    /// On the disk's own threads, as a share that stopped answering holds its thread. The work sees the task's cancellation.
-    private static func offMain<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
+    /// The read under way in each folder, gone once it ends.
+    @MainActor private static var underWay: [String: Task<Void, Never>] = [:]
+
+    /// On the disk's own threads, one read at a time in a folder: a share that stopped answering holds its thread, and
+    /// coming back to it must not take another. The work sees the task's cancellation. Nil when that came first.
+    @MainActor private static func offMain<Value: Sendable>(in folder: String, _ work: @escaping @Sendable () -> Value) async -> Value? {
+        while let earlier = underWay[folder] {
+            await earlier.value
+        }
+        guard !Task.isCancelled else { return nil }
         let task = Task.detached(executorPreference: DiskReads.shared, operation: work)
-        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        underWay[folder] = Task {
+            _ = await task.value
+            underWay[folder] = nil
+        }
+        let value = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        return Task.isCancelled ? nil : value
     }
 }

@@ -98,4 +98,41 @@ struct FolderContentsTests {
         #expect(PathCompletion.Entry(name: "a.pdf", kind: .file).iconType == .pdf)
         #expect(PathCompletion.Entry(name: "a", kind: .file).iconType == .data)
     }
+
+    @Test func aFolderThatDoesNotAnswerIsReadOnceHoweverOftenItIsSelected() async {
+        let folder = "/floe-tests-stalled"
+        let reads = Mutex(0)
+        let answer = DispatchSemaphore(value: 0)
+        let next: @Sendable (String, Set<ProtectedArea>) -> ProtectedArea? = { _, _ in
+            reads.withLock { $0 += 1 }
+            answer.wait()
+            return nil
+        }
+        let first = Task { await FolderContents.areas(of: folder, asked: { _ in true }, next: next) }
+        while reads.withLock({ $0 }) == 0 {
+            await Task.yield()
+        }
+        first.cancel()
+        let passed = Task { await FolderContents.areas(of: folder, asked: { _ in true }, next: next) }
+        let last = Task { await FolderContents.areas(of: folder, asked: { _ in true }, next: next) }
+        #expect(await FolderContents.areas(of: "/floe-tests-other", asked: { _ in true }, next: { _, _ in nil }) == [], "another folder does not wait")
+        passed.cancel()
+        #expect(reads.withLock { $0 } == 1)
+
+        answer.signal()
+        answer.signal()
+        #expect(await last.value == [])
+        #expect(await first.value == nil, "cancelled, it does not say that no area is in the way")
+        #expect(await passed.value == nil)
+        #expect(reads.withLock { $0 } == 2)
+    }
+
+    @Test func aCancelledReadHasNoContents() async throws {
+        try await withFolder { folder in
+            let read = Task { await FolderContents.read(folder.path) }
+            read.cancel()
+            #expect(await read.value == nil)
+            #expect(await FolderContents.read(folder.path)?.count == 2, "and the next one is whole")
+        }
+    }
 }
