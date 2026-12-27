@@ -121,9 +121,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the cup in the menu bar while the Mac is kept awake, and lets the display sleep if the setting says so.
     private func followKeepAwake() {
         let awake = model.features.system.awake
+        awake.showHUD = { [weak self] in self?.model.panelHost.showHUD($0) }
         awakeItem = AwakeMenuBarItem(awake: awake, settings: settings)
         settings.$awakeLetsDisplaySleep.removeDuplicates()
-            .sink { awake.letsDisplaySleep = $0 }
+            .sink { maySleep in
+                // The menu bar item has asked already when the change came from its menu.
+                guard awake.letsDisplaySleep != maySleep else { return }
+                awake.letsDisplaySleep = maySleep
+            }
             .store(in: &cancellables)
     }
 

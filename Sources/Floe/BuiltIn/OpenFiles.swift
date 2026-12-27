@@ -29,12 +29,15 @@ nonisolated enum OpenFiles {
     /// The path typed after the keyword. Nil for any other text, so "using swift" stays an ordinary search.
     static func path(typed text: String) -> String? {
         guard text.hasPrefix("/") || text == "~" || text.hasPrefix("~/") else { return nil }
-        return (text as NSString).expandingTildeInPath
+        let path = (text as NSString).expandingTildeInPath
+        return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
     }
 
     /// What is typed to list who has a file open, as the action on the file does it.
     static func query(for url: URL) -> String {
-        keyword + " " + (url.path as NSString).abbreviatingWithTildeInPath
+        let path = (url.path as NSString).abbreviatingWithTildeInPath
+        // A search leaves out the spaces it ends with. A slash after them keeps those that belong to the name.
+        return keyword + " " + path + (path.last?.isWhitespace == true ? "/" : "")
     }
 
     /// Whether an open path is the one asked about, or inside it.

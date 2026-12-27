@@ -220,9 +220,16 @@ struct KeepAwakeTests {
         #expect(mac.holds == 1 && mac.displayHolds == 0)
         awake.letsDisplaySleep = false
         #expect(mac.holds == 1 && mac.displayHolds == 1)
+        let refused = "Couldn't change whether the display can sleep"
+        var said: [String] = []
+        awake.showHUD = { said.append($0) }
         mac.refuses = true
         awake.letsDisplaySleep = true
         #expect(awake.isOn && mac.holds == 1, "refused, the hold it had stays")
+        #expect(said == [refused])
+        #expect(awake.start(until: .after(60)) == refused && said.count == 1, "the caller shows that one")
+        awake.extend(by: 60)
+        #expect(said == [refused, refused])
         #expect(!awake.displayMaySleep, "and it says what that hold does")
         mac.refuses = false
         _ = awake.start(until: .after(60))

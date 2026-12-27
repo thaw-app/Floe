@@ -57,21 +57,22 @@ nonisolated enum Bookmarks {
     /// Every bookmark of every profile of every browser found under `support`, each address once. Of several
     /// profiles with the same address, the one the browser used last has it, or else the first by folder.
     static func read(support: URL = .applicationSupportDirectory) -> [WebBookmark] {
-        browsers.flatMap { browser -> [WebBookmark] in
-            let root = support.appendingPathComponent(browser.folder)
-            let known = browser.opensProfiles == nil ? nil : BrowserProfiles(try? Data(contentsOf: root.appendingPathComponent("Local State")))
-            let folders = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
-                .map(\.lastPathComponent)
-                .filter { $0 == "Default" || $0.hasPrefix("Profile ") }
-                .sorted()
-            let (others, last) = folders.partitioned { $0 == known?.lastUsed }
-            return (last + others).flatMap { folder -> [WebBookmark] in
-                guard let data = try? Data(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("Bookmarks")) else { return [] }
-                let profile = browser.opensProfiles.flatMap { known?.profile(in: folder, of: $0) }
-                return parse(data, browser: browser.name, profile: profile)
-            }
+        browsers.flatMap { read($0, in: support.appendingPathComponent($0.folder)) }.uniqued(on: \.url)
+    }
+
+    /// The bookmarks of one browser, those of the profile used last first.
+    private static func read(_ browser: Browser, in root: URL) -> [WebBookmark] {
+        let known = browser.opensProfiles == nil ? nil : BrowserProfiles(try? Data(contentsOf: root.appendingPathComponent("Local State")))
+        let folders = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
+            .map(\.lastPathComponent)
+            .filter { $0 == "Default" || $0.hasPrefix("Profile ") }
+            .sorted()
+        let (others, last) = folders.partitioned { $0 == known?.lastUsed }
+        return (last + others).flatMap { folder -> [WebBookmark] in
+            guard let data = try? Data(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("Bookmarks")) else { return [] }
+            let profile = browser.opensProfiles.flatMap { known?.profile(in: folder, of: $0) }
+            return parse(data, browser: browser.name, profile: profile)
         }
-        .uniqued(on: \.url)
     }
 
     private struct File: Decodable {

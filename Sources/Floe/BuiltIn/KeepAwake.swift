@@ -151,14 +151,26 @@ final class KeepAwake {
     var environment = KeepAwakeEnvironment()
     /// Told after it is turned on or off, or given another end.
     private var observers: [() -> Void] = []
+    /// Shows a line when the system refuses a change that has no HUD of its own.
+    var showHUD: (String) -> Void = { _ in
+        // Set as the app starts.
+    }
 
     /// Whether the display may go dark while the Mac is kept awake. A change reaches the hold it has.
     var letsDisplaySleep = false {
-        didSet { applyDisplayChoice() }
+        didSet {
+            if !applyDisplayChoice() {
+                showHUD(Self.displayRefused)
+            }
+        }
     }
 
     /// What the hold in place allows: still the choice before when the system refused the change.
     private(set) var displayMaySleep = false
+
+    private static var displayRefused: String {
+        String(localized: "Couldn't change whether the display can sleep", bundle: .floe)
+    }
 
     /// When it turns itself off, with a length of time as the moment it ends. Nil while it is off.
     private(set) var end: AwakeEnd?
@@ -202,13 +214,16 @@ final class KeepAwake {
             self.end = end
         }
         tellObservers()
-        return end.line(now: now)
+        return displayMaySleep == letsDisplaySleep ? end.line(now: now) : Self.displayRefused
     }
 
     /// Moves the time it ends at further away. Without such a time there is nothing to move.
     func extend(by seconds: TimeInterval) {
         guard case let .at(date) = end else { return }
-        _ = start(until: .at(date.addingTimeInterval(seconds)))
+        let line = start(until: .at(date.addingTimeInterval(seconds)))
+        if displayMaySleep != letsDisplaySleep {
+            showHUD(line)
+        }
     }
 
     private func wait(for end: AwakeEnd) -> (() -> Void)? {
@@ -230,16 +245,19 @@ final class KeepAwake {
             letGo = environment.hold(!letsDisplaySleep)
             displayMaySleep = letsDisplaySleep
         } else {
-            applyDisplayChoice()
+            _ = applyDisplayChoice()
         }
         return isOn
     }
 
-    private func applyDisplayChoice() {
-        guard displayMaySleep != letsDisplaySleep, let old = letGo, let new = environment.hold(!letsDisplaySleep) else { return }
+    /// False when the system refused, and the hold it had stays.
+    private func applyDisplayChoice() -> Bool {
+        guard displayMaySleep != letsDisplaySleep, let old = letGo else { return true }
+        guard let new = environment.hold(!letsDisplaySleep) else { return false }
         letGo = new
         displayMaySleep = letsDisplaySleep
         old()
+        return true
     }
 
     private func tellObservers() {

@@ -27,7 +27,12 @@ nonisolated struct BrowserProfile: Hashable, Sendable {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.arguments = profile.arguments(for: url)
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: application, configuration: configuration)
+        NSWorkspace.shared.openApplication(at: application, configuration: configuration) { _, error in
+            // The browser did not start, so the link goes where any other would.
+            if error != nil {
+                NSWorkspace.shared.open(url)
+            }
+        }
     }
 }
 

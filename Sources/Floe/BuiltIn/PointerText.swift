@@ -14,6 +14,9 @@ nonisolated protocol PointedElement: SendableMetatype {
     func text(_ attribute: String) -> String?
     var parent: Self? { get }
     var children: [Self] { get }
+    /// Whether a question about this element, or one reached from it, got no answer from its app. What was read as
+    /// missing may then be there.
+    var didNotAnswer: Bool { get }
 }
 
 /// Which text of the element under the pointer is copied: its own, else what it holds, else what it sits in.
@@ -45,6 +48,7 @@ nonisolated enum PointerText {
     /// once isOutOfTime says so, with what it has.
     static func read(_ element: some PointedElement, isOutOfTime: () -> Bool = { false }) -> Outcome {
         // The element in front may be a part of the password field, such as the text it draws, so this comes first.
+        // It may be any number of levels up.
         let containers = containers(of: element, isOutOfTime: isOutOfTime)
         for each in [element] + containers {
             // Not known to be free of a password, so not read.
@@ -53,10 +57,11 @@ nonisolated enum PointerText {
                 return .secure
             }
         }
+        guard !element.didNotAnswer else { return .nothing }
         if let text = saying(of: element, isOutOfTime: isOutOfTime) {
             return .found(text)
         }
-        for container in containers {
+        for container in containers.prefix(levelsUp) {
             if isOutOfTime() {
                 break
             }
@@ -73,10 +78,10 @@ nonisolated enum PointerText {
         return .nothing
     }
 
-    /// What the element sits in, nearest first.
+    /// Everything the element sits in, nearest first.
     private static func containers<Element: PointedElement>(of element: Element, isOutOfTime: () -> Bool) -> [Element] {
         var found: [Element] = []
-        while found.count < levelsUp, !isOutOfTime(), let next = (found.last ?? element).parent {
+        while !isOutOfTime(), let next = (found.last ?? element).parent {
             found.append(next)
         }
         return found
@@ -84,6 +89,7 @@ nonisolated enum PointerText {
 
     /// What an element says by itself or through what it holds. A dialog says its message before its title.
     private static func saying(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
+        guard !isOutOfTime() else { return nil }
         if isDialog(element) {
             return gathered(in: element, isOutOfTime: isOutOfTime) ?? ownText(of: element, isOutOfTime: isOutOfTime)
         }
@@ -95,7 +101,7 @@ nonisolated enum PointerText {
 
     private static func ownText(of element: some PointedElement, isOutOfTime: () -> Bool) -> String? {
         // An app's name is not on the screen under the pointer.
-        guard element.text(kAXRoleAttribute) != kAXApplicationRole else { return nil }
+        guard !isOutOfTime(), element.text(kAXRoleAttribute) != kAXApplicationRole else { return nil }
         for attribute in attributes where !isOutOfTime() {
             if let text = element.text(attribute).flatMap(trimmed) {
                 return text
@@ -115,7 +121,8 @@ nonisolated enum PointerText {
             guard !isOutOfTime() else { break }
             seen += 1
             guard seen <= elementsInside else { return nil }
-            if isSecure(next) {
+            // One that did not say whether it is a password field is not read either.
+            if isSecure(next) || next.didNotAnswer {
                 continue
             }
             if let role = next.text(kAXRoleAttribute), textRoles.contains(role) {

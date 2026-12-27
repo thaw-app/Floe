@@ -143,7 +143,9 @@ nonisolated enum Processes {
 
     /// Asks the process to quit, or with `force` ends it where it stands. Answers whether the system took the request.
     static func end(_ process: RunningProcess, force: Bool) -> Bool {
-        kill(process.pid, force ? SIGKILL : SIGTERM) == 0
+        // The row may be old, and the number of a process that ended may be another's now.
+        var path = [CChar](repeating: 0, count: 4096)
+        return location(of: process.pid, path: &path) == process.path && kill(process.pid, force ? SIGKILL : SIGTERM) == 0
     }
 
     private static let listing = TimedCache<Int, [RunningProcess]>()

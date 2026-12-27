@@ -118,6 +118,8 @@ struct ProcessesTests {
         // It ends by itself once its input does.
         let process = RunningProcess(pid: child.processIdentifier, path: "/bin/cat", memory: 0)
         #expect(Processes.whenEnded(RunningProcess(pid: process.pid, path: "/bin/other", memory: 0)) { /* not called */ } == nil, "the number is another's now")
+        #expect(!Processes.end(RunningProcess(pid: process.pid, path: "/bin/other", memory: 0), force: true))
+        #expect(child.isRunning, "nor is another's process ended")
         var stop: (() -> Void)?
         await withCheckedContinuation { ended in
             // Kept until the end, as Keep Awake does: the wait lasts as long as what calls it off is held.
@@ -128,6 +130,7 @@ struct ProcessesTests {
         stop?()
         child.waitUntilExit()
         #expect(Processes.whenEnded(process) { /* not called */ } == nil)
+        #expect(!Processes.end(process, force: true))
     }
 
     @Test func lsofFindsThisProcessListeningOnAPortOfItsOwn() async throws {

@@ -80,9 +80,9 @@ final class AwakeMenuBarItem: NSObject, NSMenuDelegate {
 
     @objc private func flipDisplay() {
         let maySleep = !awake.displayMaySleep
-        settings.awakeLetsDisplaySleep = maySleep
-        // Asked again here too: after a refusal the setting may already say so.
+        // Asked here too: after a refusal the setting may already say so.
         awake.letsDisplaySleep = maySleep
+        settings.awakeLetsDisplaySleep = maySleep
     }
 
     @objc private func stop() {
