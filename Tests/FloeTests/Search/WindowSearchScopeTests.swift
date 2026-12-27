@@ -102,6 +102,9 @@ import Testing
         #expect(windows.actions(for: row)?.compactMap { $0?.title } == ["Minimize Window", "Close Window"])
         #expect(windows.open(row, flags: []))
         #expect(left.all == ["leave"])
+        windows.askForAccess = { left.note("ask") }
+        #expect(windows.open(.window(.access), flags: []))
+        #expect(left.all == ["leave", "ask"], "the launcher stays while the permission is asked for")
 
         #expect(windows.returnTitle(for: .emojiSearch) == nil)
         #expect(windows.actions(for: .window(.access)) == nil)

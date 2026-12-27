@@ -252,6 +252,10 @@ class Permission: Identifiable {
         let hint = granted ? nil : readPendingHint?()
         if hint != pendingHint {
             pendingHint = hint
+            // A grant limited to chosen apps is no full grant, but the searches can read those apps now.
+            if hint != nil {
+                onChange?()
+            }
         }
     }
 

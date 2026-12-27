@@ -246,9 +246,27 @@ struct PermissionRequestTests {
         #expect(permission.rowSubtitle == "One detail")
         hint = "Widen the grant"
         stub.granted = true
+        var changes = 0
+        permission.onChange = { changes += 1 }
         permission.handlePollTick()
+        #expect(changes == 1, "told once of the full grant")
         #expect(permission.pendingHint == nil, "a grant clears the hint")
         #expect(permission.rowSubtitle == "One detail")
+    }
+
+    @Test func aLimitedGrantIsToldOnceAsTheSearchesCanReadSomeApps() {
+        var hint: String?
+        let permission = stub.makePermission(pendingHint: { hint })
+        defer { permission.stopCheck() }
+        var changes = 0
+        permission.onChange = { changes += 1 }
+        permission.handlePollTick()
+        #expect(changes == 0)
+        hint = "Widen the grant"
+        permission.handlePollTick()
+        permission.handlePollTick()
+        #expect(changes == 1)
+        #expect(!permission.hasPermission)
     }
 
     @Test func aGrantClearsAnEarlierDecline() {

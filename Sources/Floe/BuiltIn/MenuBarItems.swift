@@ -37,13 +37,6 @@ nonisolated enum MenuBarExtras {
         AXIsProcessTrusted()
     }
 
-    /// The value of `kAXTrustedCheckOptionPrompt`, which Swift imports as a mutable global.
-    private static let trustedCheckOptionPrompt = "AXTrustedCheckOptionPrompt"
-
-    static func requestAccess() {
-        AXIsProcessTrustedWithOptions([trustedCheckOptionPrompt: true] as CFDictionary)
-    }
-
     /// Asks every running app for its extras menu bar, all at once: each answer is a round trip to that app,
     /// and most apps have none. Still off the main thread, since the slowest app sets the pace.
     static func scan() -> [MenuBarExtra] {
