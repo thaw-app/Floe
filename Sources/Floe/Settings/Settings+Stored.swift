@@ -84,6 +84,7 @@ extension AppSettings {
         var shell: ShellSettings?
         var fetchesExchangeRates: Bool?
         var focusShortcut: String?
+        var awakeLetsDisplaySleep: Bool?
         var definitionKeyword: String?
         var pathSort: PathSort?
         var screenshotFolders: [String]?
@@ -141,6 +142,13 @@ extension AppSettings {
         searchFieldBeamFrameRate = stored.searchFieldBeamFrameRate ?? 60
         separatesSearchField = stored.separatesSearchField ?? false
         launcherScreen = stored.launcherScreen ?? ""
+    }
+
+    /// The options a few built-in commands take.
+    func applyCommandOptions(_ stored: Stored) {
+        focusShortcut = stored.focusShortcut ?? ""
+        definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
+        awakeLetsDisplaySleep = stored.awakeLetsDisplaySleep ?? false
     }
 
     func makeStored() -> Stored {
@@ -229,6 +237,7 @@ extension AppSettings {
         stored.shell = shell
         stored.fetchesExchangeRates = fetchesExchangeRates
         stored.focusShortcut = focusShortcut
+        stored.awakeLetsDisplaySleep = awakeLetsDisplaySleep
         stored.definitionKeyword = definitionKeyword
         stored.pathSort = pathSort
         stored.screenshotFolders = screenshotFolders

@@ -18,6 +18,7 @@ enum RootSearch {
         ReminderSearchProvider(),
         EventSearchProvider(),
         TimerSearchProvider(),
+        AwakeStatusProvider(),
         OutgoingDraftSearchProvider(),
         FocusSearchProvider(),
         CalendarSearchProvider(),

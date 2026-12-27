@@ -153,6 +153,8 @@ final class AppSettings: ObservableObject {
     @Published var fetchesExchangeRates = false
     /// The name of the Shortcut that sets a Focus, which Toggle Focus and `focus 1 hour` run. Empty until the user names one.
     @Published var focusShortcut = ""
+    /// Whether the display may go dark while Keep Awake keeps the Mac awake.
+    @Published var awakeLetsDisplaySleep = false
     /// What the user calls `define`, as typed.
     @Published var definitionKeyword = WordDefinition.keyword
     /// The order the folder of a typed path is listed in.
@@ -293,8 +295,7 @@ final class AppSettings: ObservableObject {
         shellEnvironmentExtensions = stored.shellEnvironmentExtensions ?? []
         shell = stored.shell ?? ShellSettings()
         fetchesExchangeRates = stored.fetchesExchangeRates ?? false
-        focusShortcut = stored.focusShortcut ?? ""
-        definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
+        applyCommandOptions(stored)
         pathSort = stored.pathSort ?? .used
         screenshotFolders = stored.screenshotFolders ?? []
         readsScreenshotText = stored.readsScreenshotText ?? true

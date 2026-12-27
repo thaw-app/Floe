@@ -751,6 +751,9 @@
     "Add" : {
       "comment" : "The confirm button of the folder picker for application search folders."
     },
+    "Add %@" : {
+      "comment" : "A menu item that keeps the Mac awake for longer. The placeholder is a length of time, such as 30 min."
+    },
     "Add %@ to the menu bar?" : {
       "comment" : "The title of a question asked after installing an extension. The placeholder is the extension's name."
     },
@@ -2743,6 +2746,9 @@
     "Keep Awake for %@" : {
       "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is how long, such as 2 hr."
     },
+    "Keep Awake then stops only the Mac from sleeping, and the display goes dark as usual." : {
+
+    },
     "Keep Awake until %@" : {
       "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is a time, such as 6:30 PM."
     },
@@ -2885,6 +2891,12 @@
     },
     "Length" : {
       "comment" : "A kind of unit, named in a calculator error."
+    },
+    "Let the Display Sleep" : {
+      "comment" : "A menu item with a checkmark: the screen may go dark while the Mac is kept awake."
+    },
+    "Let the display sleep while your Mac is kept awake" : {
+
     },
     "Let “%@” use your %@ sign-in?" : {
       "comment" : "The first placeholder is an extension's name, the second a service such as GitHub.",
@@ -3289,6 +3301,9 @@
     },
     "No enabled extension has a menu bar command." : {
 
+    },
+    "No end set" : {
+      "comment" : "Beside Stop Keeping Awake, when the Mac is kept awake until the user turns it off."
     },
     "No extensions installed from the store yet." : {
 
@@ -4864,6 +4879,9 @@
     "Status" : {
 
     },
+    "Stop Keeping Awake" : {
+      "comment" : "A row and a menu item: let the Mac sleep again."
+    },
     "Stop Saving Copies from %@" : {
       "comment" : "An action on a copy in the clipboard history. The placeholder is the name of the app it was copied in, such as Safari."
     },
@@ -5234,6 +5252,9 @@
     },
     "The repository could not be reached, so this is the last copy fetched." : {
 
+    },
+    "The same as awake. Type caffeinate off to end it" : {
+      "comment" : "The words awake and caffeinate off are typed as they are and stay in English."
     },
     "The same time as here" : {
 
@@ -5622,6 +5643,9 @@
     },
     "Unsupported @raycast.schemaVersion %@. Floe reads version 1." : {
       "comment" : "The word that starts with @raycast is typed into a script as it is, and the placeholder is the version the script names."
+    },
+    "Until %@ ends" : {
+      "comment" : "Beside Stop Keeping Awake. The placeholder is a running program's name."
     },
     "Untitled" : {
       "comment" : "The title of a calendar event that has none."
@@ -6157,6 +6181,9 @@
     },
     "import, raycast, rayconfig, export, backup, migrate" : {
       "comment" : "Words that find Import from Raycast in the settings search, separated by commas."
+    },
+    "keep awake, caffeinate, prevent sleep, screen off, display sleep" : {
+      "comment" : "Words that find the Let the display sleep setting in the settings search, separated by commas."
     },
     "keyboard shortcuts, input sources, dictation, text replacements" : {
       "comment" : "Words that find the Keyboard pane of System Settings, separated by commas."

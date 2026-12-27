@@ -63,7 +63,7 @@ struct SystemRowsTests {
 
     @Test func keepAwakeIsFlippedOrGivenAnEndAndSaysSo() {
         rows.awake.environment = KeepAwakeEnvironment(
-            hold: { [asked] in
+            hold: { [asked] _ in
                 asked.note("hold")
                 return { asked.note("let go") }
             },
@@ -72,12 +72,17 @@ struct SystemRowsTests {
                 return { asked.note("wait off") }
             }
         )
-        let item = RootItem.awake(.after(7200))
+        let item = RootItem.awake(.start(.after(7200)))
         #expect(rows.returnTitle(for: item) == "Keep Awake")
         #expect(rows.open(item, flags: []))
         #expect(asked.all.dropLast() == ["leave", "wait 7200", "hold"])
         #expect(asked.all.last?.hasPrefix("hud: Keeping your Mac awake until ") == true)
         #expect(rows.open(.system(.toggleKeepAwake), flags: []))
+        #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
+        #expect(rows.open(item, flags: []))
+        let stop = RootItem.awake(.stop(.never))
+        #expect(rows.returnTitle(for: stop) == "Stop Keeping Awake")
+        #expect(rows.open(stop, flags: []))
         #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
     }
 

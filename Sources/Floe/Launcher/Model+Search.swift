@@ -75,6 +75,7 @@ extension LauncherModel {
         context.checkpoints = features.checkpoints.checkpoints
         context.reminderLists = context.trimmed.lowercased().hasPrefix(ReminderDraft.keyword + " ") ? features.reminders.environment.lists() : []
         context.timers = features.timers.running.all
+        context.awakeEnd = features.system.awake.end
         context.focusShortcut = settings.focusShortcut
         context.aliases = settings.aliases
         context.notesApp = settings.notesApp

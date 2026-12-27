@@ -96,7 +96,8 @@ extension SystemRows: RowOwner {
     func returnTitle(for item: RootItem) -> String? {
         switch item {
         case .sshHost: String(localized: "Connect", bundle: .floe, comment: "A verb on a button: open an SSH connection to the host.")
-        case .awake: AwakeEnd.action
+        case .awake(.start): AwakeEnd.action
+        case .awake(.stop): AwakeRow.stopTitle
         default: nil
         }
     }
@@ -105,9 +106,12 @@ extension SystemRows: RowOwner {
         switch item {
         case let .system(command):
             run(command)
-        case let .awake(end):
+        case let .awake(.start(end)):
             host.leave()
             host.showHUD(awake.start(until: end))
+        case .awake(.stop):
+            host.leave()
+            host.showHUD(awake.turnOff())
         case let .settingsPane(pane):
             host.leave()
             if let url = pane.url {

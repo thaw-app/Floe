@@ -5,8 +5,8 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import AppKit
 @testable import Floe
-import Foundation
 import Testing
 
 @MainActor
@@ -65,14 +65,14 @@ struct KeepAwakeTests {
         #expect(titles("until nothing").isEmpty)
         #expect(titles("nothing").isEmpty)
 
-        let row = RootItem.awake(.process(build))
+        let row = RootItem.awake(.start(.process(build)))
         #expect(row.id == "awake:400")
         #expect(row.rowLabel == Processes.label(for: build))
         #expect(row.isScopeResult)
         #expect(row.settingsKey == nil)
         #expect(!LauncherModel.keepsItsPlace(row))
-        #expect(RootItem.awake(.after(60)).id == "awake")
-        #expect(RootItem.awake(.after(60)).rowLabel == "System")
+        #expect(RootItem.awake(.start(.after(60))).id == "awake")
+        #expect(RootItem.awake(.start(.after(60))).rowLabel == "System")
     }
 
     @Test func theEndIsSaidWithItsDayWhenItIsNotToday() {
@@ -92,6 +92,7 @@ struct KeepAwakeTests {
     /// A Mac that only counts what holds it awake, and waits that end when the test says so.
     private final class FakeMac {
         var holds = 0
+        var displayHolds = 0
         var refuses = false
         var isGone = false
         var waited: [TimeInterval] = []
@@ -101,10 +102,14 @@ struct KeepAwakeTests {
         func environment(now: Date) -> KeepAwakeEnvironment {
             KeepAwakeEnvironment(
                 now: { now },
-                hold: {
+                hold: { keepsDisplayOn in
                     guard !self.refuses else { return nil }
                     self.holds += 1
-                    return { self.holds -= 1 }
+                    self.displayHolds += keepsDisplayOn ? 1 : 0
+                    return {
+                        self.holds -= 1
+                        self.displayHolds -= keepsDisplayOn ? 1 : 0
+                    }
                 },
                 wait: { seconds, end in
                     self.waited.append(seconds)
@@ -180,5 +185,144 @@ struct KeepAwakeTests {
         #expect(refused.flip() == "Couldn't keep your Mac awake")
         #expect(refused.start(until: .after(60)) == "Couldn't keep your Mac awake")
         #expect(!refused.isOn && refusing.calledOff == 1)
+    }
+
+    // MARK: While it is on
+
+    @Test func itKnowsWhenItEndsAndSaysWhenThatChanges() {
+        let mac = FakeMac()
+        let awake = keepAwake(on: mac)
+        var changes = 0
+        awake.onChange = { changes += 1 }
+        _ = awake.flip()
+        #expect(awake.end == .never)
+        _ = awake.start(until: .after(7200))
+        #expect(awake.end == .at(hours(2)), "the moment, so the time left can be told later")
+        awake.extend(by: 3600)
+        #expect(awake.end == .at(hours(3)) && mac.waited == [7200, 10800] && mac.holds == 1)
+        mac.ends.last?()
+        #expect(awake.end == nil && changes == 4)
+        awake.extend(by: 3600)
+        _ = awake.turnOff()
+        #expect(!awake.isOn && changes == 4, "off, there is nothing to give more time or to end")
+
+        _ = awake.start(until: .process(build))
+        awake.extend(by: 3600)
+        #expect(awake.end == .process(build), "a process has no time to move")
+    }
+
+    @Test func theDisplayMaySleepAndAChangeReachesTheHoldItHas() {
+        let mac = FakeMac()
+        let awake = keepAwake(on: mac)
+        awake.letsDisplaySleep = true
+        #expect(mac.holds == 0, "off, it holds nothing")
+        _ = awake.flip()
+        #expect(mac.holds == 1 && mac.displayHolds == 0)
+        awake.letsDisplaySleep = false
+        #expect(mac.holds == 1 && mac.displayHolds == 1)
+        mac.refuses = true
+        awake.letsDisplaySleep = true
+        #expect(awake.isOn && mac.holds == 1, "refused, the hold it had stays")
+        _ = awake.turnOff()
+        #expect(mac.holds == 0 && mac.displayHolds == 0)
+    }
+
+    private func awakeRow(_ item: RootItem) -> AwakeRow? {
+        guard case let .awake(row) = item else { return nil }
+        return row
+    }
+
+    @Test func onAndOffAreTypedAndCaffeinateMeansAwake() throws {
+        let scopes = RootSearch.standardScopes { [] }
+        let rows: (String, AwakeEnd?) -> [AwakeRow]? = { query, end in
+            var context = SearchContext(query: query)
+            context.awakeEnd = end
+            return RootSearch.scope(in: context, scopes: scopes).map { $0.scope.results(for: $0.text, context: context).compactMap(awakeRow) }
+        }
+        for word in ["awake", "caffeinate"] {
+            #expect(rows("\(word) 2h", nil) == [.start(.after(7200))])
+            #expect(rows("\(word) on", nil) == [.start(.never)])
+            #expect(rows("\(word) off", .never) == [.stop(.never)])
+            #expect(rows("\(word) off", nil) == nil, "it is off already")
+            #expect(rows(word, .never) == nil, "the word alone still finds commands and apps by that name")
+        }
+    }
+
+    @Test(arguments: [("awa", true), ("Caffeinate", true), ("keep aw", true), ("toggle keep", true), ("aw", false), ("awakening", false), ("safari", false)])
+    func whileItIsOnItsNameLeadsWithTheRowThatEndsIt(query: String, leads: Bool) {
+        var context = SearchContext(query: query)
+        #expect(AwakeStatusProvider().contribution(for: context).pinned.isEmpty, "off, there is nothing to end")
+        context.awakeEnd = .never
+        #expect(AwakeStatusProvider().contribution(for: context).pinned.compactMap { awakeRow($0.item) } == (leads ? [.stop(.never)] : []))
+    }
+
+    @Test func theRowThatEndsItSaysHowLongIsLeft() {
+        #expect(AwakeEnd.at(hours(1.5)).left(now: now, locale: Self.english) == "1:30:00 left")
+        #expect(AwakeEnd.after(90).left(now: now, locale: Self.english) == "1:30 left")
+        #expect(AwakeEnd.process(build).left(now: now) == "Until xcodebuild ends")
+        let row = RootItem.awake(.stop(.never))
+        #expect(row.id == "awake-stop")
+        #expect(row.title == "Stop Keeping Awake")
+        #expect(row.rowLabel == "No end set")
+        #expect(RootItem.awake(.start(.never)).title == "Keep Awake")
+    }
+
+    // MARK: The cup in the menu bar
+
+    private final class FakeItem: MenuBarStatusItem {
+        let button = FakeStatusButton()
+        var menu: NSMenu?
+        var statusButton: (any MenuBarStatusButton)? {
+            button
+        }
+    }
+
+    /// The menu as it opens, a separator as a dash.
+    private func opened(_ item: FakeItem?) -> [NSMenuItem] {
+        guard let menu = item?.menu else { return [] }
+        menu.delegate?.menuNeedsUpdate?(menu)
+        return menu.items
+    }
+
+    private func choose(_ title: String, in item: FakeItem?) throws {
+        let choice = try #require(opened(item).first { $0.title == title })
+        let target = try #require(choice.target as? NSObject)
+        target.perform(choice.action, with: choice)
+    }
+
+    @Test func theCupIsThereWhileItIsOnAndItsMenuEndsIt() throws {
+        let scratch = try #require(UserDefaults(suiteName: "KeepAwakeTests-\(UUID().uuidString)"))
+        let settings = AppSettings(defaults: scratch, savesAfterEdits: false)
+        let awake = keepAwake(on: FakeMac())
+        var shown: [FakeItem] = []
+        let host = MenuBarHost(
+            addItem: {
+                shown.append(FakeItem())
+                return shown[shown.count - 1]
+            },
+            removeItem: { gone in shown.removeAll { $0 === gone } }
+        )
+        let cup = AwakeMenuBarItem(awake: awake, settings: settings, host: host)
+        #expect(shown.isEmpty)
+
+        _ = awake.flip()
+        #expect(shown.count == 1 && shown[0].button.image != nil)
+        #expect(opened(shown.first).map(\.title) == ["Keeping your Mac awake", "", "Let the Display Sleep", "", "Stop Keeping Awake"])
+
+        _ = awake.start(until: .after(7200))
+        #expect(shown.count == 1, "another end keeps the cup it has")
+        #expect(opened(shown.first).map(\.title).contains("\(TimeLength.clock(7200)) left"))
+        try choose("Add \(TimeLength.text(1800))", in: shown.first)
+        #expect(awake.end == .at(hours(2.5)))
+
+        try choose("Let the Display Sleep", in: shown.first)
+        #expect(settings.awakeLetsDisplaySleep)
+        #expect(opened(shown.first).first { $0.title == "Let the Display Sleep" }?.state == .on)
+
+        try choose("Stop Keeping Awake", in: shown.first)
+        #expect(!awake.isOn && shown.isEmpty)
+        withExtendedLifetime(cup) {
+            // Held to here, as the app does.
+        }
     }
 }

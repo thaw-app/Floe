@@ -575,8 +575,8 @@ struct SearchScopeTests {
     }
 
     @Test func theStandardScopesAreFilesClipboardMenuSSHProcessesPortsShortcutsTimersContactsWindowsMenusBookmarksHomebrewSoundTranslationPlacesRecentFilesAndKeywords() {
-        #expect(RootSearch.standardScopes { [] }.map(\.keyword) == ["files", "clipboard", "menu", "ssh", "kill", "port", "port", "using", "awake", "receipts", "calc", "shortcuts", "timers", "contact", "windows", "menus", "bookmarks", "brew", "output", "input", "translate", "maps", "recent", "keywords", "?"])
-        #expect(RootSearch.standardScopes { [] }.map(\.title) == ["Files", "Clipboard History", "Menu Bar Items", "SSH Hosts", "Running Processes", "Listening on the Port", "Listening Ports", "Using It Now", "Keep Awake", "Receipts", "Calculator History", "Shortcuts", "Timers", "Contacts", "Open Windows", "Menu Items", "Bookmarks", "Homebrew", "Sound Output", "Sound Input", "Translation", "Places", "Recently Used Files", "Keywords", "Keywords"])
+        #expect(RootSearch.standardScopes { [] }.map(\.keyword) == ["files", "clipboard", "menu", "ssh", "kill", "port", "port", "using", "awake", "caffeinate", "receipts", "calc", "shortcuts", "timers", "contact", "windows", "menus", "bookmarks", "brew", "output", "input", "translate", "maps", "recent", "keywords", "?"])
+        #expect(RootSearch.standardScopes { [] }.map(\.title) == ["Files", "Clipboard History", "Menu Bar Items", "SSH Hosts", "Running Processes", "Listening on the Port", "Listening Ports", "Using It Now", "Keep Awake", "Keep Awake", "Receipts", "Calculator History", "Shortcuts", "Timers", "Contacts", "Open Windows", "Menu Items", "Bookmarks", "Homebrew", "Sound Output", "Sound Input", "Translation", "Places", "Recently Used Files", "Keywords", "Keywords"])
     }
 
     // MARK: The new rows

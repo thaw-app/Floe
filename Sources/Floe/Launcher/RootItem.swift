@@ -104,8 +104,8 @@ enum RootItem: Identifiable {
     case eventDraft(EventDraft)
     /// The row that starts a timer from what was typed after `timer`, or a timer that is counting down.
     case timer(TimerRow)
-    /// The row that keeps the Mac awake until the end typed after `awake`.
-    case awake(AwakeEnd)
+    /// The row that keeps the Mac awake until the end typed after `awake`, or lets it sleep again.
+    case awake(AwakeRow)
     /// A person from Contacts, found by `contact` and a name, or the row that stands in for them until Floe may read them.
     case contact(ContactRow)
     /// The row that opens a mail or message draft from what was typed after `mail` or `message`.
@@ -189,7 +189,7 @@ enum RootItem: Identifiable {
         case .reminderDraft: "reminder-draft"
         case .eventDraft: "event-draft"
         case let .timer(row): row.id
-        case let .awake(end): end.id
+        case let .awake(row): row.id
         case let .contact(row): row.id
         case let .outgoing(draft): "\(draft.kind.rawValue)-draft"
         case let .focus(request, _): request == .toggle ? "focus-toggle" : "focus-request"
@@ -262,7 +262,7 @@ enum RootItem: Identifiable {
         case let .reminderDraft(draft): String(localized: "Remind: \(draft.title)", bundle: .floe, comment: "The title of the row that adds a reminder. The placeholder is what the reminder is about, such as call mom.")
         case let .eventDraft(draft): String(localized: "Event: \(draft.title)", bundle: .floe, comment: "The title of the row that adds a calendar event. The placeholder is what the event is called, such as lunch with Ana.")
         case let .timer(row): row.title
-        case let .awake(end): end.title()
+        case let .awake(row): row.title
         case let .contact(row): row.title
         case let .outgoing(draft): draft.title
         case let .focus(request, _): request.title

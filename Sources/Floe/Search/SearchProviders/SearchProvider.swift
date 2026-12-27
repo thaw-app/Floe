@@ -36,6 +36,8 @@ struct SearchContext {
     var reminderLists: [String] = []
     /// The timers that are counting down, for `timers` to list.
     var timers: [RunningTimer] = []
+    /// When Keep Awake turns itself off. Nil while it is off.
+    var awakeEnd: AwakeEnd?
     /// The name of the Shortcut that sets a Focus. Empty until the user names one in Settings.
     var focusShortcut = ""
     var aliases: [String: String] = [:]

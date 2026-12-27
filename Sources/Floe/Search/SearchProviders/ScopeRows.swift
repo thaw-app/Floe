@@ -37,7 +37,7 @@ extension RootItem {
         case let .reminderDraft(draft): draft.label()
         case let .eventDraft(draft): draft.label()
         case let .timer(row): row.label ?? kind
-        case let .awake(.process(process)): Processes.label(for: process)
+        case let .awake(row): row.label ?? kind
         case let .contact(.person(person)): person.detail ?? kind
         case let .outgoing(draft): draft.label ?? kind
         case let .focus(_, shortcut): FocusRequest.label(shortcut: shortcut)

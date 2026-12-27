@@ -28,7 +28,8 @@ these four.
 - **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
 - **`port` on its own lists every port your apps and servers listen on**, with the folder each one runs in.
 - **Toggle Microphone Mute** turns the microphone in use off and back on, from the search or with a hotkey.
-- **Keep Awake can end by itself**: type `awake 2h`, `awake until 18:30`, or `awake until` and the name of a running process.
+- **Keep Awake can end by itself**: type `awake 2h`, `awake until 18:30`, or `awake until` and the name of a running process. `caffeinate` works in place of `awake`, and `awake off` ends it.
+- **A cup in the menu bar shows while your Mac is kept awake**, with the time left. Its menu adds time, stops it, or lets the display sleep.
 - **Show What's Using It** in the Actions menu of a file or a folder lists the apps that have it open, and `using` with a path does too, so you can quit the one in the way.
 - **Eject All Disks names the apps that keep a disk busy** when it can't eject one.
 - **Change more text from the search**, typed or copied: `camelcase`, `slug`, `sortlines`, `cleanpdf`, `formatjson`, `unixtime` and others that `keywords` lists.

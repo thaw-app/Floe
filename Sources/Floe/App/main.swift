@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarCommands: MenuBarCommands?
     private var backgroundScheduler: BackgroundScheduler?
     private let outputSwitch = OutputSwitch()
+    private var awakeItem: AwakeMenuBarItem?
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -70,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
         followCommands()
         followSoundOutput()
+        followKeepAwake()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -114,6 +116,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func followSoundOutput() {
         outputSwitch.start()
         model.features.system.switchOutput = { [outputSwitch] in outputSwitch.flip() }
+    }
+
+    /// Shows the cup in the menu bar while the Mac is kept awake, and lets the display sleep if the setting says so.
+    private func followKeepAwake() {
+        let awake = model.features.system.awake
+        awakeItem = AwakeMenuBarItem(awake: awake, settings: settings)
+        settings.$awakeLetsDisplaySleep.removeDuplicates()
+            .sink { awake.letsDisplaySleep = $0 }
+            .store(in: &cancellables)
     }
 
     /// The launcher hotkey plus one per command that has a hotkey assigned.

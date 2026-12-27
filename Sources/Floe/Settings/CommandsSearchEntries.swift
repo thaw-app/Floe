@@ -92,6 +92,18 @@ extension SearchIndex {
             ).searchTerms
         ),
         .commands(
+            "awakeLetsDisplaySleep",
+            tab: .builtIn,
+            String(localized: "Let the display sleep while your Mac is kept awake", bundle: .floe),
+            description: String(localized: "Keep Awake then stops only the Mac from sleeping, and the display goes dark as usual.", bundle: .floe),
+            section: String(localized: "Built-in Commands", bundle: .floe),
+            keywords: String(
+                localized: "keep awake, caffeinate, prevent sleep, screen off, display sleep",
+                bundle: .floe,
+                comment: "Words that find the Let the display sleep setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .commands(
             "focusShortcut",
             tab: .builtIn,
             String(localized: "Shortcut for Focus", bundle: .floe),

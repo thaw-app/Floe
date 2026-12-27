@@ -10,11 +10,15 @@ import IOKit.pwr_mgt
 
 /// When Keep Awake turns itself off, as typed after `awake`.
 nonisolated enum AwakeEnd: Hashable, Sendable {
+    /// Until it is turned off.
+    case never
     case after(TimeInterval)
     case at(Date)
     case process(RunningProcess)
 
     static let keyword = "awake"
+    /// The tool that does the same in a terminal, for those who know it by that name.
+    static let toolKeyword = "caffeinate"
 
     /// What Return does on the row, and the section its rows stand under.
     static var action: String {
@@ -47,13 +51,14 @@ nonisolated enum AwakeEnd: Hashable, Sendable {
 
     var id: String {
         switch self {
-        case .after, .at: "awake"
+        case .never, .after, .at: "awake"
         case let .process(process): "awake:\(process.pid)"
         }
     }
 
     func title(now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         switch self {
+        case .never: Self.action
         case let .after(seconds): String(localized: "Keep Awake for \(TimeLength.text(seconds, locale: locale))", bundle: .floe, comment: "The title of a row that stops the Mac from sleeping. The placeholder is how long, such as 2 hr.")
         case let .at(date): String(localized: "Keep Awake until \(Self.clock(date, now: now, locale: locale, timeZone: timeZone))", bundle: .floe, comment: "The title of a row that stops the Mac from sleeping. The placeholder is a time, such as 6:30 PM.")
         case let .process(process): String(localized: "Keep Awake until \(process.name) ends", bundle: .floe, comment: "The title of a row that stops the Mac from sleeping. The placeholder is a running program's name.")
@@ -64,11 +69,27 @@ nonisolated enum AwakeEnd: Hashable, Sendable {
     func line(now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         let date: Date
         switch self {
+        case .never: return String(localized: "Keeping your Mac awake", bundle: .floe)
         case let .process(process): return String(localized: "Keeping your Mac awake until \(process.name) ends", bundle: .floe, comment: "The placeholder is a running program's name.")
         case let .after(seconds): date = now.addingTimeInterval(seconds)
         case let .at(moment): date = moment
         }
         return String(localized: "Keeping your Mac awake until \(Self.clock(date, now: now, locale: locale, timeZone: timeZone))", bundle: .floe, comment: "The placeholder is a time, such as 6:30 PM.")
+    }
+
+    /// Beside the row that turns it off: the time left, the program it waits for, or that there is no end.
+    func left(now: Date = Date(), locale: Locale = .current) -> String {
+        switch self {
+        case .never: return String(localized: "No end set", bundle: .floe, comment: "Beside Stop Keeping Awake, when the Mac is kept awake until the user turns it off.")
+        case let .process(process): return String(localized: "Until \(process.name) ends", bundle: .floe, comment: "Beside Stop Keeping Awake. The placeholder is a running program's name.")
+        case let .after(seconds): return Self.left(seconds, locale: locale)
+        case let .at(date): return Self.left(date.timeIntervalSince(now), locale: locale)
+        }
+    }
+
+    private static func left(_ seconds: TimeInterval, locale: Locale) -> String {
+        let clock = TimeLength.clock(seconds, locale: locale)
+        return String(localized: "\(clock) left", bundle: .floe, comment: "Beside a running timer. The placeholder is the time left on its clock, such as 4:12.")
     }
 
     /// The time of day, with the weekday when it is not today's.
@@ -80,11 +101,44 @@ nonisolated enum AwakeEnd: Hashable, Sendable {
     }
 }
 
+/// A row about Keep Awake: the one that turns it on, or the one that turns it off while it is on.
+nonisolated enum AwakeRow: Hashable, Sendable {
+    case start(AwakeEnd)
+    case stop(AwakeEnd)
+
+    static var stopTitle: String {
+        String(localized: "Stop Keeping Awake", bundle: .floe, comment: "A row and a menu item: let the Mac sleep again.")
+    }
+
+    var id: String {
+        switch self {
+        case let .start(end): end.id
+        case .stop: "awake-stop"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case let .start(end): end.title()
+        case .stop: Self.stopTitle
+        }
+    }
+
+    /// Nil when there is nothing to say beside the title.
+    var label: String? {
+        switch self {
+        case let .start(.process(process)): Processes.label(for: process)
+        case .start: nil
+        case let .stop(end): end.left()
+        }
+    }
+}
+
 /// What Keep Awake reaches the Mac through. Tests replace all of it, so none keeps the Mac they run on awake.
 struct KeepAwakeEnvironment {
     var now: () -> Date = { Date() }
-    /// Holds the display awake, and answers with what lets it go. Nil when the system refused.
-    var hold: () -> (() -> Void)? = { KeepAwake.holdDisplay() }
+    /// Holds the Mac awake, and its display too if asked, and answers with what lets it go. Nil when the system refused.
+    var hold: (_ keepsDisplayOn: Bool) -> (() -> Void)? = { KeepAwake.hold(keepsDisplayOn: $0) }
     /// Calls back after that many seconds. What it answers calls the wait off.
     var wait: (TimeInterval, @escaping () -> Void) -> () -> Void = { TimerAlerts.wait($0, then: $1) }
     /// Calls back when the process ends. What it answers calls the wait off; nil when the process is gone.
@@ -95,6 +149,22 @@ struct KeepAwakeEnvironment {
 /// assertion with the process.
 final class KeepAwake {
     var environment = KeepAwakeEnvironment()
+    /// Called after it is turned on or off, or given another end.
+    var onChange: () -> Void = {
+        // Set at launch.
+    }
+
+    /// Whether the display may go dark while the Mac is kept awake. A change reaches the hold it has.
+    var letsDisplaySleep = false {
+        didSet {
+            guard oldValue != letsDisplaySleep, let old = letGo, let new = environment.hold(!letsDisplaySleep) else { return }
+            letGo = new
+            old()
+        }
+    }
+
+    /// When it turns itself off, with a length of time as the moment it ends. Nil while it is off.
+    private(set) var end: AwakeEnd?
     private var letGo: (() -> Void)?
     private var stopWaiting: (() -> Void)?
 
@@ -104,11 +174,13 @@ final class KeepAwake {
 
     /// Turns it on without an end, or off along with the end it had. Answers with the line for the HUD.
     func flip() -> String {
-        if isOn {
-            stop()
-            return String(localized: "Your Mac can sleep again", bundle: .floe)
-        }
-        return hold() ? String(localized: "Keeping your Mac awake", bundle: .floe) : Self.refusal
+        isOn ? turnOff() : start(until: .never)
+    }
+
+    /// Lets the Mac sleep, whether or not it was kept awake. Answers with the line for the HUD.
+    func turnOff() -> String {
+        stop()
+        return String(localized: "Your Mac can sleep again", bundle: .floe)
     }
 
     /// Keeps the Mac awake until then, in place of any end it had. Answers with the line for the HUD.
@@ -118,44 +190,62 @@ final class KeepAwake {
         }
         guard hold() else {
             wait()
-            return Self.refusal
+            return String(localized: "Couldn't keep your Mac awake", bundle: .floe)
         }
         stopWaiting?()
         stopWaiting = wait
-        return end.line(now: environment.now())
+        let now = environment.now()
+        if case let .after(seconds) = end {
+            self.end = .at(now.addingTimeInterval(seconds))
+        } else {
+            self.end = end
+        }
+        onChange()
+        return end.line(now: now)
+    }
+
+    /// Moves the time it ends at further away. Without such a time there is nothing to move.
+    func extend(by seconds: TimeInterval) {
+        guard case let .at(date) = end else { return }
+        _ = start(until: .at(date.addingTimeInterval(seconds)))
     }
 
     private func wait(for end: AwakeEnd) -> (() -> Void)? {
         let stop: @MainActor () -> Void = { [weak self] in self?.stop() }
         return switch end {
+        case .never: Self.waitForNothing
         case let .after(seconds): environment.wait(seconds, stop)
         case let .at(date): environment.wait(max(0, date.timeIntervalSince(environment.now())), stop)
         case let .process(process): environment.whenEnded(process, stop)
         }
     }
 
+    private static func waitForNothing() {
+        // There is no wait to call off.
+    }
+
     private func hold() -> Bool {
         if letGo == nil {
-            letGo = environment.hold()
+            letGo = environment.hold(!letsDisplaySleep)
         }
         return isOn
     }
 
     private func stop() {
+        guard isOn else { return }
         stopWaiting?()
         stopWaiting = nil
         letGo?()
         letGo = nil
+        end = nil
+        onChange()
     }
 
-    private static var refusal: String {
-        String(localized: "Couldn't keep your Mac awake", bundle: .floe)
-    }
-
-    static func holdDisplay() -> (() -> Void)? {
+    /// Keeping the display on keeps the Mac awake too.
+    static func hold(keepsDisplayOn: Bool) -> (() -> Void)? {
         var assertion: IOPMAssertionID = 0
         let status = IOPMAssertionCreateWithName(
-            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+            (keepsDisplayOn ? kIOPMAssertionTypePreventUserIdleDisplaySleep : kIOPMAssertionTypePreventUserIdleSystemSleep) as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
             "Floe: Keep Awake" as CFString,
             &assertion
@@ -165,25 +255,51 @@ final class KeepAwake {
     }
 }
 
-/// `awake 2h`, `awake until 18:30`, or `awake until` and part of a running process's name.
+/// `awake 2h`, `awake until 18:30`, `awake until` and part of a running process's name, `awake on`, and `awake off`
+/// while it is on. `caffeinate` in place of `awake` does the same.
 struct AwakeSearchScope: SearchScope {
-    let keyword = AwakeEnd.keyword
+    var keyword = AwakeEnd.keyword
     let title = AwakeEnd.action
     let emptyTitle = String(localized: "No running process matches", bundle: .floe)
     var running: () -> [RunningProcess] = { Processes.running() }
     var now: () -> Date = { Date() }
 
-    /// Text that names no end stays an ordinary search, which finds Toggle Keep Awake.
+    /// Any other text stays an ordinary search, which finds Toggle Keep Awake.
     func text(in context: SearchContext) -> String? {
-        guard let text = context.text(after: keyword), AwakeEnd.time(in: text) != nil || AwakeEnd.processName(in: text) != nil else { return nil }
-        return text
+        guard let text = context.text(after: keyword) else { return nil }
+        let isKnown = switch text.lowercased() {
+        case "on": true
+        case "off": context.awakeEnd != nil
+        default: AwakeEnd.time(in: text) != nil || AwakeEnd.processName(in: text) != nil
+        }
+        return isKnown ? text : nil
     }
 
-    func results(for text: String, context _: SearchContext) -> [RootItem] {
+    func results(for text: String, context: SearchContext) -> [RootItem] {
+        switch text.lowercased() {
+        case "on": return [.awake(.start(.never))]
+        case "off": return context.awakeEnd.map { [.awake(.stop($0))] } ?? []
+        default: break
+        }
         if let end = AwakeEnd.time(in: text, now: now()) {
-            return [.awake(end)]
+            return [.awake(.start(end))]
         }
         guard let name = AwakeEnd.processName(in: text) else { return [] }
-        return Processes.matching(name, in: running()).map { .awake(.process($0)) }
+        return Processes.matching(name, in: running()).map { .awake(.start(.process($0))) }
+    }
+}
+
+/// While the Mac is kept awake, the start of `awake`, `caffeinate` or the command's name leads the results with the
+/// row that says how long is left and turns it off.
+struct AwakeStatusProvider: SearchProvider {
+    /// Fewer letters than this begin too many other things.
+    private static let shortest = 3
+
+    func contribution(for context: SearchContext) -> SearchContribution {
+        let typed = context.trimmed.lowercased()
+        guard let end = context.awakeEnd, typed.count >= Self.shortest else { return SearchContribution() }
+        let names = [AwakeEnd.keyword, AwakeEnd.toolKeyword, AwakeEnd.action, SystemCommand.toggleKeepAwake.title, AwakeRow.stopTitle]
+        guard names.contains(where: { $0.lowercased().hasPrefix(typed) }) else { return SearchContribution() }
+        return SearchContribution(pinned: [RootResult(item: .awake(.stop(end)), section: nil)])
     }
 }
