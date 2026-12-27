@@ -20,6 +20,10 @@ inputs:
     description: Team ID the Bun signature must carry (empty = any Developer ID)
     required: false
     default: ""
+  archs:
+    description: The architectures Bun must have, no more and no fewer
+    required: false
+    default: "arm64 x86_64"
   selftest:
     description: Also run the app's selftest against the checkout's extensions using the embedded Bun
     required: false
@@ -33,6 +37,7 @@ runs:
       env:
         APP_PATH: ${{ inputs.app-path }}
         EXPECTED_TEAM_ID: ${{ inputs.team-id }}
+        ARCHS: ${{ inputs.archs }}
       run: |
         set -euo pipefail
         bun="$APP_PATH/Contents/Resources/runtime/bin/bun"
@@ -51,14 +56,17 @@ runs:
           fi
         }
 
-        # Floe runs on Apple silicon and Intel, and so must the Bun its extensions run on.
+        # Extensions run on Bun, so it must cover the same Macs as the app.
+        sorted() { tr ' ' '\n' <<<"$1" | sort | xargs; }
         archs="$(lipo -archs "$bun")"
         echo "Architectures: $archs"
-        check '(^| )arm64( |$)' "$archs" "has no Apple silicon (arm64) code."
-        check '(^| )x86_64( |$)' "$archs" "has no Intel (x86_64) code, so extensions would not run on an Intel Mac."
+        if [[ "$(sorted "$archs")" != "$(sorted "$ARCHS")" ]]; then
+          echo "::error::Embedded Bun: has code for ${archs}, expected ${ARCHS}."
+          exit 1
+        fi
 
         # codesign shows the runner's own half unless asked for another, so each half is checked by name.
-        for arch in arm64 x86_64; do
+        for arch in $ARCHS; do
           info="$(codesign -dvvv --arch "$arch" "$bun" 2>&1)"
           echo "$arch:"
           echo "$info" | grep -E '^(Identifier|Format|CodeDirectory|Authority|Timestamp|TeamIdentifier)='

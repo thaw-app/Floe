@@ -36,6 +36,10 @@ these four.
 - **Copy Text Under Pointer** copies the text of the button, label or error message under the pointer, even where it can't be selected, from the search or with a hotkey.
 - **A bookmark opens in the browser profile it is saved in** when Chrome, Brave, Edge, Vivaldi, Helium or Chromium has more than one, and its row shows the profile's name.
 
+### Changed
+
+- **Updates are about half the size on a Mac with Apple silicon**, starting with the one after this version.
+
 ### Fixed
 
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
