@@ -26,6 +26,15 @@ import Testing
         #expect(OpenFiles.isPath("/Volumes/Cafe\u{301}/a", in: "/Volumes/Café"), "however the accent is written")
     }
 
+    @Test func aLinkOnADiskIsFollowedButTheDiskItselfIsNotLookedAt() throws {
+        #expect(OpenFiles.resolved("/tmp") == "/private/tmp")
+        let names = try FileManager.default.contentsOfDirectory(atPath: "/Volumes")
+        // The startup disk is there as a link to the root.
+        let startup = try #require(names.map { "/Volumes/" + $0 }.first { (try? FileManager.default.destinationOfSymbolicLink(atPath: $0)) == "/" })
+        #expect(OpenFiles.resolved(startup) == startup)
+        #expect(OpenFiles.resolved(startup + "/tmp") == "/private/tmp")
+    }
+
     @Test func aProcessIsAskedNoMoreOnceItIsKnownToBeOne() {
         var visited: [String] = []
         let open: [Int32: [String]] = [1: ["/a/x", "/a/y"], 2: ["/b"], 3: ["/b", "/a"]]

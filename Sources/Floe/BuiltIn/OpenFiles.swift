@@ -76,9 +76,11 @@ nonisolated enum OpenFiles {
     /// early for a search that moved on.
     @concurrent
     static func users(of paths: [String], among pids: [Int32]? = nil) async -> Answer {
+        // On the disk's own threads: a network disk that stopped answering would hold up one that every task shares.
+        let resolved = await Task.detached(executorPreference: DiskReads.shared) { paths.map(resolved) }.value
         let deadline = ContinuousClock.now + timeLimit
         return users(
-            of: paths.map(resolved),
+            of: resolved,
             pids: pids ?? allPIDs(),
             isOutOfTime: { Task.isCancelled || ContinuousClock.now > deadline },
             openPaths: eachOpenPath
@@ -93,8 +95,10 @@ nonisolated enum OpenFiles {
 
     /// The path as the system names an open file, with links followed. A disk's own path has none to follow, and is
     /// not looked at: a network disk that stopped answering would hold the question up.
-    private static func resolved(_ path: String) -> String {
-        guard !path.hasPrefix("/Volumes/"), let real = realpath(path, nil) else { return path }
+    static func resolved(_ path: String) -> String {
+        let parts = (path as NSString).pathComponents
+        let isDisk = parts.count == 3 && parts[1] == "Volumes"
+        guard !isDisk, let real = realpath(path, nil) else { return path }
         defer { free(real) }
         return String(cString: real)
     }

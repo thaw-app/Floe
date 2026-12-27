@@ -141,6 +141,8 @@ struct KeepAwakeEnvironment {
     var hold: (_ keepsDisplayOn: Bool) -> (() -> Void)? = { KeepAwake.hold(keepsDisplayOn: $0) }
     /// Calls back after that many seconds. What it answers calls the wait off.
     var wait: (TimeInterval, @escaping () -> Void) -> () -> Void = { TimerAlerts.wait($0, then: $1) }
+    /// Calls back at that time by the Mac's clock, also when the clock is set again meanwhile.
+    var waitUntil: (Date, @escaping @MainActor () -> Void) -> () -> Void = { KeepAwake.wait(until: $0, then: $1) }
     /// Calls back when the process ends. What it answers calls the wait off; nil when the process is gone.
     var whenEnded: (RunningProcess, @escaping @MainActor () -> Void) -> (() -> Void)? = { Processes.whenEnded($0, then: $1) }
 }
@@ -231,7 +233,7 @@ final class KeepAwake {
         return switch end {
         case .never: Self.waitForNothing
         case let .after(seconds): environment.wait(seconds, stop)
-        case let .at(date): environment.wait(max(0, date.timeIntervalSince(environment.now())), stop)
+        case let .at(date): environment.waitUntil(date, stop)
         case let .process(process): environment.whenEnded(process, stop)
         }
     }
@@ -275,6 +277,15 @@ final class KeepAwake {
         letGo = nil
         end = nil
         tellObservers()
+    }
+
+    /// Calls back once the Mac's clock shows that time, and answers with what calls the wait off.
+    static func wait(until date: Date, then: @escaping @MainActor () -> Void) -> () -> Void {
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(wallDeadline: .now() + max(0, date.timeIntervalSinceNow))
+        timer.setEventHandler { MainActor.assumeIsolated(then) }
+        timer.resume()
+        return { timer.cancel() }
     }
 
     /// Keeping the display on keeps the Mac awake too.
