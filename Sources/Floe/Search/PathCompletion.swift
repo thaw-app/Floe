@@ -7,6 +7,7 @@
 
 import CoreServices
 import Foundation
+import UniformTypeIdentifiers
 
 /// Completing a path typed into the search: `~/Desk` is the home folder and the start of a name in it.
 nonisolated enum PathCompletion {
@@ -34,6 +35,16 @@ nonisolated enum PathCompletion {
         /// Only an entry known to be a folder completes with a slash.
         var isFolder: Bool {
             kind == .folder
+        }
+
+        /// The type whose icon stands for the entry, so the entry itself is not looked at.
+        var iconType: UTType {
+            switch kind {
+            case .folder: .folder
+            // A link Floe did not follow shows as a link: what it leads to is not known.
+            case .unknown: .symbolicLink
+            case .file: UTType(filenameExtension: (name as NSString).pathExtension) ?? .data
+            }
         }
     }
 

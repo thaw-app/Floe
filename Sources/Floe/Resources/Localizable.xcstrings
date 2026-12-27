@@ -458,7 +458,7 @@
       }
     },
     "%lld items" : {
-      "comment" : "How many lines a list has.",
+      "comment" : "How many files and folders a folder holds.\nHow many lines a list has.",
       "localizations" : {
         "en" : {
           "variations" : {

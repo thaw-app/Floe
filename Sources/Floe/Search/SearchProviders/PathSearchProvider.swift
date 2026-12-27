@@ -68,12 +68,7 @@ struct PathSearchProvider: SearchProvider, Sendable {
     private func row(for entry: PathCompletion.Entry, in folder: String, shown: String) -> FileResult {
         let url = URL(filePath: folder, directoryHint: .isDirectory).appending(path: entry.name, directoryHint: entry.isFolder ? .isDirectory : .notDirectory)
         var row = FileResult(url: url, name: entry.name, displayPath: shown, contentType: nil, lastUsed: entry.lastUsed)
-        row.iconKind = switch entry.kind {
-        case .folder: UTType.folder.identifier
-        // A link Floe did not follow shows as a link: what it leads to is not known.
-        case .unknown: UTType.symbolicLink.identifier
-        case .file: (UTType(filenameExtension: url.pathExtension) ?? .data).identifier
-        }
+        row.iconKind = entry.iconType.identifier
         // Its actions are a file's, as its row is: following the link to tell would read where it leads.
         if entry.kind == .unknown {
             row.subjectKind = .file

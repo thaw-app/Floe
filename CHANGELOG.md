@@ -34,6 +34,7 @@ these four.
 - **Eject All Disks names the apps that keep a disk busy** when it can't eject one.
 - **Change more text from the search**, typed or copied: `camelcase`, `slug`, `sortlines`, `cleanpdf`, `formatjson`, `unixtime` and others that `keywords` lists.
 - **Copy Text Under Pointer** copies the text of the button, label or error message under the pointer, even where it can't be selected, from the search or with a hotkey.
+- **Search Files shows what is in a folder**: how many items it holds, the first of them and its size.
 - **A bookmark opens in the browser profile it is saved in** when Chrome, Brave, Edge, Vivaldi, Helium or Chromium has more than one, and its row shows the profile's name.
 
 ### Fixed

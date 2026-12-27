@@ -30,6 +30,7 @@ extension LauncherModel {
         search.host = modeHost { [weak self] in self?.closeFileSearch() }
         search.preferredApps = { [weak self] in self?.resolvedApps.apps ?? [] }
         search.alternatives = features.actions
+        search.askedArea = { [weak self] in self?.features.paths.environment.asked($0) ?? false }
         return search
     }
 
