@@ -34,6 +34,9 @@ final class SystemRows {
     /// Keeps the Mac awake for as long as Floe runs, whether or not the launcher is on screen.
     let awake = KeepAwake()
 
+    /// How the text under the pointer is read and copied. Tests replace it, so they read no app.
+    var pointerText = PointerText.Environment.live
+
     /// How a host's connection is opened. Tests replace it, so they open nothing.
     var sshConnector = SSHConnector.system
     /// How a Punkto row asks Punkto. Tests replace it, so no link reaches the Punkto on the Mac they run on.
@@ -79,6 +82,10 @@ final class SystemRows {
         }
         if command == .translateSelection {
             translateSelection()
+            return
+        }
+        if command == .copyPointerText {
+            PointerText.run(in: pointerText) { [weak self] in self?.host.showHUD($0) }
             return
         }
         command.perform { [weak self] in self?.host.showHUD($0) }

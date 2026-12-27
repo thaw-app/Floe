@@ -1603,6 +1603,9 @@
     "Copy Text" : {
       "comment" : "A button that copies the text read from a copied image."
     },
+    "Copy Text Under Pointer" : {
+      "comment" : "A command that copies the text of the button, label or message the mouse pointer is on."
+    },
     "Copy Text from Screen" : {
       "comment" : "A command that reads the text in a part of the screen and copies it."
     },
@@ -1623,6 +1626,9 @@
     },
     "Copy version information" : {
 
+    },
+    "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings." : {
+      "comment" : "Accessibility is the name of a permission in System Settings."
     },
     "Could not find the extensions folder in the Raycast repository." : {
 
@@ -5014,6 +5020,9 @@
     "That tab is no longer open" : {
 
     },
+    "That's a password field, so it wasn't read" : {
+      "comment" : "Shown when the user asked to copy the text under the pointer and it is over a password field."
+    },
     "Thaw" : {
       "comment" : "Thaw is the name of an app."
     },
@@ -6193,6 +6202,9 @@
     },
     "monitor, screen, resolution, night shift, brightness" : {
       "comment" : "Words that find the Displays pane of System Settings, separated by commas."
+    },
+    "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text" : {
+      "comment" : "Words that find the Copy Text Under Pointer command, separated by commas."
     },
     "mute microphone, unmute microphone, mute mic, unmute mic, silence" : {
       "comment" : "Words that find the Toggle Microphone Mute command, separated by commas."

@@ -81,6 +81,22 @@ struct SystemRowsTests {
         #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
     }
 
+    @Test func copyTextUnderPointerLeavesTheLauncherBeforeItReads() async {
+        let asked = asked
+        rows.pointerText = PointerText.Environment(
+            isTrusted: { true },
+            pointer: { .zero },
+            read: { _ in .found("Disk not ejected") },
+            copy: { asked.note("copy: \($0)") }
+        )
+        #expect(rows.open(.system(.copyPointerText), flags: []))
+        for _ in 0 ..< 1000 where asked.all.count < 3 {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(asked.all == ["leave", "copy: Disk not ejected", "hud: Copied the text"])
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.copyPointerText).id), "a hotkey runs it from any app")
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")

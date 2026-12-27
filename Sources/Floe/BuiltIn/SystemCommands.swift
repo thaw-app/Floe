@@ -36,6 +36,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case nowPlaying
     case pickColor
     case copyScreenText
+    case copyPointerText
     case pasteLatestScreenshot
     case tileWindowLeft
     case tileWindowRight
@@ -80,6 +81,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: return String(localized: "Now Playing", bundle: .floe, comment: "A command that shows the song that is playing and its artist.")
         case .pickColor: return String(localized: "Pick Color from Screen", bundle: .floe, comment: "A command that shows the eyedropper and copies the color under it.")
         case .copyScreenText: return String(localized: "Copy Text from Screen", bundle: .floe, comment: "A command that reads the text in a part of the screen and copies it.")
+        case .copyPointerText: return String(localized: "Copy Text Under Pointer", bundle: .floe, comment: "A command that copies the text of the button, label or message the mouse pointer is on.")
         case .pasteLatestScreenshot: return String(localized: "Paste Latest Screenshot", bundle: .floe, comment: "A command that pastes the newest screenshot into the app in front.")
         case .tileWindowLeft: return String(localized: "Tile Window Left", bundle: .floe, comment: "A command that moves the window in front to the left half of the screen.")
         case .tileWindowRight: return String(localized: "Tile Window Right", bundle: .floe, comment: "A command that moves the window in front to the right half of the screen.")
@@ -122,6 +124,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: return "music.note"
         case .pickColor: return "eyedropper"
         case .copyScreenText: return "text.viewfinder"
+        case .copyPointerText: return "cursorarrow.rays"
         case .pasteLatestScreenshot: return "photo.badge.arrow.down"
         case .tileWindowLeft: return "rectangle.lefthalf.filled"
         case .tileWindowRight: return "rectangle.righthalf.filled"
@@ -164,6 +167,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: String(localized: "what's playing, what is playing, current song, song, track, music, spotify", bundle: .floe, comment: "Words that find the Now Playing command, separated by commas.")
         case .pickColor: String(localized: "color, colour, eyedropper, color picker, hex", bundle: .floe, comment: "Words that find the Pick Color from Screen command, separated by commas.")
         case .copyScreenText: String(localized: "ocr, text from screen, read text, screenshot text, qr, scan, barcode", bundle: .floe, comment: "Words that find the Copy Text from Screen command, separated by commas.")
+        case .copyPointerText: String(localized: "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text", bundle: .floe, comment: "Words that find the Copy Text Under Pointer command, separated by commas.")
         case .pasteLatestScreenshot: String(localized: "screenshot, screen shot, last screenshot, recent screenshot, paste image, capture", bundle: .floe, comment: "Words that find the Paste Latest Screenshot command, separated by commas.")
         case .tileWindowLeft: String(localized: "left half, snap left, window left, window management", bundle: .floe, comment: "Words that find the Tile Window Left command, separated by commas.")
         case .tileWindowRight: String(localized: "right half, snap right, window right, window management", bundle: .floe, comment: "Words that find the Tile Window Right command, separated by commas.")

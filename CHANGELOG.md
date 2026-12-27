@@ -32,6 +32,7 @@ these four.
 - **Show What's Using It** in the Actions menu of a file or a folder lists the apps that have it open, and `using` with a path does too, so you can quit the one in the way.
 - **Eject All Disks names the apps that keep a disk busy** when it can't eject one.
 - **Change more text from the search**, typed or copied: `camelcase`, `slug`, `sortlines`, `cleanpdf`, `formatjson`, `unixtime` and others that `keywords` lists.
+- **Copy Text Under Pointer** copies the text of the button, label or error message under the pointer, even where it can't be selected, from the search or with a hotkey.
 
 ### Fixed
 
