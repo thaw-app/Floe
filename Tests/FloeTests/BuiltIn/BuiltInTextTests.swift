@@ -180,8 +180,7 @@ struct BuiltInTextTests {
     }
 
     @Test func theSelectionErrorsReadAsTheyDid() {
-        #expect(SelectionError.accessibilityOff.errorDescription
-            == "Getting the selected text needs Accessibility access. Turn it on under System Settings › Privacy & Security › Accessibility.")
+        #expect(SelectionError.accessibilityOff.errorDescription == AccessibilityNotice.selectedText.text())
         #expect(SelectionError.noSelectedText.errorDescription == "Unable to get selected text from frontmost application")
         #expect(SelectionError.finderAutomation(Self.awkward).errorDescription == Self.awkward)
     }

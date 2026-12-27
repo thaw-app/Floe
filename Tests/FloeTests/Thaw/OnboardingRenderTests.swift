@@ -90,7 +90,7 @@ struct OnboardingRenderTests {
     }
 
     @Test func theAccessButtonSaysWhatIsLeftOutAndEndsRecoveryWithTheFlowsLastWord() {
-        #expect(ThawPermissionsView.continueTitle(state: .missing, finishTitle: nil) == "Continue Without Accessibility")
+        #expect(ThawPermissionsView.continueTitle(state: .missing, finishTitle: nil) == AccessibilityNotice.continueWithout.text())
         #expect(ThawPermissionsView.continueTitle(state: .hasAll, finishTitle: nil) == "Continue")
         #expect(ThawPermissionsView.continueTitle(state: .hasAll, finishTitle: "Done") == "Done")
     }

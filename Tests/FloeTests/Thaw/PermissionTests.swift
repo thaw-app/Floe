@@ -28,7 +28,8 @@ private final class SystemStub {
     var heldAnswer: (@MainActor @Sendable (Bool, Bool) -> Void)?
 
     func makePermission(
-        budget: Int = 10, isRequired: Bool = true, settingsURL: URL? = URL(string: "floe-tests://settings"), declinedHint: String? = nil
+        budget: Int = 10, isRequired: Bool = true, settingsURL: URL? = URL(string: "floe-tests://settings"), declinedHint: String? = nil,
+        pendingHint: (() -> String?)? = nil
     ) -> Permission {
         Permission(
             key: "test",
@@ -37,6 +38,7 @@ private final class SystemStub {
             iconColor: .blue,
             details: ["One detail"],
             declinedHint: declinedHint,
+            pendingHint: pendingHint,
             isRequired: isRequired,
             settingsURL: settingsURL,
             check: { [unowned self] in granted },
@@ -224,13 +226,29 @@ struct PermissionRequestTests {
     }
 
     @Test func openingSystemSettingsWaitsForTheGrantUntilTheChecksStop() {
-        let permission = stub.makePermission()
+        let permission = stub.makePermission(declinedHint: "Turn it on in System Settings.")
         permission.openSettingsPane()
         #expect(permission.requestState == .waiting)
         #expect(permission.isWaitingForGrant && !permission.awaitingPromptAnswer)
+        #expect(permission.rowSubtitle == "Turn it on in System Settings.", "nothing else says what to do there")
         permission.stopCheck()
         #expect(permission.requestState == .idle)
         #expect(permission.rowSubtitle == "One detail", "nothing was declined, so the summary stays")
+    }
+
+    @Test func aGrantTooNarrowToUseSaysSoWhileItAppliesBeforeAnyDecline() {
+        var hint: String? = "Widen the grant"
+        let permission = stub.makePermission(pendingHint: { hint })
+        defer { permission.stopCheck() }
+        #expect(permission.rowSubtitle == "Widen the grant")
+        hint = nil
+        permission.handlePollTick()
+        #expect(permission.rowSubtitle == "One detail")
+        hint = "Widen the grant"
+        stub.granted = true
+        permission.handlePollTick()
+        #expect(permission.pendingHint == nil, "a grant clears the hint")
+        #expect(permission.rowSubtitle == "One detail")
     }
 
     @Test func aGrantClearsAnEarlierDecline() {
@@ -361,7 +379,7 @@ struct AppPermissionsTests {
     /// Reading the real grant never prompts; only a request does, and no test makes one.
     @Test func theSystemPermissionDescribesWhatFloeUsesItFor() {
         let permissions = AppPermissions()
-        #expect(permissions.accessibility.title == "Accessibility")
+        #expect(permissions.accessibility.title == AccessibilitySettingsPane.current().name)
         #expect(permissions.accessibility.isRequired)
         #expect(permissions.others.map(\.title) == ["Screen Recording", "Folders", "Notifications", "Calendar", "Reminders", "Contacts"])
         #expect(permissions.others.allSatisfy { !$0.isRequired })

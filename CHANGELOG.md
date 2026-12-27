@@ -21,6 +21,12 @@ section's name.
 Anything else goes before the first section, or in its own section after
 these four.
 
+## [Unreleased]
+
+### Fixed
+
+- **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
+
 ## [0.8.0] - 2026-12-26
 
 ### New

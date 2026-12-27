@@ -23,7 +23,7 @@ extension SearchIndex {
         privacy(
             "accessibility",
             tab: .access,
-            String(localized: "Accessibility", bundle: .floe, comment: "The macOS permission named Accessibility."),
+            AccessibilitySettingsPane.current().searchTitle,
             section: String(localized: "Permissions", bundle: .floe, comment: "What the app is allowed to do on this Mac."),
             keywords: String(
                 localized: "permission, privacy, access, grant, trusted, menu bar",

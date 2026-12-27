@@ -39,8 +39,8 @@ struct MenuBarSearchView: View {
             // Distinct from "nothing matched": without Accessibility the walk returns an empty list.
             ThawEmptyState(
                 systemImage: "hand.raised",
-                title: "Accessibility is off",
-                caption: "Floe needs Accessibility to list your menu bar items.",
+                title: .verbatim(AccessibilityNotice.off.text()),
+                caption: .verbatim(AccessibilityNotice.menuBarCaption.text()),
                 actionTitle: "Grant Access",
                 action: { search.requestAccess() }
             )

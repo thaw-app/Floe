@@ -42,6 +42,17 @@
     "%@ can check for updates automatically. You can also check manually from the menu bar or Settings › About." : {
       "comment" : "The placeholder is the name of this app."
     },
+    "%@ can control only some apps. In %@, click ⓘ next to %@ and turn on %@." : {
+      "comment" : "The placeholders are the name of this app, a list in System Settings, the name of this app again, and a switch in System Settings.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ can control only some apps. In %2$@, click ⓘ next to %3$@ and turn on %4$@."
+          }
+        }
+      }
+    },
     "%@ can show in the menu bar. Floe adds a menu bar command only when you ask, and you can change this later under Commands." : {
       "comment" : "The placeholder is the names of one or more commands. Commands is the name of a settings page."
     },
@@ -108,6 +119,9 @@
     },
     "%@ is no longer where Floe wrote it" : {
       "comment" : "The placeholder is the name of a note's file."
+    },
+    "%@ is off" : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
     },
     "%@ is one of Floe's hotkeys, so it can't also run an action." : {
       "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
@@ -858,6 +872,9 @@
     "Allow Floe to Change Thaw Settings" : {
 
     },
+    "Allow System & App Protection Override" : {
+      "comment" : "A button in a warning macOS shows, from macOS 27.3."
+    },
     "Allow access" : {
 
     },
@@ -1417,6 +1434,9 @@
     "Continue" : {
       "comment" : "The button that goes to the next page of the welcome window."
     },
+    "Continue Without Access" : {
+      "comment" : "The button that leaves the permission step while System & App Protection Override is not granted."
+    },
     "Continue Without Accessibility" : {
       "comment" : "The button that leaves the permission step while Accessibility is not granted."
     },
@@ -1437,6 +1457,9 @@
           }
         }
       }
+    },
+    "Control Your Entire Mac and All Apps" : {
+      "comment" : "A switch in System Settings, from macOS 27.3."
     },
     "Conversion" : {
       "comment" : "A label on the calculator result that says what kind of calculation it is."
@@ -2187,6 +2210,24 @@
     "Floe may not use Reminders. Allow it in System Settings > Privacy & Security > Reminders." : {
 
     },
+    "Floe needs %@ to list your menu bar items" : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Floe needs %@ to list your menu bar items." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Floe needs %@ to list your windows" : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Floe needs %@ to manage windows. Add Floe to it in System Settings › Privacy & Security." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Floe needs %@ to read the menus of the app in front" : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Floe needs %@ to read the menus of the app in front." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
     "Floe needs Accessibility access to manage windows. Turn it on in System Settings." : {
 
     },
@@ -2384,6 +2425,9 @@
     "Get Thaw" : {
 
     },
+    "Getting the selected text needs %@. Add Floe to it in System Settings › Privacy & Security." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
     "Getting the selected text needs Accessibility access. Turn it on under System Settings › Privacy & Security › Accessibility." : {
 
     },
@@ -2551,6 +2595,17 @@
     },
     "Import…" : {
 
+    },
+    "In %@, click +, choose %@, then %@. In macOS's warning, click OK on each item, then %@." : {
+      "comment" : "Shown while System Settings is open to add the app. The placeholders are a list in System Settings, the name of this app, a button in System Settings, and a button in macOS's warning.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In %1$@, click +, choose %2$@, then %3$@. In macOS's warning, click OK on each item, then %4$@."
+          }
+        }
+      }
     },
     "In Raycast" : {
       "comment" : "Said in the Extension Store of an extension installed in Raycast, which Floe runs too."
@@ -3026,6 +3081,9 @@
     },
     "Moves aliases, hotkeys, favorites, appearance and extension preferences to another Mac." : {
 
+    },
+    "Moving windows needs %@. Add Floe to it in System Settings › Privacy & Security." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
     },
     "Moving windows needs Accessibility access. Turn it on in System Settings." : {
 
@@ -3556,6 +3614,9 @@
     },
     "Output" : {
       "comment" : "A button that runs a command and shows what it printed."
+    },
+    "Override System Protections" : {
+      "comment" : "A button in System Settings, from macOS 27.3."
     },
     "PID %@ · %@" : {
       "comment" : "PID is a process's number and stays as written. The second placeholder is an amount of memory, such as 120 MB.",
@@ -4770,6 +4831,9 @@
     "System" : {
       "comment" : "The kind of a result, shown beside its title. Here a system command such as Sleep."
     },
+    "System & App Protection Override" : {
+      "comment" : "The name of a list in Privacy & Security in System Settings, from macOS 27.3."
+    },
     "System Commands" : {
 
     },
@@ -5345,6 +5409,9 @@
     },
     "Type Shortcut" : {
 
+    },
+    "Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs %@. Password fields are skipped." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
     },
     "Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs Accessibility. Password fields are skipped." : {
 

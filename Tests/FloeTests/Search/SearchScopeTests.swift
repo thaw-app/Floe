@@ -539,7 +539,7 @@ struct SearchScopeTests {
         let context = SearchContext(query: "menu wifi")
         let rows = scope.results(for: "wifi", context: context)
         #expect(rows.map(\.id) == ["menubar-access"])
-        #expect(rows.first?.title == "Floe needs Accessibility to list your menu bar items")
+        #expect(rows.first?.title == AccessibilityNotice.menuBarRow.text())
         #expect(scope.updates(for: "wifi", context: context) == nil)
         #expect(scans.value == 0, "nothing is scanned without the permission")
     }

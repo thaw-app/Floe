@@ -41,8 +41,8 @@ struct MenuItemSearchView: View {
         if !search.accessGranted {
             ThawEmptyState(
                 systemImage: "hand.raised",
-                title: "Accessibility is off",
-                caption: "Floe needs Accessibility to read the menus of the app in front.",
+                title: .verbatim(AccessibilityNotice.off.text()),
+                caption: .verbatim(AccessibilityNotice.menusCaption.text()),
                 actionTitle: "Grant Access",
                 action: { search.requestAccess() }
             )

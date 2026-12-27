@@ -578,5 +578,6 @@ showing the panel, and `FLOE_PICK_SNAPSHOT=<file>` saves a picture of the panel 
 field, rows and bottom bar at the launcher's size, so the panel does not change shape on the way in. It does what
 Thaw 3's inspector search panel does. Thaw finds and opens items through MenuBarModel and its own runtime; Floe reads
 each app's extras menu bar through the Accessibility API and opens an item by pressing it, so it needs
-only the Accessibility permission. It shows no previews of the items, so it never asks for Screen
+only the Accessibility permission, which System Settings calls System & App Protection Override from macOS 27.3
+(`AccessibilitySettingsPane` decides the name). It shows no previews of the items, so it never asks for Screen
 Recording; items Thaw keeps hidden may not open from here.

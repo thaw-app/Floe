@@ -243,7 +243,7 @@ enum RootItem: Identifiable {
         case let .browserTab(row): row.title
         case let .clipboardEntry(entry): entry.title.isEmpty ? entry.kind.rawValue.capitalized : entry.title
         case let .menuBarItem(_, name): name
-        case .menuBarAccess: String(localized: "Floe needs Accessibility to list your menu bar items", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings.")
+        case .menuBarAccess: AccessibilityNotice.menuBarRow.text()
         case let .pathAccess(area, refused: true):
             String(localized: "Floe can't read \(area.name). Allow it in System Settings", bundle: .floe, comment: "The placeholder names folders, such as: Desktop, Documents and Downloads.")
         case let .pathAccess(area, refused: false):
@@ -266,14 +266,14 @@ enum RootItem: Identifiable {
         case let .definition(definition): definition.text
         case let .answer(row): row.title
         case let .menuItem(.item(entry, _)): entry.title
-        case .menuItem(.access): String(localized: "Floe needs Accessibility to read the menus of the app in front", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings.")
+        case .menuItem(.access): AccessibilityNotice.menusRow.text()
         case let .window(.window(window)): window.title
         case let .bookmark(bookmark): bookmark.title
         case let .brew(package): package.name
         case let .soundDevice(row): row.device.name
         case let .place(place): place.name
         case let .qrCode(text): String(localized: "QR Code for \(text)", bundle: .floe, comment: "The placeholder is the text or the link the code holds.")
-        case .window(.access): String(localized: "Floe needs Accessibility to list your windows", bundle: .floe, comment: "Accessibility is the name of a permission in System Settings.")
+        case .window(.access): AccessibilityNotice.windowsRow.text()
         case let .shell(row, _): row.origin == .typed ? String(localized: "Run \(row.text)", bundle: .floe, comment: "The placeholder is a shell command the user typed.") : row.text
         }
     }

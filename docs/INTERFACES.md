@@ -125,6 +125,8 @@ Quicklinks open in your browser. Floe's own code opens no listening socket, and 
 
 Floe asks for each of these when a feature needs it: Accessibility, Screen Recording, Automation (Apple Events), Contacts, Calendars, Reminders, folders and notifications. Passwords and tokens go in the Keychain.
 
+From macOS 27.3, System Settings lists the apps with Accessibility access under **Privacy & Security > System & App Protection Override**, and its Accessibility list is only for assistive apps such as screen readers. To add Floe there yourself, click **+**, choose Floe, then **Override System Protections**. If you limit Floe to chosen apps, its searches miss the menus and windows of the others.
+
 ### Apple Events
 
 Floe scripts Finder, System Events, Notes, Music, terminal apps and browsers. Its usage text in `project.yml` says what for.

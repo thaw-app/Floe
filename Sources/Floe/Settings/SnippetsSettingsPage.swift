@@ -19,7 +19,7 @@ struct SnippetsSettingsPage: View {
                 header: { Text("Expansion") },
                 content: { Toggle("Expand keywords as you type", isOn: $store.expansionEnabled) },
                 footer: {
-                    Text("Type a snippet's keyword in any app and Floe replaces it with the snippet. Needs Accessibility. Password fields are skipped.")
+                    Text(AccessibilityNotice.snippets.text())
                 }
             )
             ThawSection("Snippets") {

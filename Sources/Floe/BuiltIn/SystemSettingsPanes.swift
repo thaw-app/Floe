@@ -198,6 +198,7 @@ nonisolated extension SystemSettingsPane {
             title: String(localized: "Privacy & Security (System Settings)", defaultValue: "Privacy & Security", bundle: .floe, comment: "The name of a pane of System Settings."),
             symbol: "hand.raised",
             keywords: String(localized: "permissions, filevault, full disk access, screen recording, automation, location", bundle: .floe, comment: "Words that find the Privacy & Security pane of System Settings, separated by commas.").keywordList
+                + AccessibilitySettingsPane.current().privacyKeywords
         ),
         "com.apple.Touch-ID-Settings.extension": Known(
             title: String(localized: "Touch ID & Password (System Settings)", defaultValue: "Touch ID & Password", bundle: .floe, comment: "The name of a pane of System Settings."),

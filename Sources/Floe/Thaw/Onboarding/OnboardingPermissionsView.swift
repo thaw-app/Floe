@@ -45,7 +45,7 @@ struct ThawPermissionsView: View {
     static func continueTitle(state: AppPermissions.PermissionsState, finishTitle: String?) -> String {
         switch state {
         case .hasAll: finishTitle ?? String(localized: "Continue", bundle: .floe, comment: "The button that goes to the next page of the welcome window.")
-        case .missing: String(localized: "Continue Without Accessibility", bundle: .floe, comment: "The button that leaves the permission step while Accessibility is not granted.")
+        case .missing: AccessibilityNotice.continueWithout.text()
         }
     }
 

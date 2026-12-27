@@ -87,12 +87,20 @@ class Permission: Identifiable {
     /// One line for the permissions list, where the details would not fit.
     let summary: String
 
-    /// The line that replaces the summary after a decline: where to turn the permission on. Nil keeps the summary.
+    /// The line that replaces the summary after a decline, or while System Settings is open for the grant: where to turn
+    /// the permission on. Nil keeps the summary.
     let declinedHint: String?
+
+    /// A line that replaces the summary and the decline hint while it applies, such as for a grant too narrow to use.
+    private(set) var pendingHint: String?
+
+    @ObservationIgnored
+    private let readPendingHint: (() -> String?)?
 
     /// The line under the title in the permissions list.
     var rowSubtitle: String {
-        hasPermission || !wasDeclined ? summary : declinedHint ?? summary
+        if hasPermission { return summary }
+        return pendingHint ?? (wasDeclined || requestState == .waiting ? declinedHint : nil) ?? summary
     }
 
     /// Whether menu bar search needs this permission. Floe itself runs without any of them.
@@ -145,6 +153,7 @@ class Permission: Identifiable {
     ///   - details: Descriptive details for the permission.
     ///   - summary: The line under the title in the permissions list; the first detail when nil.
     ///   - declinedHint: The line that replaces the summary after a decline.
+    ///   - pendingHint: Reads a line that replaces the summary whenever it returns one, checked with the grant.
     ///   - isRequired: A Boolean value that indicates if menu bar search needs this permission.
     ///   - settingsURL: The URL of the settings pane to open.
     ///   - check: A function that checks permissions.
@@ -162,6 +171,7 @@ class Permission: Identifiable {
         details: [String],
         summary: String? = nil,
         declinedHint: String? = nil,
+        pendingHint: (() -> String?)? = nil,
         isRequired: Bool,
         settingsURL: URL?,
         check: @escaping () -> Bool,
@@ -177,6 +187,7 @@ class Permission: Identifiable {
         self.details = details
         self.summary = summary ?? details.first ?? ""
         self.declinedHint = declinedHint
+        self.readPendingHint = pendingHint
         self.isRequired = isRequired
         self.settingsURL = settingsURL
         self.check = check
@@ -235,8 +246,13 @@ class Permission: Identifiable {
 
     /// Observable notifies on every assignment; skip unchanged values to avoid rerendering permission views on every tick.
     private func setHasPermissionIfChanged(_ granted: Bool) {
-        guard granted != hasPermission else { return }
-        hasPermission = granted
+        if granted != hasPermission {
+            hasPermission = granted
+        }
+        let hint = granted ? nil : readPendingHint?()
+        if hint != pendingHint {
+            pendingHint = hint
+        }
     }
 
     /// Open Settings automatically only when no prompt appeared; respect decline until the user requests again or chooses Settings.
@@ -329,7 +345,7 @@ final class AccessibilityPermission: Permission {
     init() {
         super.init(
             key: "accessibility",
-            title: String(localized: "Accessibility", bundle: .floe, comment: "The macOS permission named Accessibility."),
+            title: AccessibilitySettingsPane.current().name,
             iconName: "accessibility",
             iconColor: .blue,
             details: [
@@ -339,23 +355,21 @@ final class AccessibilityPermission: Permission {
                 String(localized: "Move and resize the window in front when you tile it.", bundle: .floe),
             ],
             summary: String(localized: "Search the menu bar and app menus, and switch windows.", bundle: .floe, comment: "One line on a permission card in the welcome."),
-            declinedHint: String(
-                localized: "Turn on \(AppInfo.displayName) in Privacy & Security › Accessibility.",
-                bundle: .floe,
-                comment: "Shown after the Accessibility request went unanswered. The placeholder is the name of this app; Privacy & Security and Accessibility are names in System Settings."
-            ),
+            declinedHint: AccessibilitySettingsPane.current().declinedHint(),
+            pendingHint: { AccessibilitySettingsPane.isLimited ? AccessibilitySettingsPane.limitedHint() : nil },
             isRequired: true,
-            // Ungranted AX trust checks always report prompted, so this URL is only for explicit Settings choices and return checks.
-            settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
+            settingsURL: AccessibilitySettingsPane.url,
             check: {
-                AXIsProcessTrusted()
+                AccessibilitySettingsPane.isGranted
             },
             request: { completion in
-                // Untrusted checks show guidance and return immediately; ungranted means prompted, not necessarily refused.
+                // Before macOS 27.3 the prompt returns before the person answers, so untrusted means prompted, not yet
+                // refused. From 27.3 asking shows nothing, so System Settings opens at the list. Asking still puts Floe
+                // among the recently requested apps there.
                 // The key is spelled out: Swift imports kAXTrustedCheckOptionPrompt as a mutable global.
                 let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-                let granted = AXIsProcessTrustedWithOptions(options)
-                completion(granted, !granted)
+                let trusted = AXIsProcessTrustedWithOptions(options)
+                completion(trusted && AccessibilitySettingsPane.isGranted, !trusted && AccessibilitySettingsPane.current().showsPrompt)
             }
         )
     }
