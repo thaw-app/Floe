@@ -51,6 +51,14 @@ struct UpdateConfigurationTests {
         #expect(configuration.isConfigured)
     }
 
+    @Test func appleSiliconReadsTheFeedOfTheSmallerBuild() {
+        let ownFeed = "https://thaw-app.github.io/Floe/appcast-arm64.xml"
+        let info = ["SUFeedURL": feed, "FloeAppleSiliconFeedURL": ownFeed, "SUPublicEDKey": wellFormedKey]
+        #expect(UpdateConfiguration(info: info, isAppleSilicon: true).feedURL == ownFeed)
+        #expect(UpdateConfiguration(info: info, isAppleSilicon: false).feedURL == feed)
+        #expect(UpdateConfiguration(info: ["SUFeedURL": feed], isAppleSilicon: true).feedURL == feed, "without one of its own")
+    }
+
     @Test func onlyADebugBuildFollowsTheRehearsalFeed() {
         let configuration = UpdateConfiguration(feedURL: feed, publicKey: wellFormedKey)
         let local = "http://localhost:8000/appcast.xml"

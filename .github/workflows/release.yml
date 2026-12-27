@@ -1,7 +1,8 @@
 name: Release
 
 # Manual only; pushing a tag never releases. Run it on the tag (scripts/release.sh passes --ref).
-# org-ci's build-macos-app.yml builds and attests the commit (SLSA v1.0 Build L3); this file publishes it.
+# org-ci's build-macos-app.yml builds and attests the commit (SLSA v1.0 Build L3), and its release-macos-app.yml
+# publishes it. Each release has two builds: a universal one, and a smaller one for Apple silicon with its own feed.
 # A tag whose Info.plist has no SUPublicEDKey ships the DMG alone, with no Sparkle ZIP or appcast item.
 # The Sparkle ZIP, its deltas and the appcast go to thaw-app/floe-updates.
 
@@ -73,10 +74,7 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       channel: ${{ steps.meta.outputs.channel }}
       updates: ${{ steps.meta.outputs.updates }}
-      version: ${{ steps.meta.outputs.version }}
-      build: ${{ steps.meta.outputs.build }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
-      public-key: ${{ steps.meta.outputs.public-key }}
       feed-url: ${{ steps.meta.outputs.feed-url }}
     steps:
       # Only a new release is made a draft: one already published keeps its state, and new assets would show at once.
@@ -172,7 +170,6 @@ jobs:
             echo "prerelease=$prerelease"
             echo "channel=$channel"
             echo "updates=$updates"
-            echo "public-key=$public_key"
             echo "feed-url=$feed_url"
           } >> "$GITHUB_OUTPUT"
 
@@ -247,7 +244,7 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    uses: thaw-app/org-ci/.github/workflows/build-macos-app.yml@c3ccb74395a3cac4966417a0db6a722632aee154
+    uses: thaw-app/org-ci/.github/workflows/build-macos-app.yml@4d16247783ce7ea7b19bfa39de6bce05670544b6
     with:
       ref: refs/tags/${{ needs.meta.outputs.tag }}
       version: ${{ needs.meta.outputs.tag }}
@@ -270,133 +267,79 @@ jobs:
       attest: ${{ !inputs.dry_run }}
     secrets: inherit
 
-  # Not org-ci's release-macos-app.yml: its sparkle-release pin still signs older ZIPs for deltas without checking them.
-  release:
-    needs: [meta, build]
+  # The same commit without Intel code, which makes the update about half the size.
+  build-arm64:
+    needs: meta
     if: github.repository == 'thaw-app/Floe'
-    # The same runner as the build. The update key is on it during the job.
-    runs-on: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
-    # The update key exists only in `prod`, which needs a reviewer's approval.
-    environment: prod
     permissions:
-      contents: write
+      contents: read
       id-token: write
-    env:
-      APP_NAME: "Floe.app"
-      DMG_NAME: ${{ needs.build.outputs.dmg-name }}
-      SBOM_NAME: ${{ needs.build.outputs.sbom-name }}
-      SBOM_PATH: build/${{ needs.build.outputs.sbom-name }}
-      UPDATES_REPOSITORY: thaw-app/floe-updates
+      attestations: write
+    uses: thaw-app/org-ci/.github/workflows/build-macos-app.yml@4d16247783ce7ea7b19bfa39de6bce05670544b6
+    with:
+      ref: refs/tags/${{ needs.meta.outputs.tag }}
+      version: ${{ needs.meta.outputs.tag }}
+      project-name: Floe.xcodeproj
+      target-name: Floe
+      scheme-name: Floe
+      app-name: Floe.app
+      dmg-name: Floe-arm64.dmg
+      asset-prefix: Floe-arm64
+      artifact-suffix: arm64
+      environment: prod
+      runner: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
+      prepare-script: scripts/prepare-release-build.sh
+      build-settings: |
+        ARCHS=arm64
+        FLOE_ENTITLEMENTS=Resources/Floe-iCloud.entitlements
+        FLOE_PROFILE=Floe Developer ID
+      bundle-identifier: org.thaw.floe
+      attest: ${{ !inputs.dry_run }}
+    secrets: inherit
+
+  # What org-ci cannot know about Floe, checked in the exported apps before anything is published. No secrets here.
+  check:
+    needs: [build, build-arm64]
+    runs-on: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - artifact: ${{ needs.build.outputs.artifact-name }}
+            app-zip: ${{ needs.build.outputs.app-zip-name }}
+            archs: arm64 x86_64
+          - artifact: ${{ needs.build-arm64.outputs.artifact-name }}
+            app-zip: ${{ needs.build-arm64.outputs.app-zip-name }}
+            archs: arm64
     steps:
-      # A local composite action has to exist on disk before it can run, so
-      # this sparse checkout brings in .github/actions and nothing else.
-      - name: Checkout build actions
+      # The run is on the tag, so this is the source that was built.
+      - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: .github/actions
           persist-credentials: false
-
-      - name: Checkout source
-        id: source
-        uses: thaw-app/org-ci/actions/checkout-source@cfa52194f39013d6f54e6f5a14dc57cec3a20e9b
-        with:
-          project-name: Floe.xcodeproj
-          target-name: Floe
-          ref: refs/tags/${{ inputs.tag }}
-
-      - name: Resolve release notes
-        id: notes
-        uses: thaw-app/org-ci/actions/release-notes@cfa52194f39013d6f54e6f5a14dc57cec3a20e9b
-        with:
-          tag: ${{ needs.meta.outputs.tag }}
-          release-notes: ${{ inputs.release_notes }}
-          changelog-paths: CHANGELOG.md
 
       - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.build.outputs.artifact-name }}
+          name: ${{ matrix.artifact }}
           path: build
 
-      - name: Download the provenance
-        if: ${{ !inputs.dry_run }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ needs.build.outputs.provenance-artifact-name }}
-          path: build
-
-      # ditto made the app ZIP, so ditto restores its signature and ticket. The
-      # digests are the attested ones; any other file would not match the provenance.
-      - name: Unpack and check the build
+      # ditto made the app ZIP, so ditto restores its signature and ticket.
+      - name: Unpack the app
         env:
-          APP_ZIP: ${{ needs.build.outputs.app-zip-name }}
-          BUILT_COMMIT: ${{ needs.build.outputs.commit }}
-          DMG_DIGEST: ${{ needs.build.outputs.dmg-digest }}
-          SBOM_DIGEST: ${{ needs.build.outputs.sbom-digest }}
-          DMG_BUNDLE: ${{ needs.build.outputs.dmg-bundle-name }}
-          SBOM_BUNDLE: ${{ needs.build.outputs.sbom-bundle-name }}
-          DRY_RUN: ${{ inputs.dry_run }}
-          GH_TOKEN: ${{ github.token }}
-          SIGNER_WORKFLOW: thaw-app/org-ci/.github/workflows/build-macos-app.yml
+          APP_ZIP: ${{ matrix.app-zip }}
+          ARCHS: ${{ matrix.archs }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$BUILT_COMMIT"
-          ls -la build
-          rm -rf build/Export
           mkdir -p build/Export
           ditto -x -k "build/${APP_ZIP}" build/Export
-          test -d "build/Export/${APP_NAME}"
-          codesign -vvv --deep --strict "build/Export/${APP_NAME}"
-          xcrun stapler validate "build/Export/${APP_NAME}"
-
-          (cd build && shasum -a 256 -c "${DMG_NAME}.sha256" && shasum -a 256 -c "${SBOM_NAME}.sha256")
-          test "sha256:$(shasum -a 256 "build/${DMG_NAME}" | awk '{print $1}')" = "$DMG_DIGEST"
-          test "sha256:$(shasum -a 256 "$SBOM_PATH" | awk '{print $1}')" = "$SBOM_DIGEST"
-          if [[ "$DRY_RUN" != "true" ]]; then
-            # The bundles go on the release, so check they're for these files and this builder.
-            gh attestation verify "build/${DMG_NAME}" --bundle "build/${DMG_BUNDLE}" \
-              --repo "$GITHUB_REPOSITORY" --signer-workflow "$SIGNER_WORKFLOW"
-            gh attestation verify "$SBOM_PATH" --bundle "build/${SBOM_BUNDLE}" \
-              --repo "$GITHUB_REPOSITORY" --signer-workflow "$SIGNER_WORKFLOW"
-          fi
-
-      # The secret must be the private half of the key in Info.plist.
-      - name: Check update signing setup
-        if: needs.meta.outputs.updates == 'true'
-        env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
-          PUBLIC_KEY: ${{ needs.meta.outputs.public-key }}
-        run: |
-          set -euo pipefail
-
-          if [[ -z "${SPARKLE_PRIVATE_KEY// }" ]]; then
-            echo "::error::This tag's Info.plist has an SUPublicEDKey, but the prod environment has no SPARKLE_ED25519_PRIVATE_KEY. Set it with scripts/set-secrets.sh."
+          codesign -vvv --deep --strict build/Export/Floe.app
+          sorted() { tr ' ' '\n' <<<"$1" | sort | xargs; }
+          archs="$(lipo -archs build/Export/Floe.app/Contents/MacOS/Floe)"
+          if [[ "$(sorted "$archs")" != "$(sorted "$ARCHS")" ]]; then
+            echo "::error::Floe has code for ${archs}, expected ${ARCHS}."
             exit 1
-          fi
-
-          # generate_keys -x exports the 32-byte seed in base64. The public key
-          # is derived from it and never printed unless it matches Info.plist.
-          derived="$(xcrun swift - <<'SWIFT'
-          import CryptoKit
-          import Foundation
-
-          let secret = (ProcessInfo.processInfo.environment["SPARKLE_PRIVATE_KEY"] ?? "")
-              .trimmingCharacters(in: .whitespacesAndNewlines)
-          if let seed = Data(base64Encoded: secret), seed.count == 32,
-             let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: seed) {
-              print(key.publicKey.rawRepresentation.base64EncodedString())
-          } else {
-              print("unknown-format")
-          }
-          SWIFT
-          )"
-          if [[ "$derived" == "unknown-format" ]]; then
-            echo "::warning::SPARKLE_ED25519_PRIVATE_KEY is not a 32-byte base64 seed, so it was not compared with SUPublicEDKey."
-          elif [[ "$derived" != "$PUBLIC_KEY" ]]; then
-            echo "::error::SPARKLE_ED25519_PRIVATE_KEY is not the private half of SUPublicEDKey in this tag's Info.plist. Installed copies would reject the update."
-            exit 1
-          else
-            echo "The signing key matches SUPublicEDKey."
           fi
 
       # The selftest below takes its runtime from the checkout, which needs its packages.
@@ -414,338 +357,98 @@ jobs:
       - name: Verify iCloud signing
         run: |
           set -euo pipefail
-          app="build/Export/$APP_NAME"
+          app=build/Export/Floe.app
           test -f "$app/Contents/embedded.provisionprofile"
-          codesign -d --entitlements - "$app" 2>/dev/null | grep -q "com.apple.developer.ubiquity-kvstore-identifier"
-          codesign -d --entitlements - "$app" 2>/dev/null | grep -q "iCloud.org.thaw.floe"
+          entitlements="$(codesign -d --entitlements - "$app" 2>/dev/null)"
+          grep -q "com.apple.developer.ubiquity-kvstore-identifier" <<<"$entitlements"
+          grep -q "iCloud.org.thaw.floe" <<<"$entitlements"
           # The export sets this. A release left on Development could not save a record for any user.
-          codesign -d --entitlements - "$app" 2>/dev/null | grep -A2 "com.apple.developer.icloud-container-environment" | grep -q "Production"
-          codesign -d --entitlements - "$app" 2>/dev/null | grep -q "com.apple.security.automation.apple-events"
+          grep -A2 "com.apple.developer.icloud-container-environment" <<<"$entitlements" | grep "Production"
+          grep -q "com.apple.security.automation.apple-events" <<<"$entitlements"
 
       # The export may have re-signed Bun. Check the app that went into the DMG
       # and run it once with its own Bun before anything is published.
       - name: Verify embedded Bun (exported app)
         uses: ./.github/actions/verify-embedded-bun
         with:
-          app-path: build/Export/${{ env.APP_NAME }}
+          app-path: build/Export/Floe.app
+          archs: ${{ matrix.archs }}
           selftest: "true"
 
-      # The thaw-release GitHub App writes to floe-updates. Its token lasts an
-      # hour and is revoked when this job ends.
-      - name: Updates token
-        id: updates-token
-        if: needs.meta.outputs.updates == 'true'
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          owner: thaw-app
-          repositories: floe-updates
+  # The update key and the key of the thaw-release GitHub App, which writes to floe-updates, are in `prod`.
+  release:
+    needs: [meta, build, build-arm64, check]
+    if: github.repository == 'thaw-app/Floe'
+    permissions:
+      contents: write
+      id-token: write
+    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@4d16247783ce7ea7b19bfa39de6bce05670544b6
+    with:
+      tag: ${{ needs.meta.outputs.tag }}
+      channel: ${{ needs.meta.outputs.channel }}
+      prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
+      project-name: Floe.xcodeproj
+      target-name: Floe
+      app-name: Floe.app
+      asset-prefix: Floe
+      commit: ${{ needs.build.outputs.commit }}
+      build-artifact: ${{ needs.build.outputs.artifact-name }}
+      app-zip-name: ${{ needs.build.outputs.app-zip-name }}
+      dmg-name: ${{ needs.build.outputs.dmg-name }}
+      dmg-digest: ${{ needs.build.outputs.dmg-digest }}
+      sbom-name: ${{ needs.build.outputs.sbom-name }}
+      sbom-digest: ${{ needs.build.outputs.sbom-digest }}
+      provenance-artifact: ${{ needs.build.outputs.provenance-artifact-name }}
+      dmg-bundle-name: ${{ needs.build.outputs.dmg-bundle-name }}
+      sbom-bundle-name: ${{ needs.build.outputs.sbom-bundle-name }}
+      variant-build: ${{ toJSON(needs.build-arm64.outputs) }}
+      variant-asset-prefix: Floe-arm64
+      variant-appcast-file: appcast-arm64.xml
+      variant-appcast-url: https://updates.thaw.run/floe/appcast-arm64.xml
+      release-notes: ${{ inputs.release_notes }}
+      sparkle: ${{ needs.meta.outputs.updates == 'true' }}
+      # Matches the Sparkle version in Package.resolved.
+      sparkle-version: "2.10.0"
+      sparkle-sha256: c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c
+      # A delta from a release with another Bun takes minutes to make and is nearly as large as the ZIP.
+      delta-match-binary: Contents/Resources/runtime/bin/bun
+      updates-repository: thaw-app/floe-updates
+      appcast-repository: thaw-app/floe-updates
+      appcast-url: ${{ needs.meta.outputs.feed-url }}
+      appcast-script: scripts/check-appcast-signature.sh
+      release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+      environment: prod
+      runner: ${{ vars.RELEASE_RUNNER || 'xcode-27' }}
+      publish-release: ${{ inputs.publish_release }}
+      publish-appcast: ${{ inputs.publish_appcast }}
+      dry-run: ${{ inputs.dry_run }}
+    secrets: inherit
 
-      # Zips the stapled app from build/Export and writes a signed appcast that
-      # adds this build to the one on floe-updates. Nothing is pushed here.
-      - name: Sparkle ZIP and appcast
-        id: sparkle
-        if: needs.meta.outputs.updates == 'true'
-        uses: thaw-app/org-ci/actions/sparkle-release@89978ae80302fa0e5028d415ea780b51bae4c246
-        with:
-          tag: ${{ needs.meta.outputs.tag }}
-          channel: ${{ needs.meta.outputs.channel }}
-          app-name: ${{ env.APP_NAME }}
-          asset-prefix: Floe
-          appcast-title: Floe
-          sparkle-private-key: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
-          # Matches the Sparkle version in Package.resolved.
-          sparkle-version: "2.10.0"
-          sparkle-sha256: c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c
-          release-html-url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
-          release-notes: ${{ steps.notes.outputs.body }}
-          updates-repository: ${{ env.UPDATES_REPOSITORY }}
-          updates-token: ${{ steps.updates-token.outputs.token }}
-
-      - name: Collect update assets
-        id: update-assets
-        if: needs.meta.outputs.updates == 'true'
-        env:
-          ZIP_PATH: ${{ steps.sparkle.outputs.zip-path }}
-        run: |
-          set -euo pipefail
-
-          list="$RUNNER_TEMP/update-assets.txt"
-          printf '%s\n' "$ZIP_PATH" > "$list"
-
-          shopt -s nullglob
-          for delta in "$RUNNER_TEMP"/sparkle-archives/*.delta; do
-            printf '%s\n' "$delta" >> "$list"
-          done
-
-          {
-            echo "files<<EOF"
-            cat "$list"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-          echo "Update assets:"
-          cat "$list"
-
-      # Skipped on a dry run: keyless signing writes a permanent, public entry to
-      # the Sigstore transparency log, which cannot be retracted afterwards.
-      - name: Install cosign
-        if: ${{ !inputs.dry_run }}
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign installer DMG and SBOM (Sigstore)
-        if: ${{ !inputs.dry_run }}
-        env:
-          COSIGN_YES: "true"
-          DMG_PATH: build/${{ env.DMG_NAME }}
-          SBOM_PATH: ${{ env.SBOM_PATH }}
-        run: |
-          set -euo pipefail
-          cosign version
-          cosign sign-blob --bundle "${DMG_PATH}.sigstore.json" "$DMG_PATH"
-          cosign sign-blob --bundle "${SBOM_PATH}.sigstore.json" "$SBOM_PATH"
-          ls -la "${DMG_PATH}.sigstore.json" "${SBOM_PATH}.sigstore.json"
-
-      # A draft until Publish release below. The attestation bundles go on with
-      # the files they attest, so the release is never public without them.
-      - name: Create GitHub Release (DMG + SBOM + provenance)
-        if: ${{ !inputs.dry_run }}
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        with:
-          # softprops v3 uses the token input (env GITHUB_TOKEN is ignored).
-          token: ${{ github.token }}
-          tag_name: ${{ needs.meta.outputs.tag }}
-          files: |
-            build/${{ env.DMG_NAME }}
-            build/${{ env.DMG_NAME }}.sigstore.json
-            build/${{ env.DMG_NAME }}.sha256
-            build/${{ needs.build.outputs.dmg-bundle-name }}
-            ${{ env.SBOM_PATH }}
-            ${{ env.SBOM_PATH }}.sigstore.json
-            ${{ env.SBOM_PATH }}.sha256
-            build/${{ needs.build.outputs.sbom-bundle-name }}
-          body: ${{ steps.notes.outputs.body }}
-          # Only when neither the input nor CHANGELOG.md gave any notes.
-          generate_release_notes: ${{ steps.notes.outputs.generate == 'true' }}
-          draft: true
-          prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
-
-      # The appcast's enclosures, a draft until Publish updates release below.
-      - name: Create updates GitHub Release (ZIP + deltas)
-        if: ${{ needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        with:
-          token: ${{ steps.updates-token.outputs.token }}
-          repository: ${{ env.UPDATES_REPOSITORY }}
-          tag_name: ${{ needs.meta.outputs.tag }}
-          target_commitish: main
-          files: ${{ steps.update-assets.outputs.files }}
-          generate_release_notes: false
-          draft: true
-          prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
-          body: |
-            Sparkle update payloads for Floe `${{ needs.meta.outputs.tag }}`.
-
-            Installer DMG: https://github.com/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
-
-      - name: Publish release
-        if: ${{ inputs.publish_release && !inputs.dry_run }}
+  # Builds up to 0.5.0 read the feed on this repository's gh-pages.
+  mirror-appcast:
+    needs: [meta, release]
+    if: ${{ inputs.publish_release && inputs.publish_appcast && needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # From the branch, since Pages takes a while to serve a new file.
+      - name: Fetch the published appcast
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.meta.outputs.tag }}
         run: |
-          set -euo pipefail
-          gh release edit "$TAG" --draft=false
-          echo "Published release ${TAG}"
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/thaw-app/floe-updates/contents/appcast.xml?ref=gh-pages" >"$RUNNER_TEMP/appcast.xml"
 
-      # Before the appcast, so no feed item names a ZIP that is not public yet.
-      - name: Publish updates release
-        if: ${{ inputs.publish_release && needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
-        env:
-          GH_TOKEN: ${{ steps.updates-token.outputs.token }}
-          GH_REPO: ${{ env.UPDATES_REPOSITORY }}
-          TAG: ${{ needs.meta.outputs.tag }}
-        run: |
-          set -euo pipefail
-          gh release edit "$TAG" --draft=false
-          echo "Published updates release ${TAG} on ${GH_REPO}"
-
-      - name: Publish appcast
-        if: ${{ inputs.publish_release && inputs.publish_appcast && needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
-        uses: thaw-app/org-ci/actions/publish-file-to-branch@cfa52194f39013d6f54e6f5a14dc57cec3a20e9b
-        with:
-          repository: ${{ env.UPDATES_REPOSITORY }}
-          branch: gh-pages
-          source-path: ${{ steps.sparkle.outputs.appcast-path }}
-          destination-path: appcast.xml
-          token: ${{ steps.updates-token.outputs.token }}
-          commit-message: "chore(sparkle): publish appcast for ${{ needs.meta.outputs.tag }} (${{ needs.meta.outputs.channel }})"
-          create-branch-if-missing: "true"
-          gitignore-allowlist: |
-            *
-            !appcast.xml
-            !.gitignore
-
-      # Builds up to 0.5.0 read the feed on this repository's gh-pages.
       - name: Mirror appcast to the old feed
-        if: ${{ inputs.publish_release && inputs.publish_appcast && needs.meta.outputs.updates == 'true' && !inputs.dry_run }}
-        uses: thaw-app/org-ci/actions/publish-file-to-branch@cfa52194f39013d6f54e6f5a14dc57cec3a20e9b
+        uses: thaw-app/org-ci/actions/publish-file-to-branch@4d16247783ce7ea7b19bfa39de6bce05670544b6
         with:
           repository: ${{ github.repository }}
           branch: gh-pages
-          source-path: ${{ steps.sparkle.outputs.appcast-path }}
+          source-path: ${{ runner.temp }}/appcast.xml
           destination-path: appcast.xml
           token: ${{ github.token }}
           commit-message: "chore(sparkle): mirror appcast for ${{ needs.meta.outputs.tag }} (${{ needs.meta.outputs.channel }})"
-
-      # A re-run cannot make an appcast that matches a published updates
-      # release, so a failed run keeps the one it made for a push by hand.
-      - name: Keep the appcast
-        if: ${{ failure() && !inputs.dry_run && steps.sparkle.outputs.appcast-path != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: appcast-${{ needs.meta.outputs.tag }}
-          path: ${{ steps.sparkle.outputs.appcast-path }}
-          retention-days: 30
-
-      - name: Dry run report
-        if: ${{ inputs.dry_run }}
-        env:
-          CHANNEL: ${{ needs.meta.outputs.channel }}
-          UPDATES: ${{ needs.meta.outputs.updates }}
-          FEED_URL: ${{ needs.meta.outputs.feed-url }}
-          APPCAST_PATH: ${{ steps.sparkle.outputs.appcast-path }}
-          UPDATE_FILES: ${{ steps.update-assets.outputs.files }}
-          WOULD_PUBLISH_APPCAST: ${{ inputs.publish_appcast && inputs.publish_release }}
-          TAG: ${{ needs.meta.outputs.tag }}
-          VERSION: ${{ needs.meta.outputs.version }}
-          BUILD: ${{ needs.meta.outputs.build }}
-          PRERELEASE: ${{ needs.meta.outputs.prerelease }}
-          NOTES_SOURCE: ${{ steps.notes.outputs.source }}
-          DMG_NAME: ${{ env.DMG_NAME }}
-          SBOM_NAME: ${{ env.SBOM_NAME }}
-          SBOM_PATH: ${{ env.SBOM_PATH }}
-          WOULD_DRAFT: ${{ !inputs.publish_release }}
-        run: |
-          set -euo pipefail
-
-          s() { printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"; }
-
-          # Exact byte count, humanised, because `du` rounds a 75-byte file up to a 4K block.
-          human() {
-            stat -f%z "$1" | awk '
-              $1 >= 1048576 { printf "%.1f MB\n", $1/1048576; next }
-              $1 >= 1024    { printf "%.1f KB\n", $1/1024; next }
-                            { printf "%d B\n", $1 }'
-          }
-
-          s "# Dry run: nothing was published"
-          s ""
-          s "The DMG was built, signed and notarized, but no GitHub Release was"
-          s "created and no blob was signed with Sigstore or attested. Re-run with"
-          s "**Dry run** unchecked to publish."
-          s ""
-          s "| Setting | Value |"
-          s "| --- | --- |"
-          s "| Tag | \`${TAG}\` |"
-          s "| App version (build) | \`${VERSION}\` (\`${BUILD}\`) |"
-          s "| Prerelease | \`${PRERELEASE}\` |"
-          s "| Sparkle updates | $([[ "$UPDATES" == "true" ]] && echo "on, channel \`${CHANNEL}\`" || echo 'off: no SUPublicEDKey at this tag') |"
-          s "| Appcast would be pushed | \`$([[ "$UPDATES" == "true" ]] && echo "$WOULD_PUBLISH_APPCAST" || echo false)\` |"
-          s "| Release notes | ${NOTES_SOURCE} |"
-          s "| Release would be created as | $([[ "$WOULD_DRAFT" == "true" ]] && echo 'draft' || echo '**published**') |"
-
-          s ""
-          s "## Would upload to \`${GITHUB_REPOSITORY}\` (release \`${TAG}\`)"
-          s ""
-          s "| Asset | Size | SHA-256 |"
-          s "| --- | ---: | --- |"
-          for f in "build/${DMG_NAME}" "build/${DMG_NAME}.sha256" "$SBOM_PATH" "${SBOM_PATH}.sha256"; do
-            [[ -f "$f" ]] || { s "| \`$(basename "$f")\` | _missing_ | n/a |"; continue; }
-            s "| \`$(basename "$f")\` | $(human "$f") | \`$(shasum -a 256 "$f" | cut -c1-16)…\` |"
-          done
-          s "| \`${DMG_NAME}.sigstore.json\` | n/a | _skipped: signing is disabled on dry runs_ |"
-          s "| \`${SBOM_NAME}.sigstore.json\` | n/a | _skipped: signing is disabled on dry runs_ |"
-          s "| \`${DMG_NAME}.intoto.jsonl\` | n/a | _skipped: provenance is disabled on dry runs_ |"
-          s "| \`${SBOM_NAME}.intoto.jsonl\` | n/a | _skipped: provenance is disabled on dry runs_ |"
-
-          if [[ "$UPDATES" == "true" ]]; then
-            s ""
-            s "## Would upload to \`${UPDATES_REPOSITORY}\` (release \`${TAG}\`)"
-            s ""
-            s "| Asset | Size | SHA-256 |"
-            s "| --- | ---: | --- |"
-          fi
-          while IFS= read -r f; do
-            [[ -n "$f" ]] || continue
-            if [[ -f "$f" ]]; then
-              s "| \`$(basename "$f")\` | $(human "$f") | \`$(shasum -a 256 "$f" | cut -c1-16)…\` |"
-            else
-              s "| \`$(basename "$f")\` | _missing_ | n/a |"
-            fi
-          done <<< "$UPDATE_FILES"
-
-          s ""
-          s "## SBOM contents (\`${SBOM_NAME}\`)"
-          s ""
-          if [[ -f "$SBOM_PATH" ]]; then
-            s "| Component | Version |"
-            s "| --- | --- |"
-            python3 - <<'PY'
-          import json, os, sys
-          d = json.load(open(os.environ["SBOM_PATH"]))
-          comps = [c for c in d.get("components", []) if c.get("purl")]
-          out = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
-          for c in sorted(comps, key=lambda c: c["name"].lower()):
-              out.write("| `%s` | `%s` |\n" % (c["name"], c.get("version", "?")))
-          if not comps:
-              out.write("| _no packaged components found_ | n/a |\n")
-          print("SBOM lists %d component(s)" % len(comps))
-          PY
-          else
-            s "_SBOM not generated._"
-          fi
-
-          # What the appcast push would change.
-          if [[ "$UPDATES" == "true" ]]; then
-            s ""
-            s "## Appcast diff vs the live feed"
-            s ""
-            s "Source: ${FEED_URL}"
-            s ""
-            live="$RUNNER_TEMP/live-appcast.xml"
-            if [[ ! -f "$APPCAST_PATH" ]]; then
-              s "_No appcast was generated._"
-            elif ! curl -sSfL --proto '=https' --tlsv1.2 --retry 2 "$FEED_URL" -o "$live"; then
-              s "_Could not fetch the live appcast (first publish, or Pages unavailable)._"
-              s "The generated appcast would be published as-is."
-            elif diff -q "$live" "$APPCAST_PATH" >/dev/null 2>&1; then
-              s "No change. The live appcast already matches what this run generated."
-            else
-              s '```diff'
-              diff -u -L "live" -L "generated (${TAG})" \
-                "$live" "$APPCAST_PATH" | head -200 >> "$GITHUB_STEP_SUMMARY" || true
-              s '```'
-            fi
-          fi
-
-          s ""
-          s "Full artifacts are attached to this run as \`dry-run-${TAG}\`."
-
-      - name: Upload dry run artifacts
-        if: ${{ inputs.dry_run }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dry-run-${{ needs.meta.outputs.tag }}
-          if-no-files-found: warn
-          retention-days: 7
-          path: |
-            build/${{ env.DMG_NAME }}
-            build/${{ env.DMG_NAME }}.sha256
-            ${{ env.SBOM_PATH }}
-            ${{ env.SBOM_PATH }}.sha256
-            ${{ steps.sparkle.outputs.appcast-path }}
 
   # A dry run or a draft release only logs. A job of its own keeps issues: write out of the others.
   comment-shipped:
