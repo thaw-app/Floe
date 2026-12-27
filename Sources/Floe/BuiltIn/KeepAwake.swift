@@ -242,7 +242,8 @@ final class KeepAwake {
 
     private func hold() -> Bool {
         if letGo == nil {
-            letGo = environment.hold(!letsDisplaySleep)
+            guard let new = environment.hold(!letsDisplaySleep) else { return false }
+            letGo = new
             displayMaySleep = letsDisplaySleep
         } else {
             _ = applyDisplayChoice()

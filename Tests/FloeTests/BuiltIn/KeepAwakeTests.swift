@@ -216,6 +216,10 @@ struct KeepAwakeTests {
         let awake = keepAwake(on: mac)
         awake.letsDisplaySleep = true
         #expect(mac.holds == 0, "off, it holds nothing")
+        mac.refuses = true
+        _ = awake.flip()
+        #expect(!awake.isOn && !awake.displayMaySleep, "refused, there is no hold to say it of")
+        mac.refuses = false
         _ = awake.flip()
         #expect(mac.holds == 1 && mac.displayHolds == 0)
         awake.letsDisplaySleep = false

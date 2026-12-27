@@ -91,16 +91,19 @@ struct OpenFilesScope: SearchScope {
                 .sorted { ($0.name.lowercased(), $0.pid) < ($1.name.lowercased(), $1.pid) }
                 .prefix(OpenFiles.rowLimit)
                 .map(RootItem.process)
-            return rows.isEmpty && !answer.isComplete ? [.answer(Self.cutShort)] : rows
+            // Last, so Return stays on an app when some were found.
+            return answer.isComplete ? rows : rows + [.answer(Self.cutShort(foundSome: !rows.isEmpty))]
         }
     }
 
-    /// Nothing was found, but not every app was asked, so it is not said that none has it open.
-    private nonisolated static var cutShort: AnswerRow {
+    /// Not every app was asked, so it is not said that no other has it open.
+    private nonisolated static func cutShort(foundSome: Bool) -> AnswerRow {
         AnswerRow(
             id: OpenFiles.keyword,
-            message: String(localized: "Floe ran out of time before it had asked every app", bundle: .floe, comment: "Shown in place of the list of apps that have a file open, when looking for them took too long."),
-            subtitle: String(localized: "None of the apps asked has it open.", bundle: .floe, comment: "Under Floe ran out of time before it had asked every app."),
+            message: String(localized: "Floe ran out of time before it had asked every app", bundle: .floe, comment: "Shown in the list of apps that have a file open, when looking for them took too long."),
+            subtitle: foundSome
+                ? String(localized: "Other apps may have it open too.", bundle: .floe, comment: "Under Floe ran out of time before it had asked every app, below the apps that were found.")
+                : String(localized: "None of the apps asked has it open.", bundle: .floe, comment: "Under Floe ran out of time before it had asked every app."),
             kind: String(localized: "Using It Now", bundle: .floe, comment: "A section title. The processes that have a file, or something in a folder, open."),
             symbol: "clock.badge.exclamationmark"
         )
