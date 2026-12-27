@@ -26,7 +26,7 @@ final class TextChangeSearch: LateAnswer {
     /// The long text whose row is wanted or known. Nil when there is none.
     private var wanted: Request?
     private var row: AnswerRow?
-    private var task: Task<Void, Never>?
+    private(set) var task: Task<Void, Never>?
 
     init(clipboard: @escaping () -> String? = { NSPasteboard.general.string(forType: .string) }, change: @escaping Change = { $0.row(for: $1) }) {
         self.clipboard = clipboard

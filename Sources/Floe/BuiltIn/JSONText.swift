@@ -20,6 +20,8 @@ nonisolated struct JSONText {
         var column: Int
         /// Nothing in the text is wrong, but it ends too early.
         var isCutShort: Bool
+        /// The text may be right, but what would be written is longer than allowed.
+        var isTooLong = false
     }
 
     private enum Expected {
@@ -29,24 +31,28 @@ nonisolated struct JSONText {
     /// As deep as Foundation reads. Each level costs two spaces on every line inside it.
     private static let deepest = 512
     private static let indent = 2
+    /// The most bytes written. Deep brackets around many values would turn a few megabytes into gigabytes of spaces.
+    static let longest = 25_000_000
 
     private let input: [UInt8]
     private let style: Style
+    private let longest: Int
     private var position = 0
     private var output: [UInt8] = []
     /// The brackets that have to close, innermost last.
     private var open: [UInt8] = []
 
-    static func written(_ text: String, _ style: Style) throws(Problem) -> String {
-        var json = JSONText(input: text, style: style)
+    static func written(_ text: String, _ style: Style, longest: Int = longest) throws(Problem) -> String {
+        var json = JSONText(input: text, style: style, longest: longest)
         try json.write()
         return String(bytes: json.output, encoding: .utf8) ?? text
     }
 
-    private init(input: String, style: Style) {
+    private init(input: String, style: Style, longest: Int) {
         let bytes = Array(input.utf8)
         self.input = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? Array(bytes.dropFirst(3)) : bytes
         self.style = style
+        self.longest = longest
         output.reserveCapacity(bytes.count)
     }
 
@@ -62,6 +68,9 @@ nonisolated struct JSONText {
                 return
             }
             expected = try part(expected)
+            guard output.count <= longest else {
+                throw Problem(line: 1, column: 1, isCutShort: false, isTooLong: true)
+            }
         }
     }
 

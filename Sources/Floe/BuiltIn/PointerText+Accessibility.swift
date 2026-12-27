@@ -60,11 +60,12 @@ nonisolated extension PointerText {
 
     fileprivate static func read(at point: CGPoint) -> Outcome {
         let deadline = ContinuousClock.now + timeLimit
-        guard let element = element(at: point) else { return .nothing }
-        return read(element) { ContinuousClock.now > deadline }
+        let isOutOfTime = { ContinuousClock.now > deadline }
+        guard let element = element(at: point, isOutOfTime: isOutOfTime) else { return .nothing }
+        return read(element, isOutOfTime: isOutOfTime)
     }
 
-    private static func element(at point: CGPoint) -> AccessibilityElement? {
+    private static func element(at point: CGPoint, isOutOfTime: () -> Bool) -> AccessibilityElement? {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         guard let apps = appsBehindFloe(at: point, windows: windowsOnScreen(), ownPID: ownPID) else {
             let systemWide = AXUIElementCreateSystemWide()
@@ -73,11 +74,14 @@ nonisolated extension PointerText {
             defer { AXUIElementSetMessagingTimeout(systemWide, 0) }
             return element(at: point, in: systemWide)
         }
-        return apps.lazy.compactMap { pid in
+        for pid in apps where !isOutOfTime() {
             let application = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(application, AccessibilityElement.answerTime)
-            return element(at: point, in: application).flatMap { $0.isApplication ? nil : $0 }
-        }.first
+            if let found = element(at: point, in: application), !found.isApplication {
+                return found
+            }
+        }
+        return nil
     }
 
     private static func element(at point: CGPoint, in root: AXUIElement) -> AccessibilityElement? {

@@ -193,7 +193,7 @@ struct KeepAwakeTests {
         let mac = FakeMac()
         let awake = keepAwake(on: mac)
         var changes = 0
-        awake.onChange = { changes += 1 }
+        awake.observe { changes += 1 }
         _ = awake.flip()
         #expect(awake.end == .never)
         _ = awake.start(until: .after(7200))
@@ -223,6 +223,10 @@ struct KeepAwakeTests {
         mac.refuses = true
         awake.letsDisplaySleep = true
         #expect(awake.isOn && mac.holds == 1, "refused, the hold it had stays")
+        #expect(!awake.displayMaySleep, "and it says what that hold does")
+        mac.refuses = false
+        _ = awake.start(until: .after(60))
+        #expect(awake.displayMaySleep && mac.holds == 1 && mac.displayHolds == 0, "asked again with the next end")
         _ = awake.turnOff()
         #expect(mac.holds == 0 && mac.displayHolds == 0)
     }
@@ -246,6 +250,34 @@ struct KeepAwakeTests {
             #expect(rows("\(word) off", nil) == nil, "it is off already")
             #expect(rows(word, .never) == nil, "the word alone still finds commands and apps by that name")
         }
+    }
+
+    @Test func switchedOffItsWordsOnlyEndWhatIsOn() {
+        let scopes = RootSearch.standardScopes { [] }
+        var context = SearchContext(query: "awake")
+        #expect(KeywordHint.offered(in: context).contains { $0.keyword == "caffeinate" })
+        context.disabledBuiltIns = Set([RootItem.system(.toggleKeepAwake).builtInKey].compactMap(\.self))
+        #expect(!KeywordHint.offered(in: context).contains { ["awake", "caffeinate"].contains($0.keyword) })
+        for (query, isKnown) in [("awake on", false), ("caffeinate 2h", false), ("awake off", true)] {
+            var typed = SearchContext(query: query)
+            typed.disabledBuiltIns = context.disabledBuiltIns
+            typed.awakeEnd = .never
+            #expect((RootSearch.scope(in: typed, scopes: scopes) != nil) == isKnown, "\(query)")
+        }
+    }
+
+    @Test func theRowsOnScreenFollowIt() {
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let model = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: []), scopes: RootSearch.standardScopes { [] }, sources: [])
+        let mac = FakeMac()
+        model.features.system.awake.environment = mac.environment(now: now)
+        _ = model.features.system.awake.start(until: .after(60))
+        model.query = "awake off"
+        #expect(model.results.compactMap { awakeRow($0.item) } == [.stop(.at(now.addingTimeInterval(60)))])
+        _ = model.features.system.awake.start(until: .never)
+        #expect(model.results.compactMap { awakeRow($0.item) } == [.stop(.never)])
+        _ = model.features.system.awake.turnOff()
+        #expect(!model.results.contains { awakeRow($0.item) != nil })
     }
 
     @Test(arguments: [("awa", true), ("Caffeinate", true), ("keep aw", true), ("toggle keep", true), ("aw", false), ("awakening", false), ("safari", false)])

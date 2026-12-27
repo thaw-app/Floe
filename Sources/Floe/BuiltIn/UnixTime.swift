@@ -71,7 +71,7 @@ nonisolated enum UnixTime {
 
     /// 2026-10-12, with a time of day if there is one and a distance from UTC if there is one.
     private static func isoDate(_ text: String, here: TimeZone) -> Date? {
-        let pattern = /([0-9]{4})-([0-9]{2})-([0-9]{2})(?:[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})([.,][0-9]+)?)?\s*(?:([Zz]|UTC|GMT)|([+-])([0-9]{2}):?([0-9]{2}))?)?/
+        let pattern = /([0-9]{4})-([0-9]{2})-([0-9]{2})(?:[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})([.,][0-9]+)?)?\s*(?:([Zz]|UTC|GMT)|([+-])([0-9]{2}):?([0-5][0-9]))?)?/
         guard let match = text.wholeMatch(of: pattern) else { return nil }
         let number: (Substring?) -> Int = { $0.flatMap { Int($0) } ?? 0 }
         var calendar = Calendar(identifier: .gregorian)
