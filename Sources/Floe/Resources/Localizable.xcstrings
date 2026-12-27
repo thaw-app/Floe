@@ -1081,6 +1081,9 @@
     "Asks each running browser (%@) for its open tabs and matches their titles and addresses. macOS asks for permission the first time, once per browser. The list stays on this Mac. Type “tabs” and a word to see every match." : {
       "comment" : "The placeholder is a list of browser names. “tabs” is a word the user types. It is a command and stays in English."
     },
+    "At least %lld items" : {
+      "comment" : "How many files and folders a folder holds, when there are too many to read them all, such as At least 100,000 items."
+    },
     "Automatic" : {
       "comment" : "The choice that lets Floe pick the command line tool that answers."
     },

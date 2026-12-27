@@ -174,9 +174,17 @@ nonisolated enum PathCompletion {
             }
         }
         return found.map { name, type in
-            guard followsLinks || Int32(type) != DT_LNK else { return Entry(name: name, kind: .unknown) }
+            let path = (folder as NSString).appendingPathComponent(name)
+            guard followsLinks || !isLink(path, type: type, isProtected: isProtected) else { return Entry(name: name, kind: .unknown) }
             return Entry(name: name, kind: entryKind(name, type: type, in: folder, isProtected: isProtected, kind: kind))
         }
+    }
+
+    /// A disk that does not say what its entries are is asked about this one, unless that would make macOS ask.
+    private static func isLink(_ path: String, type: UInt8, isProtected: (String) -> Bool) -> Bool {
+        guard Int32(type) == DT_UNKNOWN, !isProtected(path) else { return Int32(type) == DT_LNK }
+        var info = stat()
+        return lstat(path, &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
     }
 
     static func entryKind(_ name: String, type: UInt8, in folder: String, isProtected: (String) -> Bool, kind: (String) -> TypedPath.Kind?) -> Kind {

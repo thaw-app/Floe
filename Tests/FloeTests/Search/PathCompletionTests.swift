@@ -162,6 +162,14 @@ struct PathCompletionTests {
         let listed = try #require(PathCompletion.list(folder.path, followsLinks: false, kind: { looked.append($0); return .folder }))
         #expect(listed.sorted { $0.name < $1.name } == [.init(name: "sub", kind: .folder), .init(name: "tmp", kind: .unknown)])
         #expect(looked.isEmpty)
+
+        // As a disk that does not say what its entries are.
+        let unsaid = try #require(PathCompletion.list(folder.path, followsLinks: false, read: { directory in
+            let record = readdir(directory)
+            record?.pointee.d_type = UInt8(DT_UNKNOWN)
+            return record
+        }))
+        #expect(unsaid.sorted { $0.name < $1.name } == listed.sorted { $0.name < $1.name })
     }
 
     @Test func aLinkIntoAProtectedFolderIsNotFollowed() throws {

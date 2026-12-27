@@ -42,6 +42,15 @@ struct FolderContentsTests {
         #expect(FolderContents.measure("/floe-tests-no-such-folder", in: []) == nil)
     }
 
+    @Test func ofAFolderWithTooMuchInItOnlyTheLeastItHoldsIsKnown() async throws {
+        try await withFolder { folder in
+            let whole = try #require(FolderContents.list(folder.path, limit: 3))
+            #expect(whole.isWhole && whole.count == 2)
+            let part = try #require(FolderContents.list(folder.path, limit: 2))
+            #expect(!part.isWhole && part.count <= 2 && part.first.isEmpty)
+        }
+    }
+
     @Test func aFolderThatCannotBeReadHasNoSize() async throws {
         try await withFolder { folder in
             let closed = folder.appending(path: "zoo").path
@@ -119,7 +128,7 @@ struct FolderContentsTests {
         #expect(await FolderContents.areas(of: "/floe-tests-other", asked: { _ in true }, next: { _, _ in nil }) == [], "another folder does not wait")
         passed.cancel()
         #expect(await passed.value == nil, "nor does one that waited its turn")
-        while FolderContents.waiting(for: folder) != 1 {
+        while await DiskQuestions.shared.waiting(for: folder) != 1 {
             await Task.yield()
         }
         #expect(reads.withLock { $0 } == 1)
@@ -128,7 +137,7 @@ struct FolderContentsTests {
         answer.signal()
         #expect(await last.value == [])
         #expect(reads.withLock { $0 } == 2)
-        #expect(FolderContents.waiting(for: folder) == nil)
+        #expect(await DiskQuestions.shared.waiting(for: folder) == nil)
     }
 
     @Test func aCancelledReadHasNoContents() async throws {

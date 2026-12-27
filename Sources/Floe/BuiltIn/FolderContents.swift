@@ -15,12 +15,19 @@ nonisolated struct FolderContents: Equatable, Sendable {
     static let walkLimit = 100_000
 
     let count: Int
-    /// The first entries by name, folders before files.
+    /// False for a folder with more than walkLimit entries, of which no more are read. The count is then the least it holds.
+    let isWhole: Bool
+    /// The first entries by name, folders before files. None when not all were read, as others may come before them.
     let first: [PathCompletion.Entry]
 
-    init(_ entries: [PathCompletion.Entry]) {
+    init(_ entries: [PathCompletion.Entry], isWhole: Bool = true) {
+        self.isWhole = isWhole
         let visible = entries.filter { !$0.name.hasPrefix(".") }
         count = visible.count
+        guard isWhole else {
+            first = []
+            return
+        }
         let named = PathSort.name.ordered(visible, in: "")
         first = Array((named.filter(\.isFolder) + named.filter { !$0.isFolder }).prefix(Self.shown))
     }
@@ -52,8 +59,17 @@ nonisolated struct FolderContents: Equatable, Sendable {
         await offMain(in: folder) { withoutDownloading { list(folder) } } ?? nil
     }
 
-    private static func list(_ folder: String) -> FolderContents? {
-        PathCompletion.list(folder, followsLinks: false, read: { Task.isCancelled ? nil : readdir($0) }).map(FolderContents.init)
+    static func list(_ folder: String, limit: Int = walkLimit) -> FolderContents? {
+        // The folder itself and the one it is in are among what is read.
+        var left = limit + 2
+        var isWhole = true
+        let entries = PathCompletion.list(folder, followsLinks: false, read: { directory in
+            guard !Task.isCancelled, let record = readdir(directory) else { return nil }
+            isWhole = left > 0
+            left -= 1
+            return isWhole ? record : nil
+        })
+        return entries.map { FolderContents($0, isWhole: isWhole) }
     }
 
     /// The size of everything in a folder, worked out off the main thread until the task is cancelled.
@@ -99,43 +115,8 @@ nonisolated struct FolderContents: Equatable, Sendable {
         return isWhole ? total : nil
     }
 
-    /// The folders that are being read, each with what tells those who wait that the read has ended.
-    @MainActor private static var underWay: [String: [UUID: AsyncStream<Never>.Continuation]] = [:]
-
-    /// On the disk's own threads, one read at a time in a folder: a share that stopped answering holds its thread, and
-    /// coming back to it must not take another. The work sees the task's cancellation. Nil when that came first, without
-    /// waiting for a read that is stuck.
-    @MainActor private static func offMain<Value: Sendable>(in folder: String, _ work: @escaping @Sendable () -> Value) async -> Value? {
-        while underWay[folder] != nil, !Task.isCancelled {
-            await endOfRead(in: folder)
-        }
-        guard !Task.isCancelled else { return nil }
-        underWay[folder] = [:]
-        let task = Task.detached(executorPreference: DiskReads.shared, operation: work)
-        Task {
-            _ = await task.value
-            for waiting in (underWay.removeValue(forKey: folder) ?? [:]).values {
-                waiting.finish()
-            }
-        }
-        await withTaskCancellationHandler { await endOfRead(in: folder) } onCancel: { task.cancel() }
-        return Task.isCancelled ? nil : await task.value
-    }
-
-    /// Waits for the read of a folder to end, or for the task that waits to be cancelled, which leaves nothing behind.
-    @MainActor private static func endOfRead(in folder: String) async {
-        guard underWay[folder] != nil else { return }
-        let (end, waiting) = AsyncStream.makeStream(of: Never.self)
-        let id = UUID()
-        underWay[folder]?[id] = waiting
-        for await _ in end {
-            // Nothing comes before the end.
-        }
-        underWay[folder]?[id] = nil
-    }
-
-    /// How many wait for the read of a folder. Nil when it is not being read.
-    @MainActor static func waiting(for folder: String) -> Int? {
-        underWay[folder]?.count
+    /// Asked one at a time about a folder. Nil when the task was cancelled first.
+    private static func offMain<Value: Sendable>(in folder: String, _ work: @escaping @Sendable () -> Value) async -> Value? {
+        await DiskQuestions.shared.answer(about: folder, work)
     }
 }

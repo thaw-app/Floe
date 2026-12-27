@@ -247,9 +247,15 @@ struct FolderPreview: View {
     private func summary(_ contents: FolderContents?, size: Int64?) -> String {
         [
             kind,
-            contents.map { String(localized: "\($0.count) items", bundle: .floe, comment: "How many files and folders a folder holds.") },
+            contents.map(count),
             size.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) },
         ].compactMap(\.self).joined(separator: " · ")
+    }
+
+    private func count(_ contents: FolderContents) -> String {
+        contents.isWhole
+            ? String(localized: "\(contents.count) items", bundle: .floe, comment: "How many files and folders a folder holds.")
+            : String(localized: "At least \(contents.count) items", bundle: .floe, comment: "How many files and folders a folder holds, when there are too many to read them all, such as At least 100,000 items.")
     }
 
     private func load() async {
