@@ -12,6 +12,8 @@ import ThawUI
 /// build without a key never starts Sparkle and shows no update controls.
 struct UpdateConfiguration: Equatable {
     static let feedURLKey = "SUFeedURL"
+    /// The feed of the build without Intel code.
+    static let appleSiliconFeedURLKey = "FloeAppleSiliconFeedURL"
     static let publicKeyKey = "SUPublicEDKey"
     /// A Debug build reads this defaults key for a local appcast to rehearse against.
     static let debugFeedDefaultsKey = "FloeDebugFeedURL"
@@ -25,8 +27,18 @@ struct UpdateConfiguration: Equatable {
     }
 
     /// Reads a bundle's Info dictionary; nil (as under `swift run`) leaves updates off.
-    init(info: [String: Any]?) {
-        self.init(feedURL: info?[Self.feedURLKey] as? String, publicKey: info?[Self.publicKeyKey] as? String)
+    init(info: [String: Any]?, isAppleSilicon: Bool = Self.isAppleSilicon) {
+        let ownFeed = isAppleSilicon ? info?[Self.appleSiliconFeedURLKey] as? String : nil
+        self.init(feedURL: ownFeed ?? info?[Self.feedURLKey] as? String, publicKey: info?[Self.publicKeyKey] as? String)
+    }
+
+    /// Whether the code that runs is the Apple silicon half. Under Rosetta it is not, and the universal feed stays.
+    private static var isAppleSilicon: Bool {
+        #if arch(arm64)
+            true
+        #else
+            false
+        #endif
     }
 
     /// The feed must be an https URL: the appcast names what gets downloaded.

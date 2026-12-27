@@ -23,6 +23,10 @@ these four.
 
 ## [Unreleased]
 
+### Changed
+
+- **Updates are about half the size on a Mac with Apple silicon**, starting with the one after this version.
+
 ### Fixed
 
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.

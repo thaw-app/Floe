@@ -120,6 +120,11 @@ targets:
           for candidate in "${BUN_PATH:-}" /opt/homebrew/bin/bun "$HOME/.bun/bin/bun" /usr/local/bin/bun; do
             if [ -n "$candidate" ] && [ -x "$candidate" ]; then BUN=$(realpath "$candidate"); break; fi
           done
+          # A build for Apple silicon alone leaves out the Intel half. lipo keeps the other half's signature.
+          if [ -n "$BUN" ] && [ "$ARCHS" = arm64 ] && lipo -archs "$BUN" | grep -E 'arm64 .|. arm64' >/dev/null; then
+            lipo "$BUN" -thin arm64 -output "$TARGET_TEMP_DIR/bun"
+            BUN="$TARGET_TEMP_DIR/bun"
+          fi
           if [ -n "$BUN" ]; then
             cmp -s "$BUN" "$DEST/bin/bun" || cp -f "$BUN" "$DEST/bin/bun"
           else
@@ -197,6 +202,8 @@ targets:
         # Sparkle updates. updates.thaw.run redirects this address to the appcast that
         # .github/workflows/release.yml publishes on thaw-app/floe-updates.
         SUFeedURL: https://updates.thaw.run/floe/appcast.xml
+        # The feed of the smaller build, without Intel code, which a Mac with Apple silicon updates to.
+        FloeAppleSiliconFeedURL: https://updates.thaw.run/floe/appcast-arm64.xml
         # PLACEHOLDER removed: the EdDSA pair is generated (private half in the login keychain,
         # account "floe"; see "Releases and updates" in docs/DEVELOPMENT.md).
         SUPublicEDKey: "hEUA26fN0uTXfnilG4w6FP1zhtaEHVbS7TsUqGW8VsU="

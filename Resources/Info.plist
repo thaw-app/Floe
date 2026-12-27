@@ -40,6 +40,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>17</string>
+	<key>FloeAppleSiliconFeedURL</key>
+	<string>https://updates.thaw.run/floe/appcast-arm64.xml</string>
 	<key>FloeLinks</key>
 	<dict>
 		<key>audioPriorityBar</key>
