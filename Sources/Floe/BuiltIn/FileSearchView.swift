@@ -211,7 +211,7 @@ struct FolderPreview: View {
         let read = read?.url == url ? read : nil
         VStack(alignment: .leading, spacing: ThawSpacing.inset) {
             HStack(spacing: ThawSpacing.base) {
-                AppIconView(path: url.path, size: 40)
+                QuickLookButton(url: url) { AppIconView(path: url.path, size: 40) }
                 VStack(alignment: .leading, spacing: ThawSpacing.capsuleInset) {
                     Text(name)
                         .font(ThawFont(.system(.title3, weight: .semibold)))
@@ -278,16 +278,29 @@ struct FileMetaRow<Content: View>: View {
     }
 }
 
-/// A file's Quick Look thumbnail, or its Finder icon while that loads. Clicking it opens the full Quick Look panel,
-/// as the Quick Look row's keys do.
+/// Opens the full Quick Look panel for a file or a folder when its picture is clicked, as the Quick Look row's keys do.
+private struct QuickLookButton<Label: View>: View {
+    let url: URL
+    @ViewBuilder let label: Label
+    @State private var quickLook: URL?
+
+    var body: some View {
+        Button { quickLook = url } label: { label }
+            .buttonStyle(.thawLink)
+            .help(Text("Quick Look", comment: "The name of the macOS feature that previews a file."))
+            .accessibilityLabel("Quick Look \(url.lastPathComponent)")
+            .quickLookPreview($quickLook)
+    }
+}
+
+/// A file's Quick Look thumbnail, or its Finder icon while that loads. Clicking it opens Quick Look.
 struct FileThumbnail: View {
     let url: URL
     var maxHeight: CGFloat = 180
     @State private var thumbnail: NSImage?
-    @State private var quickLook: URL?
 
     var body: some View {
-        Button { quickLook = url } label: {
+        QuickLookButton(url: url) {
             Group {
                 if let thumbnail {
                     Image(nsImage: thumbnail)
@@ -302,10 +315,6 @@ struct FileThumbnail: View {
             .frame(maxWidth: .infinity, maxHeight: maxHeight, alignment: .center)
             .contentShape(.rect)
         }
-        .buttonStyle(.thawLink)
-        .help(Text("Quick Look", comment: "The name of the macOS feature that previews a file."))
-        .accessibilityLabel("Quick Look \(url.lastPathComponent)")
-        .quickLookPreview($quickLook)
         .task(id: url) { await load() }
     }
 

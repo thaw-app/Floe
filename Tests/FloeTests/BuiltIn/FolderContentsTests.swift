@@ -119,12 +119,16 @@ struct FolderContentsTests {
         #expect(await FolderContents.areas(of: "/floe-tests-other", asked: { _ in true }, next: { _, _ in nil }) == [], "another folder does not wait")
         passed.cancel()
         #expect(await passed.value == nil, "nor does one that waited its turn")
+        while FolderContents.waiting(for: folder) != 1 {
+            await Task.yield()
+        }
         #expect(reads.withLock { $0 } == 1)
 
         answer.signal()
         answer.signal()
         #expect(await last.value == [])
         #expect(reads.withLock { $0 } == 2)
+        #expect(FolderContents.waiting(for: folder) == nil)
     }
 
     @Test func aCancelledReadHasNoContents() async throws {

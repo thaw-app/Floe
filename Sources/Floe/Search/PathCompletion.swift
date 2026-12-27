@@ -144,10 +144,12 @@ nonisolated enum PathCompletion {
     /// Only the folder is read: each entry's kind comes from the folder's own record of it, so no entry is opened or asked
     /// about. An entry that is itself protected, such as Desktop in the home folder or /Network in the root, would make
     /// macOS ask. A link is followed to tell a folder from a file, /tmp being one, unless it leads into a protected area.
+    /// Without followsLinks a link stays one, and where it leads is not looked at.
     /// What is protected is judged from the folder: by default, an area other than the ones it is in itself.
     static func list(
         _ folder: String,
         isProtected: ((String) -> Bool)? = nil,
+        followsLinks: Bool = true,
         kind: (String) -> TypedPath.Kind? = TypedPath.kindOnDisk,
         read: (UnsafeMutablePointer<DIR>) -> UnsafeMutablePointer<dirent>? = readdir
     ) -> [Entry]? {
@@ -171,7 +173,10 @@ nonisolated enum PathCompletion {
                 found.append((name, record.pointee.d_type))
             }
         }
-        return found.map { Entry(name: $0.name, kind: entryKind($0.name, type: $0.type, in: folder, isProtected: isProtected, kind: kind)) }
+        return found.map { name, type in
+            guard followsLinks || Int32(type) != DT_LNK else { return Entry(name: name, kind: .unknown) }
+            return Entry(name: name, kind: entryKind(name, type: type, in: folder, isProtected: isProtected, kind: kind))
+        }
     }
 
     static func entryKind(_ name: String, type: UInt8, in folder: String, isProtected: (String) -> Bool, kind: (String) -> TypedPath.Kind?) -> Kind {
