@@ -31,6 +31,9 @@ final class SystemRows {
         ""
     }
 
+    /// Keeps the Mac awake for as long as Floe runs, whether or not the launcher is on screen.
+    let awake = KeepAwake()
+
     /// How a host's connection is opened. Tests replace it, so they open nothing.
     var sshConnector = SSHConnector.system
     /// How a Punkto row asks Punkto. Tests replace it, so no link reaches the Punkto on the Mac they run on.
@@ -70,6 +73,10 @@ final class SystemRows {
             host.showHUD(switchOutput())
             return
         }
+        if command == .toggleKeepAwake {
+            host.showHUD(awake.flip())
+            return
+        }
         if command == .translateSelection {
             translateSelection()
             return
@@ -80,14 +87,20 @@ final class SystemRows {
 
 extension SystemRows: RowOwner {
     func returnTitle(for item: RootItem) -> String? {
-        guard case .sshHost = item else { return nil }
-        return String(localized: "Connect", bundle: .floe, comment: "A verb on a button: open an SSH connection to the host.")
+        switch item {
+        case .sshHost: String(localized: "Connect", bundle: .floe, comment: "A verb on a button: open an SSH connection to the host.")
+        case .awake: AwakeEnd.action
+        default: nil
+        }
     }
 
     func open(_ item: RootItem, flags _: NSEvent.ModifierFlags) -> Bool {
         switch item {
         case let .system(command):
             run(command)
+        case let .awake(end):
+            host.leave()
+            host.showHUD(awake.start(until: end))
         case let .settingsPane(pane):
             host.leave()
             if let url = pane.url {

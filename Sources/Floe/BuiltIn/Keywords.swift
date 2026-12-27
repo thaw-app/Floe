@@ -42,6 +42,7 @@ extension KeywordHint {
         KeywordHint(keyword: EventDraft.keyword, example: "event lunch with Ana Thursday noon", detail: String(localized: "Add a calendar event", bundle: .floe)),
         KeywordHint(keyword: TimerDraft.keyword, example: "timer 10 minutes tea", detail: String(localized: "Start a countdown", bundle: .floe)),
         KeywordHint(keyword: TimersSearchScope.word, example: "timers", detail: String(localized: "List the timers that are running", bundle: .floe)),
+        KeywordHint(keyword: AwakeEnd.keyword, example: "awake 2h", detail: String(localized: "Keep your Mac awake for a while. Also awake until 18:30, or awake until and a running process", bundle: .floe, comment: "The words awake, awake until and the time are typed as they are and stay in English.")),
         KeywordHint(keyword: FocusRequest.keyword, example: "focus 1 hour", detail: String(localized: "Turn a Focus on for a while", bundle: .floe, comment: "Focus is the macOS feature that silences notifications.")),
         KeywordHint(keyword: NoteAction.new.keyword, example: "note buy milk", detail: String(localized: "Make a note", bundle: .floe), need: .notes),
         KeywordHint(keyword: NoteAction.append.keyword, example: "append call the bank", detail: String(localized: "Add a line to a note", bundle: .floe), need: .notes),

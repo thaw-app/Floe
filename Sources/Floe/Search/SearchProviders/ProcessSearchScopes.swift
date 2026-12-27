@@ -40,3 +40,31 @@ struct PortSearchScope: SearchScope {
         }
     }
 }
+
+/// `port` alone: every port the user's processes listen on, the lowest first.
+struct PortListSearchScope: SearchScope {
+    let keyword = Processes.portKeyword
+    let title = String(localized: "Listening Ports", bundle: .floe, comment: "A section title. The processes that wait for connections on a network port.")
+    let emptyTitle = String(localized: "Nothing is listening on a port", bundle: .floe)
+    var running: @Sendable () -> [RunningProcess] = { Processes.running() }
+    var listening: @Sendable () async -> [PortListener] = { await Processes.listening() }
+    var folder: @Sendable (Int32) -> String? = { Processes.folder(of: $0) }
+
+    /// Only the word alone: with anything after it, it is a port or an ordinary search.
+    func text(in context: SearchContext) -> String? {
+        context.trimmed.lowercased() == keyword ? "" : nil
+    }
+
+    func updates(for _: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
+        .once { [running, listening, folder] in
+            let listeners = await listening()
+            let processes = Dictionary(running().map { ($0.pid, $0) }) { first, _ in first }
+            return listeners.compactMap { listener in
+                guard var process = processes[listener.pid] else { return nil }
+                process.port = listener.port
+                process.folder = folder(listener.pid)
+                return .process(process)
+            }
+        }
+    }
+}

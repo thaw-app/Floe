@@ -173,6 +173,7 @@
 		52C21F34999A65E57DE6CD07 /* RaycastExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C24A859168C53D6A06385E2E /* RaycastExport.swift */; };
 		5368DF040E53E0B0FB990B48 /* Scrypt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 289DC680D352A5C0C337DAD7 /* Scrypt.swift */; };
 		538B5734D434262AA51C0789 /* MarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C97FB08D3CFBC2414EE5DBFE /* MarkdownView.swift */; };
+		543C182CF416AB68816941D8 /* KeepAwake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F99B478F21960C2ECB0FBB3 /* KeepAwake.swift */; };
 		5476B0439709CF8DF747ED41 /* Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2586ADD4A7E5A2899FE239C7 /* Selection.swift */; };
 		54A40180CF6704A477D670AE /* PrivacySearchEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3B7F3167853AE610875B83 /* PrivacySearchEntries.swift */; };
 		54D0D52EC171CE8DEBB71988 /* FallbacksSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B821A8D147920B00C5187B /* FallbacksSettingsPage.swift */; };
@@ -758,6 +759,7 @@
 		6EB0AC9333D4D417B56F4D16 /* Screenshots+Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Screenshots+Keys.swift"; sourceTree = "<group>"; };
 		6ED07F09546BC4754F0E6C60 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		6F2A1CE97719EDA4CDBECB31 /* SettingsTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTabs.swift; sourceTree = "<group>"; };
+		6F99B478F21960C2ECB0FBB3 /* KeepAwake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwake.swift; sourceTree = "<group>"; };
 		6FE0D5B9C106A52D5844A1D9 /* AppNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNames.swift; sourceTree = "<group>"; };
 		707E686E00003A43CD0F9C14 /* ExtensionRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionRunner.swift; sourceTree = "<group>"; };
 		70891E9ABBE4E3EFF52220DE /* UpdatesLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesLink.swift; sourceTree = "<group>"; };
@@ -1224,6 +1226,7 @@
 				813012F2CBB7D6540376333A /* Generators.swift */,
 				79F677180E72D99949B2F7FB /* Homebrew.swift */,
 				FB80B2B608F7396A0CCB29AF /* JSONFile.swift */,
+				6F99B478F21960C2ECB0FBB3 /* KeepAwake.swift */,
 				28096201E2A3829B732B6496 /* Keywords.swift */,
 				BDB1F2FAD50DB33E1C155179 /* MarkdownEditor.swift */,
 				C15A85A96CBCFE6C204186C6 /* MarkdownStyling.swift */,
@@ -2161,6 +2164,7 @@
 				5ED6B3D3214C8E5477D9FF2F /* ItemActionPanel.swift in Sources */,
 				A31CA4A5723901F2F47665C6 /* ItemActions.swift in Sources */,
 				F5C2DC1C6A98B377558A5033 /* JSONFile.swift in Sources */,
+				543C182CF416AB68816941D8 /* KeepAwake.swift in Sources */,
 				D8123F7C451BFB711E050C3E /* KeyboardSearchEntries.swift in Sources */,
 				7164C9D49641384A633A94C6 /* KeyboardSettingsView.swift in Sources */,
 				CB95D1A1C45DFF7DDFC766A8 /* Keychain.swift in Sources */,

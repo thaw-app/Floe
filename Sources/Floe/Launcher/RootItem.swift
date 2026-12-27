@@ -104,6 +104,8 @@ enum RootItem: Identifiable {
     case eventDraft(EventDraft)
     /// The row that starts a timer from what was typed after `timer`, or a timer that is counting down.
     case timer(TimerRow)
+    /// The row that keeps the Mac awake until the end typed after `awake`.
+    case awake(AwakeEnd)
     /// A person from Contacts, found by `contact` and a name, or the row that stands in for them until Floe may read them.
     case contact(ContactRow)
     /// The row that opens a mail or message draft from what was typed after `mail` or `message`.
@@ -180,13 +182,14 @@ enum RootItem: Identifiable {
         case let .sshHost(host, _): host.id
         case let .shortcut(shortcut): shortcut.id
         case let .shell(row, _): row.origin == .typed ? "shell-command" : "shell-suggestion:\(row.origin.rawValue):\(row.text)"
-        case let .process(process): "process:\(process.pid)"
+        case let .process(process): "process:\(process.pid)" + (process.port.map { ":\($0)" } ?? "")
         case let .receipt(receipt): "receipt:\(receipt.id.uuidString)"
         case let .checkpoint(checkpoint): "checkpoint:\(checkpoint.id.uuidString)"
         case .checkpointDraft: "checkpoint-draft"
         case .reminderDraft: "reminder-draft"
         case .eventDraft: "event-draft"
         case let .timer(row): row.id
+        case let .awake(end): end.id
         case let .contact(row): row.id
         case let .outgoing(draft): "\(draft.kind.rawValue)-draft"
         case let .focus(request, _): request == .toggle ? "focus-toggle" : "focus-request"
@@ -259,6 +262,7 @@ enum RootItem: Identifiable {
         case let .reminderDraft(draft): String(localized: "Remind: \(draft.title)", bundle: .floe, comment: "The title of the row that adds a reminder. The placeholder is what the reminder is about, such as call mom.")
         case let .eventDraft(draft): String(localized: "Event: \(draft.title)", bundle: .floe, comment: "The title of the row that adds a calendar event. The placeholder is what the event is called, such as lunch with Ana.")
         case let .timer(row): row.title
+        case let .awake(end): end.title()
         case let .contact(row): row.title
         case let .outgoing(draft): draft.title
         case let .focus(request, _): request.title
@@ -315,7 +319,7 @@ enum RootItem: Identifiable {
         case let .emoji(emoji): emoji.id
         case let .focus(request, _): request == .toggle ? id : nil
         case .settings, .extensionStore, .settingsPane, .note, .thaw, .punkto, .finderSelection, .calculator, .quicklink, .searchFiles, .event, .fallbackCommand: nil
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
         }
     }
 }
@@ -331,7 +335,7 @@ extension RootItem {
         case let .clipboardApp(destination): destination.label
         case .fileSearch, .searchFiles: String(localized: "Files", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .calculator: String(localized: "Calculator", bundle: .floe)
-        case .system: String(localized: "System", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a system command such as Sleep.")
+        case .system, .awake: String(localized: "System", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a system command such as Sleep.")
         case .settingsPane: String(localized: "System Settings", bundle: .floe)
         case .note: String(localized: "Notes", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a row that writes a note.")
         case .thaw: "Thaw"

@@ -63,6 +63,73 @@ struct ProcessesTests {
         #expect(await Processes.listening(on: 1).isEmpty, "nothing listens on port 1, and asking is safe")
     }
 
+    @Test func thePortsAreReadPerProcessEachOnceTheLowestFirst() {
+        let printed = """
+        p400
+        f13
+        n*:5173
+        f15
+        n[::1]:3000
+        f16
+        n127.0.0.1:3000
+        p300
+        f3
+        n[fe80::1%lo0]:3000
+        n*:*
+        pjunk
+        n*:9000
+        """
+        #expect(Processes.ports(in: printed) == [PortListener(pid: 300, port: 3000), PortListener(pid: 400, port: 3000), PortListener(pid: 400, port: 5173)])
+        #expect(Processes.ports(in: "").isEmpty)
+    }
+
+    @Test func thePortWordAloneListsEveryPortWithItsProcessAndFolder() async throws {
+        let match = try #require(RootSearch.scope(in: SearchContext(query: "Port "), scopes: RootSearch.standardScopes { [] }))
+        #expect(match.scope.title == "Listening Ports")
+        let one = RootSearch.scope(in: SearchContext(query: "port 3000"), scopes: RootSearch.standardScopes { [] })
+        #expect(one?.scope.title == "Listening on the Port")
+        #expect(RootSearch.scope(in: SearchContext(query: "port authority"), scopes: RootSearch.standardScopes { [] }) == nil)
+
+        var scope = PortListSearchScope()
+        scope.running = { [notch, thaw] in [notch, thaw] }
+        scope.listening = { [PortListener(pid: 400, port: 3000), PortListener(pid: 999, port: 4000), PortListener(pid: 400, port: 5173), PortListener(pid: 300, port: 7000)] }
+        scope.folder = { $0 == 400 ? "/srv/site" : nil }
+        var rows: [RootItem] = []
+        for await batch in try #require(scope.updates(for: "", context: SearchContext(query: "port"))) {
+            rows = batch
+        }
+        #expect(rows.map(\.title) == ["ThawNotch", "ThawNotch", "Thaw"], "a process that is gone is left out")
+        #expect(rows.map(\.id) == ["process:400:3000", "process:400:5173", "process:300:7000"])
+        #expect(rows.map(\.rowLabel) == ["Port 3000 · /srv/site", "Port 5173 · /srv/site", "Port 7000 · \(Processes.label(for: thaw))"])
+        #expect(rows.first?.shellAction?.title == "Quit", "the same actions as any process")
+    }
+
+    @Test func theFolderAProcessWorksInIsRead() {
+        #expect(Processes.folder(of: getpid()) == FileManager.default.currentDirectoryPath)
+        #expect(Processes.folder(of: -1) == nil)
+    }
+
+    @Test func theEndOfAProcessIsToldAndOneThatIsGoneIsNotWaitedFor() async throws {
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/cat")
+        let input = Pipe()
+        child.standardInput = input
+        try child.run()
+        // It ends by itself once its input does.
+        let process = RunningProcess(pid: child.processIdentifier, path: "/bin/cat", memory: 0)
+        #expect(Processes.whenEnded(RunningProcess(pid: process.pid, path: "/bin/other", memory: 0)) { /* not called */ } == nil, "the number is another's now")
+        var stop: (() -> Void)?
+        await withCheckedContinuation { ended in
+            // Kept until the end, as Keep Awake does: the wait lasts as long as what calls it off is held.
+            stop = Processes.whenEnded(process) { ended.resume() }
+            #expect(stop != nil)
+            try? input.fileHandleForWriting.close()
+        }
+        stop?()
+        child.waitUntilExit()
+        #expect(Processes.whenEnded(process) { /* not called */ } == nil)
+    }
+
     @Test func lsofFindsThisProcessListeningOnAPortOfItsOwn() async throws {
         let listener = socket(AF_INET, SOCK_STREAM, 0)
         try #require(listener >= 0)
@@ -80,6 +147,7 @@ struct ProcessesTests {
         let port = Int(UInt16(bigEndian: address.sin_port))
         Processes.forget()
         #expect(await Processes.listening(on: port).contains(getpid()))
+        #expect(await Processes.listening().contains(PortListener(pid: getpid(), port: port)))
     }
 
     @Test func thoseNamedSoComeFirstThenThoseThatOnlyRunFromThere() {

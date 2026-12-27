@@ -10,7 +10,37 @@ import AudioToolbox
 import CoreAudio
 import CoreWLAN
 import Foundation
-import IOKit.pwr_mgt
+
+/// The mute of a sound device's output or input. Tests make one of their own, so none mutes the Mac they run on.
+struct MuteSwitch {
+    /// Nil when the device has no mute, or none that can be set.
+    var isMuted: () -> Bool?
+    /// Answers whether the device took it.
+    var set: (Bool) -> Bool
+}
+
+extension MuteSwitch {
+    init(device: AudioDeviceID, scope: AudioObjectPropertyScope) {
+        let address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        isMuted = {
+            var address = address
+            var muted: UInt32 = 0
+            var read = size
+            var settable: DarwinBoolean = false
+            guard AudioObjectHasProperty(device, &address),
+                  AudioObjectIsPropertySettable(device, &address, &settable) == noErr, settable.boolValue,
+                  AudioObjectGetPropertyData(device, &address, 0, nil, &read, &muted) == noErr
+            else { return nil }
+            return muted != 0
+        }
+        set = { mute in
+            var address = address
+            var muted: UInt32 = mute ? 1 : 0
+            return AudioObjectSetPropertyData(device, &address, 0, nil, size, &muted) == noErr
+        }
+    }
+}
 
 /// The system commands that flip a setting. Each returns the line the HUD shows, which says
 /// what the setting is now or why it did not change.
@@ -34,21 +64,18 @@ enum SystemToggle {
 
     static func flipMute() -> String {
         guard let device = defaultOutputDevice() else { return String(localized: "No sound output", bundle: .floe) }
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyMute,
-            mScope: kAudioDevicePropertyScopeOutput,
-            mElement: kAudioObjectPropertyElementMain
-        )
-        var muted: UInt32 = 0
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        var settable: DarwinBoolean = false
-        guard AudioObjectHasProperty(device, &address),
-              AudioObjectIsPropertySettable(device, &address, &settable) == noErr, settable.boolValue,
-              AudioObjectGetPropertyData(device, &address, 0, nil, &size, &muted) == noErr
-        else { return String(localized: "This output can't be muted", bundle: .floe) }
-        var flipped: UInt32 = muted == 0 ? 1 : 0
-        guard AudioObjectSetPropertyData(device, &address, 0, nil, size, &flipped) == noErr else { return String(localized: "Couldn't change the sound", bundle: .floe) }
-        return flipped == 1 ? String(localized: "Muted", bundle: .floe, comment: "Said after the sound was turned off.") : String(localized: "Unmuted", bundle: .floe, comment: "Said after the sound was turned back on.")
+        let mute = MuteSwitch(device: device, scope: kAudioDevicePropertyScopeOutput)
+        guard let isMuted = mute.isMuted() else { return String(localized: "This output can't be muted", bundle: .floe) }
+        guard mute.set(!isMuted) else { return String(localized: "Couldn't change the sound", bundle: .floe) }
+        return isMuted ? String(localized: "Unmuted", bundle: .floe, comment: "Said after the sound was turned back on.") : String(localized: "Muted", bundle: .floe, comment: "Said after the sound was turned off.")
+    }
+
+    /// Mutes or unmutes the microphone in use. Nil stands for a Mac without one.
+    static func flipMicrophone(_ microphone: MuteSwitch? = AudioDevices.defaultDevice(.input).map { MuteSwitch(device: $0, scope: kAudioDevicePropertyScopeInput) }) -> String {
+        guard let microphone else { return String(localized: "No microphone", bundle: .floe) }
+        guard let isMuted = microphone.isMuted() else { return String(localized: "This microphone can't be muted", bundle: .floe) }
+        guard microphone.set(!isMuted) else { return String(localized: "Couldn't change the microphone", bundle: .floe) }
+        return isMuted ? String(localized: "Microphone Unmuted", bundle: .floe) : String(localized: "Microphone Muted", bundle: .floe)
     }
 
     // MARK: Volume
@@ -159,33 +186,5 @@ enum SystemToggle {
         var size = UInt32(MemoryLayout<AudioDeviceID>.size)
         let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device)
         return status == noErr && device != kAudioObjectUnknown ? device : nil
-    }
-
-    // MARK: Keep awake
-
-    /// The assertion that holds the display awake; 0 while there is none. Only touched on the main thread.
-    private static var awakeAssertion: IOPMAssertionID = 0
-
-    static var isKeepingAwake: Bool {
-        awakeAssertion != 0
-    }
-
-    /// Lasts until it is flipped back or Floe quits: the system drops the assertion with the process.
-    static func flipKeepAwake() -> String {
-        if awakeAssertion != 0 {
-            IOPMAssertionRelease(awakeAssertion)
-            awakeAssertion = 0
-            return String(localized: "Your Mac can sleep again", bundle: .floe)
-        }
-        var assertion: IOPMAssertionID = 0
-        let status = IOPMAssertionCreateWithName(
-            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-            IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            "Floe: Keep Awake" as CFString,
-            &assertion
-        )
-        guard status == kIOReturnSuccess else { return String(localized: "Couldn't keep your Mac awake", bundle: .floe) }
-        awakeAssertion = assertion
-        return String(localized: "Keeping your Mac awake", bundle: .floe)
     }
 }

@@ -61,6 +61,26 @@ struct SystemRowsTests {
         #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.previousSoundOutput).id), "a hotkey runs it from any app")
     }
 
+    @Test func keepAwakeIsFlippedOrGivenAnEndAndSaysSo() {
+        rows.awake.environment = KeepAwakeEnvironment(
+            hold: { [asked] in
+                asked.note("hold")
+                return { asked.note("let go") }
+            },
+            wait: { [asked] seconds, _ in
+                asked.note("wait \(Int(seconds))")
+                return { asked.note("wait off") }
+            }
+        )
+        let item = RootItem.awake(.after(7200))
+        #expect(rows.returnTitle(for: item) == "Keep Awake")
+        #expect(rows.open(item, flags: []))
+        #expect(asked.all.dropLast() == ["leave", "wait 7200", "hold"])
+        #expect(asked.all.last?.hasPrefix("hud: Keeping your Mac awake until ") == true)
+        #expect(rows.open(.system(.toggleKeepAwake), flags: []))
+        #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")

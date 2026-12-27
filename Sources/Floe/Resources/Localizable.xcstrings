@@ -1619,6 +1619,9 @@
     "Couldn't change Bluetooth" : {
 
     },
+    "Couldn't change the microphone" : {
+
+    },
     "Couldn't change the sound" : {
 
     },
@@ -2688,14 +2691,35 @@
     "Keep %@ up to date?" : {
       "comment" : "The placeholder is the name of this app."
     },
+    "Keep Awake" : {
+      "comment" : "A verb on a button, and a section title: stop the Mac from sleeping for a while."
+    },
+    "Keep Awake for %@" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is how long, such as 2 hr."
+    },
+    "Keep Awake until %@" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is a time, such as 6:30 PM."
+    },
+    "Keep Awake until %@ ends" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is a running program's name."
+    },
     "Keep a note on top of other apps, stored in the notes app you chose." : {
 
     },
     "Keep receipts" : {
 
     },
+    "Keep your Mac awake for a while. Also awake until 18:30, or awake until and a running process" : {
+      "comment" : "The words awake, awake until and the time are typed as they are and stay in English."
+    },
     "Keeping your Mac awake" : {
 
+    },
+    "Keeping your Mac awake until %@" : {
+      "comment" : "The placeholder is a time, such as 6:30 PM."
+    },
+    "Keeping your Mac awake until %@ ends" : {
+      "comment" : "The placeholder is a running program's name."
     },
     "Kept in %@: %@" : {
       "comment" : "Where the notes on screen are stored. The first placeholder is an app, such as Obsidian; the second is a folder's name.",
@@ -2857,6 +2881,9 @@
     "List the timers that are running" : {
 
     },
+    "Listening Ports" : {
+      "comment" : "A section title. The processes that wait for connections on a network port."
+    },
     "Listening on the Port" : {
 
     },
@@ -2991,6 +3018,12 @@
     },
     "Message: %@" : {
       "comment" : "The title of the row that opens a message draft. The placeholder is the first line of what was typed."
+    },
+    "Microphone Muted" : {
+
+    },
+    "Microphone Unmuted" : {
+
     },
     "Minimize" : {
       "comment" : "The Window menu item that puts the window in the Dock."
@@ -3241,6 +3274,9 @@
     "No menu items match" : {
 
     },
+    "No microphone" : {
+
+    },
     "No note has that name" : {
 
     },
@@ -3398,6 +3434,9 @@
 
     },
     "Nothing has been recorded for this extension yet." : {
+
+    },
+    "Nothing is listening on a port" : {
 
     },
     "Nothing is listening on that port" : {
@@ -3703,6 +3742,17 @@
     },
     "Play/Pause" : {
       "comment" : "A command that pauses the music, or plays it again."
+    },
+    "Port %@ · %@" : {
+      "comment" : "Beside a process that listens on a network port. The first placeholder is the port's number, the second is the folder the process works in.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Power" : {
       "comment" : "A kind of unit, named in a calculator error."
@@ -4897,6 +4947,9 @@
     "That picture could not be used." : {
 
     },
+    "That process has already ended" : {
+
+    },
     "That tab is no longer open" : {
 
     },
@@ -5188,6 +5241,9 @@
     "This isn't a Raycast export" : {
 
     },
+    "This microphone can't be muted" : {
+
+    },
     "This note is too large to show here, or is not text." : {
 
     },
@@ -5292,6 +5348,9 @@
     },
     "Toggle Keep Awake" : {
       "comment" : "A command that stops the Mac from sleeping, or lets it sleep again."
+    },
+    "Toggle Microphone Mute" : {
+      "comment" : "A command that turns the microphone off or back on."
     },
     "Toggle Mute" : {
       "comment" : "A command that turns the sound off or back on."
@@ -6046,6 +6105,9 @@
     },
     "monitor, screen, resolution, night shift, brightness" : {
       "comment" : "Words that find the Displays pane of System Settings, separated by commas."
+    },
+    "mute microphone, unmute microphone, mute mic, unmute mic, silence" : {
+      "comment" : "Words that find the Toggle Microphone Mute command, separated by commas."
     },
     "mute, unmute, sound, volume, silence" : {
       "comment" : "Words that find the Toggle Mute command, separated by commas."

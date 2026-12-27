@@ -13,7 +13,7 @@ extension RootItem {
     var isScopeResult: Bool {
         switch self {
         case let .focus(request, _): request != .toggle
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: true
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: true
         default: false
         }
     }
@@ -37,6 +37,7 @@ extension RootItem {
         case let .reminderDraft(draft): draft.label()
         case let .eventDraft(draft): draft.label()
         case let .timer(row): row.label ?? kind
+        case let .awake(.process(process)): Processes.label(for: process)
         case let .contact(.person(person)): person.detail ?? kind
         case let .outgoing(draft): draft.label ?? kind
         case let .focus(_, shortcut): FocusRequest.label(shortcut: shortcut)

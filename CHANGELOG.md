@@ -26,6 +26,9 @@ these four.
 ### New
 
 - **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
+- **`port` on its own lists every port your apps and servers listen on**, with the folder each one runs in.
+- **Toggle Microphone Mute** turns the microphone in use off and back on, from the search or with a hotkey.
+- **Keep Awake can end by itself**: type `awake 2h`, `awake until 18:30`, or `awake until` and the name of a running process.
 
 ### Fixed
 

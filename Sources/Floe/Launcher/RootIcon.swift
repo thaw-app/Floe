@@ -126,7 +126,7 @@ struct RootIcon: View {
         case .extensionStore, .system, .note, .snippet, .event, .clipboardEntry,
              .menuBarAccess, .pathAccess, .askAI, .webAddress, .checkpoint, .checkpointDraft,
              .reminderDraft, .eventDraft, .contact, .outgoing, .focus, .keyword,
-             .definition, .answer, .bookmark, .brew, .soundDevice, .qrCode, .place, .timer, .receipt, .shell:
+             .definition, .answer, .bookmark, .brew, .soundDevice, .qrCode, .place, .timer, .awake, .receipt, .shell:
             symbolIcon
         }
     }
@@ -186,6 +186,8 @@ struct RootIcon: View {
             SymbolTile(symbol: "mappin.and.ellipse")
         case .timer:
             SymbolTile(symbol: "timer")
+        case .awake:
+            SymbolTile(symbol: SystemCommand.toggleKeepAwake.symbol)
         case let .receipt(receipt):
             SymbolTile(symbol: receipt.canUndo ? "arrow.uturn.backward" : "list.bullet.clipboard")
         case let .shell(row, _):
