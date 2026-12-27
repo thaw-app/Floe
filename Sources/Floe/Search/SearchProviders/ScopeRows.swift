@@ -25,7 +25,7 @@ extension RootItem {
         case let .clipboardEntry(entry): entry.sourceApp ?? entry.kind.rawValue.capitalized
         case let .menuBarItem(extra, name): extra.ownerName.isEmpty || extra.ownerName == name ? kind : extra.ownerName
         case let .browserTab(row): row.label
-        case let .bookmark(bookmark): bookmark.label
+        case let .bookmark(bookmark): bookmark.rowLabel
         case let .brew(package): package.label
         case let .place(place): place.address.isEmpty ? kind : place.address
         case let .soundDevice(row): row.label.isEmpty ? kind : row.label

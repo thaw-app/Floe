@@ -35,6 +35,16 @@ final class FoundRows {
         // Set by LauncherFeatures.
     }
 
+    /// Opens a bookmark in the browser profile it is saved in. False when its browser is not installed.
+    var openInProfile: (URL, BrowserProfile) -> Bool = { _, _ in false }
+
+    private func open(_ bookmark: WebBookmark) {
+        if let profile = bookmark.profile, openInProfile(bookmark.url, profile) {
+            return
+        }
+        host.reach(bookmark.url)
+    }
+
     /// Return on an answer: a link opens, anything else goes to the clipboard, a password marked so that
     /// clipboard managers leave it alone.
     private func open(_ answer: AnswerRow) {
@@ -176,7 +186,7 @@ extension FoundRows: RowOwner {
             host.hidePanel()
             showOutput(definition.word, definition.entry)
         case let .answer(row): open(row)
-        case let .bookmark(bookmark): host.reach(bookmark.url)
+        case let .bookmark(bookmark): open(bookmark)
         case let .calculator(expression, result, error, _): copyCalculation(expression, result: result, error: error)
         default: return false
         }

@@ -210,6 +210,7 @@ final class LauncherFeatures {
             model?.query = $0
             model?.focusToken += 1
         }
+        found.openInProfile = { model?.open($0, in: $1) ?? false }
         found.remember = { expression, result in
             guard let model else { return }
             CalculatorHistory.shared.add(expression, result: result, remembering: model.settings.remembersSearches)

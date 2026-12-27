@@ -15,6 +15,8 @@ import UniformTypeIdentifiers
 /// Tests pass their own, so nothing is opened.
 struct LinkOpener: Sendable {
     var open: @Sendable (URL, URL?) -> Void
+    /// Opens a link with a browser, in one of its profiles.
+    var openInProfile: @Sendable (_ url: URL, _ browser: URL, _ profile: BrowserProfile) -> Void = BrowserProfile.open
 
     static let system = LinkOpener { url, application in
         if let application {

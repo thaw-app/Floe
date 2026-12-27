@@ -187,6 +187,7 @@
 		586B027C00406193718A4457 /* RootSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5C8BB52FDA4181A2A6D1DB /* RootSearch.swift */; };
 		5943EA1D30643194F177FCB9 /* Calculator+Phrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CDB6BA959F9F36EEF71B54 /* Calculator+Phrases.swift */; };
 		597BA8235F3AFBFDF7B4E824 /* SyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E98A76CBEE97CBD6DA19DE /* SyncStore.swift */; };
+		59D8826C546C28E196729572 /* BrowserProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A90C4A32F4F0DBCD9D8AE94 /* BrowserProfiles.swift */; };
 		59FDAB7DB35E88F6B2748025 /* ToastState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66A1C4FFE4614C141F05E498 /* ToastState.swift */; };
 		5A2A511E5353D8640DB6CB19 /* Calculator+Query.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FFA50DDBDCCFF1EFF81911 /* Calculator+Query.swift */; };
 		5B1811BF92D52B5E89ED6B2F /* PathSort.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D2E0A3F75836FA1CDB74D7 /* PathSort.swift */; };
@@ -792,6 +793,7 @@
 		7922B776AE368592563F230E /* TextLines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextLines.swift; sourceTree = "<group>"; };
 		79F677180E72D99949B2F7FB /* Homebrew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Homebrew.swift; sourceTree = "<group>"; };
 		7A437A96C66B467447D94D18 /* CalculatorHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorHistory.swift; sourceTree = "<group>"; };
+		7A90C4A32F4F0DBCD9D8AE94 /* BrowserProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserProfiles.swift; sourceTree = "<group>"; };
 		7AE33AA2FB7B98AC273FD8B6 /* AskAIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskAIModel.swift; sourceTree = "<group>"; };
 		7B51B0E39DFF60B021A02923 /* CalendarEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarEvents.swift; sourceTree = "<group>"; };
 		7BACDBEF9B0113F5AD2F9866 /* Emoji.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emoji.swift; sourceTree = "<group>"; };
@@ -1192,6 +1194,7 @@
 				975C93B46D2CE2C1CB09E1ED /* AppleScript.swift */,
 				6A1B3DECA8FD4F8313470E18 /* AppleShortcuts.swift */,
 				EC32C86FE1E2384F4C5452DB /* Bookmarks.swift */,
+				7A90C4A32F4F0DBCD9D8AE94 /* BrowserProfiles.swift */,
 				D8527BDAB44BF2D98CE3BD42 /* BrowserTabs.swift */,
 				4574A846E9C8BB4F4E79B76B /* Calculator.swift */,
 				0029EBBFD0DF213892049E54 /* Calculator+Dates.swift */,
@@ -2055,6 +2058,7 @@
 				B4022E41A6B70A45AEDD4A3B /* Browser.swift in Sources */,
 				173CC8FBD3F3597C06824F27 /* BrowserActions.swift in Sources */,
 				9A1BA82D6322FDB780D67251 /* BrowserExtensionBridge.swift in Sources */,
+				59D8826C546C28E196729572 /* BrowserProfiles.swift in Sources */,
 				2B1A399FDE1939D1D734D098 /* BrowserTabs.swift in Sources */,
 				8D48C584A1FF3B392D7A1754 /* BuiltInCommandsSection.swift in Sources */,
 				A436A88BD5245FD1D06A8733 /* Calculator+Dates.swift in Sources */,
