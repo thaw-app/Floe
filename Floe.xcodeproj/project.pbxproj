@@ -148,6 +148,7 @@
 		43E637CA8940F626816138A4 /* ApplicationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59A064A8AD21347832FE98F /* ApplicationSettingsView.swift */; };
 		43E63D2974D837A3A775F92A /* AIKeyDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67D80F5601B164128738A922 /* AIKeyDraft.swift */; };
 		43F17B98BA614FECDEE76F41 /* ExchangeRates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F0E8A487C104CE55B6B8CE /* ExchangeRates.swift */; };
+		44CAAF084A0AF1F78F274802 /* ExtensionStore+Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4B3EB7DF232CC8AF10E52D /* ExtensionStore+Catalog.swift */; };
 		45FA61EF44DE5FE7C1289C9B /* Spoken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FB2586A4F5A0ECC9651496F /* Spoken.swift */; };
 		48347EBF42AD598EA81D8285 /* SystemStores.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C178B96CB145E8FEA3F3778 /* SystemStores.swift */; };
 		4876787596F7A3316424B25C /* MenuBarAppSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66211989234940557A0FEB4C /* MenuBarAppSetting.swift */; };
@@ -765,6 +766,7 @@
 		6B395B312CE9AFB208F23F69 /* ItemActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemActions.swift; sourceTree = "<group>"; };
 		6B6BBB1126CC51B8A8530F41 /* BrewRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrewRows.swift; sourceTree = "<group>"; };
 		6B855D08974FAFAA9A4F8C92 /* ThawIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThawIntegration.swift; sourceTree = "<group>"; };
+		6C4B3EB7DF232CC8AF10E52D /* ExtensionStore+Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtensionStore+Catalog.swift"; sourceTree = "<group>"; };
 		6C6B48A96B5E4B8222CF9E45 /* TextExpander.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextExpander.swift; sourceTree = "<group>"; };
 		6CA778D3BDB8D5714C4D4612 /* Model+Screenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model+Screenshots.swift"; sourceTree = "<group>"; };
 		6CEDDD34C97C26441F16E451 /* Node.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Node.swift; sourceTree = "<group>"; };
@@ -1489,6 +1491,7 @@
 				A8AEDEB267607D5474C20D6F /* ExtensionListViews.swift */,
 				707E686E00003A43CD0F9C14 /* ExtensionRunner.swift */,
 				CD8A94377EF11E114774E2F4 /* ExtensionStore.swift */,
+				6C4B3EB7DF232CC8AF10E52D /* ExtensionStore+Catalog.swift */,
 				2205CECBFD6D8B785BB4E59D /* ExtensionStore+Details.swift */,
 				CAD93F2D2BBAD30A23622CA2 /* ExtensionStore+Install.swift */,
 				ACBB62A556549C2682A1A67B /* ExtensionStore+Updates.swift */,
@@ -2153,6 +2156,7 @@
 				DA961FACB1C6D738B8FC46EC /* ExtensionRunner.swift in Sources */,
 				D2B7F5F30C8DE1216477CA51 /* ExtensionSettingsSync.swift in Sources */,
 				B1D4EE76DC76E637D007B610 /* ExtensionSettingsView.swift in Sources */,
+				44CAAF084A0AF1F78F274802 /* ExtensionStore+Catalog.swift in Sources */,
 				0D93C7C1B3CE156A175DA09A /* ExtensionStore+Details.swift in Sources */,
 				133FA68560C070657D54FCBD /* ExtensionStore+Install.swift in Sources */,
 				30CF8540DCFA3DC37FA98869 /* ExtensionStore+Updates.swift in Sources */,

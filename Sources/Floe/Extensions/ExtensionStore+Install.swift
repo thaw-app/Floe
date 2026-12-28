@@ -107,8 +107,12 @@ extension ExtensionStore {
         let stderr: String
     }
 
-    struct StoreFailure: Error {
+    nonisolated struct StoreFailure: LocalizedError {
         let message: String
+
+        var errorDescription: String? {
+            message
+        }
     }
 
     private static nonisolated func lastLine(_ text: String) -> String {

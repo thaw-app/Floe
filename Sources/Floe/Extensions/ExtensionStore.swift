@@ -119,6 +119,7 @@ final class ExtensionStore: ObservableObject {
     /// Reads one file of the repository. Tests answer for themselves.
     let fetch: @Sendable (URL) async throws -> Data
     let iconFolder: URL
+    private let catalogFile: URL
 
     /// How long a row stays on screen before its details are asked for: rows that typing or scrolling passes over ask for nothing.
     static let settleDelay: Duration = .milliseconds(350)
@@ -126,24 +127,20 @@ final class ExtensionStore: ObservableObject {
     init(
         catalog: [String] = [],
         iconFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("floe-store-icons", isDirectory: true),
+        catalogFile: URL = Paths.support.appendingPathComponent("store-catalog.json"),
         fetch: @escaping @Sendable (URL) async throws -> Data = ExtensionStore.download
     ) {
         self.catalog = catalog.map(StoreListing.init(name:))
         self.iconFolder = iconFolder
+        self.catalogFile = catalogFile
         self.fetch = fetch
     }
 
     private var catalogTask: Task<Void, Never>?
 
-    private static let catalogFileName = "store-catalog.json"
     static let recordFileName = ".floe-store.json"
-    private static let cacheLifetime: TimeInterval = 24 * 3600
     static nonisolated let repoAPI = "https://api.github.com/repos/raycast/extensions"
     static nonisolated let rawBase = "https://raw.githubusercontent.com/raycast/extensions/main/extensions"
-
-    private var catalogURL: URL {
-        Paths.support.appendingPathComponent(Self.catalogFileName)
-    }
 
     func cachedDetails(for name: String) -> StoreDetails? {
         detailsCache[name]
@@ -154,30 +151,45 @@ final class ExtensionStore: ObservableObject {
         catalog.removeAll { $0.name == name }
     }
 
+    /// Shows the list kept on this Mac right away, however old, and asks GitHub for a newer one when it is due.
     func loadCatalog(force: Bool = false) async {
         if isLoading {
             await catalogTask?.value
             return
         }
-        if !force, let cached = readCatalogCache(), !cached.isEmpty {
-            catalog = cached.map(StoreListing.init(name:))
-            return
+        if !force, let saved = JSONFile.read(SavedCatalog.self, from: catalogFile), !saved.names.isEmpty {
+            show(saved.names)
+            if saved.isFresh {
+                return
+            }
         }
         isLoading = true
         error = nil
         let task = Task {
             do {
-                let names = try await Self.fetchExtensionNames()
-                try? Self.writeCatalogCache(names: names)
-                self.catalog = names.map(StoreListing.init(name:))
+                let names = try await Self.fetchNames(fetch)
+                JSONFile.write(SavedCatalog(fetchedAt: Date().timeIntervalSince1970, names: names), to: catalogFile)
+                show(names)
             } catch {
-                self.error = String(localized: "Couldn't load the store: \(error.localizedDescription)", bundle: .floe, comment: "The placeholder is the reason.")
+                Log.extensions.error("The store's list was not fetched: \(error.localizedDescription)")
+                // With a list on screen there is nothing for the user to do about it.
+                if catalog.isEmpty {
+                    self.error = String(localized: "Couldn't load the store: \(error.localizedDescription)", bundle: .floe, comment: "The placeholder is the reason.")
+                }
             }
         }
         catalogTask = task
         await task.value
         isLoading = false
         catalogTask = nil
+    }
+
+    /// Lists the names, without the extensions already known to be for another platform.
+    private func show(_ names: [String]) {
+        let listings = names.filter { detailsCache[$0]?.runsOnMac != false }.map(StoreListing.init(name:))
+        if listings != catalog {
+            catalog = listings
+        }
     }
 
     func install(_ name: String) async {
@@ -340,61 +352,5 @@ final class ExtensionStore: ObservableObject {
     /// could not say. With the second an update is offered once more than it should be, and never missed.
     static nonisolated func revisionToRecord(folderCommit: String?, repositoryCommit: String) -> String {
         folderCommit ?? repositoryCommit
-    }
-
-    // MARK: - Catalog fetching
-
-    /// Reads one address, with GitHub's API headers when it is the API. An answer that is not a success
-    /// is an error, so a missing file is never taken for its contents.
-    @concurrent
-    static nonisolated func download(_ url: URL) async throws -> Data {
-        let request = url.host == "api.github.com" ? apiRequest(url: url) : HTTPRequest(url: url)
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard response.status.kind == .successful else { throw URLError(.badServerResponse) }
-        return data
-    }
-
-    static nonisolated func apiRequest(url: URL) -> HTTPRequest {
-        HTTPRequest(url: url, headerFields: [.userAgent: "Floe", .accept: "application/vnd.github+json"])
-    }
-
-    private static func fetchExtensionNames() async throws -> [String] {
-        guard let rootURL = URL(string: "\(repoAPI)/git/trees/main") else {
-            throw StoreFailure(message: String(localized: "Could not find the extensions folder in the Raycast repository.", bundle: .floe))
-        }
-        let (rootData, _) = try await URLSession.shared.data(for: apiRequest(url: rootURL))
-        guard let root = try JSONSerialization.jsonObject(with: rootData) as? [String: Any],
-              let entries = root["tree"] as? [[String: Any]],
-              let sha = entries.first(where: { ($0["path"] as? String) == "extensions" && ($0["type"] as? String) == "tree" })?["sha"] as? String
-        else { throw StoreFailure(message: String(localized: "Could not find the extensions folder in the Raycast repository.", bundle: .floe)) }
-        guard let listURL = URL(string: "\(repoAPI)/git/trees/\(sha)") else {
-            throw StoreFailure(message: String(localized: "Could not find the extensions folder in the Raycast repository.", bundle: .floe))
-        }
-        let (listData, _) = try await URLSession.shared.data(for: apiRequest(url: listURL))
-        guard let list = try JSONSerialization.jsonObject(with: listData) as? [String: Any],
-              let folders = list["tree"] as? [[String: Any]]
-        else {
-            throw StoreFailure(message: String(localized: "Could not list the extensions in the Raycast repository.", bundle: .floe))
-        }
-        return folders
-            .filter { ($0["type"] as? String) == "tree" }
-            .compactMap { $0["path"] as? String }
-            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-    }
-
-    private func readCatalogCache() -> [String]? {
-        guard let data = try? Data(contentsOf: catalogURL),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let fetchedAt = json["fetchedAt"] as? Double,
-              Date().timeIntervalSince1970 - fetchedAt < Self.cacheLifetime,
-              let names = json["names"] as? [String] else { return nil }
-        return names
-    }
-
-    private static func writeCatalogCache(names: [String]) throws {
-        Paths.prepareSupportFolders()
-        let json: [String: Any] = ["fetchedAt": Date().timeIntervalSince1970, "names": names]
-        let data = try JSONSerialization.data(withJSONObject: json)
-        try data.write(to: ExtensionStore.shared.catalogURL, options: .atomic)
     }
 }
