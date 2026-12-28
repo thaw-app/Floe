@@ -79,15 +79,15 @@ nonisolated enum OpenFiles {
         let deadline = ContinuousClock.now + timeLimit
         var asked: [String] = []
         for path in paths {
-            let disk = disk(of: path)
             // A disk's own path has no links to follow, and is not looked at.
-            guard disk != path else {
+            guard disk(of: path) != path else {
                 asked.append(path)
                 continue
             }
-            guard let real = await DiskQuestions.shared.answer(about: "using \(disk ?? path)", until: deadline, { resolved(path) }) else {
-                return Answer(isComplete: false)
-            }
+            // The disk first, so that every path that leads to it waits for the same one.
+            guard let disk = await DiskQuestions.shared.answer(about: "using \(path)", until: deadline, { disk(ledToBy: path) }),
+                  let real = await DiskQuestions.shared.answer(about: "using \(disk ?? path)", until: deadline, { resolved(path) })
+            else { return Answer(isComplete: false) }
             asked.append(real)
         }
         return users(
@@ -108,6 +108,29 @@ nonisolated enum OpenFiles {
     static func disk(of path: String) -> String? {
         let parts = (path as NSString).pathComponents
         return parts.count > 2 && parts[1] == "Volumes" ? "/Volumes/" + parts[2] : nil
+    }
+
+    /// The same for a path whose links may lead there. The links are only read, so that disk is not looked at.
+    static func disk(ledToBy path: String, links: Int = 8) -> String? {
+        var place = "/"
+        let parts = (path as NSString).pathComponents.dropFirst()
+        for (index, part) in zip(parts.indices, parts) where part != "." {
+            let folder = place
+            // Links before it were followed, so this is the folder it is really in.
+            guard part != ".." else {
+                place = (place as NSString).deletingLastPathComponent
+                continue
+            }
+            place = (place as NSString).appendingPathComponent(part)
+            if let disk = disk(of: place) {
+                return disk
+            }
+            guard links > 0, let target = try? FileManager.default.destinationOfSymbolicLink(atPath: place) else { continue }
+            let start = target.hasPrefix("/") ? target : (folder as NSString).appendingPathComponent(target)
+            let rest = NSString.path(withComponents: [start] + parts[(index + 1)...])
+            return disk(ledToBy: rest, links: links - 1)
+        }
+        return nil
     }
 
     /// The path as the system names an open file, with links followed. The disk it is on may never answer.

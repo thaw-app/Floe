@@ -65,6 +65,21 @@ nonisolated struct AccessibilityElement: PointedElement {
     }
 }
 
+/// The element Accessibility answers for the whole Mac with. Its time limit is the process's own, so one question at a
+/// time sets it and gives it back.
+nonisolated enum SystemWideElement {
+    private static let lock = NSLock()
+
+    static func ask<Answer>(within limit: Float, _ question: (AXUIElement) -> Answer) -> Answer {
+        lock.withLock {
+            let element = AXUIElementCreateSystemWide()
+            AXUIElementSetMessagingTimeout(element, limit)
+            defer { AXUIElementSetMessagingTimeout(element, 0) }
+            return question(element)
+        }
+    }
+}
+
 nonisolated extension PointerText.Environment {
     static let live = Self(
         isTrusted: { SelectedText.isTrusted },
@@ -89,11 +104,8 @@ nonisolated extension PointerText {
     private static func element(at point: CGPoint, isOutOfTime: () -> Bool) -> AccessibilityElement? {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         guard let apps = appsBehindFloe(at: point, windows: windowsOnScreen(), ownPID: ownPID) else {
-            let systemWide = AXUIElementCreateSystemWide()
-            AXUIElementSetMessagingTimeout(systemWide, AccessibilityElement.answerTime)
-            // On the system-wide element the limit is the whole process's, so it is given back.
-            defer { AXUIElementSetMessagingTimeout(systemWide, 0) }
-            guard !isOutOfTime(), case let .element(found) = element(at: point, in: systemWide) else { return nil }
+            let reply = SystemWideElement.ask(within: AccessibilityElement.answerTime) { isOutOfTime() ? .noAnswer : element(at: point, in: $0) }
+            guard case let .element(found) = reply else { return nil }
             return found
         }
         return firstElement(in: apps, isRegular: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular }, ask: { pid in

@@ -258,6 +258,8 @@ struct KeepAwakeTests {
         let awake = keepAwake(on: mac)
         _ = awake.start(until: .after(7200))
         mac.passed = 600
+        mac.clockSet = 10800
+        #expect(awake.end == .at(hours(5)), "the clock was set three hours ahead, and so is the end it shows")
         mac.clockSet = -3600
         awake.extend(by: 1800)
         #expect(mac.waited == [7200, 8400], "an hour and fifty minutes are left, and thirty more")
