@@ -153,6 +153,25 @@ struct PathCompletionTests {
         #expect(looked.isEmpty)
     }
 
+    @Test func aLinkStaysOneWhenLinksAreNotFollowed() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: folder.appendingPathComponent("tmp").path, withDestinationPath: "/tmp")
+        var looked: [String] = []
+        let listed = try #require(PathCompletion.list(folder.path, followsLinks: false, kind: { looked.append($0); return .folder }))
+        #expect(listed.sorted { $0.name < $1.name } == [.init(name: "sub", kind: .folder), .init(name: "tmp", kind: .unknown)])
+        #expect(looked.isEmpty)
+
+        // As a disk that does not say what its entries are.
+        let unsaid = try #require(PathCompletion.list(folder.path, followsLinks: false, read: { directory in
+            let record = readdir(directory)
+            record?.pointee.d_type = UInt8(DT_UNKNOWN)
+            return record
+        }))
+        #expect(unsaid.sorted { $0.name < $1.name } == listed.sorted { $0.name < $1.name })
+    }
+
     @Test func aLinkIntoAProtectedFolderIsNotFollowed() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

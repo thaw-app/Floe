@@ -7,6 +7,7 @@
 
 import CoreServices
 import Foundation
+import UniformTypeIdentifiers
 
 /// Completing a path typed into the search: `~/Desk` is the home folder and the start of a name in it.
 nonisolated enum PathCompletion {
@@ -34,6 +35,16 @@ nonisolated enum PathCompletion {
         /// Only an entry known to be a folder completes with a slash.
         var isFolder: Bool {
             kind == .folder
+        }
+
+        /// The type whose icon stands for the entry, so the entry itself is not looked at.
+        var iconType: UTType {
+            switch kind {
+            case .folder: .folder
+            // A link Floe did not follow shows as a link: what it leads to is not known.
+            case .unknown: .symbolicLink
+            case .file: UTType(filenameExtension: (name as NSString).pathExtension) ?? .data
+            }
         }
     }
 
@@ -133,10 +144,12 @@ nonisolated enum PathCompletion {
     /// Only the folder is read: each entry's kind comes from the folder's own record of it, so no entry is opened or asked
     /// about. An entry that is itself protected, such as Desktop in the home folder or /Network in the root, would make
     /// macOS ask. A link is followed to tell a folder from a file, /tmp being one, unless it leads into a protected area.
+    /// Without followsLinks a link stays one, and where it leads is not looked at.
     /// What is protected is judged from the folder: by default, an area other than the ones it is in itself.
     static func list(
         _ folder: String,
         isProtected: ((String) -> Bool)? = nil,
+        followsLinks: Bool = true,
         kind: (String) -> TypedPath.Kind? = TypedPath.kindOnDisk,
         read: (UnsafeMutablePointer<DIR>) -> UnsafeMutablePointer<dirent>? = readdir
     ) -> [Entry]? {
@@ -160,7 +173,18 @@ nonisolated enum PathCompletion {
                 found.append((name, record.pointee.d_type))
             }
         }
-        return found.map { Entry(name: $0.name, kind: entryKind($0.name, type: $0.type, in: folder, isProtected: isProtected, kind: kind)) }
+        return found.map { name, type in
+            let path = (folder as NSString).appendingPathComponent(name)
+            guard followsLinks || !isLink(path, type: type, isProtected: isProtected) else { return Entry(name: name, kind: .unknown) }
+            return Entry(name: name, kind: entryKind(name, type: type, in: folder, isProtected: isProtected, kind: kind))
+        }
+    }
+
+    /// A disk that does not say what its entries are is asked about this one, unless that would make macOS ask.
+    private static func isLink(_ path: String, type: UInt8, isProtected: (String) -> Bool) -> Bool {
+        guard Int32(type) == DT_UNKNOWN, !isProtected(path) else { return Int32(type) == DT_LNK }
+        var info = stat()
+        return lstat(path, &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
     }
 
     static func entryKind(_ name: String, type: UInt8, in folder: String, isProtected: (String) -> Bool, kind: (String) -> TypedPath.Kind?) -> Kind {

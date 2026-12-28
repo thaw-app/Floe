@@ -27,6 +27,8 @@ final class FileSearchModel: ObservableObject {
     var preferredApps: () -> [RoleApp] = { [] }
     /// The user's choices of what Return, the Actions menu and keys do on a file, as in the root search.
     var alternatives = AlternativeActions()
+    /// Whether the user asked for a protected area from Floe: until then the preview reads no folder in it.
+    var askedArea: (ProtectedArea) -> Bool = { _ in false }
 
     init(index: FileIndexService = .shared) {
         spotlight = FileSearch(index: index)
