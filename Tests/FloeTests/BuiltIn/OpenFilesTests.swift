@@ -36,6 +36,20 @@ import Testing
         #expect(OpenFiles.resolved(startup + "/tmp") == "/private/tmp")
     }
 
+    @Test func aLinkToADiskLeadsToItWithoutLookingAtIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-links-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (name, target) in [("share", "/Volumes/floe-tests-none/docs"), ("again", "./up/../share/deep"), ("loop", "loop")] {
+            try FileManager.default.createSymbolicLink(atPath: folder.path + "/" + name, withDestinationPath: target)
+        }
+        #expect(OpenFiles.disk(ledToBy: folder.path + "/share/a.txt") == "/Volumes/floe-tests-none")
+        #expect(OpenFiles.disk(ledToBy: folder.path + "/again/a.txt") == "/Volumes/floe-tests-none", "a link to a link")
+        #expect(OpenFiles.disk(ledToBy: folder.path + "/loop/a.txt") == nil)
+        #expect(OpenFiles.disk(ledToBy: folder.path + "/x/../share/../a.txt") == "/Volumes/floe-tests-none")
+        #expect(OpenFiles.disk(ledToBy: folder.path) == nil)
+    }
+
     @Test func aProcessIsAskedNoMoreOnceItIsKnownToBeOne() {
         var visited: [String] = []
         let open: [Int32: [String]] = [1: ["/a/x", "/a/y"], 2: ["/b"], 3: ["/b", "/a"]]

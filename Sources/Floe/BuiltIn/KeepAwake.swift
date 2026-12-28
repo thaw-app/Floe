@@ -177,9 +177,22 @@ final class KeepAwake {
     }
 
     /// When it turns itself off, with a length of time as the moment it ends. Nil while it is off.
-    private(set) var end: AwakeEnd?
+    var end: AwakeEnd? {
+        guard let left else { return fixedEnd }
+        // Whole seconds, so the same end reads the same each time.
+        let date = environment.now().addingTimeInterval(left).timeIntervalSinceReferenceDate.rounded()
+        return .at(Date(timeIntervalSinceReferenceDate: date))
+    }
+
+    /// An end that is not a length of time.
+    private var fixedEnd: AwakeEnd?
     /// When a length of time is over, in the time that passes. Nil for any other end.
     private var elapsedEnd: ContinuousClock.Instant?
+    /// The seconds left of a length of time.
+    private var left: TimeInterval? {
+        elapsedEnd.map { environment.elapsed().duration(to: $0) / .seconds(1) }
+    }
+
     private var letGo: (() -> Void)?
     private var stopWaiting: (() -> Void)?
 
@@ -215,10 +228,10 @@ final class KeepAwake {
         stopWaiting = wait
         let now = environment.now()
         if case let .after(seconds) = end {
-            self.end = .at(now.addingTimeInterval(seconds))
+            fixedEnd = nil
             elapsedEnd = environment.elapsed() + .seconds(seconds)
         } else {
-            self.end = end
+            fixedEnd = end
             elapsedEnd = nil
         }
         tellObservers()
@@ -229,7 +242,6 @@ final class KeepAwake {
     func extend(by seconds: TimeInterval) {
         guard case let .at(date) = end else { return }
         // A length of time stays one, so setting the clock does not change how long it lasts.
-        let left = elapsedEnd.map { environment.elapsed().duration(to: $0) / .seconds(1) }
         let line = start(until: left.map { .after($0 + seconds) } ?? .at(date.addingTimeInterval(seconds)))
         if displayMaySleep != letsDisplaySleep {
             showHUD(line)
@@ -283,7 +295,7 @@ final class KeepAwake {
         stopWaiting = nil
         letGo?()
         letGo = nil
-        end = nil
+        fixedEnd = nil
         elapsedEnd = nil
         tellObservers()
     }
