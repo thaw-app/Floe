@@ -72,6 +72,15 @@ nonisolated enum AudioDevices {
         return write(system, selector: selector(for: role), value: &id) == noErr
     }
 
+    /// Calls back on the main queue each time the Mac's sound output changes, for as long as Floe runs.
+    static func followDefaultOutput(_ changed: @escaping @MainActor () -> Void) {
+        var address = property(selector(for: .output))
+        AudioObjectAddPropertyListenerBlock(system, &address, .main) { _, _ in
+            // Safe: CoreAudio calls the block on the queue it was given, the main one.
+            MainActor.assumeIsolated(changed)
+        }
+    }
+
     private static func selector(for role: AudioRole) -> AudioObjectPropertySelector {
         role == .input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice
     }

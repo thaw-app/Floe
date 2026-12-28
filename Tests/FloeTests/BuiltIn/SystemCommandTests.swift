@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import AppKit
+import CoreAudio
 @testable import Floe
 import Testing
 
@@ -23,12 +24,12 @@ struct SystemCommandTests {
 
     @Test func onlyTheTogglesAnswerWithALineForTheHUD() {
         let toggles = Set(SystemCommand.allCases.filter { $0.flip != nil })
-        #expect(toggles == [.toggleWiFi, .toggleMute, .volumeUp, .volumeDown, .toggleBluetooth, .ejectDisks, .toggleKeepAwake])
+        #expect(toggles == [.toggleWiFi, .toggleMute, .toggleMicrophone, .volumeUp, .volumeDown, .toggleBluetooth, .ejectDisks])
         #expect(toggles.allSatisfy { $0.confirmation == nil }, "a toggle is undone by running it again")
     }
 
     @Test(arguments: [
-        ("wifi", "system:toggleWiFi"), ("unmute", "system:toggleMute"), ("prevent sleep", "system:toggleKeepAwake"),
+        ("wifi", "system:toggleWiFi"), ("unmute", "system:toggleMute"), ("mute mic", "system:toggleMicrophone"), ("prevent sleep", "system:toggleKeepAwake"),
         ("louder", "system:volumeUp"), ("quieter", "system:volumeDown"), ("bluetooth", "system:toggleBluetooth"), ("eject", "system:ejectDisks"),
     ])
     func aToggleIsFoundByWhatPeopleCallIt(query: String, id: String) {
@@ -62,12 +63,24 @@ struct SystemCommandTests {
         #expect(SystemToggle.ejectSummary(ejected: 1, refused: ["Backup"]) == "Couldn't eject Backup")
     }
 
-    @Test func keepAwakeHoldsUntilItIsFlippedBack() {
-        #expect(!SystemToggle.isKeepingAwake)
-        #expect(SystemToggle.flipKeepAwake() == "Keeping your Mac awake")
-        #expect(SystemToggle.isKeepingAwake)
-        #expect(SystemToggle.flipKeepAwake() == "Your Mac can sleep again")
-        #expect(!SystemToggle.isKeepingAwake)
+    @Test func theMicrophoneIsMutedAndUnmutedAndSaysSo() {
+        var muted = false
+        let microphone = MuteSwitch(isMuted: { muted }, set: {
+            muted = $0
+            return true
+        })
+        #expect(SystemToggle.flipMicrophone(microphone) == "Microphone Muted")
+        #expect(muted)
+        #expect(SystemToggle.flipMicrophone(microphone) == "Microphone Unmuted")
+        #expect(!muted)
+    }
+
+    @Test func aMicrophoneThatCannotBeMutedSaysSo() {
+        #expect(SystemToggle.flipMicrophone(nil) == "No microphone")
+        #expect(SystemToggle.flipMicrophone(MuteSwitch(isMuted: { nil }, set: { _ in true })) == "This microphone can't be muted")
+        #expect(SystemToggle.flipMicrophone(MuteSwitch(isMuted: { false }, set: { _ in false })) == "Couldn't change the microphone")
+        let nothing = MuteSwitch(device: AudioDeviceID(kAudioObjectUnknown), scope: kAudioDevicePropertyScopeInput)
+        #expect(nothing.isMuted() == nil, "a device that is gone has no mute")
     }
 
     @Test(arguments: [

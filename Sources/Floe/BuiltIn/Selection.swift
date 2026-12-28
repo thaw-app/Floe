@@ -57,12 +57,9 @@ nonisolated enum SelectedText {
     /// Whatever the focused element reports as selected. Each element is asked with the same 0.25 s
     /// limit the menu bar scan uses, so a hung app costs a quarter second, not the system default.
     static func accessibilitySelectedText() -> String? {
-        let systemWide = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(systemWide, 0.25)
-        // On the system-wide element the limit is the whole process's, so it is given back.
-        defer { AXUIElementSetMessagingTimeout(systemWide, 0) }
         var app: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &app) == .success, let app, CFGetTypeID(app) == AXUIElementGetTypeID()
+        let status = SystemWideElement.ask(within: 0.25) { AXUIElementCopyAttributeValue($0, kAXFocusedApplicationAttribute as CFString, &app) }
+        guard status == .success, let app, CFGetTypeID(app) == AXUIElementGetTypeID()
         else { return nil }
         // swiftlint:disable:next force_cast
         let appElement = app as! AXUIElement

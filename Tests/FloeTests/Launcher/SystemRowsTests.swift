@@ -51,6 +51,57 @@ struct SystemRowsTests {
         #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.translateSelection).id), "a hotkey runs it from any app")
     }
 
+    @Test func goingBackToThePreviousOutputLeavesTheLauncherAndSaysWhereSoundGoes() {
+        rows.switchOutput = { [asked] in
+            asked.note("switch")
+            return "Sound plays through Kitchen"
+        }
+        #expect(rows.open(.system(.previousSoundOutput), flags: []))
+        #expect(asked.all == ["leave", "switch", "hud: Sound plays through Kitchen"])
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.previousSoundOutput).id), "a hotkey runs it from any app")
+    }
+
+    @Test func keepAwakeIsFlippedOrGivenAnEndAndSaysSo() {
+        rows.awake.environment = KeepAwakeEnvironment(
+            hold: { [asked] _ in
+                asked.note("hold")
+                return { asked.note("let go") }
+            },
+            wait: { [asked] seconds, _ in
+                asked.note("wait \(Int(seconds))")
+                return { asked.note("wait off") }
+            }
+        )
+        let item = RootItem.awake(.start(.after(7200)))
+        #expect(rows.returnTitle(for: item) == "Keep Awake")
+        #expect(rows.open(item, flags: []))
+        #expect(asked.all.dropLast() == ["leave", "wait 7200", "hold"])
+        #expect(asked.all.last?.hasPrefix("hud: Keeping your Mac awake until ") == true)
+        #expect(rows.open(.system(.toggleKeepAwake), flags: []))
+        #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
+        #expect(rows.open(item, flags: []))
+        let stop = RootItem.awake(.stop(.never))
+        #expect(rows.returnTitle(for: stop) == "Stop Keeping Awake")
+        #expect(rows.open(stop, flags: []))
+        #expect(asked.all.suffix(4) == ["leave", "wait off", "let go", "hud: Your Mac can sleep again"])
+    }
+
+    @Test func copyTextUnderPointerLeavesTheLauncherBeforeItReads() async {
+        let asked = asked
+        rows.pointerText = PointerText.Environment(
+            isTrusted: { true },
+            pointer: { .zero },
+            read: { _ in .found("Disk not ejected") },
+            copy: { asked.note("copy: \($0)") }
+        )
+        #expect(rows.open(.system(.copyPointerText), flags: []))
+        for _ in 0 ..< 1000 where asked.all.count < 3 {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(asked.all == ["leave", "copy: Disk not ejected", "hud: Copied the text"])
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.copyPointerText).id), "a hotkey runs it from any app")
+    }
+
     @Test func connectingToAHostWithNoTerminalSaysToChooseOne() async {
         let host = SSHHost(alias: "box")
         #expect(rows.returnTitle(for: .sshHost(host, terminal: nil)) == "Connect")

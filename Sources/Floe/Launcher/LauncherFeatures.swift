@@ -108,7 +108,7 @@ final class LauncherFeatures {
                 model?.query = $0
                 model?.focusToken += 1
             },
-            refresh: { model?.refresh() },
+            refresh: { model?.rereadScope() },
             scriptsChanged: { model?.catalog.reloadScripts() }
         )
     }
@@ -198,6 +198,7 @@ final class LauncherFeatures {
         scripts.typed = { model?.query ?? "" }
         scripts.recordUse = { model?.usage.recordUse(of: $0) }
         system.host = host
+        system.awake.observe { model?.awakeChanged() }
         system.controlMusic = { [music] in _ = music.controlMusic($0) }
         screenshots.host = model?.modeHost { /* The panel is not shown. */ } ?? ModeHost()
         system.pasteLatestScreenshot = { [screenshots] in screenshots.pasteLatest() }
@@ -210,6 +211,7 @@ final class LauncherFeatures {
             model?.query = $0
             model?.focusToken += 1
         }
+        found.openInProfile = { model?.open($0, in: $1) ?? false }
         found.remember = { expression, result in
             guard let model else { return }
             CalculatorHistory.shared.add(expression, result: result, remembering: model.settings.remembersSearches)

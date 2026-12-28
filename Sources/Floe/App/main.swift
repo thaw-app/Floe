@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var appWatcher: AppFolderWatcher?
     private var menuBarCommands: MenuBarCommands?
     private var backgroundScheduler: BackgroundScheduler?
+    private let outputSwitch = OutputSwitch()
+    private var awakeItem: AwakeMenuBarItem?
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -68,6 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { _ in DispatchQueue.main.async { FloeShortcuts.updateAppShortcutParameters() } }
             .store(in: &cancellables)
         followCommands()
+        followSoundOutput()
+        followKeepAwake()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -104,6 +108,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.menuBarCommands?.sync(self.model.enabledCommands)
                     self.backgroundScheduler?.sync(self.model.enabledCommands)
                 }
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Remembers which sound output came before the one in use, for the command that goes back to it.
+    private func followSoundOutput() {
+        outputSwitch.start()
+        model.features.system.switchOutput = { [outputSwitch] in outputSwitch.flip() }
+    }
+
+    /// Shows the cup in the menu bar while the Mac is kept awake, and lets the display sleep if the setting says so.
+    private func followKeepAwake() {
+        let awake = model.features.system.awake
+        awake.showHUD = { [weak self] in self?.model.panelHost.showHUD($0) }
+        awakeItem = AwakeMenuBarItem(awake: awake, settings: settings)
+        settings.$awakeLetsDisplaySleep.removeDuplicates()
+            .sink { maySleep in
+                // The menu bar item has asked already when the change came from its menu.
+                guard awake.letsDisplaySleep != maySleep else { return }
+                awake.letsDisplaySleep = maySleep
             }
             .store(in: &cancellables)
     }

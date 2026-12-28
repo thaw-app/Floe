@@ -5,6 +5,7 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import Algorithms
 import Foundation
 
 /// A bookmark saved in a browser, read from the file the browser keeps them in.
@@ -12,10 +13,17 @@ nonisolated struct WebBookmark: Hashable, Sendable {
     let title: String
     let url: URL
     let browser: String
+    /// The profile it is saved in, for a browser that has several and opens links in the one it is told.
+    var profile: BrowserProfile?
 
     /// Beside the title: the site, or the browser when the address has none.
     var label: String {
         url.host(percentEncoded: false) ?? browser
+    }
+
+    /// The label, and the profile when there is one to tell apart.
+    var rowLabel: String {
+        [label, profile?.name].compactMap(\.self).joined(separator: " · ")
     }
 }
 
@@ -26,24 +34,45 @@ nonisolated enum Bookmarks {
     /// How many rows the scope shows; a browser can hold thousands.
     static let rowLimit = 50
 
-    /// Each browser's name and its folder under Application Support.
-    static let browsers: [(name: String, folder: String)] = [
-        ("Chrome", "Google/Chrome"), ("Brave", "BraveSoftware/Brave-Browser"), ("Edge", "Microsoft Edge"), ("Arc", "Arc/User Data"),
-        ("Vivaldi", "Vivaldi"), ("Dia", "Dia/User Data"), ("Helium", "net.imput.helium"), ("Chromium", "Chromium"),
+    struct Browser: Sendable {
+        let name: String
+        /// Its folder under Application Support.
+        let folder: String
+        /// Its bundle identifier, for a browser that opens a link in the profile it is told. Nothing says that Arc
+        /// and Dia do, so their links go where they always went.
+        var opensProfiles: String?
+    }
+
+    static let browsers = [
+        Browser(name: "Chrome", folder: "Google/Chrome", opensProfiles: BrowserApp.chrome.bundleID),
+        Browser(name: "Brave", folder: "BraveSoftware/Brave-Browser", opensProfiles: BrowserApp.brave.bundleID),
+        Browser(name: "Edge", folder: "Microsoft Edge", opensProfiles: BrowserApp.edge.bundleID),
+        Browser(name: "Arc", folder: "Arc/User Data"),
+        Browser(name: "Vivaldi", folder: "Vivaldi", opensProfiles: BrowserApp.vivaldi.bundleID),
+        Browser(name: "Dia", folder: "Dia/User Data"),
+        Browser(name: "Helium", folder: "net.imput.helium", opensProfiles: BrowserApp.helium.bundleID),
+        Browser(name: "Chromium", folder: "Chromium", opensProfiles: "org.chromium.Chromium"),
     ]
 
-    /// Every bookmark of every profile of every browser found under `support`.
+    /// Every bookmark of every profile of every browser found under `support`, each address once. Of several
+    /// profiles with the same address, the one the browser used last has it, or else the first by folder.
     static func read(support: URL = .applicationSupportDirectory) -> [WebBookmark] {
-        browsers.flatMap { browser -> [WebBookmark] in
-            let root = support.appendingPathComponent(browser.folder)
-            let profiles = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-            return profiles
-                .filter { $0.lastPathComponent == "Default" || $0.lastPathComponent.hasPrefix("Profile ") }
-                .sorted { $0.lastPathComponent < $1.lastPathComponent }
-                .compactMap { try? Data(contentsOf: $0.appendingPathComponent("Bookmarks")) }
-                .flatMap { parse($0, browser: browser.name) }
+        browsers.flatMap { read($0, in: support.appendingPathComponent($0.folder)) }.uniqued(on: \.url)
+    }
+
+    /// The bookmarks of one browser, those of the profile used last first.
+    private static func read(_ browser: Browser, in root: URL) -> [WebBookmark] {
+        let known = browser.opensProfiles == nil ? nil : BrowserProfiles(try? Data(contentsOf: root.appendingPathComponent("Local State")))
+        let folders = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
+            .map(\.lastPathComponent)
+            .filter { $0 == "Default" || $0.hasPrefix("Profile ") }
+            .sorted()
+        let (others, last) = folders.partitioned { $0 == known?.lastUsed }
+        return (last + others).flatMap { folder -> [WebBookmark] in
+            guard let data = try? Data(contentsOf: root.appendingPathComponent(folder).appendingPathComponent("Bookmarks")) else { return [] }
+            let profile = browser.opensProfiles.flatMap { known?.profile(in: folder, of: $0) }
+            return parse(data, browser: browser.name, profile: profile)
         }
-        .uniqued(on: \.url)
     }
 
     private struct File: Decodable {
@@ -57,18 +86,18 @@ nonisolated enum Bookmarks {
         let children: [Node]?
 
         /// The links under this node, folders walked through.
-        func links(browser: String) -> [WebBookmark] {
+        func links(browser: String, profile: BrowserProfile?) -> [WebBookmark] {
             if type == "url", let url = url.flatMap(URL.init(string:)), url.scheme?.hasPrefix("http") == true {
-                return [WebBookmark(title: name.flatMap { $0.isEmpty ? nil : $0 } ?? url.absoluteString, url: url, browser: browser)]
+                return [WebBookmark(title: name.flatMap { $0.isEmpty ? nil : $0 } ?? url.absoluteString, url: url, browser: browser, profile: profile)]
             }
-            return (children ?? []).flatMap { $0.links(browser: browser) }
+            return (children ?? []).flatMap { $0.links(browser: browser, profile: profile) }
         }
     }
 
     /// The links in one browser's file. A file that is not what a Chromium browser writes gives none.
-    static func parse(_ data: Data, browser: String) -> [WebBookmark] {
+    static func parse(_ data: Data, browser: String, profile: BrowserProfile? = nil) -> [WebBookmark] {
         guard let file = try? JSONDecoder().decode(File.self, from: data) else { return [] }
-        return file.roots.keys.sorted().flatMap { file.roots[$0]?.links(browser: browser) ?? [] }
+        return file.roots.keys.sorted().flatMap { file.roots[$0]?.links(browser: browser, profile: profile) ?? [] }
     }
 }
 

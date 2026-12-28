@@ -30,6 +30,10 @@ struct BuiltInCommandsSection: View {
                 Text("Emoji skin tone")
                 Text("Used for emoji in search results that come in skin tones.")
             }
+            Toggle(isOn: $settings.awakeLetsDisplaySleep) {
+                Text("Let the display sleep while your Mac is kept awake")
+                Text("Keep Awake then stops only the Mac from sleeping, and the display goes dark as usual.")
+            }
             TextField(text: $settings.focusShortcut, prompt: Text("None")) {
                 Text("Shortcut for Focus")
                 Text("A Shortcut of yours that sets Focus. It receives the number of minutes, or the word off or toggle.")

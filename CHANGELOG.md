@@ -23,6 +23,19 @@ these four.
 
 ## [Unreleased]
 
+### New
+
+- **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
+- **`port` on its own lists every TCP port your apps and servers listen on**, with the folder each one runs in.
+- **Toggle Microphone Mute** turns the microphone in use off and back on, from the search or with a hotkey.
+- **Keep Awake can end by itself**: type `awake 2h`, `awake until 18:30`, or `awake until` and the name of a running process. `caffeinate` works in place of `awake`, and `awake off` ends it.
+- **A cup in the menu bar shows while your Mac is kept awake**, with the time left. Its menu adds time, stops it, or lets the display sleep.
+- **Show What's Using It** in the Actions menu of a file or a folder lists the apps that have it open, and `using` with a path does too, so you can quit the one in the way.
+- **Eject All Disks names the apps that keep a disk busy** when it can't eject one.
+- **Change more text from the search**, typed or copied: `camelcase`, `slug`, `sortlines`, `cleanpdf`, `formatjson`, `unixtime` and others that `keywords` lists.
+- **Copy Text Under Pointer** copies the text of the button, label or error message under the pointer, even where it can't be selected, from the search or with a hotkey.
+- **A bookmark opens in the browser profile it is saved in** when Chrome, Brave, Edge, Vivaldi, Helium or Chromium has more than one, and its row shows the profile's name.
+
 ### Changed
 
 - **Updates are about half the size on a Mac with Apple silicon**, starting with the one after this version.
@@ -30,6 +43,8 @@ these four.
 ### Fixed
 
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
+- **An app you quit from `kill` or `port` leaves the list once it has closed**, without changing the search.
+- **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 
 ## [0.8.0] - 2026-12-26
 

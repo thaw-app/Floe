@@ -49,4 +49,28 @@ extension LauncherModel {
             selection = index
         }
     }
+
+    /// Asks the scope on screen again, after something it lists changed. Its rows stay until the new ones are there,
+    /// and an ordinary search is left as it is.
+    func rereadScope() {
+        guard let match = activeScope else { return }
+        let context = searchContext()
+        followUpdates(of: match, context: context)
+        if !isAwaitingResults {
+            showScoped(match.rows(match.scope.results(for: match.text, context: context)))
+        }
+    }
+
+    /// Keep Awake was turned on or off, or given another end. Rows about it are made again; any other search is left alone.
+    func awakeChanged() {
+        guard results.contains(where: { if case .awake = $0.item { true } else { false } }) else { return }
+        let selected = selection == 0 ? nil : selectedRootItem?.id
+        activeScope = nil
+        refresh(keeping: selected)
+    }
+
+    /// Rows that arrived after the query was typed. A selection the user moved stays on its row.
+    func showScoped(_ rows: [RootResult]) {
+        show(rows, keeping: selection == 0 ? nil : selectedRootItem?.id)
+    }
 }

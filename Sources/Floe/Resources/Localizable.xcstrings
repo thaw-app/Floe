@@ -323,6 +323,20 @@
     "%@, submenu" : {
       "comment" : "Said by VoiceOver for a row of the Actions menu that opens a submenu. The placeholder is the row's title."
     },
+    "%@. In use by %@" : {
+      "comment" : "The first placeholder is a sentence, such as Couldn't eject Backup. The second is a list of the apps that use the disk.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. In use by %2$@"
+          }
+        }
+      }
+    },
+    "%@. None of your apps is using it, but macOS or another user may be" : {
+      "comment" : "The placeholder is a sentence, such as Couldn't eject Backup."
+    },
     "%@: %@" : {
       "comment" : "The first placeholder says what failed, the second is the reason.",
       "localizations" : {
@@ -465,6 +479,9 @@
           }
         }
       }
+    },
+    "%lld more" : {
+      "comment" : "The end of a list of apps, such as Preview, Terminal, Zed and 2 more."
     },
     "%lld names, %@" : {
       "comment" : "How many file names Floe holds and the memory they take, such as “203,000 names, 8 MB”.",
@@ -733,6 +750,9 @@
     },
     "Add" : {
       "comment" : "The confirm button of the folder picker for application search folders."
+    },
+    "Add %@" : {
+      "comment" : "A menu item that keeps the Mac awake for longer. The placeholder is a length of time, such as 30 min."
     },
     "Add %@ to the menu bar?" : {
       "comment" : "The title of a question asked after installing an extension. The placeholder is the extension's name."
@@ -1257,6 +1277,17 @@
     "Check for Updates…" : {
 
     },
+    "Check line %lld, column %lld." : {
+      "comment" : "Under This is not valid JSON: where in the text the problem is.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check line %1$lld, column %2$lld."
+          }
+        }
+      }
+    },
     "Check only" : {
       "comment" : "Automatic updates: check, and do not download."
     },
@@ -1328,6 +1359,9 @@
     },
     "Claude stopped before finishing." : {
 
+    },
+    "Cleaned Text" : {
+      "comment" : "The kind of a result, shown beside its title. Here text copied from a PDF with its line breaks mended."
     },
     "Clear" : {
       "comment" : "A kind of glass material for the launcher, as a choice in a picker."
@@ -1572,6 +1606,9 @@
     "Copy Text" : {
       "comment" : "A button that copies the text read from a copied image."
     },
+    "Copy Text Under Pointer" : {
+      "comment" : "A command that copies the text of the button, label or message the mouse pointer is on."
+    },
     "Copy Text from Screen" : {
       "comment" : "A command that reads the text in a part of the screen and copies it."
     },
@@ -1592,6 +1629,12 @@
     },
     "Copy version information" : {
 
+    },
+    "Copying the text under the pointer needs %@. Add Floe to it in System Settings › Privacy & Security." : {
+      "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings." : {
+      "comment" : "Accessibility is the name of a permission in System Settings."
     },
     "Could not find the extensions folder in the Raycast repository." : {
 
@@ -1619,7 +1662,13 @@
     "Couldn't change Bluetooth" : {
 
     },
+    "Couldn't change the microphone" : {
+
+    },
     "Couldn't change the sound" : {
+
+    },
+    "Couldn't change whether the display can sleep" : {
 
     },
     "Couldn't check for updates." : {
@@ -2264,6 +2313,9 @@
     "Floe needs permission to list %@'s tabs" : {
       "comment" : "The placeholder is the name of a browser."
     },
+    "Floe ran out of time before it had asked every app" : {
+      "comment" : "Shown in the list of apps that have a file open, when looking for them took too long."
+    },
     "Floe reads the host names in your SSH configuration to find them in the search, and connects by handing the name to your terminal." : {
 
     },
@@ -2343,6 +2395,9 @@
     },
     "Forget Them" : {
 
+    },
+    "Formatted JSON" : {
+      "comment" : "The kind of a result, shown beside its title. JSON is a format for data."
     },
     "Formula" : {
       "comment" : "Beside a Homebrew package. A formula is a command line tool Homebrew installs."
@@ -2625,6 +2680,9 @@
     "Incompatible unit conversion." : {
       "comment" : "A calculator error."
     },
+    "Indent copied JSON. Also minifyjson" : {
+      "comment" : "JSON is a format for data. The word after Also is typed as it is and stays in English."
+    },
     "Input Source" : {
 
     },
@@ -2670,6 +2728,9 @@
     "It replaced an older checkpoint of the same name. Deleting this one does not bring the older one back." : {
 
     },
+    "It would take up more than %@." : {
+      "comment" : "Under This JSON is too large to format. The placeholder is a size, such as 25 MB."
+    },
     "It's a %@ view. Tell us with Report a Bug in Settings › About." : {
       "comment" : "The placeholder is the name of a kind of view from the extension API, such as Grid, and stays as written."
     },
@@ -2685,8 +2746,26 @@
     "Join the Discord" : {
 
     },
+    "Joined Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with its lines made into one."
+    },
     "Keep %@ up to date?" : {
       "comment" : "The placeholder is the name of this app."
+    },
+    "Keep Awake" : {
+      "comment" : "A verb on a button, and a section title: stop the Mac from sleeping for a while."
+    },
+    "Keep Awake for %@" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is how long, such as 2 hr."
+    },
+    "Keep Awake then stops only the Mac from sleeping, and the display goes dark as usual." : {
+
+    },
+    "Keep Awake until %@" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is a time, such as 6:30 PM."
+    },
+    "Keep Awake until %@ ends" : {
+      "comment" : "The title of a row that stops the Mac from sleeping. The placeholder is a running program's name."
     },
     "Keep a note on top of other apps, stored in the notes app you chose." : {
 
@@ -2694,8 +2773,17 @@
     "Keep receipts" : {
 
     },
+    "Keep your Mac awake for a while. Also awake until 18:30, or awake until and a running process" : {
+      "comment" : "The words awake, awake until and the time are typed as they are and stay in English."
+    },
     "Keeping your Mac awake" : {
 
+    },
+    "Keeping your Mac awake until %@" : {
+      "comment" : "The placeholder is a time, such as 6:30 PM."
+    },
+    "Keeping your Mac awake until %@ ends" : {
+      "comment" : "The placeholder is a running program's name."
     },
     "Kept in %@: %@" : {
       "comment" : "Where the notes on screen are stored. The first placeholder is an app, such as Obsidian; the second is a folder's name.",
@@ -2816,6 +2904,12 @@
     "Length" : {
       "comment" : "A kind of unit, named in a calculator error."
     },
+    "Let the Display Sleep" : {
+      "comment" : "A menu item with a checkmark: the screen may go dark while the Mac is kept awake."
+    },
+    "Let the display sleep while your Mac is kept awake" : {
+
+    },
     "Let “%@” use your %@ sign-in?" : {
       "comment" : "The first placeholder is an extension's name, the second a service such as GitHub.",
       "localizations" : {
@@ -2856,6 +2950,9 @@
     },
     "List the timers that are running" : {
 
+    },
+    "Listening Ports" : {
+      "comment" : "A section title. The processes that wait for connections on a network port."
     },
     "Listening on the Port" : {
 
@@ -2968,6 +3065,9 @@
     "Memory" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "Mend the paragraphs of text copied from a PDF" : {
+
+    },
     "Menu Bar" : {
       "comment" : "A command that shows in the menu bar.\nThe heading over every menu bar item.\nThe kind of a result, shown beside its title."
     },
@@ -2991,6 +3091,15 @@
     },
     "Message: %@" : {
       "comment" : "The title of the row that opens a message draft. The placeholder is the first line of what was typed."
+    },
+    "Microphone Muted" : {
+
+    },
+    "Microphone Unmuted" : {
+
+    },
+    "Minified JSON" : {
+      "comment" : "The kind of a result, shown beside its title. Here JSON, a format for data, with the spaces taken out."
     },
     "Minimize" : {
       "comment" : "The Window menu item that puts the window in the Dock."
@@ -3205,6 +3314,9 @@
     "No enabled extension has a menu bar command." : {
 
     },
+    "No end set" : {
+      "comment" : "Beside Stop Keeping Awake, when the Mac is kept awake until the user turns it off."
+    },
     "No extensions installed from the store yet." : {
 
     },
@@ -3241,6 +3353,9 @@
     "No menu items match" : {
 
     },
+    "No microphone" : {
+
+    },
     "No note has that name" : {
 
     },
@@ -3255,6 +3370,9 @@
     },
     "No open window matches" : {
 
+    },
+    "No other sound output used yet" : {
+      "comment" : "Said when there is no earlier sound device to go back to."
     },
     "No package matches" : {
       "comment" : "Shown when no Homebrew package has the name typed."
@@ -3352,6 +3470,12 @@
         }
       }
     },
+    "None of the apps asked has it open." : {
+      "comment" : "Under Floe ran out of time before it had asked every app."
+    },
+    "None of your apps has it open. Floe can't see what macOS or other users have open" : {
+      "comment" : "Shown in place of the list of processes that have a file or folder open."
+    },
     "None yet" : {
       "comment" : "Shown in place of a log file's name when no log has been written."
     },
@@ -3395,6 +3519,9 @@
 
     },
     "Nothing has been recorded for this extension yet." : {
+
+    },
+    "Nothing is listening on a port" : {
 
     },
     "Nothing is listening on that port" : {
@@ -3606,6 +3733,9 @@
     "Origins" : {
       "comment" : "The heading over the projects this app grew out of."
     },
+    "Other apps may have it open too." : {
+      "comment" : "Under Floe ran out of time before it had asked every app, below the apps that were found."
+    },
     "Other screenshot folders" : {
 
     },
@@ -3700,6 +3830,17 @@
     },
     "Play/Pause" : {
       "comment" : "A command that pauses the music, or plays it again."
+    },
+    "Port %@ · %@" : {
+      "comment" : "Beside a process that listens on a network port. The first placeholder is the port's number, the second is the folder the process works in.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Power" : {
       "comment" : "A kind of unit, named in a calculator error."
@@ -4412,6 +4553,9 @@
     "See what is listening on a port" : {
 
     },
+    "See which apps have a file or folder open" : {
+
+    },
     "Select" : {
       "comment" : "The label of a menu before anything is chosen in it."
     },
@@ -4564,6 +4708,9 @@
     "Show Welcome" : {
 
     },
+    "Show What's Using It" : {
+      "comment" : "An action on a file or folder: lists the apps and programs that have it open."
+    },
     "Show as Grid" : {
       "comment" : "A button that shows the screenshots as thumbnails in a grid."
     },
@@ -4666,6 +4813,12 @@
     "Something else is where %@ was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
+    "Sort the lines of a copied text. Also uniquelines, joinlines, removeaccents" : {
+      "comment" : "The words after Also are typed as they are and stay in English."
+    },
+    "Sorted Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with its lines in order."
+    },
     "Sorted by date created" : {
       "comment" : "Shown briefly after a key put the files of a typed path in order of when they were made, newest first."
     },
@@ -4744,6 +4897,9 @@
     "Status" : {
 
     },
+    "Stop Keeping Awake" : {
+      "comment" : "A row and a menu item: let the Mac sleep again."
+    },
     "Stop Saving Copies from %@" : {
       "comment" : "An action on a copy in the clipboard history. The placeholder is the name of the app it was copied in, such as Safari."
     },
@@ -4791,6 +4947,9 @@
     },
     "Switch to ASCII when opening Floe" : {
 
+    },
+    "Switch to Previous Sound Output" : {
+      "comment" : "A command that plays sound through the device used before the current one."
     },
     "Switch to Tab" : {
 
@@ -4891,8 +5050,14 @@
     "That picture could not be used." : {
 
     },
+    "That process has already ended" : {
+
+    },
     "That tab is no longer open" : {
 
+    },
+    "That's a password field, so it wasn't read" : {
+      "comment" : "Shown when the user asked to copy the text under the pointer and it is over a password field."
     },
     "Thaw" : {
       "comment" : "Thaw is the name of an app."
@@ -5094,6 +5259,9 @@
     "The passphrase Raycast showed when it exported the backup. It's used once and not saved." : {
 
     },
+    "The previous sound output isn't connected" : {
+
+    },
     "The record is switched off. Settings › Privacy turns it on." : {
 
     },
@@ -5102,6 +5270,9 @@
     },
     "The repository could not be reached, so this is the last copy fetched." : {
 
+    },
+    "The same as awake. Type caffeinate off to end it" : {
+      "comment" : "The words awake and caffeinate off are typed as they are and stay in English."
     },
     "The same time as here" : {
 
@@ -5120,6 +5291,9 @@
     },
     "The system command failed." : {
 
+    },
+    "The text ends too early. A bracket or a quote may be missing." : {
+      "comment" : "Under This is not valid JSON."
     },
     "The text in this screenshot hasn't been read yet" : {
 
@@ -5142,6 +5316,9 @@
     },
     "There's no other display to move the window to" : {
       "comment" : "Shown when the user asks to move a window to another display and only one is connected."
+    },
+    "This JSON is too large to format" : {
+      "comment" : "Shown in place of an answer. JSON is a format for data."
     },
     "This Mac can't run Apple Intelligence." : {
 
@@ -5176,7 +5353,13 @@
     "This is already %@" : {
       "comment" : "The placeholder is the name of a language."
     },
+    "This is not valid JSON" : {
+      "comment" : "Shown in place of an answer. JSON is a format for data."
+    },
     "This isn't a Raycast export" : {
+
+    },
+    "This microphone can't be muted" : {
 
     },
     "This note is too large to show here, or is not text." : {
@@ -5283,6 +5466,9 @@
     },
     "Toggle Keep Awake" : {
       "comment" : "A command that stops the Mac from sleeping, or lets it sleep again."
+    },
+    "Toggle Microphone Mute" : {
+      "comment" : "A command that turns the microphone off or back on."
     },
     "Toggle Mute" : {
       "comment" : "A command that turns the sound off or back on."
@@ -5395,6 +5581,9 @@
     "Turn a Focus on for a while" : {
       "comment" : "Focus is the macOS feature that silences notifications."
     },
+    "Turn a Unix time into a date, or a date into a Unix time. Also unixms for milliseconds" : {
+      "comment" : "Unix time counts the seconds since 1970. The word unixms is typed as it is and stays in English."
+    },
     "Turn on %@ in Privacy & Security › Accessibility." : {
       "comment" : "Shown after the Accessibility request went unanswered. The placeholder is the name of this app; Privacy & Security and Accessibility are names in System Settings."
     },
@@ -5434,6 +5623,9 @@
     "URL Encoded" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "URL Slug" : {
+      "comment" : "The kind of a result, shown beside its title. A slug is the readable end of a web address, such as my-first-post."
+    },
     "Unavailable: this Mac is not signed in to iCloud." : {
 
     },
@@ -5448,6 +5640,12 @@
     },
     "Uninstall in Terminal" : {
       "comment" : "A button that runs the command removing a Homebrew package in the terminal."
+    },
+    "Unique Lines" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text without the lines that repeat."
+    },
+    "Unix Time" : {
+      "comment" : "The kind of a result, shown beside its title. Unix time counts the seconds since 1970, and programmers use it."
     },
     "Unknown @floe.subjects %@. Use app, file, folder or url." : {
       "comment" : "The word that starts with @floe and the four kinds are typed into a script as they are, and the placeholder is the word the script names."
@@ -5466,6 +5664,9 @@
     },
     "Unsupported @raycast.schemaVersion %@. Floe reads version 1." : {
       "comment" : "The word that starts with @raycast is typed into a script as it is, and the placeholder is the version the script names."
+    },
+    "Until %@ ends" : {
+      "comment" : "Beside Stop Keeping Awake. The placeholder is a running program's name."
     },
     "Untitled" : {
       "comment" : "The title of a calendar event that has none."
@@ -5529,6 +5730,9 @@
           }
         }
       }
+    },
+    "Using It Now" : {
+      "comment" : "A section title. The processes that have a file, or something in a folder, open."
     },
     "Version %@, build %@, commit %@" : {
       "localizations" : {
@@ -5663,8 +5867,14 @@
     "Window" : {
       "comment" : "The kind of a result, shown beside its title. Here an open window of an app.\nThe title of the Window menu in the menu bar."
     },
+    "Without Accents" : {
+      "comment" : "The kind of a result, shown beside its title. Here a text with é written as e."
+    },
     "Write" : {
       "comment" : "A verb on a button: start changing the note on screen."
+    },
+    "Write words as one name. Also pascalcase, snakecase, kebabcase, constantcase, and slug for a web address" : {
+      "comment" : "The words after Also are typed as they are and stay in English."
     },
     "Writes a log for troubleshooting to ~/Library/Logs/Floe." : {
 
@@ -5993,6 +6203,9 @@
     "import, raycast, rayconfig, export, backup, migrate" : {
       "comment" : "Words that find Import from Raycast in the settings search, separated by commas."
     },
+    "keep awake, caffeinate, prevent sleep, screen off, display sleep" : {
+      "comment" : "Words that find the Let the display sleep setting in the settings search, separated by commas."
+    },
     "keyboard shortcuts, input sources, dictation, text replacements" : {
       "comment" : "Words that find the Keyboard pane of System Settings, separated by commas."
     },
@@ -6037,6 +6250,12 @@
     },
     "monitor, screen, resolution, night shift, brightness" : {
       "comment" : "Words that find the Displays pane of System Settings, separated by commas."
+    },
+    "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text" : {
+      "comment" : "Words that find the Copy Text Under Pointer command, separated by commas."
+    },
+    "mute microphone, unmute microphone, mute mic, unmute mic, silence" : {
+      "comment" : "Words that find the Toggle Microphone Mute command, separated by commas."
     },
     "mute, unmute, sound, volume, silence" : {
       "comment" : "Words that find the Toggle Mute command, separated by commas."
@@ -6250,6 +6469,9 @@
     },
     "store, install, update, remove, download, extensions, browse, raycast" : {
       "comment" : "Words that find the Extension Store page in the settings search, separated by commas."
+    },
+    "switch output, toggle output, last output, speakers, headphones, sound" : {
+      "comment" : "Words that find the Switch to Previous Sound Output command, separated by commas."
     },
     "symbol, icon, glyph" : {
       "comment" : "Words that find the Symbol setting in the settings search, separated by commas."

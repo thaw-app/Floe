@@ -5,6 +5,7 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import Algorithms
 import Foundation
 
 /// A search of its own inside the root search: `files invoice` shows only the files scope's rows.
@@ -64,17 +65,19 @@ struct ScopeMatch {
 extension RootSearch {
     /// Each model gets its own: a scope may hold the search it is running.
     static func standardScopes(clipboard: @escaping () -> [ClipboardEntry]) -> [any SearchScope] {
-        [FileSearchScope(), ClipboardSearchScope(entries: clipboard), MenuBarSearchScope(), SSHSearchScope(), ProcessSearchScope(), PortSearchScope(), ReceiptsSearchScope(), CalculatorHistoryScope(), AppleShortcutSearchScope(), TimersSearchScope(), ContactSearchScope(), WindowSearchScope(), MenuItemSearchScope(), BookmarkSearchScope(), BrewSearchScope(), SoundDeviceScope(role: .output), SoundDeviceScope(role: .input), TranslateSearchScope(), PlaceSearchScope(), RecentDocumentsScope(), KeywordSearchScope(), KeywordSearchScope(keyword: KeywordSearchScope.mark)]
+        [FileSearchScope(), ClipboardSearchScope(entries: clipboard), MenuBarSearchScope(), SSHSearchScope(), ProcessSearchScope(), PortSearchScope(), PortListSearchScope(), OpenFilesScope(), AwakeSearchScope(), AwakeSearchScope(keyword: AwakeEnd.toolKeyword), ReceiptsSearchScope(), CalculatorHistoryScope(), AppleShortcutSearchScope(), TimersSearchScope(), ContactSearchScope(), WindowSearchScope(), MenuItemSearchScope(), BookmarkSearchScope(), BrewSearchScope(), SoundDeviceScope(role: .output), SoundDeviceScope(role: .input), TranslateSearchScope(), PlaceSearchScope(), RecentDocumentsScope(), KeywordSearchScope(), KeywordSearchScope(keyword: KeywordSearchScope.mark)]
     }
 
-    /// The scope a query names with its keyword (see `SearchContext.text(after:)`). The first scope
-    /// that answers to the word decides, whether or not there is text for it.
+    /// The scope a query names with its keyword (see `SearchContext.text(after:)`). The scopes
+    /// that answer to the word decide, whether or not there is text for one of them.
     static func scope(in context: SearchContext, scopes: [any SearchScope]) -> ScopeMatch? {
         // The space is added back, so a scope that lists everything for its keyword alone is asked too.
         let query = context.trimmed.lowercased() + " "
-        if let scope = scopes.first(where: { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }) {
-            guard let text = scope.text(in: context) else { return nil }
-            return ScopeMatch(scope: scope, text: text, off: context.disabledBuiltIns)
+        let named = scopes.filter { query.hasPrefix($0.keyword.lowercased() + " ") && !context.isOff($0.builtIn) }
+        if !named.isEmpty {
+            return named.firstNonNil { scope in
+                scope.text(in: context).map { ScopeMatch(scope: scope, text: $0, off: context.disabledBuiltIns) }
+            }
         }
 
         guard !context.aliases.isEmpty else { return nil }

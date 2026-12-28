@@ -38,12 +38,17 @@ private final nonisolated class Opened: @unchecked Sendable {
     var apps: [URL?] = []
     var hud: [String] = []
     var hides = 0
+    var profiles: [String] = []
 
     var opener: LinkOpener {
-        LinkOpener { [self] url, app in
+        LinkOpener(open: { [self] url, app in
             links.append(url.absoluteString)
             apps.append(app)
-        }
+        }, openInProfile: { [self] url, app, profile in
+            links.append(url.absoluteString)
+            apps.append(app)
+            profiles.append(profile.directory)
+        })
     }
 }
 
@@ -455,5 +460,27 @@ struct BrowserTests {
         #expect(entries.first?.descriptionText == AppRole.browser.detail)
         #expect(entries.first?.keywords.contains("default browser") == true)
         #expect(SearchIndex.staticEntries.filter { $0.id == "applications.browserApp" }.count == 1)
+    }
+
+    @Test func aBookmarkOfAProfileOpensThereAndOpenWithOffersTheOtherBrowsers() throws {
+        let model = makeModel()
+        let profile = BrowserProfile(browser: "app.zen-browser.zen", directory: "Profile 1", name: "Work")
+        let bookmark = try WebBookmark(title: "Example", url: link("https://example.com"), browser: "Zen", profile: profile)
+        #expect(model.openByOwner(.bookmark(bookmark)))
+        #expect(opened.links == ["https://example.com"])
+        #expect(opened.apps == [Fake.zen])
+        #expect(opened.profiles == ["Profile 1"])
+        #expect(opened.hides == 1)
+        let openWith = try #require(model.linkActions(for: .bookmark(bookmark)).first ?? nil)
+        #expect(openWith.children.map(\.title) == ["Safari (default)", "Arc"])
+    }
+
+    @Test func aBookmarkWhoseBrowserIsGoneOpensThroughTheSystem() throws {
+        let model = makeModel()
+        let profile = BrowserProfile(browser: "com.example.orion", directory: "Profile 1", name: "Work")
+        #expect(try model.openByOwner(.bookmark(WebBookmark(title: "Example", url: link("https://example.com"), browser: "Orion", profile: profile))))
+        #expect(opened.apps == [nil])
+        #expect(opened.profiles.isEmpty)
+        #expect(opened.hides == 1)
     }
 }

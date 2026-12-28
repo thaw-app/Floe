@@ -35,11 +35,25 @@ final class FoundRows {
         // Set by LauncherFeatures.
     }
 
+    /// Opens a bookmark in the browser profile it is saved in. False when its browser is not installed.
+    var openInProfile: (URL, BrowserProfile) -> Bool = { _, _ in false }
+
+    private func open(_ bookmark: WebBookmark) {
+        if let profile = bookmark.profile, openInProfile(bookmark.url, profile) {
+            return
+        }
+        host.reach(bookmark.url)
+    }
+
     /// Return on an answer: a link opens, anything else goes to the clipboard, a password marked so that
     /// clipboard managers leave it alone.
     private func open(_ answer: AnswerRow) {
         if let link = answer.link {
             host.reach(link)
+            return
+        }
+        guard !answer.text.isEmpty else {
+            host.showHUD(answer.title)
             return
         }
         if answer.isSecret {
@@ -156,7 +170,7 @@ extension FoundRows: RowOwner {
         case .definition:
             String(localized: "Show Definition", bundle: .floe)
         case let .answer(row) where row.link == nil:
-            String(localized: "Copy to Clipboard", bundle: .floe)
+            row.text.isEmpty ? nil : String(localized: "Copy to Clipboard", bundle: .floe)
         case let .calculator(_, result, error, _) where error == nil && !result.isEmpty:
             String(localized: "Copy to Clipboard", bundle: .floe)
         case let .answer(row):
@@ -172,7 +186,7 @@ extension FoundRows: RowOwner {
             host.hidePanel()
             showOutput(definition.word, definition.entry)
         case let .answer(row): open(row)
-        case let .bookmark(bookmark): host.reach(bookmark.url)
+        case let .bookmark(bookmark): open(bookmark)
         case let .calculator(expression, result, error, _): copyCalculation(expression, result: result, error: error)
         default: return false
         }

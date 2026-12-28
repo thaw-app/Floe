@@ -23,6 +23,11 @@ struct ModeHost {
     var openedByAlias = false
     /// Leaves the mode for the root search.
     var close: () -> Void = { /* no root search */ }
+    /// Leaves for the root search with a text typed into it.
+    var search: (String) -> Void = { _ in
+        // No root search.
+    }
+
     /// Opens or closes the Actions menu of the view on screen.
     var showActions: () -> Void = { /* no menu */ }
     /// Whether the launcher is on screen, for work that finishes after the user may have opened it again.

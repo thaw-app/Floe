@@ -289,7 +289,7 @@ final class ScreenshotSearchModel: ObservableObject {
     }
 
     private func fileRows(for shot: Screenshot) -> [ItemAction?] {
-        let actionHost = ActionHost(showHUD: host.showHUD, dismiss: host.dismiss, preferredApps: preferredApps())
+        let actionHost = ActionHost(showHUD: host.showHUD, dismiss: host.dismiss, preferredApps: preferredApps(), search: host.search)
         return alternatives.rows(FileActions.actions(for: shot.url, host: actionHost), for: .file(Self.file(shot)))
     }
 

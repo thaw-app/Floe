@@ -20,8 +20,10 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case toggleAppearance
     case toggleWiFi
     case toggleMute
+    case toggleMicrophone
     case volumeUp
     case volumeDown
+    case previousSoundOutput
     case toggleBluetooth
     case ejectDisks
     case toggleKeepAwake
@@ -34,6 +36,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case nowPlaying
     case pickColor
     case copyScreenText
+    case copyPointerText
     case pasteLatestScreenshot
     case tileWindowLeft
     case tileWindowRight
@@ -62,8 +65,10 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleAppearance: return String(localized: "Toggle Dark Mode", bundle: .floe, comment: "A command that switches between the light and the dark appearance.")
         case .toggleWiFi: return String(localized: "Toggle Wi-Fi", bundle: .floe, comment: "A command that turns Wi-Fi on or off.")
         case .toggleMute: return String(localized: "Toggle Mute", bundle: .floe, comment: "A command that turns the sound off or back on.")
+        case .toggleMicrophone: return String(localized: "Toggle Microphone Mute", bundle: .floe, comment: "A command that turns the microphone off or back on.")
         case .volumeUp: return String(localized: "Volume Up", bundle: .floe, comment: "A command that makes the sound louder.")
         case .volumeDown: return String(localized: "Volume Down", bundle: .floe, comment: "A command that makes the sound quieter.")
+        case .previousSoundOutput: return String(localized: "Switch to Previous Sound Output", bundle: .floe, comment: "A command that plays sound through the device used before the current one.")
         case .toggleBluetooth: return String(localized: "Toggle Bluetooth", bundle: .floe, comment: "A command that turns Bluetooth on or off.")
         case .ejectDisks: return String(localized: "Eject All Disks", bundle: .floe, comment: "A command that ejects every external and network disk.")
         case .toggleKeepAwake: return String(localized: "Toggle Keep Awake", bundle: .floe, comment: "A command that stops the Mac from sleeping, or lets it sleep again.")
@@ -76,6 +81,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: return String(localized: "Now Playing", bundle: .floe, comment: "A command that shows the song that is playing and its artist.")
         case .pickColor: return String(localized: "Pick Color from Screen", bundle: .floe, comment: "A command that shows the eyedropper and copies the color under it.")
         case .copyScreenText: return String(localized: "Copy Text from Screen", bundle: .floe, comment: "A command that reads the text in a part of the screen and copies it.")
+        case .copyPointerText: return String(localized: "Copy Text Under Pointer", bundle: .floe, comment: "A command that copies the text of the button, label or message the mouse pointer is on.")
         case .pasteLatestScreenshot: return String(localized: "Paste Latest Screenshot", bundle: .floe, comment: "A command that pastes the newest screenshot into the app in front.")
         case .tileWindowLeft: return String(localized: "Tile Window Left", bundle: .floe, comment: "A command that moves the window in front to the left half of the screen.")
         case .tileWindowRight: return String(localized: "Tile Window Right", bundle: .floe, comment: "A command that moves the window in front to the right half of the screen.")
@@ -102,8 +108,10 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleAppearance: return "circle.lefthalf.filled"
         case .toggleWiFi: return "wifi"
         case .toggleMute: return "speaker.slash"
+        case .toggleMicrophone: return "mic.slash"
         case .volumeUp: return "speaker.wave.3"
         case .volumeDown: return "speaker.wave.1"
+        case .previousSoundOutput: return "hifispeaker.2"
         case .toggleBluetooth: return "dot.radiowaves.left.and.right"
         case .ejectDisks: return "eject"
         case .toggleKeepAwake: return "cup.and.saucer"
@@ -116,6 +124,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: return "music.note"
         case .pickColor: return "eyedropper"
         case .copyScreenText: return "text.viewfinder"
+        case .copyPointerText: return "cursorarrow.rays"
         case .pasteLatestScreenshot: return "photo.badge.arrow.down"
         case .tileWindowLeft: return "rectangle.lefthalf.filled"
         case .tileWindowRight: return "rectangle.righthalf.filled"
@@ -142,8 +151,10 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .toggleAppearance: String(localized: "dark mode, light mode, appearance, theme", bundle: .floe, comment: "Words that find the Toggle Dark Mode command, separated by commas.")
         case .toggleWiFi: String(localized: "wifi, wireless, airport, turn wi-fi off, turn wi-fi on", bundle: .floe, comment: "Words that find the Toggle Wi-Fi command, separated by commas.")
         case .toggleMute: String(localized: "mute, unmute, sound, volume, silence", bundle: .floe, comment: "Words that find the Toggle Mute command, separated by commas.")
+        case .toggleMicrophone: String(localized: "mute microphone, unmute microphone, mute mic, unmute mic, silence", bundle: .floe, comment: "Words that find the Toggle Microphone Mute command, separated by commas.")
         case .volumeUp: String(localized: "volume up, louder, sound, increase volume", bundle: .floe, comment: "Words that find the Volume Up command, separated by commas.")
         case .volumeDown: String(localized: "volume down, quieter, sound, decrease volume", bundle: .floe, comment: "Words that find the Volume Down command, separated by commas.")
+        case .previousSoundOutput: String(localized: "switch output, toggle output, last output, speakers, headphones, sound", bundle: .floe, comment: "Words that find the Switch to Previous Sound Output command, separated by commas.")
         case .toggleBluetooth: String(localized: "bluetooth, turn bluetooth off, turn bluetooth on", bundle: .floe, comment: "Words that find the Toggle Bluetooth command, separated by commas.")
         case .ejectDisks: String(localized: "eject, unmount, disks, drives, volumes", bundle: .floe, comment: "Words that find the Eject All Disks command, separated by commas.")
         case .toggleKeepAwake: String(localized: "caffeinate, awake, prevent sleep, no sleep", bundle: .floe, comment: "Words that find the Toggle Keep Awake command, separated by commas.")
@@ -156,6 +167,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .nowPlaying: String(localized: "what's playing, what is playing, current song, song, track, music, spotify", bundle: .floe, comment: "Words that find the Now Playing command, separated by commas.")
         case .pickColor: String(localized: "color, colour, eyedropper, color picker, hex", bundle: .floe, comment: "Words that find the Pick Color from Screen command, separated by commas.")
         case .copyScreenText: String(localized: "ocr, text from screen, read text, screenshot text, qr, scan, barcode", bundle: .floe, comment: "Words that find the Copy Text from Screen command, separated by commas.")
+        case .copyPointerText: String(localized: "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text", bundle: .floe, comment: "Words that find the Copy Text Under Pointer command, separated by commas.")
         case .pasteLatestScreenshot: String(localized: "screenshot, screen shot, last screenshot, recent screenshot, paste image, capture", bundle: .floe, comment: "Words that find the Paste Latest Screenshot command, separated by commas.")
         case .tileWindowLeft: String(localized: "left half, snap left, window left, window management", bundle: .floe, comment: "Words that find the Tile Window Left command, separated by commas.")
         case .tileWindowRight: String(localized: "right half, snap right, window right, window management", bundle: .floe, comment: "Words that find the Tile Window Right command, separated by commas.")
@@ -188,11 +200,11 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         switch self {
         case .toggleWiFi: SystemToggle.flipWiFi
         case .toggleMute: SystemToggle.flipMute
+        case .toggleMicrophone: { SystemToggle.flipMicrophone() }
         case .volumeUp: { SystemToggle.stepVolume(by: SystemToggle.volumeStep) }
         case .volumeDown: { SystemToggle.stepVolume(by: -SystemToggle.volumeStep) }
         case .toggleBluetooth: SystemToggle.flipBluetooth
         case .ejectDisks: SystemToggle.ejectDisks
-        case .toggleKeepAwake: SystemToggle.flipKeepAwake
         default: nil
         }
     }

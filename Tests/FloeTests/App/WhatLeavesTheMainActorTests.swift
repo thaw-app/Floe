@@ -93,6 +93,16 @@ struct WhatLeavesTheMainActorTests {
         #expect(log.onMain == ["calculation": false])
     }
 
+    @Test func aLongTextIsChangedOffTheMainThread() async {
+        let search = TextChangeSearch(clipboard: { String(repeating: "b\na\n", count: 10000) }, change: { [log] _, _ in
+            log.note("text")
+            return nil
+        })
+        search.start(SearchContext(query: "sortlines")) { /* nothing is drawn here */ }
+        await search.settled()
+        #expect(log.onMain == ["text": false])
+    }
+
     @Test func notesAreReadAndWrittenOffTheMainThread() async {
         await NoteFileWorker.shared.run { [log] in log.note("note file") }
         #expect(log.onMain == ["note file": false])

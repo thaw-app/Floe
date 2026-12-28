@@ -90,6 +90,61 @@ nonisolated enum SoundDevices {
     }
 }
 
+/// The output in use and the one before it, by UID: CoreAudio numbers a device anew each time it is connected.
+nonisolated struct OutputHistory: Codable, Equatable, Sendable {
+    private(set) var current: String?
+    private(set) var previous: String?
+
+    mutating func note(_ uid: String) {
+        guard uid != current else { return }
+        previous = current
+        current = uid
+    }
+}
+
+/// Goes back to the output used before this one. It follows the Mac's output, so a switch made in Control Center or
+/// by plugging something in counts too, and it is kept, so it still knows after Floe starts again.
+final class OutputSwitch {
+    static let historyKey = "soundOutputHistory"
+
+    private let system: SoundDevices.System
+    private let defaults: UserDefaults
+    private var history: OutputHistory
+
+    init(system: SoundDevices.System = .init(), defaults: UserDefaults = .standard) {
+        self.system = system
+        self.defaults = defaults
+        history = defaults.data(forKey: Self.historyKey).flatMap { try? JSONDecoder().decode(OutputHistory.self, from: $0) } ?? OutputHistory()
+    }
+
+    /// Notes the output in use now and each one after it.
+    func start(following follow: (@escaping @MainActor () -> Void) -> Void = AudioDevices.followDefaultOutput) {
+        noteCurrent()
+        follow { [weak self] in self?.noteCurrent() }
+    }
+
+    /// Switches to the output before this one, and answers with the line for the HUD.
+    func flip() -> String {
+        noteCurrent()
+        guard let previous = history.previous else {
+            return String(localized: "No other sound output used yet", bundle: .floe, comment: "Said when there is no earlier sound device to go back to.")
+        }
+        guard let device = system.devices().first(where: { $0.role == .output && $0.uid == previous }) else {
+            return String(localized: "The previous sound output isn't connected", bundle: .floe)
+        }
+        return SoundDevices.use(device, system: system)
+    }
+
+    private func noteCurrent() {
+        guard let id = system.current(.output),
+              let device = system.devices().first(where: { $0.role == .output && $0.platformID == id }) else { return }
+        let before = history
+        history.note(device.uid)
+        guard history != before, let data = try? JSONEncoder().encode(history) else { return }
+        defaults.set(data, forKey: Self.historyKey)
+    }
+}
+
 /// The devices come at once. The batteries of Bluetooth headphones take a moment, and join the rows when they arrive.
 struct SoundDeviceScope: SearchScope {
     let role: AudioRole

@@ -109,6 +109,7 @@ struct AppSettingsTests {
         settings.disabledCommands = ["hello/greet"]
         settings.hiddenResults = ["app:/Applications/Chess.app": "Chess"]
         settings.emojiSkinTone = .mediumDark
+        settings.awakeLetsDisplaySleep = true
         settings.remembersSearches = false
         settings.includeRaycastExtensions = false
         settings.popToRootDelay = 30
@@ -155,6 +156,7 @@ struct AppSettingsTests {
         #expect(reloaded.disabledCommands == ["hello/greet"])
         #expect(reloaded.hiddenResults == ["app:/Applications/Chess.app": "Chess"])
         #expect(reloaded.emojiSkinTone == .mediumDark)
+        #expect(reloaded.awakeLetsDisplaySleep)
         #expect(reloaded.remembersSearches == false)
         #expect(reloaded.includeRaycastExtensions == false)
         #expect(reloaded.popToRootDelay == 30)

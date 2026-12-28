@@ -390,6 +390,31 @@ struct SearchScopeTests {
         #expect(model.results.count == 2, "the rows stay once the search is done")
     }
 
+    @Test func aScopeReadAgainKeepsItsRowsUntilTheNewOnesArrive() async {
+        let model = makeModel(scopes: [files])
+        model.rereadScope()
+        #expect(files.started.isEmpty, "an ordinary search has no scope to ask")
+        model.query = "files inv"
+        files.send([.file(file("invoice.pdf")), .file(file("inventory.txt"))], for: "inv")
+        files.finish("inv")
+        await waitFor("the first reading") { model.results.count == 2 && !model.isAwaitingResults }
+
+        model.rereadScope()
+        #expect(files.started == ["inv", "inv"])
+        #expect(model.results.count == 2)
+        files.send([.file(file("inventory.txt"))], for: "inv")
+        files.finish("inv")
+        await waitFor("the second reading") { !model.isAwaitingResults }
+        #expect(model.results.map(\.item.title) == ["inventory.txt"])
+    }
+
+    @Test func aGrantReadsTheScopeOnScreenAgain() {
+        let model = makeModel(scopes: [files])
+        model.query = "files inv"
+        model.accessibilityWasGranted()
+        #expect(files.started == ["inv", "inv"])
+    }
+
     @Test func rowsForASupersededQueryAreDropped() async {
         let model = makeModel(scopes: [files])
         model.query = "files inv"
@@ -575,8 +600,8 @@ struct SearchScopeTests {
     }
 
     @Test func theStandardScopesAreFilesClipboardMenuSSHProcessesPortsShortcutsTimersContactsWindowsMenusBookmarksHomebrewSoundTranslationPlacesRecentFilesAndKeywords() {
-        #expect(RootSearch.standardScopes { [] }.map(\.keyword) == ["files", "clipboard", "menu", "ssh", "kill", "port", "receipts", "calc", "shortcuts", "timers", "contact", "windows", "menus", "bookmarks", "brew", "output", "input", "translate", "maps", "recent", "keywords", "?"])
-        #expect(RootSearch.standardScopes { [] }.map(\.title) == ["Files", "Clipboard History", "Menu Bar Items", "SSH Hosts", "Running Processes", "Listening on the Port", "Receipts", "Calculator History", "Shortcuts", "Timers", "Contacts", "Open Windows", "Menu Items", "Bookmarks", "Homebrew", "Sound Output", "Sound Input", "Translation", "Places", "Recently Used Files", "Keywords", "Keywords"])
+        #expect(RootSearch.standardScopes { [] }.map(\.keyword) == ["files", "clipboard", "menu", "ssh", "kill", "port", "port", "using", "awake", "caffeinate", "receipts", "calc", "shortcuts", "timers", "contact", "windows", "menus", "bookmarks", "brew", "output", "input", "translate", "maps", "recent", "keywords", "?"])
+        #expect(RootSearch.standardScopes { [] }.map(\.title) == ["Files", "Clipboard History", "Menu Bar Items", "SSH Hosts", "Running Processes", "Listening on the Port", "Listening Ports", "Using It Now", "Keep Awake", "Keep Awake", "Receipts", "Calculator History", "Shortcuts", "Timers", "Contacts", "Open Windows", "Menu Items", "Bookmarks", "Homebrew", "Sound Output", "Sound Input", "Translation", "Places", "Recently Used Files", "Keywords", "Keywords"])
     }
 
     // MARK: The new rows

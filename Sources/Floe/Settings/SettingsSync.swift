@@ -58,6 +58,7 @@ enum SettingsSync {
         field("launcherShowsShadow", Bool.self),
         field("launcherGlass", LauncherGlass.self),
         field("definitionKeyword", String.self),
+        field("awakeLetsDisplaySleep", Bool.self),
         field("pathSort", PathSort.self),
         field("launcherLayout", LauncherLayout.self),
         field("searchFieldShape", SearchFieldShape.self),

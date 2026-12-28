@@ -78,6 +78,20 @@ extension LauncherModel {
         }
     }
 
+    /// Opens a link in a profile of its browser once the panel is gone. False when that browser is not installed.
+    func open(_ url: URL, in profile: BrowserProfile) -> Bool {
+        guard let browser = resolvedApps.lookup.url(profile.browser) else { return false }
+        leave()
+        linkOpener.openInProfile(url, browser, profile)
+        return true
+    }
+
+    /// Return on a bookmark of a profile opens it in its own browser, which Open With then leaves out.
+    private func browserMenu(for bookmark: WebBookmark) -> BrowserMenu {
+        guard let profile = bookmark.profile, let browser = resolvedApps.lookup.url(profile.browser) else { return browserMenu }
+        return BrowserMenu(choice: PreferredApps.choice(forAppAt: browser, installed: resolvedApps.lookup), installed: resolvedApps.lookup)
+    }
+
     /// Open With for a row that opens a web page, and Copy Address for a typed one. A quicklink to an app's own scheme gets neither.
     func linkActions(for item: RootItem) -> [ItemAction?] {
         let host = ActionHost(showHUD: { [weak self] in self?.panelHost.showHUD($0) }, dismiss: { [weak self] in
@@ -89,7 +103,7 @@ extension LauncherModel {
             let openWith = LinkActions.openWith(address.url, menu: browserMenu, host: host, opener: linkOpener)
             return [openWith, LinkActions.copyAddress(address.url, host: host)].compactMap(\.self)
         case let .bookmark(bookmark):
-            let openWith = LinkActions.openWith(bookmark.url, menu: browserMenu, host: host, opener: linkOpener)
+            let openWith = LinkActions.openWith(bookmark.url, menu: browserMenu(for: bookmark), host: host, opener: linkOpener)
             return [openWith, LinkActions.copyAddress(bookmark.url, host: host)].compactMap(\.self)
         case let .quicklink(link, queryText, _, _):
             // The selection and the clipboard are read as a link opens, not while the Actions menu is drawn.

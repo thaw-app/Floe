@@ -13,7 +13,7 @@ extension RootItem {
     var isScopeResult: Bool {
         switch self {
         case let .focus(request, _): request != .toggle
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: true
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: true
         default: false
         }
     }
@@ -25,7 +25,7 @@ extension RootItem {
         case let .clipboardEntry(entry): entry.sourceApp ?? entry.kind.rawValue.capitalized
         case let .menuBarItem(extra, name): extra.ownerName.isEmpty || extra.ownerName == name ? kind : extra.ownerName
         case let .browserTab(row): row.label
-        case let .bookmark(bookmark): bookmark.label
+        case let .bookmark(bookmark): bookmark.rowLabel
         case let .brew(package): package.label
         case let .place(place): place.address.isEmpty ? kind : place.address
         case let .soundDevice(row): row.label.isEmpty ? kind : row.label
@@ -37,6 +37,7 @@ extension RootItem {
         case let .reminderDraft(draft): draft.label()
         case let .eventDraft(draft): draft.label()
         case let .timer(row): row.label ?? kind
+        case let .awake(row): row.label ?? kind
         case let .contact(.person(person)): person.detail ?? kind
         case let .outgoing(draft): draft.label ?? kind
         case let .focus(_, shortcut): FocusRequest.label(shortcut: shortcut)
