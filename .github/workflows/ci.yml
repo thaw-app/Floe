@@ -125,6 +125,10 @@ jobs:
           ./scripts/build-rust.sh
           (cd Vendor/FloeRust/rust && cargo test)
 
+      - name: Test the FloeRust package
+        if: needs.changes.outputs.code == 'true'
+        run: swift test --package-path Vendor/FloeRust
+
       # The project has no test target: the suites run through SwiftPM, in Tests with coverage.
       - name: Build
         if: needs.changes.outputs.code == 'true'
