@@ -48,6 +48,7 @@ these four.
 - **The Extension Store opens even when GitHub does not answer**, with the list it had last time, and says when to try again if there is none yet ([#177](https://github.com/thaw-app/Floe/issues/177)).
 - **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 - **Snippets, quicklinks, checkpoints and other saved lists are no longer overwritten when Floe can't read their file.** The file is kept next to the new one, with `unreadable` in its name.
+- **An extension, script or shortcut that can't start says why**, instead of showing an error number.
 
 ## [0.8.0] - 2026-12-26
 

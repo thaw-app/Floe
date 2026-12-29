@@ -15,7 +15,7 @@
 //  ended fails quietly, where it used to end the app with a broken pipe. The process itself is
 //  Subprocess's now, as the extension installer already runs; what stays here is the tail-keeping
 //  collector, the deadline, and the quiet treatment of a broken pipe. A process ended at its
-//  deadline is marked so, and a deadline can be left off.
+//  deadline is marked so, and a deadline can be left off. A process that cannot start is logged with its reason.
 
 import Foundation
 import Subprocess
@@ -70,6 +70,14 @@ nonisolated struct ShellError: LocalizedError, Sendable {
 
     init(_ message: String) {
         self.message = message
+    }
+}
+
+/// Without this, `localizedDescription` is a sentence with an error number in it. The description names the program or
+/// folder that failed, never the arguments or the environment.
+nonisolated extension SubprocessError: @retroactive LocalizedError {
+    public var errorDescription: String? {
+        description
     }
 }
 
@@ -140,6 +148,7 @@ nonisolated enum Shell {
             }
         } catch {
             stdin.close()
+            logFailure(error, of: executable)
             throw error
         }
         try Task.checkCancellation()
@@ -149,6 +158,12 @@ nonisolated enum Shell {
         case let .signaled(signal): signal
         }
         return ShellResult(status: status, stdout: collector.output(.stdout), stderr: collector.output(.stderr), timedOut: timedOut.withLock { $0 })
+    }
+
+    /// One that was cancelled did not fail.
+    private static func logFailure(_ error: any Error, of executable: URL) {
+        guard !Task.isCancelled else { return }
+        Log.app.error("\(executable.lastPathComponent) did not run: \(error.localizedDescription)")
     }
 
     /// Reads both streams to their ends while the input is written.

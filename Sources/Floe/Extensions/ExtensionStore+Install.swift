@@ -148,6 +148,7 @@ extension ExtensionStore {
         } catch let failure as StoreFailure {
             throw failure
         } catch {
+            Log.extensions.error("\(URL(fileURLWithPath: executable).lastPathComponent) did not run: \(error.localizedDescription)")
             throw StoreFailure(message: String(localized: "\(context): \(error.localizedDescription)", bundle: .floe, comment: "The first placeholder says what failed, the second is the reason."))
         }
     }

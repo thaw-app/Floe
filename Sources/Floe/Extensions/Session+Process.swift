@@ -173,6 +173,7 @@ extension ExtensionSession {
         watchdog?.invalidate()
         cancelRequests()
         guard !isStopping, failure == nil else { return }
+        Log.extensions.error("\(command.extensionName)/\(command.name) lost its host: \(error.localizedDescription)")
         let message = hadStarted ? String(localized: "The extension stopped unexpectedly.", bundle: .floe) : String(localized: "The extension couldn't start.", bundle: .floe)
         failure = SessionFailure(kind: hadStarted ? .crashed : .error, message: message, details: error.localizedDescription)
     }
