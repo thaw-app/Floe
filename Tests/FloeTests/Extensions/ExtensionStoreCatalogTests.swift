@@ -84,7 +84,7 @@ struct ExtensionStoreCatalogTests {
         }
     }
 
-    @Test(arguments: [#"{"message":"API rate limit exceeded"}"#, #"{"tree":[]}"#])
+    @Test(arguments: [#"{"message":"API rate limit exceeded"}"#, #"{"tree":[]}"#, #"{"tree":[{"path":"README.md","type":"blob"}]}"#])
     func anAnswerWithoutExtensionsIsNotAList(answer: String) {
         #expect(throws: ExtensionStore.StoreFailure.self) { try ExtensionStore.names(in: Data(answer.utf8)) }
     }

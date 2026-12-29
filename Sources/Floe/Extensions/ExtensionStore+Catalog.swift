@@ -65,14 +65,13 @@ extension ExtensionStore {
 
     /// The folders in GitHub's answer to "what is in this folder".
     static nonisolated func names(in data: Data) throws -> [String] {
-        guard let list = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let entries = list["tree"] as? [[String: Any]], !entries.isEmpty
-        else {
-            throw StoreFailure(message: String(localized: "Could not list the extensions in the Raycast repository.", bundle: .floe))
-        }
-        return entries
+        let list = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let folders = (list?["tree"] as? [[String: Any]] ?? [])
             .filter { ($0["type"] as? String) == "tree" }
             .compactMap { $0["path"] as? String }
-            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        guard !folders.isEmpty else {
+            throw StoreFailure(message: String(localized: "Could not list the extensions in the Raycast repository.", bundle: .floe))
+        }
+        return folders.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 }
