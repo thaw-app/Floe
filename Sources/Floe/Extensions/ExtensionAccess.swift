@@ -85,7 +85,7 @@ final nonisolated class ExtensionAccessStore: Sendable {
 
     /// Forgets every extension's record. The file goes, so nothing of it is left on disk.
     func forgetAll() {
-        try? FileManager.default.removeItem(at: file)
+        JSONFile.remove(file)
     }
 
     private func write(_ everything: [String: ExtensionAccess]) {

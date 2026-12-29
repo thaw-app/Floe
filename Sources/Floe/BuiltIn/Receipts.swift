@@ -358,7 +358,7 @@ final nonisolated class ReceiptStore: Sendable {
     }
 
     func forget() {
-        try? FileManager.default.removeItem(at: file)
+        JSONFile.remove(file)
     }
 
     /// Receipts name the commands the user ran, which may hold a token: private, and left out of Time Machine.
