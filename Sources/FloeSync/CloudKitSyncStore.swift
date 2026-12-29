@@ -17,6 +17,7 @@ final class CloudKitSyncStore: SyncStore {
     private let coder: CloudSyncRecordCoder
     private let container: CKContainer
     private let account: CloudSyncAccount
+    private let log: (String) -> Void
     private var engine: CKSyncEngine?
     private var exchange: Task<Void, Never>?
     var onExternalChange: ((SyncStoreChange) -> Void)?
@@ -25,10 +26,17 @@ final class CloudKitSyncStore: SyncStore {
         core.limits
     }
 
-    init(container identifier: String, files: CloudSyncFiles, account: CloudSyncAccount, coder: CloudSyncRecordCoder = CloudSyncRecordCoder()) {
+    init(
+        container identifier: String,
+        files: CloudSyncFiles,
+        account: CloudSyncAccount,
+        coder: CloudSyncRecordCoder = CloudSyncRecordCoder(),
+        log: @escaping (String) -> Void
+    ) {
         self.files = files
         self.account = account
         self.coder = coder
+        self.log = log
         container = CKContainer(identifier: identifier)
         let state = files.loadState().flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         saved = files.loadMirror()
@@ -65,11 +73,24 @@ final class CloudKitSyncStore: SyncStore {
         apply(CloudSyncEffects(commands: core.resend()))
         guard exchange == nil else { return true }
         exchange = Task { [weak self] in
-            try? await engine.fetchChanges()
-            try? await engine.sendChanges()
+            do {
+                try await engine.fetchChanges()
+            } catch {
+                self?.logFailure(of: "fetch", error)
+            }
+            do {
+                try await engine.sendChanges()
+            } catch {
+                self?.logFailure(of: "send", error)
+            }
             self?.exchange = nil
         }
         return true
+    }
+
+    private func logFailure(of step: String, _ error: any Error) {
+        let error = error as NSError
+        log("The \(step) with iCloud failed: \(error.domain) \(error.code), \(error.localizedDescription)")
     }
 
     private func start(with state: CKSyncEngine.State.Serialization?) {
@@ -120,7 +141,13 @@ final class CloudKitSyncStore: SyncStore {
             start(with: nil)
         case .fetch:
             // Not awaited: the sync engine hands over its next event only after this one returns.
-            Task { [engine] in try? await engine?.fetchChanges() }
+            Task { [engine, weak self] in
+                do {
+                    try await engine?.fetchChanges()
+                } catch {
+                    self?.logFailure(of: "fetch", error)
+                }
+            }
         }
     }
 

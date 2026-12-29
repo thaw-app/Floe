@@ -31,7 +31,7 @@ final class SettingsSyncService {
         quicklinks: QuicklinkStore = .shared,
         extensions: ExtensionSettingsSync? = nil,
         storage: SyncJournalStorage = .file(Paths.support.appendingPathComponent("Sync.json")),
-        setup: SyncSetup = .system(folder: Paths.support),
+        setup: SyncSetup = .system(folder: Paths.support) { Log.app.error($0) },
         now: @escaping () -> Date = Date.init
     ) {
         self.settings = settings
