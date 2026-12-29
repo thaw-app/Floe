@@ -353,6 +353,9 @@ Floe's part is `Settings/SettingsSync.swift`, the table of what syncs and what s
   after a record was seen is stamped later than that record, so a Mac with a fast clock cannot pin a value. Two Macs
   that change the same record without seeing each other are ordered by their clocks, which may be wrong.
 - A removal is a record too, forgotten after 90 days. A Mac away for longer can bring the value back.
+- A snippets or quicklinks file that is there but cannot be read says nothing about its items (`SyncList.swift`): no
+  removal is noted and nothing is taken in for them until it reads again. Once a new file takes its place, the journal
+  gives the items back, once per file set aside.
 - Changes are dated while sync is off as well (`Sync.json` in the support folder), so switching it on merges by age.
   A setting still at its default counts as never changed and is never uploaded. This keeps a fresh Mac's empty
   local cache from overwriting a cloud value before the first download. An explicit edit back to a default still syncs.

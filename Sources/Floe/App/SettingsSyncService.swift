@@ -48,7 +48,11 @@ final class SettingsSyncService {
                     .union(extensions?.apply(changed, removed: removed) ?? [])
             },
             turnOff: { settings.syncsWithICloud = false },
-            cleaned: { key, value in extensions?.withoutCredentials(key, value) }
+            cleaned: { key, value in extensions?.withoutCredentials(key, value) },
+            lists: [
+                ItemSync<Snippet>.snippets.list(in: snippets.file, reload: snippets.reload),
+                ItemSync<Quicklink>.quicklinks.list(in: quicklinks.file, reload: quicklinks.reload),
+            ]
         )
         engine = SyncEngine(client: client, storage: storage, setup: setup, now: now)
         self.now = now

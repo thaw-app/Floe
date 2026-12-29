@@ -99,7 +99,7 @@ final class SnippetStore: ObservableObject {
         var expansionEnabled: Bool
     }
 
-    private let file: URL
+    let file: URL
     private var isLoading = false
     /// Called after each save. The process link sets it, to tell the other process.
     var onSaved: (() -> Void)?

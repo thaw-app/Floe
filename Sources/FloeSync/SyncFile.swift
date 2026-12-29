@@ -22,3 +22,16 @@ nonisolated enum SyncFile {
         try? data.write(to: file, options: .atomic)
     }
 }
+
+/// Where the journal is kept.
+public struct SyncJournalStorage {
+    var load: () -> SyncJournal?
+    var save: (SyncJournal) -> Void
+
+    public static func file(_ url: URL) -> SyncJournalStorage {
+        SyncJournalStorage(
+            load: { SyncFile.read(SyncJournal.self, from: url) },
+            save: { SyncFile.write($0, to: url) }
+        )
+    }
+}

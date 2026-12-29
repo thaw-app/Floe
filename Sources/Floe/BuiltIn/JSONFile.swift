@@ -41,11 +41,20 @@ nonisolated enum JSONFile {
     /// Deletes the file and the copies set aside from it, for what the user asked to forget.
     static func remove(_ file: URL) {
         try? FileManager.default.removeItem(at: file)
-        let folder = file.deletingLastPathComponent()
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in names where name.hasPrefix(asidePrefix(of: file)) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        for name in copies(of: file) {
+            try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent(name))
         }
+    }
+
+    /// Whether the last read here found the file there and could not read it.
+    static func isUnread(_ file: URL) -> Bool {
+        unread.withLock { $0.contains(file.path) }
+    }
+
+    /// The names of the copies set aside from the file, by this process or the other.
+    static func copies(of file: URL) -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)) ?? []
+        return Set(names.filter { $0.hasPrefix(asidePrefix(of: file)) })
     }
 
     /// False when the file could not be read and could not be moved either, so it must stay as it is.

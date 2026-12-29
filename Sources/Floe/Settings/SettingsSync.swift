@@ -6,6 +6,7 @@
 //  Licensed under the GNU AGPLv3
 
 import Algorithms
+import FloeSync
 import Foundation
 import ThawUI
 
@@ -309,6 +310,21 @@ struct ItemSync<Item> {
 
     private var orderKey: String {
         prefix + "#order"
+    }
+
+    /// The list as sync sees it. A file that could not be read is read again before the answer, as it may be back.
+    func list(in file: URL, reload: @escaping () -> Void) -> SyncList {
+        SyncList(
+            itemPrefix: prefix + "/",
+            orderKey: orderKey,
+            isUnread: {
+                if JSONFile.isUnread(file) {
+                    reload()
+                }
+                return JSONFile.isUnread(file)
+            },
+            replaced: { JSONFile.copies(of: file) }
+        )
     }
 
     func records(of items: [Item]) -> [String: String] {
