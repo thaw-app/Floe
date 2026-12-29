@@ -161,6 +161,15 @@ final class UnreadableFileSyncTests {
         #expect(other.addresses == mac.addresses)
     }
 
+    @Test func anItemDeletedAfterTheFileIsDamagedStaysDeleted() throws {
+        try damage(mac.snippetFile)
+        mac.snippets.snippets.removeAll { $0.name == "Two" }
+        mac.look()
+        cloud.deliver()
+        #expect(mac.names == ["One", "Three"], "the list was whole in memory, so nothing is given back")
+        #expect(other.names == ["One", "Three"])
+    }
+
     @Test func aFileReplacedBySettingsLosesNothingEither() throws {
         try damage(mac.snippetFile)
         let settings = SnippetStore(file: mac.snippetFile)
