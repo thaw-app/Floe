@@ -16,7 +16,7 @@ nonisolated enum JSONFile {
     private static let unsaved = Mutex<Set<String>>([])
     /// What a copy's name has after the file's: of one never read here, and of one damaged after it was.
     private static let unreadableEnding = ".unreadable-"
-    private static let replacedEnding = ".replaced-"
+    private static let replacedEnding = ".now-unreadable-"
 
     /// Nil when the file is missing or does not hold the value. A file that is there but could not be read is logged,
     /// and the next write moves it aside first.
