@@ -108,6 +108,30 @@ final class JSONFileTests {
         #expect(try Data(contentsOf: file) == Self.damaged)
     }
 
+    @Test func aFileDamagedAfterItWasReadIsKeptToo() throws {
+        let file = folder.appendingPathComponent("quicklinks.json")
+        let store = QuicklinkStore(file: file)
+        store.add(Quicklink(name: "One", keyword: "one", url: "https://example.com"))
+        try Self.damaged.write(to: file)
+        store.add(Quicklink(name: "Two", keyword: "two", url: "https://example.org"))
+        #expect(QuicklinkStore(file: file).links.suffix(2).map(\.name) == ["One", "Two"])
+        #expect(try others(than: file) == [Self.damaged])
+        #expect(JSONFile.copies(of: file).isEmpty, "nothing it held is missing")
+        JSONFile.remove(file)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    }
+
+    @Test func aSaveThatFailsLeavesTheUnreadableFileInPlace() throws {
+        let file = try damagedFile("list.json")
+        #expect(JSONFile.read([Double].self, from: file) == nil)
+        // JSON has no way to write this number.
+        #expect(!JSONFile.write([Double.nan], to: file))
+        #expect(try Data(contentsOf: file) == Self.damaged)
+        #expect(try others(than: file).isEmpty)
+        #expect(JSONFile.write([1.5], to: file))
+        #expect(try others(than: file) == [Self.damaged])
+    }
+
     @Test func forgettingAlsoDeletesWhatWasSetAside() throws {
         let file = try damagedFile("Receipts.json")
         let store = ReceiptStore(file: file)

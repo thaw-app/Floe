@@ -12,6 +12,9 @@ import Synchronization
 nonisolated enum JSONFile {
     /// Files that are there and could not be read, by path. What was made in their place must not overwrite them.
     private static let unread = Mutex<Set<String>>([])
+    /// What a copy's name has after the file's: of one never read here, and of one damaged after it was.
+    private static let unreadableEnding = ".unreadable-"
+    private static let replacedEnding = ".replaced-"
 
     /// Nil when the file is missing or does not hold the value. A file that is there but could not be read is logged,
     /// and the next write moves it aside first.
@@ -30,18 +33,38 @@ nonisolated enum JSONFile {
         return nil
     }
 
-    /// The folder the file sits in is made when it is missing. False when nothing was written.
+    /// The folder the file sits in is made when it is missing. False when nothing was written, and the file is as it was.
     @discardableResult
-    static func write(_ value: some Encodable, to file: URL) -> Bool {
-        guard setAsideUnread(file) else { return false }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? JSONEncoder().encode(value).write(to: file, options: .atomic)) != nil
+    static func write<Value: Codable>(_ value: Value, to file: URL) -> Bool {
+        do {
+            let data = try JSONEncoder().encode(value)
+            // The file may have been damaged since it was read here. One already known to be unread is not read again:
+            // the value was made without it, so it is set aside even when it is whole by now.
+            let isKnown = !isUnread(file)
+            if isKnown {
+                _ = read(Value.self, from: file)
+            }
+            let aside = try setAsideUnread(file, as: isKnown ? replacedEnding : unreadableEnding)
+            do {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: file, options: .atomic)
+            } catch {
+                if let aside {
+                    putBack(aside, to: file)
+                }
+                throw error
+            }
+            return true
+        } catch {
+            Log.app.error("\(file.lastPathComponent) was not saved: \(error)")
+            return false
+        }
     }
 
     /// Deletes the file and the copies set aside from it, for what the user asked to forget.
     static func remove(_ file: URL) {
         try? FileManager.default.removeItem(at: file)
-        for name in copies(of: file) {
+        for name in copies(of: file, ending: unreadableEnding).union(copies(of: file, ending: replacedEnding)) {
             try? FileManager.default.removeItem(at: file.deletingLastPathComponent().appendingPathComponent(name))
         }
     }
@@ -51,33 +74,41 @@ nonisolated enum JSONFile {
         unread.withLock { $0.contains(file.path) }
     }
 
-    /// The names of the copies set aside from the file, by this process or the other.
+    /// The names of the copies whose contents are missing from the file, set aside by this process or the other. One
+    /// damaged after it was read is not among them: what it held was written again.
     static func copies(of file: URL) -> Set<String> {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)) ?? []
-        return Set(names.filter { $0.hasPrefix(asidePrefix(of: file)) })
+        copies(of: file, ending: unreadableEnding)
     }
 
-    /// False when the file could not be read and could not be moved either, so it must stay as it is.
-    private static func setAsideUnread(_ file: URL) -> Bool {
-        unread.withLock { unread in
-            guard unread.contains(file.path) else { return true }
-            let aside = file.deletingLastPathComponent().appendingPathComponent(asidePrefix(of: file) + UUID().uuidString)
+    private static func copies(of file: URL, ending: String) -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)) ?? []
+        return Set(names.filter { $0.hasPrefix(file.lastPathComponent + ending) })
+    }
+
+    /// Where the file went, or nil when there was nothing to keep. Throws when it could not be moved, so it must stay as it is.
+    private static func setAsideUnread(_ file: URL, as ending: String) throws -> URL? {
+        try unread.withLock { unread in
+            guard unread.contains(file.path) else { return nil }
+            let aside = file.deletingLastPathComponent().appendingPathComponent(file.lastPathComponent + ending + UUID().uuidString)
             do {
                 try FileManager.default.moveItem(at: file, to: aside)
-                Log.app.notice("\(file.lastPathComponent) was kept as \(aside.lastPathComponent)")
             } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
                 // Gone since it was read, so there is nothing to keep.
-            } catch {
-                Log.app.error("\(file.lastPathComponent) could not be set aside, so nothing was saved: \(error)")
-                return false
+                unread.remove(file.path)
+                return nil
             }
+            Log.app.notice("\(file.lastPathComponent) was kept as \(aside.lastPathComponent)")
             unread.remove(file.path)
-            return true
+            return aside
         }
     }
 
-    private static func asidePrefix(of file: URL) -> String {
-        file.lastPathComponent + ".unreadable-"
+    private static func putBack(_ aside: URL, to file: URL) {
+        unread.withLock { unread in
+            if (try? FileManager.default.moveItem(at: aside, to: file)) != nil {
+                unread.insert(file.path)
+            }
+        }
     }
 }
 
