@@ -148,11 +148,11 @@ struct ExtensionStoreTests {
     }
 
     @MainActor @Test func anInstallRecordedTheOldWayIsRecognizedAsUpToDate() throws {
-        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"ahead","ahead_by":412}"#.utf8)), "the recorded commit came after the folder's newest change")
-        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"identical"}"#.utf8)))
-        #expect(!ExtensionStore.isAtOrPast(in: Data(#"{"status":"behind","behind_by":3}"#.utf8)), "the folder changed since: a real update")
-        #expect(!ExtensionStore.isAtOrPast(in: Data(#"{"status":"diverged"}"#.utf8)))
-        #expect(!ExtensionStore.isAtOrPast(in: Data(#"{"message":"Not Found"}"#.utf8)), "GitHub could not say: the update stays offered")
+        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"ahead","ahead_by":412}"#.utf8)) == true, "the recorded commit came after the folder's newest change")
+        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"identical"}"#.utf8)) == true)
+        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"behind","behind_by":3}"#.utf8)) == false, "the folder changed since: a real update")
+        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"status":"diverged"}"#.utf8)) == false)
+        #expect(ExtensionStore.isAtOrPast(in: Data(#"{"message":"Not Found"}"#.utf8)) == nil, "GitHub could not say, so no update is offered")
 
         let extensions = FileManager.default.temporaryDirectory.appendingPathComponent("floe-store-records-\(UUID().uuidString)")
         let folder = extensions.appendingPathComponent("notes")
@@ -166,6 +166,13 @@ struct ExtensionStoreTests {
         #expect(written["installedAt"] as? Double == 700_000_000, "the day it was installed is kept")
         ExtensionStore.record(commit: "x", for: "not-installed", in: extensions)
         #expect(!FileManager.default.fileExists(atPath: extensions.appendingPathComponent("not-installed").path))
+    }
+
+    @MainActor @Test func aComparisonGitHubRefusesIsNotAnAnswer() async {
+        let refusing = ExtensionStore { _ in throw URLError(.badServerResponse) }
+        #expect(await refusing.holds("recorded", the: "latest") == nil)
+        let answering = ExtensionStore { _ in Data(#"{"status":"behind"}"#.utf8) }
+        #expect(await answering.holds("recorded", the: "latest") == false)
     }
 
     @MainActor @Test func anExtensionThatWasNeverInstalledIsNotInstalledAndHasNoUpdate() async {
