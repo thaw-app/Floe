@@ -227,18 +227,14 @@ nonisolated enum ShellSuggestions {
         return PathCompletion.list(base, isProtected: isProtected)?.map { $0.isFolder ? $0.name + "/" : $0.name } ?? []
     }
 
-    private static let programNames = TimedCache<Int, [String]>()
-
-    /// Every program on the login PATH, by name. Listed once: the folders are walked at the first use.
+    /// Every program on the login PATH, by name. Walks the folders each time, so `ShellSnapshots` keeps the answer.
     static func programsOnPath() -> [String] {
-        programNames.value(for: 0) {
-            let path = LoginEnvironment.current["PATH"] ?? LoginEnvironment.augmentedPath(nil)
-            var names = Set<String>()
-            for folder in path.split(separator: ":") {
-                names.formUnion((try? FileManager.default.contentsOfDirectory(atPath: String(folder))) ?? [])
-            }
-            return names.filter { !$0.hasPrefix(".") }.sorted()
+        let path = LoginEnvironment.current["PATH"] ?? LoginEnvironment.augmentedPath(nil)
+        var names = Set<String>()
+        for folder in path.split(separator: ":") {
+            names.formUnion((try? FileManager.default.contentsOfDirectory(atPath: String(folder))) ?? [])
         }
+        return names.filter { !$0.hasPrefix(".") }.sorted()
     }
 }
 
