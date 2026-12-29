@@ -78,7 +78,10 @@ nonisolated struct ClipboardSeal: Sendable {
     /// Seals again with the new key each file in the folder that opens only with the old one. False while the old key
     /// may still be needed: the folder is locked, or it or a file in it could not be read or written.
     func resealLegacyFiles(in directory: URL) -> Bool {
-        guard !isLocked else { return false }
+        guard !isLocked else {
+            Log.app.error("The clipboard history is locked: the keychain gave no key for it")
+            return false
+        }
         guard let legacy else { return true }
         // Without the new key the files would be written plainly.
         guard key != nil else { return false }
@@ -93,7 +96,11 @@ nonisolated struct ClipboardSeal: Sendable {
         let current = ClipboardSeal(key: key)
         let old = ClipboardSeal(key: legacy)
         // Every file is tried, so one that fails does not keep the others on the old key.
-        return files.map { Self.reseal($0, from: old, to: current) }.allSatisfy(\.self)
+        let failed = files.map { Self.reseal($0, from: old, to: current) }.count { !$0 }
+        if failed > 0 {
+            Log.app.error("\(failed) clipboard files could not be sealed with the new key")
+        }
+        return failed == 0
     }
 
     /// Seals the file again with the new key when only the old one opens it. False when it could not be read or written.

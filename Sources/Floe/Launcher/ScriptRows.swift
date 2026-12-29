@@ -56,6 +56,7 @@ final class ScriptRows {
             do {
                 result = try await runScript(script, argumentStrings, environment())
             } catch {
+                Log.app.error("\(script.title) did not run: \((error as NSError).domain) \((error as NSError).code)")
                 await MainActor.run { [weak self] in
                     self?.host.showHUD(String(localized: "\(script.title) failed: \(error.localizedDescription)", bundle: .floe, comment: "The first placeholder is the name of a script, the second is the reason."))
                 }

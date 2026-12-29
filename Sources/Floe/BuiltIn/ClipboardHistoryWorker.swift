@@ -331,7 +331,7 @@ final nonisolated class ClipboardHistoryWorker: Sendable {
             do {
                 try files.write(data, ClipboardFiles.historyName, true)
             } catch {
-                // The history is a cache; a failed write is picked up on the next change.
+                Log.app.error("The clipboard history was not saved and waits for the next change: \((error as NSError).domain) \((error as NSError).code)")
                 return []
             }
             return [.saved(bytes: data.count, entries)]

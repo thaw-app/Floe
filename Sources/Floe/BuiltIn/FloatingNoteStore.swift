@@ -198,6 +198,7 @@ final class FolderNoteStore: FloatingNoteStore {
                 }
             }
         } catch {
+            Log.app.error("A note was not saved: \((error as NSError).domain) \((error as NSError).code)")
             throw FloatingNoteError.failed(error.localizedDescription)
         }
     }
@@ -212,6 +213,7 @@ final class FolderNoteStore: FloatingNoteStore {
             record(.note(file))
             return FloatingNote(id: file.path, name: file.deletingPathExtension().lastPathComponent, modified: modified)
         } catch {
+            Log.app.error("A note was not saved: \((error as NSError).domain) \((error as NSError).code)")
             throw FloatingNoteError.failed(error.localizedDescription)
         }
     }
@@ -281,6 +283,7 @@ final class ScratchNoteStore: FloatingNoteStore {
             }
             return Self.note
         } catch {
+            Log.app.error("A note was not saved: \((error as NSError).domain) \((error as NSError).code)")
             throw FloatingNoteError.failed(error.localizedDescription)
         }
     }

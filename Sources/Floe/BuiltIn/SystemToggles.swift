@@ -54,6 +54,7 @@ enum SystemToggle {
             try interface.setPower(turnOn)
             return turnOn ? String(localized: "Wi-Fi On", bundle: .floe) : String(localized: "Wi-Fi Off", bundle: .floe)
         } catch {
+            Log.app.error("Wi-Fi was not switched: \(error.localizedDescription)")
             return turnOn
                 ? String(localized: "Couldn't turn Wi-Fi on", bundle: .floe)
                 : String(localized: "Couldn't turn Wi-Fi off", bundle: .floe)

@@ -249,6 +249,7 @@ final class ExtensionStore: ObservableObject {
         } catch {
             self.error = error.localizedDescription
         }
+        Log.extensions.error("\(name) was not installed: \(self.error ?? "")")
         return self.error
     }
 
@@ -276,6 +277,7 @@ final class ExtensionStore: ObservableObject {
             onInstalled()
         } catch {
             self.error = (error as NSError).localizedDescription
+            Log.extensions.error("\(name) was not removed: \(error.localizedDescription)")
         }
     }
 

@@ -293,6 +293,7 @@ final nonisolated class OAuthBroker: NSObject, Sendable {
         let entry = pending.withLock { $0.removeValue(forKey: key) }
         guard let entry else { return }
         entry.timeout.cancel()
+        Log.extensions.error("\(entry.extensionName)'s sign-in failed: \(error.localizedDescription)")
         entry.resume(.failure(error))
     }
 
