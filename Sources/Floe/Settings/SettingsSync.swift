@@ -323,7 +323,8 @@ struct ItemSync<Item> {
                 }
                 return JSONFile.isUnread(file)
             },
-            replaced: { JSONFile.copies(of: file) }
+            replaced: { JSONFile.copies(of: file) },
+            isSaved: { !JSONFile.isUnsaved(file) }
         )
     }
 

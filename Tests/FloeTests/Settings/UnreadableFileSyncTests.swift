@@ -132,6 +132,35 @@ final class UnreadableFileSyncTests {
         #expect(other.names == ["One", "Three", "New"], "a deletion still syncs")
     }
 
+    @Test func whatCouldNotBeSavedComesBackAfterARestart() throws {
+        try damage(mac.snippetFile)
+        mac.restart()
+        mac.snippets.upsert(Snippet(name: "New", keyword: "", text: "new"))
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: mac.snippetFile.path)
+        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: mac.snippetFile.path) }
+        mac.look()
+        #expect(SnippetStore(file: mac.snippetFile).snippets.map(\.name) == ["New"], "the save failed")
+
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: mac.snippetFile.path)
+        mac.restart()
+        cloud.deliver()
+        #expect(mac.names == ["One", "Two", "Three", "New"])
+        #expect(other.names == ["One", "Two", "Three", "New"])
+        #expect(SnippetStore(file: mac.snippetFile).snippets.count == 4)
+    }
+
+    @Test func aDefaultQuicklinkDeletedFromTheNewFileStaysDeleted() throws {
+        let addresses = mac.addresses
+        let github = try #require(QuicklinkStore.defaults.first { $0.keyword == "gh" })
+        try damage(mac.quicklinkFile)
+        mac.restart()
+        mac.quicklinks.remove(github)
+        mac.look()
+        cloud.deliver()
+        #expect(mac.addresses == addresses.filter { $0 != github.url })
+        #expect(other.addresses == mac.addresses)
+    }
+
     @Test func aFileReplacedBySettingsLosesNothingEither() throws {
         try damage(mac.snippetFile)
         let settings = SnippetStore(file: mac.snippetFile)

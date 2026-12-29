@@ -102,7 +102,7 @@ struct SyncEngineTests {
             values["snip/1"] = changed["snip/1"]
             return ["snip/2"]
         })
-        let list = SyncList(itemPrefix: "snip/", orderKey: "snip#order", isUnread: { false }, replaced: { ["copy"] })
+        let list = SyncList(itemPrefix: "snip/", orderKey: "snip#order", isUnread: { false }, replaced: { ["copy"] }, isSaved: { true })
         let isRestored = journal.restore(list, in: client)
         #expect(isRestored)
         #expect(values == ["alias": "3", "snip/1": "1"])

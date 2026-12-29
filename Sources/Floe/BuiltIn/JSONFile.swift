@@ -12,6 +12,8 @@ import Synchronization
 nonisolated enum JSONFile {
     /// Files that are there and could not be read, by path. What was made in their place must not overwrite them.
     private static let unread = Mutex<Set<String>>([])
+    /// Files whose last save failed, by path, so a list in memory holds what its file does not.
+    private static let unsaved = Mutex<Set<String>>([])
     /// What a copy's name has after the file's: of one never read here, and of one damaged after it was.
     private static let unreadableEnding = ".unreadable-"
     private static let replacedEnding = ".replaced-"
@@ -54,8 +56,10 @@ nonisolated enum JSONFile {
                 }
                 throw error
             }
+            unsaved.withLock { _ = $0.remove(file.path) }
             return true
         } catch {
+            unsaved.withLock { _ = $0.insert(file.path) }
             Log.app.error("\(file.lastPathComponent) was not saved: \(error)")
             return false
         }
@@ -72,6 +76,11 @@ nonisolated enum JSONFile {
     /// Whether the last read here found the file there and could not read it.
     static func isUnread(_ file: URL) -> Bool {
         unread.withLock { $0.contains(file.path) }
+    }
+
+    /// Whether the last save here did not reach the file.
+    static func isUnsaved(_ file: URL) -> Bool {
+        unsaved.withLock { $0.contains(file.path) }
     }
 
     /// The names of the copies whose contents are missing from the file, set aside by this process or the other. One
