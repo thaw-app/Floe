@@ -49,6 +49,7 @@ these four.
 - **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 - **Snippets, quicklinks, checkpoints and other saved lists are no longer overwritten when Floe can't read their file.** The file is kept next to the new one, with `unreadable` in its name.
 - **An extension, script or shortcut that can't start says why**, instead of showing an error number.
+- **A command line that uses a program you just installed is recognized within a minute**, without restarting Floe.
 
 ## [0.8.0] - 2026-12-26
 

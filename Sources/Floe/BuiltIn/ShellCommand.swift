@@ -89,7 +89,7 @@ nonisolated enum ShellCommand {
     private static let knownPrograms = TimedCache<String, Bool>()
 
     static func isProgram(_ name: String) -> Bool {
-        knownPrograms.value(for: name) { LoginEnvironment.which(name) != nil }
+        knownPrograms.value(for: name, lasting: 60) { LoginEnvironment.which(name) != nil }
     }
 
     /// Whether the command has to be typed at: `sudo` asks for a password, and there is nowhere to give one here.
