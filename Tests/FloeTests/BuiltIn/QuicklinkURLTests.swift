@@ -75,6 +75,9 @@ struct QuicklinkURLTests {
         #expect(filled?.absoluteString == URL(string: odd.url)?.absoluteString)
         let both = Quicklink(name: "Both", keyword: "b", url: "https://o.example/{selection offset=1}/{selection | trim}?q={query offset=1}{query | trim}")
         #expect(both.fillsSelection && both.takesQuery, "one written right beside it still counts")
+        let quoted = Quicklink(name: "Quoted", keyword: "q", url: "https://o.example/{snippet name=\"{query}\"}")
+        #expect(!quoted.takesQuery && quoted.fillsClipboard, "a snippet's name in quotes is no placeholder of its own")
+        #expect(Quicklink(name: "Beside", keyword: "s", url: quoted.url + "?q={query}").takesQuery)
         let earlier = Quicklink(name: "Earlier", keyword: "e", url: "https://o.example/{clipboard offset=2}")
         #expect(earlier.fillsClipboard && Quicklink(name: "Named", keyword: "n", url: "https://o.example/{snippet name=\"Bye\"}").fillsClipboard)
     }

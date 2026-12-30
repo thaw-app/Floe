@@ -48,8 +48,7 @@ struct Quicklink: Codable, Identifiable, Equatable {
 
     /// Whether the link is a search, with text to type after its keyword, and not one page to open.
     var takesQuery: Bool {
-        // Asked of every link at every key, so the usual spelling is not parsed.
-        url.contains("{query}") || holds("query")
+        holds("query")
     }
 
     /// Whether the link reads the selection.
@@ -69,7 +68,27 @@ struct Quicklink: Codable, Identifiable, Equatable {
 
     /// One written with an attribute it does not take is not held: it stays as written, and so reads nothing.
     private func holds(_ name: String) -> Bool {
-        url.contains("{\(name)") && TextPlaceholder.matches(in: url).contains { $0.placeholder.name == name && PlaceholderValues.takes($0.placeholder) }
+        url.contains("{\(name)") && Self.heldNames(in: url).contains(name)
+    }
+
+    /// The names each link holds, by its address. Every link is asked at every key, and reading an address takes
+    /// many times longer than finding it here.
+    private static var heldNames: [String: Set<String>] = [:]
+    /// Past this many addresses the names start over: one typed in Settings adds an address at every key.
+    private static let addressesKept = 512
+
+    /// The names of the placeholders in an address that are filled in. One inside a quoted value is no placeholder
+    /// of its own, which only reading the address tells.
+    private static func heldNames(in url: String) -> Set<String> {
+        if let kept = heldNames[url] {
+            return kept
+        }
+        let held = Set(TextPlaceholder.matches(in: url).map(\.placeholder).filter(PlaceholderValues.takes).map(\.name))
+        if heldNames.count >= addressesKept {
+            heldNames.removeAll(keepingCapacity: true)
+        }
+        heldNames[url] = held
+        return held
     }
 }
 
