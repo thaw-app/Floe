@@ -228,6 +228,24 @@ final class ClipboardHistoryTests {
 
     // MARK: Bytes
 
+    @Test func earlierTextIsCountedFromWhatIsOnTheClipboard() async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        try store.record(image(png(height: 8), at: 0))
+        for (seconds, copy) in ["first", "https://second.example", "third"].enumerated() {
+            store.record(text(copy, at: Double(seconds + 1)))
+        }
+        store.flush()
+        #expect(store.earlierText(1, before: "third") == "https://second.example")
+        #expect(store.earlierText(2, before: "third") == "first")
+        #expect(store.earlierText(3, before: "third") == nil, "an image is no text")
+        #expect(store.earlierText(1, before: "a password, never saved") == "third", "the clipboard is the last copy, saved or not")
+        #expect(store.earlierText(1, before: "") == "https://second.example", "an image on the clipboard: the last text is the third")
+        #expect(store.earlierText(1, before: " third ") == "third", "a text is saved as it was copied, so one with spaces is another copy")
+        store.record(text("https://fourth.example", at: 9))
+        #expect(store.earlierText(1, before: " https://fourth.example\n") == "third", "a link is saved without the space around it")
+    }
+
     @Test func theByteTotalMatchesTheDiskAfterAddsAndRemovals() throws {
         let store = makeStore()
         let first = try png(height: 40)

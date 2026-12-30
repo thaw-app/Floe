@@ -22,6 +22,16 @@ nonisolated extension ClipboardEntry {
 }
 
 extension ClipboardHistoryStore {
+    /// The text copied that many copies before the text on the clipboard, for a placeholder. The clipboard may hold
+    /// text the history does not have: just copied, or from a password manager. It is then counted as the last copy.
+    func earlierText(_ offset: Int, before current: String) -> String? {
+        let textual = entries.lazy.filter { ($0.kind == .text || $0.kind == .link) && $0.text != nil }
+        // A copied link is saved without the space around it, and any other text as it was copied.
+        let saved = textual.first?.kind == .link ? current.trimmingCharacters(in: .whitespacesAndNewlines) : current
+        let isSaved = current.isEmpty || textual.first?.text == saved
+        return textual.compactMap(\.text).dropFirst(isSaved ? offset : offset - 1).first
+    }
+
     /// Writes an entry back to a pasteboard, with its formatting when it has any and with the mark that
     /// tells Floe's own watcher which entry it is. A plain text goes without the formatting, for the app pasted
     /// into to give it its own. False when the pasteboard did not take it.

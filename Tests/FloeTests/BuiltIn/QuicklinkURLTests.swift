@@ -37,6 +37,36 @@ struct QuicklinkURLTests {
         #expect(!Quicklink(name: "Link", keyword: "l", url: "https://example.com/?q={query}").fillsOnOpening)
     }
 
+    @Test func modifiersChangeWhatIsTypedAndTheLinkIsStillASearch() {
+        let shout = Quicklink(name: "Ticket", keyword: "t", url: "https://t.example/{query | trim | uppercase}")
+        #expect(shout.takesQuery)
+        #expect(url(for: shout, query: " ab-1 ")?.absoluteString == "https://t.example/AB-1")
+        #expect(!Quicklink(name: "Other", keyword: "o", url: "https://t.example/{queryish}").takesQuery)
+        #expect(link("https://t.example/{query | shout}", "a") == URL(string: "https://t.example/{query | shout}")?.absoluteString, "left as it is written")
+    }
+
+    @Test func aChangedValueStillCannotAddAFieldOrNameAHost() {
+        #expect(link("https://s.example/?q={query | json-stringify}", "a&b=c") == "https://s.example/?q=%22a%26b%3Dc%22")
+        #expect(link("https://{query | lowercase}.example.com/", "EVIL.com/") == "https://evil.com%2F.example.com/")
+    }
+
+    @Test func rawKeepsTheTextAndPercentEncodeEncodesItOnce() {
+        #expect(link("https://s.example/?{query | raw}", "a=1&b=2") == "https://s.example/?a=1&b=2")
+        #expect(link("https://s.example/?q={query | percent-encode}", "a b&c") == "https://s.example/?q=a%20b%26c")
+        #expect(link("https://s.example/{query | raw}/{query}", "a?b/c") == "https://s.example/a?b/c/a%3Fb%2Fc", "raw text that starts the query is seen by what follows")
+    }
+
+    @Test func datesSnippetsAndEarlierCopiesAreEncodedAsTheRest() {
+        let lookups = PlaceholderLookups(earlierCopy: { "copy \($0)" }, snippet: { $0 == "Thanks" ? "Thanks & bye {clipboard}{selection}" : nil })
+        let day = Quicklink(name: "Day", keyword: "d", url: "https://d.example/{date format=\"yyyy/MM\"}?on={date format=\"yyyy/MM\"}")
+        #expect(url(for: day, query: "", now: Date(timeIntervalSince1970: 1_655_300_679))?.absoluteString == "https://d.example/2022/06?on=2022%2F06")
+        #expect(!day.fillsOnOpening)
+        let mail = Quicklink(name: "Mail", keyword: "m", url: "mailto:a@b.c?subject={clipboard offset=2}&body={snippet name=\"Thanks\"}")
+        #expect(mail.fillsClipboard && !mail.fillsSelection)
+        #expect(url(for: mail, query: "", fills: QuicklinkFills(selection: "no", clipboard: "you"), lookups: lookups)?.absoluteString
+            == "mailto:a@b.c?subject=copy%202&body=Thanks%20%26%20bye%20you%7Bselection%7D")
+    }
+
     @Test func aDuplicateIsANewLinkWithNoKeywordThatIsNoFallback() {
         let link = Quicklink(name: "Search GitHub", keyword: "gh", url: "https://github.com/search?q={query}", isFallback: true, symbol: "magnifyingglass")
         let copy = link.duplicate()

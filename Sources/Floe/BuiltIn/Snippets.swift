@@ -23,17 +23,10 @@ struct Snippet: Codable, Identifiable, Equatable {
         text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? ""
     }
 
-    /// The text with its placeholders filled in: {clipboard}, {date}, {time}, {datetime}, {uuid}, {day}.
-    static func expand(_ text: String, clipboard: String, now: Date = Date(), uuid: UUID = UUID()) -> String {
-        let replacements = [
-            "{clipboard}": clipboard,
-            "{date}": now.formatted(date: .abbreviated, time: .omitted),
-            "{time}": now.formatted(date: .omitted, time: .shortened),
-            "{datetime}": now.formatted(date: .abbreviated, time: .shortened),
-            "{uuid}": uuid.uuidString,
-            "{day}": now.formatted(.dateTime.weekday(.wide)),
-        ]
-        return replacements.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
+    /// The text with its placeholders filled in. A {cursor} is not one of them: expansion(of:) places it.
+    static func expand(_ text: String, clipboard: String, now: Date = Date(), uuid: UUID = UUID(), lookups: PlaceholderLookups = PlaceholderLookups()) -> String {
+        let values = PlaceholderValues(clipboard: clipboard, now: now, uuid: uuid, lookups: lookups)
+        return TextPlaceholder.filled(text) { placeholder, _ in values.value(of: placeholder) }
     }
 
     /// The text ready to paste, and how many characters the cursor goes back once it is pasted.
@@ -42,17 +35,21 @@ struct Snippet: Codable, Identifiable, Equatable {
         var cursorBack = 0
     }
 
-    static let cursorPlaceholder = "{cursor}"
-
     /// The text with its placeholders filled in, and the cursor put where the first {cursor} was. Any other {cursor}
     /// is dropped. The text is split before it is filled in, so a {cursor} in the clipboard is pasted as it is.
-    static func expansion(of text: String, clipboard: String, now: Date = Date(), uuid: UUID = UUID()) -> Expansion {
-        guard let mark = text.range(of: cursorPlaceholder) else {
-            return Expansion(text: expand(text, clipboard: clipboard, now: now, uuid: uuid))
+    static func expansion(
+        of text: String,
+        clipboard: String,
+        now: Date = Date(),
+        uuid: UUID = UUID(),
+        lookups: PlaceholderLookups = PlaceholderLookups()
+    ) -> Expansion {
+        guard let mark = TextPlaceholder.matches(in: text).first(where: \.placeholder.isCursor)?.range else {
+            return Expansion(text: expand(text, clipboard: clipboard, now: now, uuid: uuid, lookups: lookups))
         }
-        let before = expand(String(text[..<mark.lowerBound]), clipboard: clipboard, now: now, uuid: uuid)
-        let rest = text[mark.upperBound...].replacingOccurrences(of: cursorPlaceholder, with: "")
-        let after = expand(rest, clipboard: clipboard, now: now, uuid: uuid)
+        let before = expand(String(text[..<mark.lowerBound]), clipboard: clipboard, now: now, uuid: uuid, lookups: lookups)
+        let rest = TextPlaceholder.filled(String(text[mark.upperBound...])) { placeholder, _ in placeholder.isCursor ? "" : nil }
+        let after = expand(rest, clipboard: clipboard, now: now, uuid: uuid, lookups: lookups)
         return Expansion(text: before + after, cursorBack: after.count)
     }
 
@@ -103,6 +100,8 @@ final class SnippetStore: ObservableObject {
     private var isLoading = false
     /// Called after each save. The process link sets it, to tell the other process.
     var onSaved: (() -> Void)?
+    /// The text copied that many copies before the text given. Floe's own process sets it, since it keeps the history.
+    var earlierCopy: (_ offset: Int, _ clipboard: String) -> String? = { _, _ in nil }
 
     init(file: URL = Paths.support.appendingPathComponent("snippets.json")) {
         self.file = file
@@ -119,8 +118,18 @@ final class SnippetStore: ObservableObject {
         isLoading = false
     }
 
-    func expanded(_ snippet: Snippet) -> Snippet.Expansion {
-        Snippet.expansion(of: snippet.text, clipboard: NSPasteboard.general.string(forType: .string) ?? "")
+    /// The snippet ready to paste, whether its keyword was typed or it was picked in the launcher.
+    func expanded(_ snippet: Snippet, from pasteboard: NSPasteboard = .general) -> Snippet.Expansion {
+        let clipboard = pasteboard.string(forType: .string) ?? ""
+        return Snippet.expansion(of: snippet.text, clipboard: clipboard, lookups: lookups(clipboard: clipboard))
+    }
+
+    /// What placeholders look up here, with the text on the clipboard now, which earlier copies are counted from.
+    func lookups(clipboard: String) -> PlaceholderLookups {
+        PlaceholderLookups(
+            earlierCopy: { [earlierCopy] in earlierCopy($0, clipboard) },
+            snippet: { [snippets] name in snippets.first { $0.name == name }?.text }
+        )
     }
 
     func upsert(_ snippet: Snippet) {

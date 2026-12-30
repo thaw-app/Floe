@@ -345,6 +345,15 @@ struct BrowserTests {
         #expect(opened.links == ["https://p.example/copied"])
     }
 
+    @Test func aQuicklinkFillsEarlierCopiesCountedFromTheClipboard() async {
+        let model = makeModel()
+        model.quicklinkFills = QuicklinkFillReader(selection: { throw SelectionError.noSelectedText }, clipboard: { "copied" }, lookups: { clipboard in
+            PlaceholderLookups(earlierCopy: { "\($0) before \(clipboard)" })
+        })
+        await model.openFilled(Quicklink(name: "Paste", keyword: "p", url: "https://p.example/{clipboard offset=1 | uppercase}"), query: "")
+        #expect(opened.links == ["https://p.example/1%20BEFORE%20COPIED"])
+    }
+
     @Test func aBrowserThatIsGoneIsSaidInTheHUDAndTheLinkStillOpens() throws {
         let model = makeModel()
         settings.browserApp = Fake.goneChoice

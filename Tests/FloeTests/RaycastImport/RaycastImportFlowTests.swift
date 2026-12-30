@@ -41,7 +41,7 @@ final class RaycastImportFlowTests {
         await RaycastImportFlow.run(into: store, environment: environment(readings: [.quicklinks([
             RaycastQuicklink(name: "Docs", link: "https://docs.example/?q={argument}"),
             RaycastQuicklink(name: "Repo", link: "https://github.com", openWith: "Arc"),
-            RaycastQuicklink(name: "Today", link: "https://d.example/{date}"),
+            RaycastQuicklink(name: "Page", link: "https://d.example/{browser-tab}"),
             RaycastQuicklink(name: "Google", link: "https://www.google.com/search?q={argument}"),
         ])]))
         #expect(store.links.count == before + 2)
@@ -50,7 +50,7 @@ final class RaycastImportFlowTests {
         #expect(told.first?.detail == """
         Repo opens in your default app: its app isn't on this Mac.
         Not imported:
-        Today: Floe can't fill {date}.
+        Page: Floe can't fill {browser-tab}.
         Google: already in Floe.
         """)
         #expect(asked.isEmpty)

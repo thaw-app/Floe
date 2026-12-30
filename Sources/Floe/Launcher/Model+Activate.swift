@@ -68,7 +68,7 @@ extension LauncherModel {
         case let .finderSelection(role, app):
             openFinderSelection(in: role, app: app)
         case let .snippet(snippet):
-            let expansion = Snippet.expansion(of: snippet.text, clipboard: runner.pasteboard.string(forType: .string) ?? "")
+            let expansion = SnippetStore.shared.expanded(snippet, from: runner.pasteboard)
             runner.paste(text: expansion.text, cursorBack: expansion.cursorBack)
         default:
             break
@@ -108,14 +108,16 @@ extension LauncherModel {
     /// Opens a link with its {selection} and {clipboard} read now. Without a selection to fill it opens nothing and says why.
     func openFilled(_ link: Quicklink, query: String) async {
         var fills = QuicklinkFills()
-        if link.url.contains("{clipboard}") {
+        var lookups = PlaceholderLookups()
+        if link.fillsClipboard {
             fills.clipboard = quicklinkFills.clipboard()
+            lookups = quicklinkFills.lookups(fills.clipboard)
         }
-        if link.url.contains("{selection}") {
+        if link.fillsSelection {
             guard let selection = await selectedText() else { return }
             fills.selection = selection
         }
-        if let destination = url(for: link, query: query, fills: fills) {
+        if let destination = url(for: link, query: query, fills: fills, lookups: lookups) {
             openLink(destination, app: link.openWith)
         }
     }

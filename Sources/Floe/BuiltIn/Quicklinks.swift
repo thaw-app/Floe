@@ -13,7 +13,8 @@ struct Quicklink: Codable, Identifiable, Equatable {
     var id: UUID
     var name: String
     var keyword: String
-    /// May contain {query}, replaced with the percent-encoded search text, and {selection} and {clipboard}, read when it opens.
+    /// May contain {query}, replaced with the percent-encoded search text, and the placeholders a snippet has, with
+    /// {selection} besides, filled in when it opens.
     var url: String
     /// Whether the link was a fallback before the Fallbacks page: it seeds the order until the user chooses one there.
     var isFallback: Bool
@@ -47,12 +48,27 @@ struct Quicklink: Codable, Identifiable, Equatable {
 
     /// Whether the link is a search, with text to type after its keyword, and not one page to open.
     var takesQuery: Bool {
-        url.contains("{query}")
+        // Asked of every link at every key, so the usual spelling is not parsed.
+        url.contains("{query}") || holds("query")
+    }
+
+    /// Whether the link reads the selection.
+    var fillsSelection: Bool {
+        holds("selection")
+    }
+
+    /// Whether the link reads the clipboard, itself or through a snippet it names.
+    var fillsClipboard: Bool {
+        holds("clipboard") || holds("snippet")
     }
 
     /// Whether the link reads the selection or the clipboard when it opens.
     var fillsOnOpening: Bool {
-        url.contains("{selection}") || url.contains("{clipboard}")
+        fillsSelection || fillsClipboard
+    }
+
+    private func holds(_ name: String) -> Bool {
+        url.contains("{\(name)") && TextPlaceholder.matches(in: url).contains { $0.placeholder.name == name }
     }
 }
 
@@ -66,6 +82,8 @@ struct QuicklinkFills: Equatable {
 struct QuicklinkFillReader {
     var selection: () async throws -> String
     var clipboard: () -> String
+    /// The snippets and earlier copies a link may name, counted from the text on the clipboard.
+    var lookups: (_ clipboard: String) -> PlaceholderLookups = { SnippetStore.shared.lookups(clipboard: $0) }
 
     static var system: QuicklinkFillReader {
         QuicklinkFillReader(selection: selectedText, clipboard: { NSPasteboard.general.string(forType: .string) ?? "" })
@@ -216,21 +234,26 @@ final class QuicklinkStore: ObservableObject {
     }
 }
 
-/// Replaces {query}, {selection} and {clipboard} in the link's URL with their percent-encoded text.
-/// Links without them open as-is.
-func url(for link: Quicklink, query: String, fills: QuicklinkFills = QuicklinkFills()) -> URL? {
-    let values = ["query": query, "selection": fills.selection, "clipboard": fills.clipboard]
-    var text = ""
-    var rest = link.url[...]
-    while let match = rest.firstMatch(of: #/\{(query|selection|clipboard)\}/#) {
-        text += rest[..<match.range.lowerBound]
+/// Fills in the placeholders of the link's URL with their percent-encoded text. Links without them open as-is.
+func url(
+    for link: Quicklink,
+    query: String,
+    fills: QuicklinkFills = QuicklinkFills(),
+    now: Date = Date(),
+    uuid: UUID = UUID(),
+    lookups: PlaceholderLookups = PlaceholderLookups()
+) -> URL? {
+    let values = PlaceholderValues(query: query, selection: fills.selection, clipboard: fills.clipboard, now: now, uuid: uuid, lookups: lookups)
+    let text = TextPlaceholder.filled(link.url) { placeholder, before in
+        guard let value = values.value(of: placeholder) else { return nil }
+        // Who wrote the link asked for the text as it is with raw, and already has it encoded with percent-encode.
+        guard placeholder.modifiers.allSatisfy({ $0 != .raw && $0 != .percentEncode }) else { return value }
         // In the query or the fragment the text is one value, so it cannot add a field such as `&bcc=`.
         // In the path it may name a path, like owner/repo, but never end the path. In the host it keeps no slash,
         // which would end the host there and put the text's own one in its place.
-        let inQuery = text.unicodeScalars.contains { $0 == "?" || $0 == "#" }
-        let inPath = text.range(of: "://").map { text[$0.upperBound...].contains("/") } ?? true
-        text += LinkText.escaped(values[String(match.output.1)] ?? "", keeping: inQuery || !inPath ? "" : "/")
-        rest = rest[match.range.upperBound...]
+        let inQuery = before.unicodeScalars.contains { $0 == "?" || $0 == "#" }
+        let inPath = before.range(of: "://").map { before[$0.upperBound...].contains("/") } ?? true
+        return LinkText.escaped(value, keeping: inQuery || !inPath ? "" : "/")
     }
-    return URL(string: text + rest)
+    return URL(string: text)
 }

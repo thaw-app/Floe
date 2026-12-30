@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Takes floe:// links: Thaw's answer about its appearance, and the browser's return once sign-in is back. Takes
         // raycast:// links too, which run their command here when Raycast is not installed.
         IncomingURLRouter.shared.install { [weak self] url in Task { await self?.model.runCommandLinkFromOutside(url) } }
-        TextExpander.shared.follow(SnippetStore.shared)
+        followSnippets()
         followHyperKey()
         settingsLink.start()
 
@@ -93,6 +93,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for delay in (ProcessInfo.processInfo.environment["FLOE_OPEN_SETTINGS"] ?? "").split(separator: ",").compactMap({ Double($0) }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.settingsLink.show() }
         }
+    }
+
+    /// Expands typed keywords, and hands snippets the earlier copies while a history is kept.
+    private func followSnippets() {
+        SnippetStore.shared.earlierCopy = { [clipboard, settings] offset, current in
+            settings.recordsClipboardHistory ? clipboard.earlierText(offset, before: current) : nil
+        }
+        TextExpander.shared.follow(SnippetStore.shared)
     }
 
     /// Keeps the menu bar commands and the background runs in step with the commands that are switched on.
