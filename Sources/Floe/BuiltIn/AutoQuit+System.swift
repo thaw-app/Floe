@@ -163,15 +163,22 @@ private nonisolated enum Camera {
         }
     }
 
+    /// Room in a read for the cameras plugged in since the length of the list was asked for.
+    private static let spareDevices = 2
+
+    /// Nil when the list could not be read whole. A read that fills its room may have left a camera out, and is
+    /// made again the next time what is in use is asked for.
     private static func devices() -> [CMIOObjectID]? {
         let system = CMIOObjectID(kCMIOObjectSystemObject)
         var address = address(kCMIOHardwarePropertyDevices)
         var size: UInt32 = 0
         guard CMIOObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
-        var devices = [CMIOObjectID](repeating: 0, count: Int(size) / MemoryLayout<CMIOObjectID>.size)
+        let stride = MemoryLayout<CMIOObjectID>.size
+        var devices = [CMIOObjectID](repeating: 0, count: Int(size) / stride + spareDevices)
+        let room = UInt32(devices.count * stride)
         var used: UInt32 = 0
-        guard CMIOObjectGetPropertyData(system, &address, 0, nil, size, &used, &devices) == noErr else { return nil }
-        return Array(devices.prefix(Int(used) / MemoryLayout<CMIOObjectID>.size))
+        guard CMIOObjectGetPropertyData(system, &address, 0, nil, room, &used, &devices) == noErr, used < room else { return nil }
+        return Array(devices.prefix(Int(used) / stride))
     }
 
     private static func address(_ selector: Int) -> CMIOObjectPropertyAddress {
