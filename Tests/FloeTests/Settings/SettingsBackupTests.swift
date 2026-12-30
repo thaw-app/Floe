@@ -78,6 +78,38 @@ final class BackupFolderTests {
         #expect(try FileManager.default.attributesOfItem(atPath: file)[.posixPermissions] as? Int == 0o600)
     }
 
+    @Test func aBackupInAChosenFolderIsNeverOpenToOthers() async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let folder = BackupFolder(url: scratch, isOwn: false, mac: "Studio")
+        // A thread of its own looks at every file in the folder over and over, so it sees the backup while it is written.
+        let watch = Mutex((seen: Set<Int>(), looks: 0, isOver: false))
+        Thread.detachNewThread { [scratch] in
+            while !watch.withLock({ $0.isOver }) {
+                let names = (try? FileManager.default.contentsOfDirectory(atPath: scratch.path)) ?? []
+                let seen = names.compactMap { try? FileManager.default.attributesOfItem(atPath: scratch.appendingPathComponent($0).path)[.posixPermissions] as? Int }
+                watch.withLock {
+                    $0.seen.formUnion(seen)
+                    $0.looks += 1
+                }
+            }
+        }
+        defer { watch.withLock { $0.isOver = true } }
+        /// Returns once a look that began after the call is over.
+        func look() async {
+            let whole = watch.withLock { $0.looks } + 2
+            while watch.withLock({ $0.looks }) < whole {
+                await Task.yield()
+            }
+        }
+        await look()
+        // Big enough that writing it takes many looks.
+        try folder.save(Data(count: 16 << 20), at: start)
+        await look()
+        let seen = watch.withLock { $0.seen }
+        #expect(seen == [0o600])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path) == [folder.names.name(for: start)])
+    }
+
     @Test func aChosenFolderThatIsGoneIsNotMadeAgain() {
         let folder = BackupFolder(url: scratch, isOwn: false, mac: "Studio")
         #expect(throws: (any Error).self) { try folder.save(Data("{}".utf8), at: start) }

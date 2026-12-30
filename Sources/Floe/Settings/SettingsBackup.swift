@@ -115,9 +115,8 @@ nonisolated struct BackupFolder {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         }
         let file = url.appendingPathComponent(names.name(for: date))
-        try data.write(to: file, options: .atomic)
         // An extension's plain preferences can hold what nobody else on this Mac should read.
-        PrivateStorage.restrict(file, to: 0o600)
+        try PrivateStorage.write(data, to: file)
         for name in names.expired(in: files()) {
             do {
                 try FileManager.default.removeItem(at: url.appendingPathComponent(name))

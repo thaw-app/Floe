@@ -122,7 +122,10 @@ final class SequentialPaste {
                 return
             case let .paste(entry):
                 // A copy that cannot be put back, such as an image whose file is gone, is passed over.
-                guard environment.write(entry) else { continue }
+                guard environment.write(entry) else {
+                    Log.app.notice("Paste Sequentially passed over a copy that could not be put on the clipboard (\(entry.kind))")
+                    continue
+                }
                 await press()
                 return
             }

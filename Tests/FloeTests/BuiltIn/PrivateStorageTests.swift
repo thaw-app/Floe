@@ -58,4 +58,25 @@ struct PrivateStorageTests {
         #expect(permissions(folder) == 0o700)
         #expect(!isExcludedFromBackup(folder), "an extension's settings and storage come back with a restore")
     }
+
+    @Test func aFileWrittenForItsOwnerAloneReplacesOneOthersCouldRead() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("export.json")
+        try Data("old".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        try PrivateStorage.write(Data("new".utf8), to: file)
+        #expect(try Data(contentsOf: file) == Data("new".utf8))
+        #expect(permissions(file) == 0o600)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["export.json"])
+    }
+
+    @Test func aFileThatCannotTakeItsNameLeavesNothingBeside() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("export.json")
+        // A file cannot take the name of a folder.
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        #expect(throws: POSIXError.self) { try PrivateStorage.write(Data("new".utf8), to: file) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["export.json"])
+    }
 }

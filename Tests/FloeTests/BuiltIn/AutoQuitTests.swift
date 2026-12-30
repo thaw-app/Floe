@@ -100,6 +100,15 @@ struct AutoQuitScheduleTests {
         #expect(!MediaInUse(audio: [AudioUse(identifier: "com.example.Banking", plays: true)]).needs(bank.identifier))
         #expect(MediaInUse(audio: [AudioUse(identifier: "com.apple.WebKit.GPU", plays: true)]).needs("com.apple.Safari"))
         #expect(!MediaInUse(audio: [AudioUse(identifier: bank.identifier)]).needs(bank.identifier))
+        #expect(MediaInUse(audio: nil).needs(bank.identifier), "sound that could not be read is not silence")
+    }
+
+    @Test func whileTheSoundCannotBeReadNoAppIsDue() {
+        var schedule = AutoQuitSchedule()
+        schedule.update(chosen: chosen, open: [bank, mail], front: editor, now: start)
+        #expect(schedule.takeDue(now: minutes(3), media: MediaInUse(audio: nil)).isEmpty)
+        #expect(schedule.nextDeadline == minutes(4), "each waits its time again")
+        #expect(schedule.takeDue(now: minutes(6), media: MediaInUse()).sorted { $0.processID < $1.processID } == [bank, mail])
     }
 }
 
@@ -113,12 +122,12 @@ private final class FakeMac {
     var ring: () async -> Void = {}
     var appsChanged: (@MainActor () -> Void)?
 
-    func controller() -> AutoQuitController {
+    func controller(media: MediaInUse = MediaInUse()) -> AutoQuitController {
         AutoQuitController(system: AutoQuitController.System(
             now: { self.now },
             open: { identifiers in self.open.filter { identifiers.contains($0.identifier) } },
             front: { self.front },
-            media: { MediaInUse() },
+            media: { media },
             quit: { self.quit.append($0) },
             watchApps: { self.appsChanged = $0 },
             wake: { self.alarm = $0; self.ring = $1 }
@@ -187,6 +196,19 @@ struct AutoQuitControllerTests {
         await mac.ring()
         #expect(mac.quit.isEmpty)
     }
+
+    @Test func whileTheSoundCannotBeReadADueAppStaysOpen() async {
+        let mac = FakeMac()
+        mac.open = [bank]
+        mac.front = editor
+        let controller = mac.controller(media: MediaInUse(audio: nil))
+        controller.use([bank.identifier: .one])
+        let start = mac.now
+        mac.now = start.advanced(by: .seconds(60))
+        await mac.ring()
+        #expect(mac.quit.isEmpty)
+        #expect(mac.alarm == start.advanced(by: .seconds(120)), "it is looked at again once its time went by once more")
+    }
 }
 
 @MainActor
@@ -212,25 +234,54 @@ struct AutoQuitSettingTests {
     }
 
     @Test func anAppsRowSwitchesAutoQuit() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-autoquit-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let row = try BankRow()
+        try #require(row.action("Enable Auto Quit")).run()
+        #expect(row.settings.autoQuitApps == ["com.example.Bank": .three])
+        #expect(row.action("Enable Auto Quit") == nil)
+        try #require(row.action("Disable Auto Quit")).run()
+        #expect(row.settings.autoQuitApps.isEmpty)
+        #expect(row.said == ["Bank quits after \(AutoQuitDelay.three.title) in the background", "Bank no longer quits by itself"])
+    }
+
+    @Test func aRowMadeBeforeTheSettingChangedSaysWhatHoldsNow() throws {
+        let row = try BankRow()
+        let enable = try #require(row.action("Enable Auto Quit"))
+        row.settings.autoQuitApps = ["com.example.Bank": .ten]
+        enable.run()
+        #expect(row.settings.autoQuitApps == ["com.example.Bank": .ten], "enabling an app chosen meanwhile leaves it on, with its time")
+        let disable = try #require(row.action("Disable Auto Quit"))
+        row.settings.autoQuitApps = [:]
+        disable.run()
+        #expect(row.settings.autoQuitApps.isEmpty)
+        #expect(row.said == ["Bank quits after \(AutoQuitDelay.ten.title) in the background", "Bank no longer quits by itself"])
+    }
+}
+
+/// A launcher with the row of one app, Bank, which is a bundle on disk until the test is over.
+@MainActor
+private final class BankRow {
+    let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+    private(set) var said: [String] = []
+    private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-autoquit-\(UUID().uuidString)")
+    private let app: AppEntry
+    private let model: LauncherModel
+
+    init() throws {
         let url = folder.appendingPathComponent("Bank.app")
         let contents = url.appendingPathComponent("Contents")
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.example.Bank"], format: .xml, options: 0)
             .write(to: contents.appendingPathComponent("Info.plist"))
-        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
-        let model = LauncherModel(settings: settings, usage: UsageStore(defaults: MemoryDefaults(), later: { _, _ in }), snapshot: CatalogSnapshot(apps: [], commands: []))
-        var said: [String] = []
-        model.panelHost.showHUD = { said.append($0) }
-        func row(_ title: String) -> ItemAction? {
-            model.rootActions(for: .app(AppEntry(name: "Bank", url: url))).compactMap(\.self).first { $0.title == title }
-        }
-        try #require(row("Enable Auto Quit")).run()
-        #expect(settings.autoQuitApps == ["com.example.Bank": .three])
-        #expect(row("Enable Auto Quit") == nil)
-        try #require(row("Disable Auto Quit")).run()
-        #expect(settings.autoQuitApps.isEmpty)
-        #expect(said == ["Bank quits after \(AutoQuitDelay.three.title) in the background", "Bank no longer quits by itself"])
+        app = AppEntry(name: "Bank", url: url)
+        model = LauncherModel(settings: settings, usage: UsageStore(defaults: MemoryDefaults(), later: { _, _ in }), snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.panelHost.showHUD = { [weak self] in self?.said.append($0) }
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    func action(_ title: String) -> ItemAction? {
+        model.rootActions(for: .app(app)).compactMap(\.self).first { $0.title == title }
     }
 }

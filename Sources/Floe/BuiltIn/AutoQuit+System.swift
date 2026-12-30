@@ -66,22 +66,44 @@ private final class Alarm {
 }
 
 private nonisolated extension AudioUse {
-    /// What each process that uses sound does now. CoreAudio tells this without the microphone's permission.
-    static func current() -> [AudioUse] {
-        processes().compactMap { process in
+    /// How many times the list of processes is read before it counts as unreadable.
+    private static let listReads = 3
+    /// Room in a read for the processes that began to use sound since the length of the list was asked for.
+    private static let spareProcesses = 4
+
+    /// What each process that uses sound does now, or nil when that could not be read. CoreAudio tells this without
+    /// the microphone's permission.
+    static func current() -> [AudioUse]? {
+        guard let processes = processes() else {
+            Log.app.warning("The processes that use sound could not be listed, so Auto Quit quits nothing for now")
+            return nil
+        }
+        return processes.compactMap { process in
             guard let identifier = identifier(of: process) else { return nil }
             return AudioUse(identifier: identifier, records: isOn(kAudioProcessPropertyIsRunningInput, of: process), plays: isOn(kAudioProcessPropertyIsRunningOutput, of: process))
         }
     }
 
-    private static func processes() -> [AudioObjectID] {
+    /// Nil when the list could not be read whole. It can grow between asking for its length and reading it, and
+    /// CoreAudio then fills the room it was given and reports no error. So a read that left no room free may have
+    /// been cut short, and is made again.
+    private static func processes() -> [AudioObjectID]? {
         let system = AudioObjectID(kAudioObjectSystemObject)
         var address = address(kAudioHardwarePropertyProcessObjectList)
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
-        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return [] }
-        return Array(processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
+        let stride = MemoryLayout<AudioObjectID>.stride
+        for _ in 0 ..< listReads {
+            var size: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
+            var processes = [AudioObjectID](repeating: 0, count: Int(size) / stride + spareProcesses)
+            size = UInt32(processes.count * stride)
+            let status = AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes)
+            // The header names this error for a buffer of the wrong size, so it is taken as one that was too small.
+            if status == kAudioHardwareBadPropertySizeError { continue }
+            guard status == noErr else { return nil }
+            let count = Int(size) / stride
+            if count < processes.count { return Array(processes.prefix(count)) }
+        }
+        return nil
     }
 
     private static func identifier(of process: AudioObjectID) -> String? {

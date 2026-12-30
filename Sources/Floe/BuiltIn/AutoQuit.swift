@@ -125,15 +125,21 @@ nonisolated struct MediaInUse: Equatable, Sendable {
 
     let isRecording: Bool
     let players: Set<String>
+    /// The sound in use could not be read, so no app is known to be silent.
+    let isUnknown: Bool
 
-    init(audio: [AudioUse] = [], usesCamera: Bool = false) {
+    /// No audio is sound that could not be read, which is not the same as no sound.
+    init(audio: [AudioUse]? = [], usesCamera: Bool = false) {
+        isUnknown = audio == nil
+        let audio = audio ?? []
         isRecording = usesCamera || audio.contains { $0.records && $0.identifier != Self.siri }
         players = Set(audio.filter(\.plays).map { $0.identifier == Self.webKit ? Self.safari : $0.identifier })
     }
 
-    /// While something records, every app is needed. A player may play from a helper, named after the app.
+    /// While something records, every app is needed, and so it is while nothing is known: an app is not quit on a
+    /// guess. A player may play from a helper, named after the app.
     func needs(_ identifier: String) -> Bool {
-        isRecording || players.contains { $0 == identifier || $0.hasPrefix(identifier + ".") }
+        isUnknown || isRecording || players.contains { $0 == identifier || $0.hasPrefix(identifier + ".") }
     }
 }
 
@@ -210,10 +216,11 @@ extension LauncherModel {
         let toggle = ItemAction(title: title, symbol: "timer") { [weak self] in
             guard let self else { return }
             settings.autoQuitApps = isOn ? settings.autoQuitApps.filter { $0.key != identifier } : AutoQuit.adding(identifier, to: settings.autoQuitApps)
+            // Read now: the app may have been chosen in Settings since the row was made, and it keeps the time it got there.
+            let delay = settings.autoQuitApps[identifier]
             panelHost.showHUD(
-                isOn
-                    ? String(localized: "\(app.name) no longer quits by itself", bundle: .floe, comment: "The placeholder is an app's name.")
-                    : String(localized: "\(app.name) quits after \(AutoQuitDelay.initial.title) in the background", bundle: .floe, comment: "The first placeholder is an app's name, the second a length of time such as 3 minutes.")
+                delay.map { String(localized: "\(app.name) quits after \($0.title) in the background", bundle: .floe, comment: "The first placeholder is an app's name, the second a length of time such as 3 minutes.") }
+                    ?? String(localized: "\(app.name) no longer quits by itself", bundle: .floe, comment: "The placeholder is an app's name.")
             )
         }
         return [nil, toggle]
