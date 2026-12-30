@@ -19,7 +19,7 @@ import { bundle, findEntry } from "./build";
 import { flushCaches } from "./cache";
 import { prepareFolders } from "./folders";
 import { withNodeCause } from "./fetch";
-import { withNodeOptions } from "./compat/network";
+import { sendNodeTokenRequestsToBroker, withNodeOptions } from "./compat/network";
 import { useNodeExecPath } from "./node";
 import { lineSplitter } from "./lines";
 import { isRecording, observe } from "./access";
@@ -106,6 +106,7 @@ const launchProps = {
 };
 
 globalThis.fetch = withNodeCause(withNodeOptions(globalThis.fetch));
+sendNodeTokenRequestsToBroker();
 useNodeExecPath();
 
 try {

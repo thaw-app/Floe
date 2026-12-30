@@ -249,6 +249,7 @@ final class ExtensionStore: ObservableObject {
         } catch {
             self.error = error.localizedDescription
         }
+        Log.extensions.error("\(name) was not installed: \(self.error ?? "")")
         return self.error
     }
 
@@ -276,6 +277,7 @@ final class ExtensionStore: ObservableObject {
             onInstalled()
         } catch {
             self.error = (error as NSError).localizedDescription
+            Log.extensions.error("\(name) was not removed: \(error.localizedDescription)")
         }
     }
 
@@ -285,40 +287,45 @@ final class ExtensionStore: ObservableObject {
         }
     }
 
-    func isInstalled(_ name: String) -> Bool {
-        let folder = Paths.extensions.appendingPathComponent(name, isDirectory: true)
+    func isInstalled(_ name: String, in extensions: URL = Paths.extensions) -> Bool {
+        let folder = extensions.appendingPathComponent(name, isDirectory: true)
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent("package.json").path)
     }
 
     /// Whether a newer version is out, or nil when GitHub can't be asked. Refreshing asks GitHub again instead of
     /// going by what it said earlier in this session.
-    func hasUpdate(_ name: String, refreshing: Bool = false) async -> Bool? {
-        guard isInstalled(name), let recorded = Self.recordedCommit(for: name) else { return false }
+    func hasUpdate(_ name: String, refreshing: Bool = false, in extensions: URL = Paths.extensions) async -> Bool? {
+        guard isInstalled(name, in: extensions), let recorded = Self.recordedCommit(for: name, in: extensions) else { return false }
         guard let latest = await latestCommit(touching: name, askingAgain: refreshing) else { return nil }
         guard latest != recorded else { return false }
         // An install from before the folder's commit was what is recorded holds the repository's commit of that
         // day. When that one already has the folder's newest change in it, nothing is new: the record is put right,
         // unless an update wrote a newer one while GitHub was asked.
-        if await holds(recorded, the: latest) {
-            if Self.recordedCommit(for: name) == recorded {
-                Self.record(commit: latest, for: name)
+        guard let isUpToDate = await holds(recorded, the: latest) else { return nil }
+        if isUpToDate {
+            if Self.recordedCommit(for: name, in: extensions) == recorded {
+                Self.record(commit: latest, for: name, in: extensions)
             }
             return false
         }
         return true
     }
 
-    /// Whether the history of `commit` has `change` in it, asked of GitHub. False when it cannot be asked.
-    private func holds(_ commit: String, the change: String) async -> Bool {
+    /// Whether the history of `commit` has `change` in it, asked of GitHub. Nil when it cannot be asked or refuses.
+    func holds(_ commit: String, the change: String) async -> Bool? {
         guard let url = URL(string: "\(Self.repoAPI)/compare/\(change)...\(commit)?per_page=1"),
-              let (data, _) = try? await URLSession.shared.data(for: Self.apiRequest(url: url)) else { return false }
+              let data = try? await fetch(url) else { return nil }
         return Self.isAtOrPast(in: data)
     }
 
-    /// GitHub's answer to "compare base to head": whether head is the base or comes after it.
-    static nonisolated func isAtOrPast(in data: Data) -> Bool {
+    /// GitHub's answer to "compare base to head": whether head is the base or comes after it. Nil when it does not say.
+    static nonisolated func isAtOrPast(in data: Data) -> Bool? {
         let status = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["status"] as? String
-        return status == "ahead" || status == "identical"
+        return switch status {
+        case "ahead", "identical": true
+        case "behind", "diverged": false
+        default: nil
+        }
     }
 
     /// Writes the commit an installed extension is at into its record, keeping the day it was installed.
@@ -336,7 +343,7 @@ final class ExtensionStore: ObservableObject {
             return cached
         }
         guard let url = URL(string: "\(Self.repoAPI)/commits?path=extensions/\(name)&per_page=1"),
-              let (data, _) = try? await URLSession.shared.data(for: Self.apiRequest(url: url)),
+              let data = try? await fetch(url),
               let sha = Self.newestCommit(in: data) else { return nil }
         latestShaCache[name] = sha
         return sha

@@ -19,7 +19,7 @@ nonisolated enum JSONFile {
     private static let replacedEnding = ".now-unreadable-"
 
     /// Nil when the file is missing or does not hold the value. A file that is there but could not be read is logged,
-    /// and the next write moves it aside first.
+    /// and the next write keeps a copy of it.
     static func read<Value: Decodable>(_: Value.Type = Value.self, from file: URL) -> Value? {
         do {
             let value = try JSONDecoder().decode(Value.self, from: Data(contentsOf: file))
@@ -36,8 +36,9 @@ nonisolated enum JSONFile {
     }
 
     /// The folder the file sits in is made when it is missing. False when nothing was written, and the file is as it was.
+    /// A file that could not be read is kept by a hard link, which a test makes fail as a volume that has none does.
     @discardableResult
-    static func write<Value: Codable>(_ value: Value, to file: URL) -> Bool {
+    static func write<Value: Codable>(_ value: Value, to file: URL, linking link: (URL, URL) throws -> Void = FileManager.default.linkItem(at:to:)) -> Bool {
         do {
             let data = try JSONEncoder().encode(value)
             // The file may have been damaged since it was read here. One already known to be unread is not read again:
@@ -46,13 +47,13 @@ nonisolated enum JSONFile {
             if isKnown {
                 _ = read(Value.self, from: file)
             }
-            let aside = try setAsideUnread(file, as: isKnown ? replacedEnding : unreadableEnding)
+            let aside = try setAsideUnread(file, as: isKnown ? replacedEnding : unreadableEnding, link: link)
             do {
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try data.write(to: file, options: .atomic)
             } catch {
                 if let aside {
-                    putBack(aside, to: file)
+                    dropCopy(aside, of: file)
                 }
                 throw error
             }
@@ -94,17 +95,21 @@ nonisolated enum JSONFile {
         return Set(names.filter { $0.hasPrefix(file.lastPathComponent + ending) })
     }
 
-    /// Where the file went, or nil when there was nothing to keep. Throws when it could not be moved, so it must stay as it is.
-    private static func setAsideUnread(_ file: URL, as ending: String) throws -> URL? {
+    /// Where the file was kept, or nil when there was nothing to keep. Throws when it could not be, so it must stay as it is.
+    /// It is a link, or a copy on a volume that has no links, so the file is in its place until the write replaces it:
+    /// Sync takes a missing file for deleted items.
+    private static func setAsideUnread(_ file: URL, as ending: String, link: (URL, URL) throws -> Void) throws -> URL? {
         try unread.withLock { unread in
             guard unread.contains(file.path) else { return nil }
             let aside = file.deletingLastPathComponent().appendingPathComponent(file.lastPathComponent + ending + UUID().uuidString)
             do {
-                try FileManager.default.moveItem(at: file, to: aside)
+                try link(file, aside)
             } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
                 // Gone since it was read, so there is nothing to keep.
                 unread.remove(file.path)
                 return nil
+            } catch {
+                try FileManager.default.copyItem(at: file, to: aside)
             }
             Log.app.notice("\(file.lastPathComponent) was kept as \(aside.lastPathComponent)")
             unread.remove(file.path)
@@ -112,12 +117,10 @@ nonisolated enum JSONFile {
         }
     }
 
-    private static func putBack(_ aside: URL, to file: URL) {
-        unread.withLock { unread in
-            if (try? FileManager.default.moveItem(at: aside, to: file)) != nil {
-                unread.insert(file.path)
-            }
-        }
+    /// The file was not replaced, so it is still the one that could not be read.
+    private static func dropCopy(_ aside: URL, of file: URL) {
+        try? FileManager.default.removeItem(at: aside)
+        unread.withLock { _ = $0.insert(file.path) }
     }
 }
 

@@ -95,7 +95,7 @@ final class SettingsProcess {
             if process.isRunning {
                 process.terminate()
             }
-            NSLog("Floe could not start its settings process: \(error.localizedDescription)")
+            Log.app.error("The settings process did not start: \(error.localizedDescription)")
         }
     }
 

@@ -299,6 +299,8 @@ enum FileActions {
                 try host.record(ReceiptStore.trash(url))
                 host.showHUD(String(localized: "Moved to Trash", bundle: .floe))
             } catch {
+                // The system's own description would name the file.
+                Log.app.error("An item was not moved to the Trash: \((error as NSError).domain) \((error as NSError).code)")
                 host.showHUD(String(localized: "Couldn't move \(name) to the Trash", bundle: .floe, comment: "The placeholder is a file name."))
             }
         }

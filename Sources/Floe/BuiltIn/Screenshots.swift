@@ -81,7 +81,8 @@ nonisolated enum Screenshots {
         return paths.compactMap { path in
             let trimmed = path.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty else { return nil }
-            let expanded = trimmed == "~" ? home : trimmed.hasPrefix("~/") ? home + trimmed.dropFirst() : trimmed
+            let startsAtHome = trimmed == "~" || trimmed.hasPrefix("~/")
+            let expanded = startsAtHome ? home + trimmed.dropFirst() : trimmed
             let url = URL(fileURLWithPath: expanded).standardizedFileURL
             return seen.insert(url.path).inserted ? url : nil
         }

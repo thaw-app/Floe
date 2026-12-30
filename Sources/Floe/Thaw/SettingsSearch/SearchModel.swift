@@ -19,7 +19,7 @@ typealias SearchGroup = SettingsSearchGroup<SettingsPage, SearchEntry>
 extension SettingsSearchGroup where Page == SettingsPage, Entry == SearchEntry {
     /// The pane's name and icon, from its first result: a group has at least one.
     var label: SearchPaneLabel {
-        entries[0].paneLabel
+        entries[0].pane.label
     }
 }
 
@@ -34,7 +34,7 @@ extension SettingsSearchModel where Page == SettingsPage, Entry == SearchEntry {
 
     /// Starts with Floe's own panes; the extensions join when a search begins.
     convenience init() {
-        self.init(entries: SearchIndex.staticEntries, resultLimit: Self.resultLimit, pane: \.pane, score: Self.scored)
+        self.init(entries: SearchIndex.staticEntries, resultLimit: Self.resultLimit, pane: \.pane.page, score: Self.scored)
     }
 
     /// The entries that match the query, each with its diff score.

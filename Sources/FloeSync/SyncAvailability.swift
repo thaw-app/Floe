@@ -57,15 +57,15 @@ public struct SyncSetup {
     var availability: SyncAvailability
     var makeStore: () -> any SyncStore
 
-    /// `folder` is where a store that keeps files puts them.
-    public static func system(folder: URL, backend: SyncBackend = SyncAvailability.systemBackend()) -> SyncSetup {
+    /// `folder` is where a store that keeps files puts them. `log` hears why an exchange with iCloud failed.
+    public static func system(folder: URL, backend: SyncBackend = SyncAvailability.systemBackend(), log: @escaping (String) -> Void) -> SyncSetup {
         let hasIdentity = { FileManager.default.ubiquityIdentityToken != nil }
         switch backend {
         case let .cloudKit(container):
             let account = CloudSyncAccount(isSignedIn: hasIdentity())
             return SyncSetup(
                 availability: SyncAvailability(isEntitled: { true }, hasAccount: { account.isSignedIn }),
-                makeStore: { CloudKitSyncStore(container: container, files: .folder(folder), account: account) }
+                makeStore: { CloudKitSyncStore(container: container, files: .folder(folder), account: account, log: log) }
             )
         case .keyValueStore:
             return SyncSetup(availability: SyncAvailability(isEntitled: { true }, hasAccount: hasIdentity), makeStore: { UbiquitousSyncStore() })

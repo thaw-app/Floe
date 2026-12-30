@@ -386,6 +386,8 @@ enum NoteFiles {
                 return String(localized: "Saved \(file.deletingPathExtension().lastPathComponent)", bundle: .floe, comment: "Shown briefly after saving. The placeholder is the name the user gave.")
             }
         } catch {
+            // The system's own description would name the file, which is called after the note's first line.
+            Log.app.error("A note was not saved: \((error as NSError).domain) \((error as NSError).code)")
             return String(localized: "Couldn’t save the note: \(error.localizedDescription)", bundle: .floe, comment: "The placeholder is the reason the system gave.")
         }
     }

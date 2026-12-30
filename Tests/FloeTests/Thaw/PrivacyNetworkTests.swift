@@ -39,7 +39,7 @@ struct PrivacyNetworkTests {
     }
 
     @Test func thePermissionsAreFoundOnThePrivacyPane() {
-        #expect(SearchIndex.privacyEntries.allSatisfy { $0.pane == .privacy })
+        #expect(SearchIndex.privacyEntries.allSatisfy { $0.pane.page == .privacy })
         #expect(SearchIndex.staticEntries.contains { $0.id == "privacy.permissions" })
         #expect(!SearchIndex.generalEntries.contains { $0.section == "Permissions" })
     }

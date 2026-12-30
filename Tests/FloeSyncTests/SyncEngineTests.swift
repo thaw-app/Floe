@@ -649,7 +649,7 @@ struct SyncEngineTests {
 
     @Test func aBuildSignedForNothingIsUnavailableAndMakesNoFiles() {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-sync-\(UUID().uuidString)")
-        let setup = SyncSetup.system(folder: folder, backend: .none)
+        let setup = SyncSetup.system(folder: folder, backend: .none) { _ in }
         #expect(!setup.availability.isEntitled())
         #expect(!setup.availability.hasAccount())
         #expect(!FileManager.default.fileExists(atPath: folder.path))

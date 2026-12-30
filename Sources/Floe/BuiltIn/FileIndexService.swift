@@ -143,7 +143,7 @@ final nonisolated class FileIndexService: Sendable {
     }
 
     private func start() {
-        guard let index = try? FileIndex() else { return }
+        guard let index = try? FileIndex() else { return Log.search.error("The file index could not be made") }
         running.withLock { running in
             guard running == nil else { return }
             running = Running(index: index)
@@ -268,6 +268,9 @@ final nonisolated class FileIndexService: Sendable {
         else { return }
         try? FileManager.default.createDirectory(at: saved.deletingLastPathComponent(), withIntermediateDirectories: true)
         let isSaved = index.save(to: saved)
+        if !isSaved {
+            Log.search.error("The file index was not saved")
+        }
         running.withLock { if $0?.index === index { $0?.hasUnsavedChanges = !isSaved } }
         guard isSaved, let stamp = try? JSONEncoder().encode(Stamp(event: now.event, volume: volume)) else { return }
         try? stamp.write(to: Self.stampFile(for: saved), options: .atomic)

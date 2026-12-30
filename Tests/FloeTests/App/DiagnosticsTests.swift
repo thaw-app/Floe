@@ -30,6 +30,6 @@ struct DiagnosticsTests {
     @Test func theSettingsSearchFindsTheSwitchOnThePrivacyPage() {
         let entry = SearchIndex.diagnosticsEntries.first { $0.id.hasSuffix("diagnosticLogging") }
         #expect(entry?.section == "Diagnostics")
-        #expect(entry?.pane == .privacy)
+        #expect(entry?.pane.page == .privacy)
     }
 }

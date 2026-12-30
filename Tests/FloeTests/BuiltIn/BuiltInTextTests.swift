@@ -38,6 +38,12 @@ struct BuiltInTextTests {
         #expect(results.first?.item.id == "system:\(command.rawValue)")
     }
 
+    @Test(arguments: SystemCommand.allCases)
+    func aSystemCommandHasASymbolAndSearchWords(command: SystemCommand) {
+        #expect(NSImage(systemSymbolName: command.symbol, accessibilityDescription: nil) != nil)
+        #expect(!command.keywords.isEmpty)
+    }
+
     @Test func theWordsThatFindACommandAreTheOnesTheyWere() {
         #expect(SystemCommand.lockScreen.keywords == ["lock", "screen"])
         #expect(SystemCommand.sleepDisplays.keywords == ["sleep", "displays", "screen off", "monitor"])

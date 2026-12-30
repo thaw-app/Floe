@@ -55,38 +55,16 @@ struct SearchEntry: Identifiable {
     let id: String
     /// The control's label, as its pane shows it.
     let title: String
-    let descriptionText: String?
-    let pane: SettingsPage
-    let paneLabel: SearchPaneLabel
+    var descriptionText: String?
+    let pane: SearchPane
     /// The section heading the control sits under, when its pane has sections.
-    let section: String?
+    var section: String?
     /// Other words someone might type to find the control, translated as one list. Each is matched on its own.
-    let keywords: [String]
+    var keywords: [String] = []
     /// The id of the view to scroll to once the pane is showing; nil leaves the pane at its top.
-    let anchor: String?
+    var anchor: String?
     /// The tab of its page that holds the control; nil on a page without tabs, or for the page itself.
-    let tab: (any SettingsTab)?
-
-    init(
-        id: String,
-        title: String,
-        descriptionText: String? = nil,
-        pane: SearchPane,
-        section: String? = nil,
-        keywords: [String] = [],
-        anchor: String? = nil,
-        tab: (any SettingsTab)? = nil
-    ) {
-        self.id = id
-        self.title = title
-        self.descriptionText = descriptionText
-        self.pane = pane.page
-        self.paneLabel = pane.label
-        self.section = section
-        self.keywords = keywords
-        self.anchor = anchor
-        self.tab = tab
-    }
+    var tab: (any SettingsTab)?
 }
 
 // MARK: - SearchIndex
@@ -101,6 +79,6 @@ enum SearchIndex {
 
     /// Returns the entries that belong to the given pane.
     static func entries(for pane: SettingsPage, in entries: [SearchEntry] = staticEntries) -> [SearchEntry] {
-        entries.filter { $0.pane == pane }
+        entries.filter { $0.pane.page == pane }
     }
 }

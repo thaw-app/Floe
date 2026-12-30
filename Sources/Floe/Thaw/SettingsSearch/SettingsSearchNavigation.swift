@@ -20,7 +20,7 @@ enum SettingsSearchNavigation {
     static func selectSearchResult(_ entry: SearchEntry, selection: SettingsSelection, search: SearchModel) {
         search.requestedAnchor = entry.anchor
         search.requestedEntry = entry.id
-        selection.page = entry.pane
+        selection.page = entry.pane.page
         search.searchText = ""
     }
 

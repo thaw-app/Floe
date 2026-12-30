@@ -108,6 +108,14 @@ final class JSONFileTests {
         #expect(try Data(contentsOf: file) == Self.damaged)
     }
 
+    @Test func aVolumeWithoutLinksKeepsACopyAndSaves() throws {
+        let file = try damagedFile("list.json")
+        #expect(JSONFile.read([Int].self, from: file) == nil)
+        #expect(JSONFile.write([1], to: file, linking: { _, _ in throw CocoaError(.featureUnsupported) }))
+        #expect(JSONFile.read([Int].self, from: file) == [1])
+        #expect(try others(than: file) == [Self.damaged])
+    }
+
     @Test func aFileDamagedAfterItWasReadIsKeptToo() throws {
         let file = folder.appendingPathComponent("quicklinks.json")
         let store = QuicklinkStore(file: file)

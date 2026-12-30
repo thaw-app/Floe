@@ -64,6 +64,31 @@ struct ShellSnapshotsTests {
         #expect(reads.withLock { $0 } == 2, "two reads: one at the start, one at the expiry; the renewed one covers the rest")
     }
 
+    @Test func aProgramInstalledLaterIsListedAfterAMinute() async throws {
+        let clock = Mutex(Date(timeIntervalSince1970: 0))
+        let installed = Mutex(["git"])
+        let reads = Mutex(0)
+        let store = ShellSnapshots(now: { clock.withLock { $0 } }, readPrograms: {
+            reads.withLock { $0 += 1 }
+            return installed.withLock { $0 }
+        })
+        func wait(for names: [String]) async throws {
+            for _ in 0 ..< 500 where store.programs() != names {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(store.programs() == names)
+        }
+        try await wait(for: ["git"])
+        installed.withLock { $0.append("jq") }
+        clock.withLock { $0 += 59 }
+        #expect(store.programs() == ["git"])
+        #expect(reads.withLock { $0 } == 1, "the PATH is not walked again within the minute")
+        clock.withLock { $0 += 1 }
+        #expect(store.programs() == ["git"], "the old answer serves until the walk lands")
+        try await wait(for: ["git", "jq"])
+        #expect(reads.withLock { $0 } == 2)
+    }
+
     /// Waits for a read to land, by the only thing visible from outside: the store serving its answer.
     private func landed(_ store: ShellSnapshots, _ folder: String, is value: String) async throws {
         for _ in 0 ..< 500 {

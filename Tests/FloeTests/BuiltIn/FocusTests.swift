@@ -251,7 +251,7 @@ struct FocusTests {
 
         let entry = try #require(SearchIndex.staticEntries.first { $0.id == "commands.focusShortcut" })
         #expect(entry.title == "Shortcut for Focus")
-        #expect(entry.pane == .commands)
+        #expect(entry.pane.page == .commands)
         #expect(entry.descriptionText?.contains("the number of minutes, or the word off or toggle") == true)
     }
 }

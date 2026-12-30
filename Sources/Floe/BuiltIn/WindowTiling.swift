@@ -242,3 +242,63 @@ nonisolated enum WindowTiling {
         )
     }
 }
+
+/// The name, symbol and search words of the command for each tile.
+extension WindowTile {
+    var title: String {
+        switch self {
+        case .left: String(localized: "Tile Window Left", bundle: .floe, comment: "A command that moves the window in front to the left half of the screen.")
+        case .right: String(localized: "Tile Window Right", bundle: .floe, comment: "A command that moves the window in front to the right half of the screen.")
+        case .top: String(localized: "Tile Window Top", bundle: .floe, comment: "A command that moves the window in front to the top half of the screen.")
+        case .bottom: String(localized: "Tile Window Bottom", bundle: .floe, comment: "A command that moves the window in front to the bottom half of the screen.")
+        case .maximized: String(localized: "Maximize Window", bundle: .floe, comment: "A command that makes the window in front fill the screen, without entering full screen.")
+        case .centered: String(localized: "Center Window", bundle: .floe, comment: "A command that moves the window in front to the middle of its screen, keeping its size.")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .left: "rectangle.lefthalf.filled"
+        case .right: "rectangle.righthalf.filled"
+        case .top: "rectangle.tophalf.filled"
+        case .bottom: "rectangle.bottomhalf.filled"
+        case .maximized: "rectangle.fill"
+        case .centered: "rectangle.center.inset.filled"
+        }
+    }
+
+    var keywordText: String {
+        switch self {
+        case .left: String(localized: "left half, snap left, window left, window management", bundle: .floe, comment: "Words that find the Tile Window Left command, separated by commas.")
+        case .right: String(localized: "right half, snap right, window right, window management", bundle: .floe, comment: "Words that find the Tile Window Right command, separated by commas.")
+        case .top: String(localized: "top half, snap top, window top, window management", bundle: .floe, comment: "Words that find the Tile Window Top command, separated by commas.")
+        case .bottom: String(localized: "bottom half, snap bottom, window bottom, window management", bundle: .floe, comment: "Words that find the Tile Window Bottom command, separated by commas.")
+        case .maximized: String(localized: "maximize, maximise, fullscreen, fill screen, window management", bundle: .floe, comment: "Words that find the Maximize Window command, separated by commas.")
+        case .centered: String(localized: "center, centre, middle, window center, window management", bundle: .floe, comment: "Words that find the Center Window command, separated by commas.")
+        }
+    }
+}
+
+/// The name, symbol and search words of the command for each step.
+extension DisplayStep {
+    var title: String {
+        switch self {
+        case .next: String(localized: "Move Window to Next Display", bundle: .floe, comment: "A command that moves the window in front to the next display.")
+        case .previous: String(localized: "Move Window to Previous Display", bundle: .floe, comment: "A command that moves the window in front to the previous display.")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .next: "inset.filled.righthalf.arrow.right.rectangle"
+        case .previous: "inset.filled.lefthalf.arrow.left.rectangle"
+        }
+    }
+
+    var keywordText: String {
+        switch self {
+        case .next: String(localized: "next display, next screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Next Display command, separated by commas.")
+        case .previous: String(localized: "previous display, previous screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Previous Display command, separated by commas.")
+        }
+    }
+}

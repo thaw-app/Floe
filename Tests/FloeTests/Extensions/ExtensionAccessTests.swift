@@ -104,7 +104,7 @@ struct ExtensionAccessTests {
 
         let entry = try #require(SearchIndex.staticEntries.first { $0.id == "privacy.recordsExtensionAccess" })
         #expect(entry.title == "Record what extensions reach")
-        #expect(entry.pane == .privacy)
+        #expect(entry.pane.page == .privacy)
         #expect(entry.keywords.contains("extensions"))
     }
 

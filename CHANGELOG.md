@@ -51,6 +51,8 @@ these four.
 - **Snippets and quicklinks stay on your other Macs when one Mac can't read its file**, and come back on that Mac once you add or change one there.
 - **An extension, script or shortcut that can't start says why**, instead of showing an error number.
 - **A command line that uses a program you just installed is recognized within a minute**, without restarting Floe.
+- **A program you just installed is suggested as you type a command within a minute**, without restarting Floe.
+- **An extension is no longer offered an update when GitHub didn't say there is one.**
 
 ## [0.8.0] - 2026-12-26
 

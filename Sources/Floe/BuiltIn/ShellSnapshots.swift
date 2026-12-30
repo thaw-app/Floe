@@ -18,6 +18,9 @@ final nonisolated class ShellSnapshots: Sendable {
     /// How many folders' answers are kept: a session that wanders holds only its last stops.
     static let keptFolders = 32
 
+    /// How long the programs are kept, as long as `ShellCommand.isProgram` keeps its answers.
+    static let programsLifetime: TimeInterval = 60
+
     private let lifetime: TimeInterval
     private let now: @Sendable () -> Date
     private let readHistory: @Sendable () -> [String]
@@ -87,9 +90,9 @@ final nonisolated class ShellSnapshots: Sendable {
         return historyAnswer.withLock { $0.value }
     }
 
-    /// The names on the PATH, from the one walk of it.
+    /// The names on the PATH, as they were at the last walk of it.
     func programs() -> [String] {
-        let stale = programsAnswer.withLock { $0.value.isEmpty }
+        let stale = programsAnswer.withLock { now().timeIntervalSince($0.taken) >= Self.programsLifetime }
         if stale, startRead(programsRead) {
             let ask = programsAsk.withLock { current in
                 current += 1
