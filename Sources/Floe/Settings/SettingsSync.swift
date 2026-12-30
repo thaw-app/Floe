@@ -124,6 +124,7 @@ enum SettingsSync {
         "clipboardURL": Local(.takesFile, "goes with the clipboard app chosen on this Mac"),
         "clipboardHistoryEnabled": Local(.mayOnlyRemove, "whether this Mac records what is copied"),
         "clipboardExcludedApps": Local(.mayOnlyAdd, "taking an app out saves what is copied in it, which is decided on each Mac"),
+        "autoQuitApps": Local(.takesFile, "which apps may quit goes with how this Mac is used"),
         "includeRaycastExtensions": Local(.mayOnlyRemove, "reads a folder on this Mac and loads the code in it"),
         "disabledExtensions": Local(.mayOnlyAdd, "switching an extension back on runs its code, which is decided on each Mac"),
         "disabledCommands": Local(.mayOnlyAdd, "switching a command back on runs its code, which is decided on each Mac"),

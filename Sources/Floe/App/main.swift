@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var awakeItem: AwakeMenuBarItem?
     private let hyperKey = HyperKeyController.live()
     private lazy var backup = SettingsBackup.live(settings: settings) { [weak self] in self?.model.catalog.allCommands ?? [] }
+    private let autoQuit = AutoQuitController.live()
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -84,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         IncomingURLRouter.shared.install { [weak self] url in Task { await self?.model.runCommandLinkFromOutside(url) } }
         followSnippets()
         followHyperKey()
+        followAutoQuit()
         settingsLink.start()
 
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] == nil {
@@ -134,6 +136,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func followHyperKey() {
         settings.$hyperKey.removeDuplicates()
             .sink { [hyperKey] in hyperKey.use($0) }
+            .store(in: &cancellables)
+    }
+
+    /// Quits the apps chosen in Settings after their time in the background.
+    private func followAutoQuit() {
+        settings.$autoQuitApps.removeDuplicates()
+            .sink { [autoQuit] in autoQuit.use($0) }
             .store(in: &cancellables)
     }
 

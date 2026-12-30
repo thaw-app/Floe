@@ -47,6 +47,7 @@ extension AppSettings {
         var clipboardApp: AppChoice?
         var clipboardURL: String?
         var clipboardExcludedApps: [String]?
+        var autoQuitApps: [String: AutoQuitDelay]?
         var menuBarItemNames: [String: String]?
         var showInDock: Bool?
         var showInMenuBar: Bool?
@@ -206,6 +207,7 @@ extension AppSettings {
         stored.clipboardApp = clipboardApp
         stored.clipboardURL = clipboardURL
         stored.clipboardExcludedApps = clipboardExcludedApps
+        stored.autoQuitApps = autoQuitApps
         stored.launcherTintIsDynamic = launcherTintIsDynamic
         stored.launcherTintLight = launcherTintLight
         stored.launcherTintDark = launcherTintDark

@@ -270,6 +270,7 @@ extension SearchIndex {
                 comment: "Words that find the Application Folders setting in the settings search, separated by commas."
             ).searchTerms
         ),
+        autoQuitEntry,
     ]
 
     /// One group per extension: the extension, its preferences, then each command and the

@@ -68,6 +68,7 @@ struct StoredSettingsTests {
         stored.clipboardApp = app
         stored.clipboardURL = "example://clipboard"
         stored.clipboardExcludedApps = ["com.example.secret"]
+        stored.autoQuitApps = ["com.example.app": .five]
         stored.menuBarItemNames = ["com.a|status": "Renamed"]
         stored.showInDock = true
         stored.showInMenuBar = false

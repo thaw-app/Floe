@@ -161,8 +161,22 @@
     "%@ needs these before it can run. Change them later in Floe Settings." : {
       "comment" : "The placeholder is the name of an extension or one of its commands."
     },
+    "%@ no longer quits by itself" : {
+      "comment" : "The placeholder is an app's name."
+    },
     "%@ opens in your default app: its app isn't on this Mac." : {
       "comment" : "The placeholder is the name of a quicklink."
+    },
+    "%@ quits after %@ in the background" : {
+      "comment" : "The first placeholder is an app's name, the second a length of time such as 3 minutes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ quits after %2$@ in the background"
+          }
+        }
+      }
     },
     "%@ ran into an error" : {
       "comment" : "The placeholder is the name of a command."
@@ -916,6 +930,9 @@
     "An OpenAI-compatible API" : {
 
     },
+    "An app here quits once it hasn't been in front for the time you choose. It stays open while it plays sound or while anything uses the microphone or camera, and it can still ask about unsaved changes. Finder and Floe can't be added." : {
+
+    },
     "An extension that is off is left out of the search, and its hotkeys, menu bar items and Shortcuts do not run." : {
 
     },
@@ -1083,6 +1100,9 @@
     },
     "At least %lld items" : {
       "comment" : "How many files and folders a folder holds, when there are too many to read them all, such as At least 100,000 items."
+    },
+    "Auto Quit" : {
+      "comment" : "A setting: the apps that quit by themselves after a time in the background."
     },
     "Automatic" : {
       "comment" : "The choice that lets Floe pick the command line tool that answers."
@@ -1898,6 +1918,9 @@
     "Digital Storage" : {
       "comment" : "A kind of unit, named in a calculator error."
     },
+    "Disable Auto Quit" : {
+      "comment" : "An action on an app: it no longer quits by itself after a time in the background."
+    },
     "Disk" : {
       "comment" : "The kind of a result, shown beside its title."
     },
@@ -1999,6 +2022,9 @@
     },
     "Empty the Trash? This can't be undone." : {
 
+    },
+    "Enable Auto Quit" : {
+      "comment" : "An action on an app: it quits by itself after a time in the background."
     },
     "Enabled" : {
       "comment" : "A column heading over switches that turn commands on."
@@ -4055,6 +4081,9 @@
     "Quit all apps now?" : {
 
     },
+    "Quits the apps you choose after a time in the background." : {
+
+    },
     "Quitting %@" : {
       "comment" : "The placeholder is an app's name."
     },
@@ -6067,6 +6096,9 @@
     },
     "ascii, ime, input source, keyboard layout, english, latin" : {
       "comment" : "Words that find the ASCII input source setting in the settings search, separated by commas."
+    },
+    "auto quit, quit, close, inactive, idle, unused, background, timeout, memory" : {
+      "comment" : "Words that find the Auto Quit setting in the settings search, separated by commas."
     },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
