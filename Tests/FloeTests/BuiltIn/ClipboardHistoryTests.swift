@@ -286,6 +286,25 @@ final class ClipboardHistoryTests {
         try expectConsistent(store)
     }
 
+    @Test func aCopyMadeDuringTheWaitIsInTheListToo() async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        var count = 1
+        var copied: ClipboardCapture.Reading = .empty
+        store.watcher = ClipboardWatcher(changeCount: { count }, read: { copied }, isRecording: { true }) { [weak store] in store?.take($0) }
+        conversionGate.arm()
+        try store.record(image(png(height: 40), at: 1))
+        await waitFor("the conversion starts") { conversionGate.isEntered }
+        Task { [conversionGate] in
+            try? await Task.sleep(for: .milliseconds(30))
+            count = 2
+            copied = .copy(ClipboardCapture(content: .text("during"), date: Date(), sourceApp: nil))
+            conversionGate.open()
+        }
+        #expect(await store.latestEntries().contains { $0.text == "during" }, "a paste is about to replace it on the pasteboard")
+        store.flush()
+    }
+
     @Test func theByteTotalMatchesTheDiskAfterAddsAndRemovals() throws {
         let store = makeStore()
         let first = try png(height: 40)

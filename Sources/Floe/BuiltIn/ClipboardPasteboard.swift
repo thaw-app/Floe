@@ -56,6 +56,8 @@ extension ClipboardHistoryStore {
     func latestEntries(waitingAtMost wait: TimeInterval = ClipboardHistoryStore.latestCopyWait) async -> [ClipboardEntry] {
         _ = watcher?.tick()
         await worker.finished(within: wait)
+        // Looked at once more: a copy made during the wait is on the pasteboard, which a paste is about to replace.
+        _ = watcher?.tick()
         applyEvents()
         return entries
     }
