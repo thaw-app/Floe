@@ -224,10 +224,27 @@ describe("token requests with Floe's sign-in service named", () => {
       expect(await answer(address, { method, headers })).toBe(expected);
       expect(await answer(new URL(address), { method, headers })).toBe(expected);
       expect(await answer({ hostname: "localhost", port: secure.port, path: "/", method, headers, agent })).toBe("secure application/json");
+      // Options after an address take the place of its parts, as they do in Node: the request goes where both say.
+      expect(await answer("https://github.oauth.raycast.com/", { path: "/token", method, headers })).toBe(expected);
+      expect(await answer(new URL(address), { hostname: "localhost", port: secure.port, path: "/", method, headers, agent })).toBe("secure application/json");
+      // An empty part counts as one not given.
+      expect(await answer({ ...url.parse(address), protocol: "", hostname: "", method, headers, agent })).toBe(expected);
     } finally {
       restore();
     }
     expect(https.request).toBe(original);
+  });
+
+  test("https is as it was once every caller has put it back, in whichever order", () => {
+    const original = { request: https.request, get: https.get };
+    const first = sendNodeTokenRequestsToBroker();
+    const second = sendNodeTokenRequestsToBroker();
+    first();
+    first();
+    expect(https.request).not.toBe(original.request);
+    second();
+    expect(https.request).toBe(original.request);
+    expect(https.get).toBe(original.get);
   });
 
   test("a refresh goes to the same address", async () => {
