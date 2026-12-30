@@ -66,22 +66,28 @@ private final class Alarm {
 }
 
 private nonisolated extension AudioUse {
+    /// The process quit since the list was read, so it uses no sound.
+    private struct Gone: Error {}
+
     /// How many times the list of processes is read before it counts as unreadable.
     private static let listReads = 3
     /// Room in a read for the processes that began to use sound since the length of the list was asked for.
     private static let spareProcesses = 4
 
-    /// What each process that uses sound does now, or nil when that could not be read. CoreAudio tells this without
-    /// the microphone's permission.
+    /// What each process that uses sound does now, or nil when they could not be listed. CoreAudio tells this
+    /// without the microphone's permission.
     static func current() -> [AudioUse]? {
         guard let processes = processes() else {
             Log.app.warning("The processes that use sound could not be listed, so Auto Quit quits nothing for now")
             return nil
         }
-        return processes.compactMap { process in
-            guard let identifier = identifier(of: process) else { return nil }
-            return AudioUse(identifier: identifier, records: isOn(kAudioProcessPropertyIsRunningInput, of: process), plays: isOn(kAudioProcessPropertyIsRunningOutput, of: process))
+        let uses = processes.compactMap { process in
+            try? AudioUse(identifier: identifier(of: process), records: isOn(kAudioProcessPropertyIsRunningInput, of: process), plays: isOn(kAudioProcessPropertyIsRunningOutput, of: process))
         }
+        if uses.contains(where: \.isUnknown) {
+            Log.app.warning("What a process does with sound could not be read, so Auto Quit quits nothing for now")
+        }
+        return uses
     }
 
     /// Nil when the list could not be read whole. It can grow between asking for its length and reading it, and
@@ -106,19 +112,26 @@ private nonisolated extension AudioUse {
         return nil
     }
 
-    private static func identifier(of process: AudioObjectID) -> String? {
+    private static func identifier(of process: AudioObjectID) throws(Gone) -> String? {
         var value: Unmanaged<CFString>?
         var address = address(kAudioProcessPropertyBundleID)
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value) == noErr else { return nil }
+        guard try isRead(AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value)) else { return nil }
         return value?.takeRetainedValue() as String?
     }
 
-    private static func isOn(_ selector: AudioObjectPropertySelector, of process: AudioObjectID) -> Bool {
+    private static func isOn(_ selector: AudioObjectPropertySelector, of process: AudioObjectID) throws(Gone) -> Bool? {
         var value: UInt32 = 0
         var address = address(selector)
         var size = UInt32(MemoryLayout<UInt32>.size)
-        return AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value) == noErr && value != 0
+        return try isRead(AudioObjectGetPropertyData(process, &address, 0, nil, &size, &value)) ? value != 0 : nil
+    }
+
+    /// Whether a read of a process gave an answer. CoreAudio no longer knows a process that quit, and that is no
+    /// failure: only a process that is still there and gives no answer leaves something unknown.
+    private static func isRead(_ status: OSStatus) throws(Gone) -> Bool {
+        if status == kAudioHardwareBadObjectError { throw Gone() }
+        return status == noErr
     }
 
     private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
@@ -128,24 +141,36 @@ private nonisolated extension AudioUse {
 
 /// Whether any app uses a camera, which macOS tells without the camera's permission.
 private nonisolated enum Camera {
-    static func isInUse() -> Bool {
-        devices().contains { device in
-            var value: UInt32 = 0
-            var address = address(kCMIODevicePropertyDeviceIsRunningSomewhere)
-            var used: UInt32 = 0
-            let size = UInt32(MemoryLayout<UInt32>.size)
-            return CMIOObjectGetPropertyData(device, &address, 0, nil, size, &used, &value) == noErr && value != 0
+    /// Nil when the cameras could not be listed, or one that is still there could not be read.
+    static func isInUse() -> Bool? {
+        guard let running = devices()?.map(isRunning), !running.contains(nil) else {
+            Log.app.warning("The cameras in use could not be read, so Auto Quit quits nothing for now")
+            return nil
+        }
+        return running.contains(true)
+    }
+
+    private static func isRunning(_ device: CMIOObjectID) -> Bool? {
+        var value: UInt32 = 0
+        var address = address(kCMIODevicePropertyDeviceIsRunningSomewhere)
+        var used: UInt32 = 0
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        switch CMIOObjectGetPropertyData(device, &address, 0, nil, size, &used, &value) {
+        case noErr: return value != 0
+        // A camera unplugged since the list was read is no longer known, and nothing uses it.
+        case OSStatus(kCMIOHardwareBadObjectError): return false
+        default: return nil
         }
     }
 
-    private static func devices() -> [CMIOObjectID] {
+    private static func devices() -> [CMIOObjectID]? {
         let system = CMIOObjectID(kCMIOObjectSystemObject)
         var address = address(kCMIOHardwarePropertyDevices)
         var size: UInt32 = 0
-        guard CMIOObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
+        guard CMIOObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
         var devices = [CMIOObjectID](repeating: 0, count: Int(size) / MemoryLayout<CMIOObjectID>.size)
         var used: UInt32 = 0
-        guard CMIOObjectGetPropertyData(system, &address, 0, nil, size, &used, &devices) == noErr else { return [] }
+        guard CMIOObjectGetPropertyData(system, &address, 0, nil, size, &used, &devices) == noErr else { return nil }
         return Array(devices.prefix(Int(used) / MemoryLayout<CMIOObjectID>.size))
     }
 

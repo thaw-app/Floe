@@ -90,7 +90,7 @@ extension LauncherModel {
         var actions: [ItemAction?] = []
         switch item {
         case let .app(app):
-            actions += [nil] + AppActions.actions(for: app, host: actionHost) + autoQuitActions(for: app)
+            actions += [nil] + AppActions.actions(for: app, host: actionHost) + AutoQuit.actions(for: app, settings: settings, host: actionHost)
         case let .command(command):
             actions.append(ItemAction(title: String(localized: "Configure Extension…", bundle: .floe), symbol: "gearshape", id: .configureExtension) { [weak self] in
                 self?.panelHost.hidePanel()

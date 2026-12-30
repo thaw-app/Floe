@@ -103,10 +103,24 @@ struct AutoQuitScheduleTests {
         #expect(MediaInUse(audio: nil).needs(bank.identifier), "sound that could not be read is not silence")
     }
 
-    @Test func whileTheSoundCannotBeReadNoAppIsDue() {
+    @Test func whatCouldNotBeReadOfAProcessOrACameraMayBeInUse() {
+        #expect(MediaInUse(audio: [AudioUse(identifier: "org.other", records: nil)]).needs(bank.identifier))
+        #expect(MediaInUse(audio: [AudioUse(identifier: "org.other", plays: nil)]).needs(bank.identifier))
+        #expect(MediaInUse(audio: [AudioUse(identifier: nil, plays: true)]).needs(bank.identifier), "the sound may be Bank's")
+        #expect(MediaInUse(audio: [AudioUse(identifier: nil, records: true)]).isRecording, "a recording counts whoever makes it")
+        #expect(!MediaInUse(audio: [AudioUse(identifier: nil)]).needs(bank.identifier), "a silent process needs no name")
+        #expect(MediaInUse(usesCamera: nil).needs(bank.identifier), "a camera that could not be read is not one at rest")
+    }
+
+    @Test(arguments: [
+        MediaInUse(audio: nil),
+        MediaInUse(audio: [AudioUse(identifier: "org.other", records: nil)]),
+        MediaInUse(usesCamera: nil),
+    ])
+    func whileWhatIsInUseCannotBeReadNoAppIsDue(unread: MediaInUse) {
         var schedule = AutoQuitSchedule()
         schedule.update(chosen: chosen, open: [bank, mail], front: editor, now: start)
-        #expect(schedule.takeDue(now: minutes(3), media: MediaInUse(audio: nil)).isEmpty)
+        #expect(schedule.takeDue(now: minutes(3), media: unread).isEmpty)
         #expect(schedule.nextDeadline == minutes(4), "each waits its time again")
         #expect(schedule.takeDue(now: minutes(6), media: MediaInUse()).sorted { $0.processID < $1.processID } == [bank, mail])
     }
@@ -255,16 +269,21 @@ struct AutoQuitSettingTests {
         #expect(row.settings.autoQuitApps.isEmpty)
         #expect(row.said == ["Bank quits after \(AutoQuitDelay.ten.title) in the background", "Bank no longer quits by itself"])
     }
+
+    @Test func theLauncherPutsAutoQuitInAnAppsActions() throws {
+        let row = try BankRow()
+        let model = LauncherModel(settings: row.settings, usage: UsageStore(defaults: MemoryDefaults(), later: { _, _ in }), snapshot: CatalogSnapshot(apps: [], commands: []))
+        #expect(model.rootActions(for: .app(row.app)).contains { $0?.title == "Enable Auto Quit" })
+    }
 }
 
-/// A launcher with the row of one app, Bank, which is a bundle on disk until the test is over.
+/// The row of one app, Bank, which is a bundle on disk until the test is over.
 @MainActor
 private final class BankRow {
     let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+    let app: AppEntry
     private(set) var said: [String] = []
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("floe-autoquit-\(UUID().uuidString)")
-    private let app: AppEntry
-    private let model: LauncherModel
 
     init() throws {
         let url = folder.appendingPathComponent("Bank.app")
@@ -273,8 +292,6 @@ private final class BankRow {
         try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.example.Bank"], format: .xml, options: 0)
             .write(to: contents.appendingPathComponent("Info.plist"))
         app = AppEntry(name: "Bank", url: url)
-        model = LauncherModel(settings: settings, usage: UsageStore(defaults: MemoryDefaults(), later: { _, _ in }), snapshot: CatalogSnapshot(apps: [], commands: []))
-        model.panelHost.showHUD = { [weak self] in self?.said.append($0) }
     }
 
     deinit {
@@ -282,6 +299,7 @@ private final class BankRow {
     }
 
     func action(_ title: String) -> ItemAction? {
-        model.rootActions(for: .app(app)).compactMap(\.self).first { $0.title == title }
+        let host = ActionHost(showHUD: { [weak self] in self?.said.append($0) }, dismiss: {})
+        return AutoQuit.actions(for: app, settings: settings, host: host).compactMap(\.self).first { $0.title == title }
     }
 }
