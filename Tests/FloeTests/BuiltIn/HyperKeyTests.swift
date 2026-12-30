@@ -104,6 +104,7 @@ struct HyperKeyControllerTests {
         var allowed = true
         var listening = false
         var capsLockCleared = 0
+        var watches = 0
         var onLost: (@MainActor @Sendable () -> Void)?
         var onConnect: (() -> Void)?
 
@@ -116,7 +117,14 @@ struct HyperKeyControllerTests {
                 },
                 stopListening: { self.listening = false },
                 turnOffCapsLock: { self.capsLockCleared += 1 },
-                watchKeyboards: { self.onConnect = $0 }
+                watchKeyboards: {
+                    self.onConnect = $0
+                    self.watches += 1
+                },
+                stopWatchingKeyboards: {
+                    self.onConnect = nil
+                    self.watches -= 1
+                }
             )
         }
     }
@@ -180,9 +188,24 @@ struct HyperKeyControllerTests {
         system.onConnect?()
         #expect(stub.remaps[2] == [capsLock])
 
+        let late = system.onConnect
         controller.use(nil)
         stub.remaps[3] = []
-        system.onConnect?()
+        late?()
         #expect(stub.remaps[3] == [])
+    }
+
+    @Test func keyboardsAreWatchedOnlyWhileTheKeyIsListenedFor() {
+        let controller = controller()
+        controller.use(.capsLock)
+        controller.use(.rightOption)
+        #expect(system.watches == 1, "choosing another key stops the watch before it starts one")
+
+        system.allowed = false
+        system.onLost?()
+        #expect(system.watches == 0 && system.onConnect == nil)
+
+        controller.use(nil)
+        #expect(system.watches == 0, "a watch is stopped once")
     }
 }
