@@ -354,6 +354,47 @@ struct BrowserTests {
         #expect(opened.links == ["https://p.example/1%20BEFORE%20COPIED"])
     }
 
+    @Test func aQuicklinkCountsEarlierCopiesFromTheHistoryAsItWasBeforeTheSelectionWasRead() async {
+        let model = makeModel()
+        let history = ClipboardHistoryStore.detached()
+        for _ in 0 ..< 5000 where !history.isLoaded {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        func copy(_ text: String) {
+            history.record(ClipboardCapture(content: .text(text), date: Date(), sourceApp: "Tests"))
+        }
+        copy("before")
+        copy("copied")
+        model.quicklinkFills = QuicklinkFillReader(
+            selection: {
+                // The Command-C that reads a selection, seen by the history while it is on the clipboard.
+                copy("selected")
+                return "selected"
+            },
+            clipboard: { "copied" },
+            lookups: { PlaceholderLookups(earlierCopy: history.earlierTexts(before: $0)) }
+        )
+        await model.openFilled(Quicklink(name: "Both", keyword: "b", url: "https://p.example/{selection}/{clipboard}/{clipboard offset=1}"), query: "")
+        #expect(opened.links == ["https://p.example/selected/copied/before"])
+    }
+
+    @Test func aQuicklinkWithASelectionWrittenWrongOpensAsWrittenAndReadsNoSelection() throws {
+        let model = makeModel()
+        model.quicklinkFills = QuicklinkFillReader(selection: { throw SelectionError.noSelectedText }, clipboard: { "" })
+        let link = Quicklink(name: "Odd", keyword: "o", url: "https://o.example/?q={selection offset=1}")
+        model.activate(.quicklink(link, queryText: "", fallback: false, keywordSearch: false))
+        #expect(try opened.links == [#require(URL(string: link.url)).absoluteString])
+        #expect(opened.hud.isEmpty)
+    }
+
+    @Test func aReaderHandedNoLookupsReadsNoneOfTheAppsOwn() {
+        let live = SnippetStore.shared.earlierCopies
+        defer { SnippetStore.shared.earlierCopies = live }
+        SnippetStore.shared.earlierCopies = { _ in { _ in "from the app's history" } }
+        let reader = QuicklinkFillReader(selection: { "" }, clipboard: { "" })
+        #expect(reader.lookups("copied").earlierCopy(1) == nil)
+    }
+
     @Test func aBrowserThatIsGoneIsSaidInTheHUDAndTheLinkStillOpens() throws {
         let model = makeModel()
         settings.browserApp = Fake.goneChoice

@@ -21,20 +21,42 @@ nonisolated extension ClipboardEntry {
     }
 }
 
+nonisolated extension ClipboardHistoryWorker {
+    /// Returns once every job asked for so far has run, or the time is up. The wait itself blocks, so it is made on
+    /// a thread that is neither the caller's nor one of the task pool's.
+    func finished(within timeout: TimeInterval) async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                self.wait(timeout: timeout)
+                continuation.resume()
+            }
+        }
+    }
+}
+
 extension ClipboardHistoryStore {
-    /// The text copied that many copies before the text on the clipboard, for a placeholder. The clipboard may hold
-    /// text the history does not have: just copied, or from a password manager. It is then counted as the last copy.
-    func earlierText(_ offset: Int, before current: String) -> String? {
-        let textual = entries.lazy.filter { ($0.kind == .text || $0.kind == .link) && $0.text != nil }
-        // A copied link is saved without the space around it, and any other text as it was copied.
-        let saved = textual.first?.kind == .link ? current.trimmingCharacters(in: .whitespacesAndNewlines) : current
-        let isSaved = current.isEmpty || textual.first?.text == saved
-        return textual.compactMap(\.text).dropFirst(isSaved ? offset : offset - 1).first
+    /// The texts copied before the text on the clipboard, by how many copies before, for a placeholder. The clipboard
+    /// may hold text the history does not have: just copied, or from a password manager. It is then counted as the
+    /// last copy. They are counted in the history as it is now, however much later one is asked for: a copy made in
+    /// between, such as the Command-C that reads a selection, is none of them.
+    func earlierTexts(before current: String) -> (_ offset: Int) -> String? {
+        let texts = entries.lazy.filter { $0.kind == .text || $0.kind == .link }.compactMap(\.text)
+        // Compared as the history keeps it: a web address without the space around it, any other text as it was copied.
+        let saved = ClipboardEntry.text(current, date: .distantPast, sourceApp: nil)?.text
+        let isSaved = current.isEmpty || texts.first == saved
+        return { texts.dropFirst(isSaved ? $0 : $0 - 1).first }
     }
 
-    /// The copies, with one made just now that the watcher had not come to yet.
-    func latestEntries() -> [ClipboardEntry] {
+    /// How long a paste waits for a copy made just before it to be in the list.
+    static let latestCopyWait: TimeInterval = 1
+
+    /// The copies, with one made just now among them: one the watcher had not come to yet, and an image or a file
+    /// the worker is still making into its entry. One that takes longer than the wait, as a very large image may,
+    /// joins the list when it is done.
+    func latestEntries(waitingAtMost wait: TimeInterval = ClipboardHistoryStore.latestCopyWait) async -> [ClipboardEntry] {
         _ = watcher?.tick()
+        await worker.finished(within: wait)
+        applyEvents()
         return entries
     }
 

@@ -245,7 +245,7 @@ final class LauncherFeatures {
     private func connectClipboard(_ links: Links) {
         weak let model = links.model
         sequentialPaste.environment.keepsHistory = { model?.settings.recordsClipboardHistory ?? false }
-        sequentialPaste.environment.entries = { model?.clipboard.latestEntries() ?? [] }
+        sequentialPaste.environment.entries = { await model?.clipboard.latestEntries() ?? [] }
         sequentialPaste.environment.write = { model?.clipboard.writeInPlace($0) ?? false }
         sequentialPaste.environment.showHUD = links.showHUD
         system.pasteSequentially = { [sequentialPaste] in sequentialPaste.run() }

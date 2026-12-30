@@ -111,6 +111,7 @@ extension LauncherModel {
         var lookups = PlaceholderLookups()
         if link.fillsClipboard {
             fills.clipboard = quicklinkFills.clipboard()
+            // Before the selection is read, which may copy it: earlier copies are counted in the history as it is now.
             lookups = quicklinkFills.lookups(fills.clipboard)
         }
         if link.fillsSelection {

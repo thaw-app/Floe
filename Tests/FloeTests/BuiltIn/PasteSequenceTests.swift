@@ -151,11 +151,19 @@ struct SequentialPasteTests {
         for text in ["first", "second"] {
             board.clearContents()
             board.setString(text, forType: .string)
-            #expect(store.latestEntries().first?.text == text)
+            #expect(await store.latestEntries().first?.text == text)
         }
         #expect(try store.writeInPlace(#require(store.entries.last), board: board))
         #expect(board.string(forType: .string) == "first")
-        #expect(store.latestEntries().map(\.text) == ["second", "first"], "the pasted copy is not moved to the top")
+        #expect(await store.latestEntries().map(\.text) == ["second", "first"], "the pasted copy is not moved to the top")
+
+        let picture = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 16, bitsPerPixel: 32
+        ))
+        board.clearContents()
+        board.setData(picture.tiffRepresentation, forType: .tiff)
+        #expect(await store.latestEntries().map(\.kind) == [.image, .text, .text], "an image is in the list once the worker made its entry")
     }
 
     @Test func theLauncherSaysWhereToTurnTheHistoryOnWhenAnotherAppKeepsIt() async {

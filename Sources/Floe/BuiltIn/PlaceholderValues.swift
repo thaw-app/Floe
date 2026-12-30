@@ -33,6 +33,14 @@ nonisolated struct PlaceholderValues {
         unmodified(placeholder).map { placeholder.modifiers.reduce($0) { $1.changed($0) } }
     }
 
+    /// Whether the placeholder is written as one that is filled in where there is a text for it: a name Floe knows,
+    /// with the attributes it takes. Asked of value(of:) itself, over values with a text for everything, so what
+    /// reads the selection or the clipboard for a placeholder is never at odds with what fills it in.
+    static func takes(_ placeholder: TextPlaceholder) -> Bool {
+        let everything = PlaceholderValues(query: "", selection: "", lookups: PlaceholderLookups(snippet: { _ in "" }))
+        return everything.value(of: placeholder) != nil
+    }
+
     private func unmodified(_ placeholder: TextPlaceholder) -> String? {
         let attributes = placeholder.attributes
         return switch placeholder.name {

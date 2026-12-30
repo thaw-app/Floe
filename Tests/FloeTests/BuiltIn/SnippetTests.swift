@@ -61,7 +61,7 @@ struct SnippetTests {
         let store = SnippetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent("floe-snippets-\(UUID().uuidString)/snippets.json"))
         defer { try? FileManager.default.removeItem(at: store.file.deletingLastPathComponent()) }
         store.snippets = [sig]
-        store.earlierCopy = { "\($0) before \($1)" }
+        store.earlierCopies = { clipboard in { "\($0) before \(clipboard)" } }
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
         pasteboard.clearContents()

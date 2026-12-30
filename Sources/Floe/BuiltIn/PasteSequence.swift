@@ -71,8 +71,8 @@ final class SequentialPaste {
     struct Environment {
         /// Whether Floe keeps the clipboard history now.
         var keepsHistory: () -> Bool = { false }
-        /// The copies, newest first, with one made just now among them.
-        var entries: () -> [ClipboardEntry] = { [] }
+        /// The copies, newest first, with one made just now among them. Returns once that one is in the list.
+        var entries: @MainActor () async -> [ClipboardEntry] = { [] }
         /// Puts an entry on the pasteboard without moving it in the history.
         var write: (ClipboardEntry) -> Bool = { _ in false }
         var showHUD: (String) -> Void = { _ in
@@ -111,7 +111,7 @@ final class SequentialPaste {
             environment.showHUD(String(localized: "Choose Floe for Clipboard in Settings › Applications to paste sequentially", bundle: .floe, comment: "Shown when Paste Sequentially runs while Floe does not keep the clipboard history. Clipboard is a setting's name, and Settings › Applications is where it is."))
             return
         }
-        let entries = environment.entries()
+        let entries = await environment.entries()
         while true {
             switch sequence.next(in: entries, at: environment.now()) {
             case .empty:

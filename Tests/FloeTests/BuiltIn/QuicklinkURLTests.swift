@@ -67,6 +67,18 @@ struct QuicklinkURLTests {
             == "mailto:a@b.c?subject=copy%202&body=Thanks%20%26%20bye%20you%7Bselection%7D")
     }
 
+    @Test func aPlaceholderWithAnAttributeItDoesNotTakeReadsNothingAndStaysAsWritten() {
+        let odd = Quicklink(name: "Odd", keyword: "o", url: "https://o.example/?s={selection offset=1}&q={query offset=1}&c={clipboard format=x}&n={snippet}")
+        #expect(!odd.takesQuery, "no search: what is typed after its keyword would go nowhere")
+        #expect(!odd.fillsSelection && !odd.fillsClipboard && !odd.fillsOnOpening)
+        let filled = url(for: odd, query: "typed", fills: QuicklinkFills(selection: "selected", clipboard: "copied"))
+        #expect(filled?.absoluteString == URL(string: odd.url)?.absoluteString)
+        let both = Quicklink(name: "Both", keyword: "b", url: "https://o.example/{selection offset=1}/{selection | trim}?q={query offset=1}{query | trim}")
+        #expect(both.fillsSelection && both.takesQuery, "one written right beside it still counts")
+        let earlier = Quicklink(name: "Earlier", keyword: "e", url: "https://o.example/{clipboard offset=2}")
+        #expect(earlier.fillsClipboard && Quicklink(name: "Named", keyword: "n", url: "https://o.example/{snippet name=\"Bye\"}").fillsClipboard)
+    }
+
     @Test func aDuplicateIsANewLinkWithNoKeywordThatIsNoFallback() {
         let link = Quicklink(name: "Search GitHub", keyword: "gh", url: "https://github.com/search?q={query}", isFallback: true, symbol: "magnifyingglass")
         let copy = link.duplicate()

@@ -100,8 +100,9 @@ final class SnippetStore: ObservableObject {
     private var isLoading = false
     /// Called after each save. The process link sets it, to tell the other process.
     var onSaved: (() -> Void)?
-    /// The text copied that many copies before the text given. Floe's own process sets it, since it keeps the history.
-    var earlierCopy: (_ offset: Int, _ clipboard: String) -> String? = { _, _ in nil }
+    /// The texts copied before the text given, by how many copies before, as the history is when they are asked for.
+    /// Floe's own process sets it, since it keeps the history.
+    var earlierCopies: (_ clipboard: String) -> (_ offset: Int) -> String? = { _ in { _ in nil } }
 
     init(file: URL = Paths.support.appendingPathComponent("snippets.json")) {
         self.file = file
@@ -125,9 +126,10 @@ final class SnippetStore: ObservableObject {
     }
 
     /// What placeholders look up here, with the text on the clipboard now, which earlier copies are counted from.
+    /// The earlier copies are those of now as well, so a copy made before a placeholder is filled in is not one.
     func lookups(clipboard: String) -> PlaceholderLookups {
         PlaceholderLookups(
-            earlierCopy: { [earlierCopy] in earlierCopy($0, clipboard) },
+            earlierCopy: earlierCopies(clipboard),
             snippet: { [snippets] name in snippets.first { $0.name == name }?.text }
         )
     }

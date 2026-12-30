@@ -236,14 +236,54 @@ final class ClipboardHistoryTests {
             store.record(text(copy, at: Double(seconds + 1)))
         }
         store.flush()
-        #expect(store.earlierText(1, before: "third") == "https://second.example")
-        #expect(store.earlierText(2, before: "third") == "first")
-        #expect(store.earlierText(3, before: "third") == nil, "an image is no text")
-        #expect(store.earlierText(1, before: "a password, never saved") == "third", "the clipboard is the last copy, saved or not")
-        #expect(store.earlierText(1, before: "") == "https://second.example", "an image on the clipboard: the last text is the third")
-        #expect(store.earlierText(1, before: " third ") == "third", "a text is saved as it was copied, so one with spaces is another copy")
+        let earlier = store.earlierTexts(before: "third")
+        #expect(earlier(1) == "https://second.example")
+        #expect(earlier(2) == "first")
+        #expect(earlier(3) == nil, "an image is no text")
+        #expect(store.earlierTexts(before: "a password, never saved")(1) == "third", "the clipboard is the last copy, saved or not")
+        #expect(store.earlierTexts(before: "")(1) == "https://second.example", "an image on the clipboard: the last text is the third")
+        #expect(store.earlierTexts(before: " third ")(1) == "third", "a text is saved as it was copied, so one with spaces is another copy")
         store.record(text("https://fourth.example", at: 9))
-        #expect(store.earlierText(1, before: " https://fourth.example\n") == "third", "a link is saved without the space around it")
+        #expect(store.earlierTexts(before: " https://fourth.example\n")(1) == "third", "a link is saved without the space around it")
+    }
+
+    @Test func aLinkKeptWithTheSpaceAroundItIsStillTheCopyOnTheClipboard() async {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("first", at: 1))
+        store.record(text(" file:///tmp/report.txt ", at: 2))
+        #expect(store.entries.first?.kind == .link)
+        #expect(store.earlierTexts(before: " file:///tmp/report.txt ")(1) == "first", "only a web address loses the space around it")
+        #expect(store.earlierTexts(before: "file:///tmp/report.txt")(1) == " file:///tmp/report.txt ", "without the space it is another copy")
+    }
+
+    @Test func earlierTextsAreThoseOfTheHistoryAsItWasWhenAskedFor() async {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("before", at: 1))
+        store.record(text("on the clipboard", at: 2))
+        let earlier = store.earlierTexts(before: "on the clipboard")
+        store.record(text("selected, and copied to be read", at: 3))
+        #expect(earlier(1) == "before")
+        #expect(store.earlierTexts(before: "on the clipboard")(1) == "selected, and copied to be read", "counted now, the new copy is the last one")
+    }
+
+    @Test func aCopyTheWorkerIsStillMakingIsWaitedForButNotForLong() async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("before", at: 1))
+        conversionGate.arm()
+        try store.record(image(png(height: 40), at: 2))
+        await waitFor("the conversion starts") { conversionGate.isEntered }
+        #expect(await store.latestEntries(waitingAtMost: 0.04).map(\.kind) == [.text], "the wait ends with the image still on its way")
+
+        Task { [conversionGate] in
+            try? await Task.sleep(for: .milliseconds(30))
+            conversionGate.open()
+        }
+        #expect(await store.latestEntries().map(\.kind) == [.image, .text])
+        store.flush()
+        try expectConsistent(store)
     }
 
     @Test func theByteTotalMatchesTheDiskAfterAddsAndRemovals() throws {

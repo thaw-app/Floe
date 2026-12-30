@@ -99,11 +99,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Expands typed keywords, and hands snippets the earlier copies while a history is kept.
+    /// Expands typed keywords, hands snippets the earlier copies while a history is kept, and quicklinks what
+    /// snippets look up.
     private func followSnippets() {
-        SnippetStore.shared.earlierCopy = { [clipboard, settings] offset, current in
-            settings.recordsClipboardHistory ? clipboard.earlierText(offset, before: current) : nil
+        SnippetStore.shared.earlierCopies = { [clipboard, settings] current in
+            settings.recordsClipboardHistory ? clipboard.earlierTexts(before: current) : { _ in nil }
         }
+        model.quicklinkFills.lookups = { SnippetStore.shared.lookups(clipboard: $0) }
         TextExpander.shared.follow(SnippetStore.shared)
     }
 

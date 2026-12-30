@@ -67,8 +67,9 @@ struct Quicklink: Codable, Identifiable, Equatable {
         fillsSelection || fillsClipboard
     }
 
+    /// One written with an attribute it does not take is not held: it stays as written, and so reads nothing.
     private func holds(_ name: String) -> Bool {
-        url.contains("{\(name)") && TextPlaceholder.matches(in: url).contains { $0.placeholder.name == name }
+        url.contains("{\(name)") && TextPlaceholder.matches(in: url).contains { $0.placeholder.name == name && PlaceholderValues.takes($0.placeholder) }
     }
 }
 
@@ -82,8 +83,9 @@ struct QuicklinkFills: Equatable {
 struct QuicklinkFillReader {
     var selection: () async throws -> String
     var clipboard: () -> String
-    /// The snippets and earlier copies a link may name, counted from the text on the clipboard.
-    var lookups: (_ clipboard: String) -> PlaceholderLookups = { SnippetStore.shared.lookups(clipboard: $0) }
+    /// The snippets and earlier copies a link may name, counted from the text on the clipboard. None until the
+    /// process hands them over.
+    var lookups: (_ clipboard: String) -> PlaceholderLookups = { _ in PlaceholderLookups() }
 
     static var system: QuicklinkFillReader {
         QuicklinkFillReader(selection: selectedText, clipboard: { NSPasteboard.general.string(forType: .string) ?? "" })
