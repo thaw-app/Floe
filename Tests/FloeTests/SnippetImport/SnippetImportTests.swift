@@ -128,6 +128,17 @@ final class SnippetImportTests {
         #expect(told.map(\.title) == ["Snippets imported: 1"])
     }
 
+    @Test func anImportReplacedBeforeItBeganAddsNothing() async {
+        var replaced = environment()
+        replaced.textReplacements = { [ImportedSnippet(name: "omw", keyword: "omw", text: "On my way!")] }
+        let first = SnippetImportFlow.start(.textReplacements, inPlaceOf: nil, into: store, environment: replaced)
+        let second = SnippetImportFlow.start(.textReplacements, inPlaceOf: first, into: store, environment: replaced)
+        await first.value
+        await second.value
+        #expect(store.snippets.map(\.name) == ["omw"])
+        #expect(told.map(\.title) == ["Snippets imported: 1"], "the one replaced says nothing")
+    }
+
     @Test func aFileIsReadFromDisk() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("Text Substitutions.plist")

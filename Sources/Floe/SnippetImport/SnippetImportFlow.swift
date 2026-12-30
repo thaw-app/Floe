@@ -38,6 +38,8 @@ enum SnippetImportFlow {
     }
 
     static func run(_ source: Source, into store: SnippetStore, environment: Environment) async {
+        // One replaced before it began opens no panel and adds nothing.
+        guard !Task.isCancelled else { return }
         guard source == .file else {
             add(environment.textReplacements(), to: store, tell: environment.tell)
             return
