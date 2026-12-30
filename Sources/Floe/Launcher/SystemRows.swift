@@ -20,6 +20,11 @@ final class SystemRows {
         // Set by LauncherFeatures.
     }
 
+    /// Pastes the next copy of the clipboard history into the app in front.
+    var pasteSequentially: () -> Void = {
+        // Set by LauncherFeatures.
+    }
+
     /// Shows the launcher with the translation of the text selected in the app in front.
     var translateSelection: () -> Void = {
         // Set by LauncherFeatures.
@@ -70,6 +75,10 @@ final class SystemRows {
         }
         if command == .pasteLatestScreenshot {
             pasteLatestScreenshot()
+            return
+        }
+        if command == .pasteSequentially {
+            pasteSequentially()
             return
         }
         if command == .previousSoundOutput {

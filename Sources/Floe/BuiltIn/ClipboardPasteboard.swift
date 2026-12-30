@@ -32,6 +32,19 @@ extension ClipboardHistoryStore {
         return textual.compactMap(\.text).dropFirst(isSaved ? offset : offset - 1).first
     }
 
+    /// The copies, with one made just now that the watcher had not come to yet.
+    func latestEntries() -> [ClipboardEntry] {
+        _ = watcher?.tick()
+        return entries
+    }
+
+    /// Puts an entry on the pasteboard and leaves it where it is in the list: the watcher is not to see it, or it
+    /// would move the entry to the top.
+    func writeInPlace(_ entry: ClipboardEntry, board: NSPasteboard = .general) -> Bool {
+        defer { watcher?.skipToNow() }
+        return Self.writeToPasteboard(entry, board: board)
+    }
+
     /// Writes an entry back to a pasteboard, with its formatting when it has any and with the mark that
     /// tells Floe's own watcher which entry it is. A plain text goes without the formatting, for the app pasted
     /// into to give it its own. False when the pasteboard did not take it.

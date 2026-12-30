@@ -24,7 +24,7 @@ struct BuiltInTextTests {
         #expect(SystemCommand.allCases.map(\.title) == [
             "Lock Screen", "Sleep", "Sleep Displays", "Restart", "Shut Down", "Log Out", "Empty Trash", "Toggle Dark Mode",
             "Toggle Wi-Fi", "Toggle Mute", "Toggle Microphone Mute", "Volume Up", "Volume Down", "Switch to Previous Sound Output", "Toggle Bluetooth", "Eject All Disks", "Toggle Keep Awake", "Hide Other Apps",
-            "Quit All Apps", "Quit Floe", "Play/Pause", "Next Track", "Previous Track", "Now Playing", "Pick Color from Screen", "Copy Text from Screen", "Copy Text Under Pointer", "Paste Latest Screenshot",
+            "Quit All Apps", "Quit Floe", "Play/Pause", "Next Track", "Previous Track", "Now Playing", "Pick Color from Screen", "Copy Text from Screen", "Copy Text Under Pointer", "Paste Latest Screenshot", "Paste Sequentially",
             "Tile Window Left", "Tile Window Right", "Tile Window Top", "Tile Window Bottom", "Move Window to Next Display", "Move Window to Previous Display",
             "Maximize Window", "Center Window", "Restore Window", "Translate Selection",
         ])

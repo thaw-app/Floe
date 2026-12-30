@@ -514,6 +514,7 @@
 		F4E3F18EB091761B9DE6CCBA /* PlaceholderValues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35771F9CD7A7BC33B79E706D /* PlaceholderValues.swift */; };
 		F5C2DC1C6A98B377558A5033 /* JSONFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB80B2B608F7396A0CCB29AF /* JSONFile.swift */; };
 		F5D20A578065DC4CDB6908F5 /* AnswerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0145A156F10BC11291C239F3 /* AnswerRow.swift */; };
+		F5D7BB894D12709E84BEBD49 /* PasteSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF22AA6FC9415605FAAD5C0 /* PasteSequence.swift */; };
 		F6F6CC495F74091BFFB9F2D3 /* FileSearchScope.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20728F0A7A1F9A51B9C8D804 /* FileSearchScope.swift */; };
 		F729985C429999747DFB5C9B /* FolderContents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7698DA5B1351A1092A098A /* FolderContents.swift */; };
 		F79ECEE81B269EF3999DF3DA /* ExtensionListViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8AEDEB267607D5474C20D6F /* ExtensionListViews.swift */; };
@@ -1086,6 +1087,7 @@
 		FF3244556510E5C0BC105B03 /* FileActions+GetInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileActions+GetInfo.swift"; sourceTree = "<group>"; };
 		FF5AF0408021157BB907BECE /* check-appcast-signature.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "check-appcast-signature.sh"; sourceTree = "<group>"; };
 		FFCE42B5277736D7F8DD7E0D /* SearchCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchCommand.swift; sourceTree = "<group>"; };
+		FFF22AA6FC9415605FAAD5C0 /* PasteSequence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteSequence.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1308,6 +1310,7 @@
 				569B6A9FDB9A73AF29F8DAF4 /* OpenFiles.swift */,
 				97A5B790800A314D24197729 /* OpenWindows.swift */,
 				80740EC675CC466D11F41A52 /* OutgoingDrafts.swift */,
+				FFF22AA6FC9415605FAAD5C0 /* PasteSequence.swift */,
 				B0315618F9E48CF321FFD7B1 /* PDFText.swift */,
 				35771F9CD7A7BC33B79E706D /* PlaceholderValues.swift */,
 				A0C759E6D0A9F25D54A1D789 /* Places.swift */,
@@ -2368,6 +2371,7 @@
 				62B1A7CE701CF2812EBB8149 /* PanelKeyChoices.swift in Sources */,
 				84F46F545CA5EE91730F73E1 /* PanelKeyCollisionCheck.swift in Sources */,
 				2A944F55E92579629AF307CB /* PanelKeyMap.swift in Sources */,
+				F5D7BB894D12709E84BEBD49 /* PasteSequence.swift in Sources */,
 				CB196B20E43EC08023FF16E2 /* PathCompletion.swift in Sources */,
 				F9B3B47DEEA783429379F12E /* PathListing.swift in Sources */,
 				E74429CD2BC17F58CDB07392 /* PathRows.swift in Sources */,

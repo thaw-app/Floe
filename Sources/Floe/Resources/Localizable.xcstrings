@@ -1324,6 +1324,9 @@
     "Choose Floe for Clipboard in Settings › Applications to keep copies here." : {
 
     },
+    "Choose Floe for Clipboard in Settings › Applications to paste sequentially" : {
+      "comment" : "Shown when Paste Sequentially runs while Floe does not keep the clipboard history. Clipboard is a setting's name, and Settings › Applications is where it is."
+    },
     "Choose Icon…" : {
 
     },
@@ -3392,6 +3395,9 @@
     "No notes in this folder yet" : {
 
     },
+    "No older copies to paste" : {
+      "comment" : "Shown when Paste Sequentially has pasted every copy in the clipboard history."
+    },
     "No open tabs match" : {
 
     },
@@ -3815,6 +3821,9 @@
     },
     "Paste Latest Screenshot" : {
       "comment" : "A command that pastes the newest screenshot into the app in front."
+    },
+    "Paste Sequentially" : {
+      "comment" : "A command that pastes the newest copy, then the next older one each time it runs again."
     },
     "Paste as Plain Text" : {
       "comment" : "An action on a copied text that has formatting: paste it without the formatting."
@@ -6085,6 +6094,9 @@
     },
     "clipboard, history, exclude, ignore, disabled applications, private, password, copies" : {
       "comment" : "Words that find the Excluded apps setting in the settings search, separated by commas."
+    },
+    "clipboard, paste next, paste multiple, paste stack, paste queue, copies" : {
+      "comment" : "Words that find the Paste Sequentially command, separated by commas."
     },
     "color, colour, eyedropper, color picker, hex" : {
       "comment" : "Words that find the Pick Color from Screen command, separated by commas."

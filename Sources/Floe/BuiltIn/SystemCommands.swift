@@ -38,6 +38,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
     case copyScreenText
     case copyPointerText
     case pasteLatestScreenshot
+    case pasteSequentially
     case tileWindowLeft
     case tileWindowRight
     case tileWindowTop
@@ -81,6 +82,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .copyScreenText: return String(localized: "Copy Text from Screen", bundle: .floe, comment: "A command that reads the text in a part of the screen and copies it.")
         case .copyPointerText: return String(localized: "Copy Text Under Pointer", bundle: .floe, comment: "A command that copies the text of the button, label or message the mouse pointer is on.")
         case .pasteLatestScreenshot: return String(localized: "Paste Latest Screenshot", bundle: .floe, comment: "A command that pastes the newest screenshot into the app in front.")
+        case .pasteSequentially: return String(localized: "Paste Sequentially", bundle: .floe, comment: "A command that pastes the newest copy, then the next older one each time it runs again.")
         case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
             return tile?.title ?? ""
         case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:
@@ -118,6 +120,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .copyScreenText: return "text.viewfinder"
         case .copyPointerText: return "cursorarrow.rays"
         case .pasteLatestScreenshot: return "photo.badge.arrow.down"
+        case .pasteSequentially: return "list.clipboard"
         case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
             return tile?.symbol ?? ""
         case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:
@@ -155,6 +158,7 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .copyScreenText: String(localized: "ocr, text from screen, read text, screenshot text, qr, scan, barcode", bundle: .floe, comment: "Words that find the Copy Text from Screen command, separated by commas.")
         case .copyPointerText: String(localized: "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text", bundle: .floe, comment: "Words that find the Copy Text Under Pointer command, separated by commas.")
         case .pasteLatestScreenshot: String(localized: "screenshot, screen shot, last screenshot, recent screenshot, paste image, capture", bundle: .floe, comment: "Words that find the Paste Latest Screenshot command, separated by commas.")
+        case .pasteSequentially: String(localized: "clipboard, paste next, paste multiple, paste stack, paste queue, copies", bundle: .floe, comment: "Words that find the Paste Sequentially command, separated by commas.")
         case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
             tile?.keywordText ?? ""
         case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:

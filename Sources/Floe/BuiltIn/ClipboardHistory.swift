@@ -142,7 +142,7 @@ final class ClipboardHistoryStore: ObservableObject {
     private var epoch = 0
     private(set) var isLoaded = false
     private var clearsWhenLoaded = false
-    private var watcher: ClipboardWatcher?
+    var watcher: ClipboardWatcher?
     private var recordingObserver: AnyCancellable?
 
     static var directory: URL {
