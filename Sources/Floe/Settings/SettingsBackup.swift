@@ -74,6 +74,11 @@ final class SettingsBackup {
         var last = await environment.newest(schedule, environment.now())
         while !Task.isCancelled {
             let now = environment.now()
+            // The clock went back since the backup was written. The folder is asked again, which leaves out a backup
+            // dated later than now, as it does at launch.
+            if let written = last, written > now {
+                last = await environment.newest(schedule, now)
+            }
             if let due = last.map({ schedule.frequency.due(after: $0) }), due > now {
                 try? await environment.sleep(.seconds(due.timeIntervalSince(now)))
                 continue
@@ -123,7 +128,7 @@ nonisolated struct BackupFolder {
         let file = url.appendingPathComponent(names.name(for: date))
         // An extension's plain preferences can hold what nobody else on this Mac should read.
         try PrivateStorage.write(data, to: file)
-        for name in names.expired(in: files(), now: date) {
+        for name in names.expired(in: files(), keeping: date) {
             do {
                 try FileManager.default.removeItem(at: url.appendingPathComponent(name))
             } catch {

@@ -64,8 +64,8 @@ struct BackupScheduleTests {
         let now = try Self.date(2026, 4, 1)
         let mine = try (1 ... BackupNames.kept + 2).map { try names.name(for: Self.date(2026, 3, $0)) }
         let others = try ["taxes.json", BackupNames(mac: "Laptop", owner: "0A1B2C3D").name(for: Self.date(2020, 1, 1))]
-        #expect(names.expired(in: mine.shuffled() + others, now: now) == [mine[1], mine[0]])
-        #expect(names.expired(in: Array(mine.prefix(BackupNames.kept)) + others, now: now).isEmpty)
+        #expect(names.expired(in: mine.shuffled() + others, keeping: now) == [mine[1], mine[0]])
+        #expect(names.expired(in: Array(mine.prefix(BackupNames.kept)) + others, keeping: now).isEmpty)
     }
 
     /// A file with no owner in its name is not this Mac's either: nothing says which Mac of that name wrote it.
@@ -77,16 +77,17 @@ struct BackupScheduleTests {
         let mine = try names.name(for: Self.date(2026, 2, 1))
         #expect(names.newest(in: theirs, now: now) == nil)
         #expect(try names.newest(in: theirs + [mine], now: now) == Self.date(2026, 2, 1))
-        #expect(names.expired(in: theirs + [mine], now: now).isEmpty)
-        #expect(other.expired(in: theirs + [mine], now: now) == [theirs[0]])
+        #expect(names.expired(in: theirs + [mine], keeping: now).isEmpty)
+        #expect(other.expired(in: theirs + [mine], keeping: now) == [theirs[0]])
     }
 
-    @Test func aBackupDatedLaterThanNowGoesBeforeTheOneWrittenNow() throws {
+    @Test func theBackupJustWrittenStaysAmongOnesDatedLaterAndTheOldestOfTheOthersGo() throws {
         let now = try Self.date(2026, 3, 10)
         let later = try (1 ... BackupNames.kept).map { try names.name(for: Self.date(2027, 1, $0)) }
         let written = names.name(for: now)
-        #expect(names.expired(in: later + [written], now: now) == [later[0]])
-        #expect(try names.expired(in: later + [written, names.name(for: Self.date(2026, 3, 9))], now: now) == [later[1], later[0]])
+        let earlier = try names.name(for: Self.date(2026, 3, 9))
+        #expect(names.expired(in: later + [written], keeping: now) == [later[0]])
+        #expect(names.expired(in: later + [written, earlier], keeping: now) == [later[0], earlier], "the ones dated later are the newest there are")
     }
 }
 
@@ -352,6 +353,30 @@ struct SettingsBackupTests {
         backup.use(BackupSchedule(isOn: true, frequency: .daily))
         await wait(for: clock)
         #expect(clock.sleeps == [.seconds(40), Self.day, Self.day], "what is left of the wait for launch to end")
+        backup.stop()
+    }
+
+    @Test func aBackupWrittenBeforeTheClockWentBackIsNotWaitedOut() async {
+        let clock = Clock(sleepsAllowed: 1)
+        let backup = SettingsBackup(environment: SettingsBackup.Environment(
+            contents: { SettingsBackup.Contents(settings: Data("{}".utf8), secretKeys: [:]) },
+            newest: { [log] _, _ in
+                log.note("look")
+                return nil
+            },
+            write: { [log] _, _, _ in
+                if !log.all.contains("write") {
+                    clock.advance(by: -30 * 86400)
+                }
+                log.note("write")
+            },
+            sleep: { try await clock.sleep($0) },
+            now: { clock.now }
+        ))
+        backup.use(BackupSchedule(isOn: true, frequency: .daily))
+        await wait(for: clock)
+        #expect(log.all == ["look", "write", "look", "write"], "the folder is asked again, and has no backup dated up to now")
+        #expect(clock.sleeps == [SettingsBackup.launchDelay, Self.day])
         backup.stop()
     }
 

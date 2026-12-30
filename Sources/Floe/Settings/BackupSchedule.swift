@@ -109,10 +109,11 @@ nonisolated struct BackupNames {
         backups(in: names).first { $0.date <= now }?.date
     }
 
-    /// The backups past the ones that stay. One dated later than now goes before any that is not, so the one written
-    /// now stays.
-    func expired(in names: [String], now: Date) -> [String] {
-        let (upToNow, later) = backups(in: names).partitioned { $0.date > now }
-        return (upToNow + later).dropFirst(Self.kept).map(\.name)
+    /// The backups past the ones that stay, which are the one just written and the newest of the others. The one just
+    /// written stays whatever the others are dated: after the clock went back they are all dated later than it.
+    func expired(in names: [String], keeping written: Date) -> [String] {
+        let kept = name(for: written)
+        let (others, justWritten) = backups(in: names).partitioned { $0.name == kept }
+        return (justWritten + others).dropFirst(Self.kept).map(\.name)
     }
 }
