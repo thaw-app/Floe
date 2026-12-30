@@ -12,7 +12,7 @@ import Testing
 
 /// When a backup is due, what it is called and which ones go.
 struct BackupScheduleTests {
-    private let names = BackupNames(mac: "Studio")
+    private let names = BackupNames(mac: "Studio", owner: "0A1B2C3D")
 
     private static func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 9) throws -> Date {
         try #require(Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
@@ -31,26 +31,62 @@ struct BackupScheduleTests {
         #expect(BackupSchedule(folder: "/Volumes/Disk").folderURL.path == "/Volumes/Disk")
     }
 
-    @Test func aBackupIsNamedAfterTheMacAndTheMoment() throws {
-        #expect(try names.name(for: Self.date(2026, 3, 4, 15)) == "Floe Backup Studio 2026-03-04 15.00.00.json")
-        #expect(try BackupNames(mac: "a/b:c").name(for: Self.date(2026, 3, 4)) == "Floe Backup a-b-c 2026-03-04 09.00.00.json")
+    @Test func aBackupIsNamedAfterTheMacItsOwnerAndTheMoment() throws {
+        #expect(try names.name(for: Self.date(2026, 3, 4, 15)) == "Floe Backup Studio 0A1B2C3D 2026-03-04 15.00.00.json")
+        let unsafe = BackupNames(mac: "a/b:c", owner: "0A1B2C3D")
+        #expect(try unsafe.name(for: Self.date(2026, 3, 4)) == "Floe Backup a-b-c 0A1B2C3D 2026-03-04 09.00.00.json")
+    }
+
+    @Test func theOwnerIsMadeOnceAndKeptOutOfTheSettings() throws {
+        let defaults = MemoryDefaults()
+        let owner = BackupNames.owner(in: defaults)
+        #expect(owner.wholeMatch(of: /[0-9A-F]{8}/) != nil)
+        #expect(BackupNames.owner(in: defaults) == owner)
+        #expect(defaults.string(forKey: BackupNames.ownerKey) == owner)
+        #expect(BackupNames.owner(in: MemoryDefaults()) != owner, "another Mac makes its own")
+        let exported = try String(decoding: AppSettings(defaults: defaults, savesAfterEdits: false).exportedJSON(), as: UTF8.self)
+        #expect(!exported.contains(owner) && !exported.contains(BackupNames.ownerKey), "an export, and sync with it, carries the settings alone")
+        defaults.set("../else", forKey: BackupNames.ownerKey)
+        #expect(BackupNames.owner(in: defaults).wholeMatch(of: /[0-9A-F]{8}/) != nil, "what is stored goes into a file name")
     }
 
     @Test func theNewestBackupIsThisMacsAndNotFromTheFuture() throws {
         let now = try Self.date(2026, 3, 10)
         let files = try [
             names.name(for: Self.date(2026, 3, 1)), names.name(for: Self.date(2026, 3, 4)), names.name(for: Self.date(2027, 1, 1)),
-            BackupNames(mac: "Laptop").name(for: Self.date(2026, 3, 9)), "Floe Backup Studio notes.json", "Floe Settings.json",
+            BackupNames(mac: "Laptop", owner: "0A1B2C3D").name(for: Self.date(2026, 3, 9)), "Floe Backup Studio 0A1B2C3D notes.json", "Floe Settings.json",
         ]
         #expect(try names.newest(in: files, now: now) == Self.date(2026, 3, 4))
         #expect(names.newest(in: ["Floe Settings.json"], now: now) == nil)
     }
 
     @Test func onlyThisMacsOldestBackupsGo() throws {
+        let now = try Self.date(2026, 4, 1)
         let mine = try (1 ... BackupNames.kept + 2).map { try names.name(for: Self.date(2026, 3, $0)) }
-        let others = try ["taxes.json", BackupNames(mac: "Laptop").name(for: Self.date(2020, 1, 1))]
-        #expect(names.expired(in: mine.shuffled() + others) == [mine[1], mine[0]])
-        #expect(names.expired(in: Array(mine.prefix(BackupNames.kept)) + others).isEmpty)
+        let others = try ["taxes.json", BackupNames(mac: "Laptop", owner: "0A1B2C3D").name(for: Self.date(2020, 1, 1))]
+        #expect(names.expired(in: mine.shuffled() + others, now: now) == [mine[1], mine[0]])
+        #expect(names.expired(in: Array(mine.prefix(BackupNames.kept)) + others, now: now).isEmpty)
+    }
+
+    /// A file with no owner in its name is not this Mac's either: nothing says which Mac of that name wrote it.
+    @Test func aMacOfTheSameNameIsAnotherMac() throws {
+        let now = try Self.date(2026, 4, 1)
+        let other = BackupNames(mac: "Studio", owner: "FFFFFFFF")
+        let theirs = try (1 ... BackupNames.kept + 1).map { try other.name(for: Self.date(2026, 3, $0)) }
+            + ["Floe Backup Studio 2026-03-09 09.00.00.json", "Floe Backup Studio 0A1B2C3D FFFFFFFF 2026-03-09 09.00.00.json"]
+        let mine = try names.name(for: Self.date(2026, 2, 1))
+        #expect(names.newest(in: theirs, now: now) == nil)
+        #expect(try names.newest(in: theirs + [mine], now: now) == Self.date(2026, 2, 1))
+        #expect(names.expired(in: theirs + [mine], now: now).isEmpty)
+        #expect(other.expired(in: theirs + [mine], now: now) == [theirs[0]])
+    }
+
+    @Test func aBackupDatedLaterThanNowGoesBeforeTheOneWrittenNow() throws {
+        let now = try Self.date(2026, 3, 10)
+        let later = try (1 ... BackupNames.kept).map { try names.name(for: Self.date(2027, 1, $0)) }
+        let written = names.name(for: now)
+        #expect(names.expired(in: later + [written], now: now) == [later[0]])
+        #expect(try names.expired(in: later + [written, names.name(for: Self.date(2026, 3, 9))], now: now) == [later[1], later[0]])
     }
 }
 
@@ -58,13 +94,41 @@ struct BackupScheduleTests {
 final class BackupFolderTests {
     private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("floe-backup-tests-\(UUID().uuidString)", isDirectory: true)
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
+    private let names = BackupNames(mac: "Studio", owner: "0A1B2C3D")
 
     deinit {
         try? FileManager.default.removeItem(at: scratch)
     }
 
+    @Test func twoMacsOfOneNameKeepTheirOwnBackupsInOneFolder() throws {
+        let mine = BackupFolder(url: scratch, isOwn: true, names: names)
+        let theirs = BackupFolder(url: scratch, isOwn: true, names: BackupNames(mac: "Studio", owner: "FFFFFFFF"))
+        for day in 0 ... BackupNames.kept {
+            try theirs.save(Data("{}".utf8), at: start + Double(day) * 86400)
+        }
+        let newest = start + Double(BackupNames.kept) * 86400
+        #expect(mine.newest(now: newest) == nil, "the other Mac's backup is not one to wait out")
+        try mine.save(Data("{}".utf8), at: start)
+        let left = try FileManager.default.contentsOfDirectory(atPath: scratch.path)
+        #expect(left.count == BackupNames.kept + 1, "each keeps its own few")
+        #expect(mine.newest(now: newest) == start)
+        #expect(theirs.newest(now: newest) == newest)
+    }
+
+    @Test func aBackupWrittenAfterTheClockWentBackStays() throws {
+        let folder = BackupFolder(url: scratch, isOwn: true, names: names)
+        let later = (1 ... BackupNames.kept).map { start + Double($0) * 86400 }
+        for date in later {
+            try folder.save(Data("{}".utf8), at: date)
+        }
+        try folder.save(Data("{}".utf8), at: start)
+        let left = try Set(FileManager.default.contentsOfDirectory(atPath: scratch.path))
+        #expect(left == Set(([start] + later.dropFirst()).map(names.name(for:))))
+        #expect(folder.newest(now: start) == start)
+    }
+
     @Test func itMakesItsOwnFolderAndKeepsTheNewestFew() throws {
-        let folder = BackupFolder(url: scratch, isOwn: true, mac: "Studio")
+        let folder = BackupFolder(url: scratch, isOwn: true, names: names)
         #expect(folder.newest(now: start) == nil)
         for day in 0 ... BackupNames.kept {
             try folder.save(Data("{}".utf8), at: start + Double(day) * 86400)
@@ -80,7 +144,7 @@ final class BackupFolderTests {
 
     @Test func aBackupInAChosenFolderIsNeverOpenToOthers() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        let folder = BackupFolder(url: scratch, isOwn: false, mac: "Studio")
+        let folder = BackupFolder(url: scratch, isOwn: false, names: names)
         // A thread of its own looks at every file in the folder over and over, so it sees the backup while it is written.
         let watch = Mutex((seen: Set<Int>(), looks: 0, isOver: false))
         Thread.detachNewThread { [scratch] in
@@ -111,7 +175,7 @@ final class BackupFolderTests {
     }
 
     @Test func aChosenFolderThatIsGoneIsNotMadeAgain() {
-        let folder = BackupFolder(url: scratch, isOwn: false, mac: "Studio")
+        let folder = BackupFolder(url: scratch, isOwn: false, names: names)
         #expect(throws: (any Error).self) { try folder.save(Data("{}".utf8), at: start) }
         #expect(!FileManager.default.fileExists(atPath: scratch.path))
     }
@@ -119,13 +183,14 @@ final class BackupFolderTests {
     @MainActor
     @Test func aBackupIsAnExportThatImports() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        let settings = AppSettings(defaults: MemoryDefaults(), savesAfterEdits: false)
+        let defaults = MemoryDefaults()
+        let settings = AppSettings(defaults: defaults, savesAfterEdits: false)
         settings.aliases = ["sample/planets": "pl"]
         settings.backups = BackupSchedule(isOn: true, folder: scratch.path)
         let file = try SettingsTransfer.file(settings: settings.exportedJSON(), secretKeys: ["github": ["token"]], preferences: { [:] })
-        try BackupFolder(schedule: settings.backups).save(file, at: start)
+        try BackupFolder(schedule: settings.backups, defaults: defaults).save(file, at: start)
 
-        let environment = SettingsBackup.live(settings: settings) { [] }.environment
+        let environment = SettingsBackup.live(settings: settings, defaults: defaults) { [] }.environment
         #expect(await environment.newest(settings.backups, start) == start)
         let name = try #require(FileManager.default.contentsOfDirectory(atPath: scratch.path).first)
         let archive = try SettingsTransfer.decode(Data(contentsOf: scratch.appendingPathComponent(name)))
@@ -229,6 +294,32 @@ struct SettingsBackupTests {
         backup.use(schedule)
         await wait { log.all.count(where: { $0 == "look" }) == 2 }
         #expect(Array(log.all.prefix(4)) == ["look", "write starts", "write ends", "look"])
+        backup.stop()
+    }
+
+    @Test func aChangeOfFolderDoesNotWaitForALookAtTheFolderBefore() async {
+        let clock = Clock(sleepsAllowed: 2)
+        let (stalled, disk) = AsyncStream.makeStream(of: Void.self)
+        let backup = SettingsBackup(environment: SettingsBackup.Environment(
+            contents: { SettingsBackup.Contents(settings: Data("{}".utf8), secretKeys: [:]) },
+            newest: { [log] schedule, _ in
+                log.note("look \(schedule.folder)")
+                if schedule.folder == "stalled" {
+                    // Detached, so calling the backup off does not end the look: a disk that stopped answering does not either.
+                    await Task.detached { for await _ in stalled {} }.value
+                }
+                return nil
+            },
+            write: { [log] _, schedule, _ in log.note("write \(schedule.folder)") },
+            sleep: { try await clock.sleep($0) },
+            now: { clock.now }
+        ))
+        backup.use(BackupSchedule(isOn: true, frequency: .daily, folder: "stalled"))
+        await wait { log.all == ["look stalled"] }
+        backup.use(BackupSchedule(isOn: true, frequency: .daily, folder: "other"))
+        await wait { log.all.count == 3 }
+        #expect(log.all == ["look stalled", "look other", "write other"])
+        disk.finish()
         backup.stop()
     }
 

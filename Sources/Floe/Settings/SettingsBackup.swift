@@ -18,10 +18,8 @@ final class SettingsBackup {
     struct Environment {
         var contents: () throws -> Contents
         /// When the newest backup in the folder was made.
-        var newest: @concurrent @Sendable (BackupSchedule, Date) async -> Date? = { BackupFolder(schedule: $0).newest(now: $1) }
-        var write: @concurrent @Sendable (Contents, BackupSchedule, Date) async throws -> Void = { contents, schedule, now in
-            try BackupFolder(schedule: schedule).save(SettingsTransfer.file(settings: contents.settings, secretKeys: contents.secretKeys), at: now)
-        }
+        var newest: @concurrent @Sendable (BackupSchedule, Date) async -> Date?
+        var write: @concurrent @Sendable (Contents, BackupSchedule, Date) async throws -> Void
 
         /// Counts the time the Mac is asleep, so a backup that came due meanwhile is written on waking.
         var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0, tolerance: .seconds(60), clock: .continuous) }
@@ -36,8 +34,8 @@ final class SettingsBackup {
     let environment: Environment
     private var hasStarted = false
     private(set) var running: Task<Void, Never>?
-    /// The task before, called off. It may still be writing a backup, which the next one waits for.
-    private var ending: Task<Void, Never>?
+    /// The last task of each folder. Called off, it may still be writing a backup there, which the next one waits for.
+    private var last: [URL: Task<Void, Never>] = [:]
 
     init(environment: Environment) {
         self.environment = environment
@@ -49,19 +47,21 @@ final class SettingsBackup {
         hasStarted = true
         stop()
         guard schedule.isOn else { return }
-        running = Task { [environment, ending] in
-            // A backup being written ends first, so the look at the folder finds it.
-            await ending?.value
+        let folder = schedule.folderURL
+        let task = Task { [environment, before = last[folder]] in
+            // A backup being written to this folder ends first, so the look at the folder finds it. A task in another
+            // folder is not waited for: its disk may have stopped answering, which calling the task off does not end.
+            await before?.value
             try? await environment.sleep(delay)
             await Self.follow(schedule, in: environment)
         }
+        running = task
+        last[folder] = task
     }
 
     func stop() {
-        guard let running else { return }
-        running.cancel()
-        ending = running
-        self.running = nil
+        running?.cancel()
+        running = nil
     }
 
     private static func follow(_ schedule: BackupSchedule, in environment: Environment) async {
@@ -91,14 +91,15 @@ nonisolated struct BackupFolder {
     let isOwn: Bool
     let names: BackupNames
 
-    init(url: URL, isOwn: Bool, mac: String) {
+    init(url: URL, isOwn: Bool, names: BackupNames) {
         self.url = url
         self.isOwn = isOwn
-        names = BackupNames(mac: mac)
+        self.names = names
     }
 
-    init(schedule: BackupSchedule) {
-        self.init(url: schedule.folderURL, isOwn: schedule.folder.isEmpty, mac: Host.current().localizedName ?? "Mac")
+    init(schedule: BackupSchedule, defaults: UserDefaults) {
+        let names = BackupNames(mac: Host.current().localizedName ?? "Mac", owner: BackupNames.owner(in: defaults))
+        self.init(url: schedule.folderURL, isOwn: schedule.folder.isEmpty, names: names)
     }
 
     private func files() -> [String] {
@@ -117,7 +118,7 @@ nonisolated struct BackupFolder {
         let file = url.appendingPathComponent(names.name(for: date))
         // An extension's plain preferences can hold what nobody else on this Mac should read.
         try PrivateStorage.write(data, to: file)
-        for name in names.expired(in: files()) {
+        for name in names.expired(in: files(), now: date) {
             do {
                 try FileManager.default.removeItem(at: url.appendingPathComponent(name))
             } catch {
@@ -129,9 +130,16 @@ nonisolated struct BackupFolder {
 
 extension SettingsBackup {
     /// Backs up the settings of this process, with the names of the listed commands' password fields.
-    static func live(settings: AppSettings, commands: @escaping () -> [ExtensionCommand]) -> SettingsBackup {
-        SettingsBackup(environment: Environment(contents: {
-            try Contents(settings: settings.exportedJSON(), secretKeys: PreferenceStore.secretKeys(for: commands()))
-        }))
+    static func live(settings: AppSettings, defaults: UserDefaults = .standard, commands: @escaping () -> [ExtensionCommand]) -> SettingsBackup {
+        // Safe: UserDefaults is documented as thread-safe, and this never replaces it.
+        nonisolated(unsafe) let defaults = defaults
+        return SettingsBackup(environment: Environment(
+            contents: { try Contents(settings: settings.exportedJSON(), secretKeys: PreferenceStore.secretKeys(for: commands())) },
+            newest: { BackupFolder(schedule: $0, defaults: defaults).newest(now: $1) },
+            write: { contents, schedule, now in
+                let file = try SettingsTransfer.file(settings: contents.settings, secretKeys: contents.secretKeys)
+                try BackupFolder(schedule: schedule, defaults: defaults).save(file, at: now)
+            }
+        ))
     }
 }

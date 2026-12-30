@@ -5,7 +5,9 @@
 //  Copyright (Floe) © 2026 René Jiménez
 //  Licensed under the GNU AGPLv3
 
+import Algorithms
 import Foundation
+import Synchronization
 
 /// Whether Floe backs up its settings by itself, how often, and to where.
 nonisolated struct BackupSchedule: Codable, Equatable, Sendable {
@@ -47,18 +49,36 @@ nonisolated struct BackupSchedule: Codable, Equatable, Sendable {
     }
 }
 
-/// How this Mac's backups are named, and which of the files in a folder they are. The Mac's name is part of it, so Macs
-/// that share a folder neither wait for each other's backups nor delete them.
+/// How this Mac's backups are named, and which of the files in a folder they are. The Mac's name is there for whoever
+/// reads the folder. The owner after it tells the files apart, so Macs that share a folder, two of one name too, neither
+/// wait for each other's backups nor delete them.
 nonisolated struct BackupNames {
     /// How many backups stay. An older one goes when a new one is written.
     static let kept = 5
+    static let ownerKey = "backupOwner"
+    private static let ownerLength = 8
     private static let fileExtension = ".json"
+    /// Two looks at once, before there is an owner, would each make one.
+    private static let makingOwner = Mutex(())
 
     private let prefix: String
 
-    init(mac: String) {
+    init(mac: String, owner: String) {
         let safe = mac.replacing("/", with: "-").replacing(":", with: "-")
-        prefix = "Floe Backup \(safe) "
+        prefix = "Floe Backup \(safe) \(owner) "
+    }
+
+    /// What stands for this copy of Floe in the names of its backups. It is made once and kept in the defaults beside
+    /// the settings, not in them: an export, an import and sync carry the settings alone, so it reaches no other Mac.
+    static func owner(in defaults: UserDefaults) -> String {
+        makingOwner.withLock { _ in
+            if let kept = defaults.string(forKey: ownerKey), kept.count == ownerLength, kept.allSatisfy(\.isHexDigit) {
+                return kept
+            }
+            let made = String(UUID().uuidString.prefix(ownerLength))
+            defaults.set(made, forKey: ownerKey)
+            return made
+        }
     }
 
     /// Made for each use: a formatter is not safe to share between threads.
@@ -89,8 +109,10 @@ nonisolated struct BackupNames {
         backups(in: names).first { $0.date <= now }?.date
     }
 
-    /// The backups past the ones that stay.
-    func expired(in names: [String]) -> [String] {
-        backups(in: names).dropFirst(Self.kept).map(\.name)
+    /// The backups past the ones that stay. One dated later than now goes before any that is not, so the one written
+    /// now stays.
+    func expired(in names: [String], now: Date) -> [String] {
+        let (upToNow, later) = backups(in: names).partitioned { $0.date > now }
+        return (upToNow + later).dropFirst(Self.kept).map(\.name)
     }
 }
