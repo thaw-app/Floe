@@ -289,7 +289,8 @@ nonisolated enum ScriptRunner {
     }
 }
 
-/// A small window showing a fullOutput script's stdout. One reused panel, like the HUD.
+/// A small window showing a fullOutput script's stdout, or a text to read in full such as a dictionary entry. One
+/// reused panel, like the HUD.
 @MainActor
 enum ScriptOutputWindow {
     private static var panel: NSPanel?
@@ -312,13 +313,15 @@ enum ScriptOutputWindow {
         panel.makeKeyAndOrderFront(nil)
     }
 
-    private static func makePanel() -> NSPanel {
+    static func makePanel() -> NSPanel {
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 320),
-            styleMask: [.titled, .closable, .resizable],
+            styleMask: [.titled, .closable, .resizable, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
+        // The launcher never makes Floe the active app, and a panel that hides with its app would not show at all.
+        panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
