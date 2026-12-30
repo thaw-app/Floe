@@ -23,8 +23,8 @@ extension ExtensionStore {
         let installedAt: Date
     }
 
-    static func recordedCommit(for name: String) -> String? {
-        let url = Paths.extensions
+    static func recordedCommit(for name: String, in extensions: URL = Paths.extensions) -> String? {
+        let url = extensions
             .appendingPathComponent(name, isDirectory: true)
             .appendingPathComponent(recordFileName)
         return JSONFile.read(Record.self, from: url)?.commit

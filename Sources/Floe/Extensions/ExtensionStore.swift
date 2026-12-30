@@ -287,15 +287,15 @@ final class ExtensionStore: ObservableObject {
         }
     }
 
-    func isInstalled(_ name: String) -> Bool {
-        let folder = Paths.extensions.appendingPathComponent(name, isDirectory: true)
+    func isInstalled(_ name: String, in extensions: URL = Paths.extensions) -> Bool {
+        let folder = extensions.appendingPathComponent(name, isDirectory: true)
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent("package.json").path)
     }
 
     /// Whether a newer version is out, or nil when GitHub can't be asked. Refreshing asks GitHub again instead of
     /// going by what it said earlier in this session.
-    func hasUpdate(_ name: String, refreshing: Bool = false) async -> Bool? {
-        guard isInstalled(name), let recorded = Self.recordedCommit(for: name) else { return false }
+    func hasUpdate(_ name: String, refreshing: Bool = false, in extensions: URL = Paths.extensions) async -> Bool? {
+        guard isInstalled(name, in: extensions), let recorded = Self.recordedCommit(for: name, in: extensions) else { return false }
         guard let latest = await latestCommit(touching: name, askingAgain: refreshing) else { return nil }
         guard latest != recorded else { return false }
         // An install from before the folder's commit was what is recorded holds the repository's commit of that
@@ -303,8 +303,8 @@ final class ExtensionStore: ObservableObject {
         // unless an update wrote a newer one while GitHub was asked.
         guard let isUpToDate = await holds(recorded, the: latest) else { return nil }
         if isUpToDate {
-            if Self.recordedCommit(for: name) == recorded {
-                Self.record(commit: latest, for: name)
+            if Self.recordedCommit(for: name, in: extensions) == recorded {
+                Self.record(commit: latest, for: name, in: extensions)
             }
             return false
         }
@@ -343,7 +343,7 @@ final class ExtensionStore: ObservableObject {
             return cached
         }
         guard let url = URL(string: "\(Self.repoAPI)/commits?path=extensions/\(name)&per_page=1"),
-              let (data, _) = try? await URLSession.shared.data(for: Self.apiRequest(url: url)),
+              let data = try? await fetch(url),
               let sha = Self.newestCommit(in: data) else { return nil }
         latestShaCache[name] = sha
         return sha
