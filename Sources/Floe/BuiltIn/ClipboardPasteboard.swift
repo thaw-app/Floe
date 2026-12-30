@@ -54,10 +54,14 @@ extension ClipboardHistoryStore {
     /// the worker is still making into its entry. One that takes longer than the wait, as a very large image may,
     /// joins the list when it is done.
     func latestEntries(waitingAtMost wait: TimeInterval = ClipboardHistoryStore.latestCopyWait) async -> [ClipboardEntry] {
+        let uptime = { ProcessInfo.processInfo.systemUptime }
+        let deadline = uptime() + wait
         _ = watcher?.tick()
         await worker.finished(within: wait)
         // Looked at once more: a copy made during the wait is on the pasteboard, which a paste is about to replace.
+        // An image or a file among them is the worker's to make too, in what is left of the wait.
         _ = watcher?.tick()
+        await worker.finished(within: max(0, deadline - uptime()))
         applyEvents()
         return entries
     }

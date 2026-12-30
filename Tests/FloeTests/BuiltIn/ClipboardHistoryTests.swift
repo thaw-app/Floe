@@ -286,7 +286,7 @@ final class ClipboardHistoryTests {
         try expectConsistent(store)
     }
 
-    @Test func aCopyMadeDuringTheWaitIsInTheListToo() async throws {
+    @Test(arguments: [false, true]) func aCopyMadeDuringTheWaitIsInTheListToo(isImage: Bool) async throws {
         let store = makeStore()
         await waitFor("the load") { store.isLoaded }
         var count = 1
@@ -295,13 +295,15 @@ final class ClipboardHistoryTests {
         conversionGate.arm()
         try store.record(image(png(height: 40), at: 1))
         await waitFor("the conversion starts") { conversionGate.isEntered }
+        let during = try isImage ? image(png(height: 41), at: 2) : text("during", at: 2)
         Task { [conversionGate] in
             try? await Task.sleep(for: .milliseconds(30))
             count = 2
-            copied = .copy(ClipboardCapture(content: .text("during"), date: Date(), sourceApp: nil))
+            copied = .copy(during)
             conversionGate.open()
         }
-        #expect(await store.latestEntries().contains { $0.text == "during" }, "a paste is about to replace it on the pasteboard")
+        let kinds = await store.latestEntries().map(\.kind)
+        #expect(kinds == [isImage ? .image : .text, .image], "a paste is about to replace it on the pasteboard, and an image is the worker's to make first")
         store.flush()
     }
 
