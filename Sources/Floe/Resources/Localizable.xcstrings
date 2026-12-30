@@ -1348,6 +1348,9 @@
     "Choose a folder for your notes in Settings" : {
 
     },
+    "Choose an .alfredsnippets file from Alfred, or the .plist file macOS makes of text replacements." : {
+      "comment" : "Which files snippets can be imported from."
+    },
     "Choose an App" : {
 
     },
@@ -2637,6 +2640,9 @@
     "Import Raycast Quicklinks…" : {
 
     },
+    "Import Text Replacements" : {
+
+    },
     "Import from Raycast…" : {
 
     },
@@ -2665,6 +2671,9 @@
           }
         }
       }
+    },
+    "Imported without a keyword Floe can't use: %lld" : {
+      "comment" : "Under the result of an import. The placeholder is a number of snippets whose keyword was too short or had a space."
     },
     "Import…" : {
 
@@ -3441,6 +3450,9 @@
       "comment" : "The placeholder is what the user typed in the settings search."
     },
     "No shortcuts match" : {
+
+    },
+    "No snippets found in this file" : {
 
     },
     "No snippets yet." : {
@@ -4810,6 +4822,9 @@
     "Size" : {
       "comment" : "A label before the size of a file."
     },
+    "Skipped, already in Floe: %lld" : {
+      "comment" : "Under the result of an import. The placeholder is a number of snippets."
+    },
     "Sleep" : {
       "comment" : "A command that puts the Mac to sleep."
     },
@@ -4824,6 +4839,9 @@
     },
     "Snippets" : {
       "comment" : "The name of a settings page."
+    },
+    "Snippets imported: %lld" : {
+      "comment" : "The placeholder is a number of snippets."
     },
     "Software Update (System Settings)" : {
       "comment" : "The name of a pane of System Settings.",

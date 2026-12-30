@@ -18,13 +18,16 @@ extension RaycastImportFlow.Environment {
             askPassphrase: askPassphrase,
             read: read,
             apps: QuicklinkImport.Apps(home: FileManager.default.homeDirectoryForCurrentUser) { installed.app(named: $0) },
-            tell: { title, detail in
-                let alert = NSAlert()
-                alert.messageText = title
-                alert.informativeText = detail
-                alert.runModal()
-            }
+            tell: showAlert
         )
+    }
+
+    /// Says how an import went. The snippet import says it the same way.
+    static func showAlert(title: String, detail: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.runModal()
     }
 
     private static func chooseFile() -> URL? {
