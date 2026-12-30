@@ -161,8 +161,22 @@
     "%@ needs these before it can run. Change them later in Floe Settings." : {
       "comment" : "The placeholder is the name of an extension or one of its commands."
     },
+    "%@ no longer quits by itself" : {
+      "comment" : "The placeholder is an app's name."
+    },
     "%@ opens in your default app: its app isn't on this Mac." : {
       "comment" : "The placeholder is the name of a quicklink."
+    },
+    "%@ quits after %@ in the background" : {
+      "comment" : "The first placeholder is an app's name, the second a length of time such as 3 minutes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ quits after %2$@ in the background"
+          }
+        }
+      }
     },
     "%@ ran into an error" : {
       "comment" : "The placeholder is the name of a command."
@@ -916,6 +930,9 @@
     "An OpenAI-compatible API" : {
 
     },
+    "An app here quits once it hasn't been in front for the time you choose. It stays open while it plays sound or while anything uses the microphone or camera, and it can still ask about unsaved changes. Finder and Floe can't be added." : {
+
+    },
     "An extension that is off is left out of the search, and its hotkeys, menu bar items and Shortcuts do not run." : {
 
     },
@@ -1084,6 +1101,9 @@
     "At least %lld items" : {
       "comment" : "How many files and folders a folder holds, when there are too many to read them all, such as At least 100,000 items."
     },
+    "Auto Quit" : {
+      "comment" : "A setting: the apps that quit by themselves after a time in the background."
+    },
     "Automatic" : {
       "comment" : "The choice that lets Floe pick the command line tool that answers."
     },
@@ -1099,8 +1119,17 @@
     "Back" : {
       "comment" : "A button that leaves the error and goes back.\nA button that returns to the search."
     },
+    "Back up" : {
+
+    },
+    "Back up automatically" : {
+
+    },
     "Background" : {
       "comment" : "A command that runs without a window of its own."
+    },
+    "Backup folder" : {
+
     },
     "Base" : {
       "comment" : "A label on the calculator result that says what kind of calculation it is."
@@ -1323,6 +1352,9 @@
     },
     "Choose Floe for Clipboard in Settings › Applications to keep copies here." : {
 
+    },
+    "Choose Floe for Clipboard in Settings › Applications to paste sequentially" : {
+      "comment" : "Shown when Paste Sequentially runs while Floe does not keep the clipboard history. Clipboard is a setting's name, and Settings › Applications is where it is."
     },
     "Choose Icon…" : {
 
@@ -1751,6 +1783,9 @@
     "Cut" : {
       "comment" : "A verb in the Edit menu: remove the selection and put it on the clipboard."
     },
+    "Daily" : {
+      "comment" : "How often settings are backed up."
+    },
     "Dark" : {
       "comment" : "A skin tone for emoji.\nA theme for the Settings window."
     },
@@ -1883,6 +1918,9 @@
     "Digital Storage" : {
       "comment" : "A kind of unit, named in a calculator error."
     },
+    "Disable Auto Quit" : {
+      "comment" : "An action on an app: it no longer quits by itself after a time in the background."
+    },
     "Disk" : {
       "comment" : "The kind of a result, shown beside its title."
     },
@@ -1984,6 +2022,9 @@
     },
     "Empty the Trash? This can't be undone." : {
 
+    },
+    "Enable Auto Quit" : {
+      "comment" : "An action on an app: it quits by itself after a time in the background."
     },
     "Enabled" : {
       "comment" : "A column heading over switches that turn commands on."
@@ -3152,6 +3193,9 @@
     "Mono" : {
       "comment" : "A beam around the search field in greys alone."
     },
+    "Monthly" : {
+      "comment" : "How often settings are backed up."
+    },
     "More" : {
       "comment" : "The label of the menu with the note's commands."
     },
@@ -3391,6 +3435,9 @@
     },
     "No notes in this folder yet" : {
 
+    },
+    "No older copies to paste" : {
+      "comment" : "Shown when Paste Sequentially has pasted every copy in the clipboard history."
     },
     "No open tabs match" : {
 
@@ -3816,6 +3863,9 @@
     "Paste Latest Screenshot" : {
       "comment" : "A command that pastes the newest screenshot into the app in front."
     },
+    "Paste Sequentially" : {
+      "comment" : "A command that pastes the newest copy, then the next older one each time it runs again."
+    },
     "Paste as Plain Text" : {
       "comment" : "An action on a copied text that has formatting: paste it without the formatting."
     },
@@ -4029,6 +4079,9 @@
 
     },
     "Quit all apps now?" : {
+
+    },
+    "Quits the apps you choose after a time in the background." : {
 
     },
     "Quitting %@" : {
@@ -4424,6 +4477,9 @@
     },
     "Saved to Notes" : {
       "comment" : "Notes is Apple's notes app."
+    },
+    "Saves a settings file on a schedule and keeps the newest %lld. Import brings one back." : {
+
     },
     "Scratch Note" : {
       "comment" : "The name of the one note the floating note keeps when the notes app cannot be read back."
@@ -5852,6 +5908,9 @@
     "Web Address" : {
 
     },
+    "Weekly" : {
+      "comment" : "How often settings are backed up."
+    },
     "Welcome" : {
       "comment" : "The heading over the button that shows the welcome window again."
     },
@@ -6038,8 +6097,14 @@
     "ascii, ime, input source, keyboard layout, english, latin" : {
       "comment" : "Words that find the ASCII input source setting in the settings search, separated by commas."
     },
+    "auto quit, quit, close, inactive, idle, unused, background, timeout, memory" : {
+      "comment" : "Words that find the Auto Quit setting in the settings search, separated by commas."
+    },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
+    },
+    "backup, automatic, schedule, daily, weekly, monthly, folder, restore" : {
+      "comment" : "Words that find the Back up automatically setting in the settings search, separated by commas."
     },
     "beam, glow, light, border, rainbow, animation, search bar, input" : {
       "comment" : "Words that find the Search field beam setting in the settings search, separated by commas."
@@ -6085,6 +6150,9 @@
     },
     "clipboard, history, exclude, ignore, disabled applications, private, password, copies" : {
       "comment" : "Words that find the Excluded apps setting in the settings search, separated by commas."
+    },
+    "clipboard, paste next, paste multiple, paste stack, paste queue, copies" : {
+      "comment" : "Words that find the Paste Sequentially command, separated by commas."
     },
     "color, colour, eyedropper, color picker, hex" : {
       "comment" : "Words that find the Pick Color from Screen command, separated by commas."

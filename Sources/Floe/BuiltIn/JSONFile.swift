@@ -130,6 +130,30 @@ nonisolated enum PrivateStorage {
         try? FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: url.path)
     }
 
+    /// Writes a file that only its owner can read from the moment it is there, for a folder others can look into.
+    /// The data goes into a file of another name beside it, made for its owner alone, which takes the name once it is
+    /// whole. Restricting a file after it was written leaves it open to the others in between.
+    static func write(_ data: Data, to file: URL) throws {
+        let unfinished = file.deletingLastPathComponent().appendingPathComponent(".floe-unfinished-\(UUID().uuidString)")
+        let descriptor = open(unfinished.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw posixError() }
+        do {
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+            try handle.write(contentsOf: data)
+            try handle.synchronize()
+            try handle.close()
+            guard rename(unfinished.path, file.path) == 0 else { throw posixError() }
+        } catch {
+            try? FileManager.default.removeItem(at: unfinished)
+            throw error
+        }
+    }
+
+    /// Why the system call before this one failed.
+    private static func posixError() -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+
     /// Time Machine skips it. A file replaced by an atomic write loses the mark, so mark it after each write.
     static func excludeFromBackups(_ url: URL) {
         var values = URLResourceValues()

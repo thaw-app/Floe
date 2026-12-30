@@ -21,12 +21,8 @@ struct SyncSettingsView: View {
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let archive = try SettingsTransfer.Archive(
-                settings: settings.exportedJSON(),
-                preferences: PreferenceStore.allStoredValues(),
-                secretKeys: PreferenceStore.secretKeys(for: catalog.allCommands)
-            )
-            try SettingsTransfer.encode(archive).write(to: url, options: .atomic)
+            try SettingsTransfer.file(settings: settings.exportedJSON(), secretKeys: PreferenceStore.secretKeys(for: catalog.allCommands))
+                .write(to: url, options: .atomic)
         } catch {
             Self.show(error)
         }
@@ -90,9 +86,48 @@ struct SyncSettingsView: View {
                     Text("Settings file")
                     Text("Aliases, hotkeys, favorites, appearance and extension preferences. Passwords stay out.")
                 }
+                BackupRows(schedule: $settings.backups)
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// The settings file, written on a schedule.
+private struct BackupRows: View {
+    @Binding var schedule: BackupSchedule
+
+    var body: some View {
+        Toggle(isOn: $schedule.isOn) {
+            Text("Back up automatically")
+            Text("Saves a settings file on a schedule and keeps the newest \(BackupNames.kept). Import brings one back.")
+        }
+        if schedule.isOn {
+            ThawPicker("Back up", selection: $schedule.frequency) {
+                ForEach(BackupSchedule.Frequency.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            LabeledContent {
+                ThawActionGroup {
+                    Button("Choose…") { chooseFolder() }
+                    Button("Show in Finder") { NSWorkspace.shared.openWithoutWaiting(schedule.folderURL) }
+                }
+                .buttonStyle(.thawGrouped)
+            } label: {
+                Text("Backup folder")
+                Text(verbatim: (schedule.folderURL.path as NSString).abbreviatingWithTildeInPath)
+            }
+        }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Choose", bundle: .floe)
+        if panel.runModal() == .OK, let url = panel.url {
+            schedule.folder = url.path
+        }
     }
 }
 
@@ -145,6 +180,18 @@ extension SearchIndex {
                 localized: "export, import, backup, transfer, move, file, restore",
                 bundle: .floe,
                 comment: "Words that find the Export or import settings setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .on(
+            .sync,
+            "backups",
+            String(localized: "Back up automatically", bundle: .floe),
+            description: String(localized: "Saves a settings file on a schedule and keeps the newest \(BackupNames.kept). Import brings one back.", bundle: .floe),
+            section: String(localized: "Your Settings", bundle: .floe),
+            keywords: String(
+                localized: "backup, automatic, schedule, daily, weekly, monthly, folder, restore",
+                bundle: .floe,
+                comment: "Words that find the Back up automatically setting in the settings search, separated by commas."
             ).searchTerms
         ),
     ]

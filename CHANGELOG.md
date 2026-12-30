@@ -39,6 +39,9 @@ these four.
 - **Hyper key on the Keyboard page in Settings** makes Caps Lock or a right-hand modifier count as ⌃⌥⇧⌘ while you hold it.
 - **Placeholders in snippets and quicklinks do more:** `{clipboard | trim | uppercase}` changes a value, `{date format="yyyy-MM-dd" offset="+1d"}` writes a date your way, `{clipboard offset=1}` is an earlier copy and `{snippet name="…"}` is another snippet.
 - **Import snippets from Alfred and from the text replacements in System Settings** on the Snippets page in Settings.
+- **Paste Sequentially** pastes your newest copy, then the next older one each time you run it, from the search or with a hotkey.
+- **Back up automatically on the Sync page in Settings** saves your settings to a file every day, week or month and keeps the newest five.
+- **Auto Quit on the Applications page in Settings** quits the apps you choose once they have been in the background for 1 to 15 minutes, and waits while they play sound or the microphone or camera is in use.
 
 ### Changed
 

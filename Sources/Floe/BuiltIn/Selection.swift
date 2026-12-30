@@ -354,18 +354,29 @@ nonisolated enum KeySimulation {
     @MainActor
     static func pasteWhenClear(
         movingLeft count: Int = 0,
-        isClear: @escaping () -> Bool = { NSApp.keyWindow == nil && NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier },
+        isClear: @escaping () -> Bool = { floeIsAway() },
         press: @escaping (Int) -> Void = { paste(movingLeft: $0) }
     ) {
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(150))
-            var waits = 0
-            while !isClear(), waits < 17 {
-                try? await Task.sleep(for: .milliseconds(50))
-                waits += 1
-            }
+            await waitUntilClear(isClear)
             press(count)
         }
+    }
+
+    /// The wait before a paste, for a caller that has more to do after it.
+    @MainActor
+    static func waitUntilClear(_ isClear: @escaping () -> Bool = { floeIsAway() }) async {
+        try? await Task.sleep(for: .milliseconds(150))
+        var waits = 0
+        while !isClear(), waits < 17 {
+            try? await Task.sleep(for: .milliseconds(50))
+            waits += 1
+        }
+    }
+
+    @MainActor
+    private static func floeIsAway() -> Bool {
+        NSApp.keyWindow == nil && NSWorkspace.shared.frontmostApplication?.processIdentifier != ProcessInfo.processInfo.processIdentifier
     }
 
     /// The most Left arrows a paste is followed by. Past it the cursor stays at the end of what was pasted.

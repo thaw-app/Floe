@@ -42,6 +42,7 @@ struct SettingsReloadTests {
         window.quickPickHints = .whileHeld
         window.switchesToASCIIInput = true
         window.hyperKey = .capsLock
+        window.autoQuitApps = ["com.example.Bank": .five]
         window.save()
 
         launcher.reload()
@@ -49,6 +50,15 @@ struct SettingsReloadTests {
         #expect(launcher.quickPickHints == .whileHeld)
         #expect(launcher.switchesToASCIIInput)
         #expect(launcher.hyperKey == .capsLock)
+        #expect(launcher.autoQuitApps == ["com.example.Bank": .five])
+    }
+
+    @Test func theBackupScheduleSurvivesASaveAndReloadAndIsOffAtFirst() {
+        #expect(launcher.backups == BackupSchedule(isOn: false, frequency: .weekly, folder: ""))
+        window.backups = BackupSchedule(isOn: true, frequency: .monthly, folder: "/Volumes/Disk")
+        window.save()
+        launcher.reload()
+        #expect(launcher.backups == window.backups)
     }
 
     @Test func aReloadIsNotAnEditSoNothingEchoesBack() {

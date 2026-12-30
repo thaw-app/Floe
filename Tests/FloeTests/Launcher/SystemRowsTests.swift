@@ -43,6 +43,13 @@ struct SystemRowsTests {
         #expect(asked.all == ["leave", "paste latest"])
     }
 
+    @Test func pasteSequentiallyLeavesTheLauncherAndAsksForTheNextCopy() {
+        rows.pasteSequentially = { [asked] in asked.note("paste next") }
+        #expect(rows.open(.system(.pasteSequentially), flags: []))
+        #expect(asked.all == ["leave", "paste next"])
+        #expect(LauncherModel.hotkeyItems.map(\.id).contains(RootItem.system(.pasteSequentially).id), "a hotkey runs it from any app")
+    }
+
     @Test func translateSelectionLeavesTheLauncherSoTheAppInFrontIsTheOneRead() {
         rows.translateSelection = { [asked] in asked.note("translate") }
         #expect(rows.open(.system(.translateSelection), flags: []))

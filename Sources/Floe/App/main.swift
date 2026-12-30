@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let outputSwitch = OutputSwitch()
     private var awakeItem: AwakeMenuBarItem?
     private let hyperKey = HyperKeyController.live()
+    private lazy var backup = SettingsBackup.live(settings: settings) { [weak self] in self?.model.catalog.allCommands ?? [] }
+    private let autoQuit = AutoQuitController.live()
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -73,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         followCommands()
         followSoundOutput()
         followKeepAwake()
+        followBackups()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -82,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         IncomingURLRouter.shared.install { [weak self] url in Task { await self?.model.runCommandLinkFromOutside(url) } }
         followSnippets()
         followHyperKey()
+        followAutoQuit()
         settingsLink.start()
 
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] == nil {
@@ -135,6 +139,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
     }
 
+    /// Quits the apps chosen in Settings after their time in the background.
+    private func followAutoQuit() {
+        settings.$autoQuitApps.removeDuplicates()
+            .sink { [autoQuit] in autoQuit.use($0) }
+            .store(in: &cancellables)
+    }
+
     /// Shows the cup in the menu bar while the Mac is kept awake, and lets the display sleep if the setting says so.
     private func followKeepAwake() {
         let awake = model.features.system.awake
@@ -146,6 +157,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard awake.letsDisplaySleep != maySleep else { return }
                 awake.letsDisplaySleep = maySleep
             }
+            .store(in: &cancellables)
+    }
+
+    /// Backs up the settings on the schedule chosen in Settings.
+    private func followBackups() {
+        settings.$backups.removeDuplicates()
+            .sink { [backup] in backup.use($0) }
             .store(in: &cancellables)
     }
 
@@ -209,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Flushes what is kept and stops the processes Floe started, before quitting or ending a benchmark.
     func shutDown() {
         hyperKey.stop()
+        backup.stop()
         model.runner.stopAll()
         menuBarCommands?.stopAll()
         backgroundScheduler?.stopAll()
