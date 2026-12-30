@@ -48,6 +48,7 @@ these four.
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
 - **An app you quit from `kill` or `port` leaves the list once it has closed**, without changing the search.
 - **The Extension Store opens even when GitHub does not answer**, with the list it had last time, and says when to try again if there is none yet ([#177](https://github.com/thaw-app/Floe/issues/177)).
+- **Return on a `define` result shows the definition.** Its window, which a script's output and a checkpoint's details use too, stayed hidden while another app was active.
 - **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 - **Snippets, quicklinks, checkpoints and other saved lists are no longer overwritten when Floe can't read their file.** The file is kept next to the new one, with `unreadable` in its name.
 - **Snippets and quicklinks stay on your other Macs when one Mac can't read its file**, and come back on that Mac once you add or change one there.
