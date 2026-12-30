@@ -94,7 +94,14 @@ struct ShellTests {
     }
 
     @Test func cancellingTheTaskStopsTheProcess() async {
-        let running = Task { try await Shell.run(tool("/bin/sleep"), ["30"], environment: [:]) }
+        await Self.cancelsASleepingProcess()
+    }
+
+    /// Off the main actor: the whole suite waits its turn there, at times for longer than the process sleeps, and a
+    /// cancel that came after the process had ended would find nothing to stop.
+    @concurrent
+    private static func cancelsASleepingProcess() async {
+        let running = Task { try await Shell.run(URL(fileURLWithPath: "/bin/sleep"), ["30"], environment: [:]) }
         try? await Task.sleep(for: .milliseconds(100))
         running.cancel()
         await #expect(throws: CancellationError.self) { try await running.value }
