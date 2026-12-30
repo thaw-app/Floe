@@ -63,6 +63,11 @@ extension SearchIndex {
             keywords: String(localized: "extensions, raycast, list, grid, quick pick", bundle: .floe, comment: "Words that find the setting that lets quick-pick keys run extension rows in the settings search, separated by commas.").searchTerms
         ),
         .keyboard(
+            "hyperKey",
+            String(localized: "Hyper Key", bundle: .floe),
+            keywords: String(localized: "hyper, caps lock, modifier, right command, right option, remap", bundle: .floe, comment: "Words that find the hyper key setting in the settings search, separated by commas.").searchTerms
+        ),
+        .keyboard(
             "switchesToASCIIInput",
             String(localized: "Switch to ASCII when opening Floe", bundle: .floe),
             section: String(localized: "Input Source", bundle: .floe),

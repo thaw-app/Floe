@@ -152,6 +152,7 @@ enum SettingsSync {
         "keepsReceipts": Local(.mayOnlyRemove, "whether this Mac keeps receipts, and off forgets them here"),
         "recordsExtensionAccess": Local(.keepsThisMac, "whether this Mac keeps the access record, and off forgets it here"),
         "followsThawAppearance": Local(.takesFile, "needs Thaw running on this Mac and asks it"),
+        "hyperKey": Local(.keepsThisMac, "changes a key on this Mac's keyboards and needs Accessibility here"),
         "showInDock": Local(.takesFile, "how the app sits on this Mac"),
         "showInMenuBar": Local(.takesFile, "how the app sits on this Mac"),
         "settingsTheme": Local(.takesFile, "Black is chosen for this Mac's display"),
