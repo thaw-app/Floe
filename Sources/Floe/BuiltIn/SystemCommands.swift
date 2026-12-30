@@ -75,22 +75,16 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .hideOtherApps: return String(localized: "Hide Other Apps", bundle: .floe, comment: "A command that hides every app but the one in front.")
         case .quitAllApps: return String(localized: "Quit All Apps", bundle: .floe, comment: "A command that quits every open app.")
         case .quitFloe: return String(localized: "Quit Floe", bundle: .floe, comment: "A command that quits Floe")
-        case .playPause: return String(localized: "Play/Pause", bundle: .floe, comment: "A command that pauses the music, or plays it again.")
-        case .nextTrack: return String(localized: "Next Track", bundle: .floe, comment: "A command that skips to the next song.")
-        case .previousTrack: return String(localized: "Previous Track", bundle: .floe, comment: "A command that goes back to the song before.")
-        case .nowPlaying: return String(localized: "Now Playing", bundle: .floe, comment: "A command that shows the song that is playing and its artist.")
+        case .playPause, .nextTrack, .previousTrack, .nowPlaying:
+            return music?.title ?? ""
         case .pickColor: return String(localized: "Pick Color from Screen", bundle: .floe, comment: "A command that shows the eyedropper and copies the color under it.")
         case .copyScreenText: return String(localized: "Copy Text from Screen", bundle: .floe, comment: "A command that reads the text in a part of the screen and copies it.")
         case .copyPointerText: return String(localized: "Copy Text Under Pointer", bundle: .floe, comment: "A command that copies the text of the button, label or message the mouse pointer is on.")
         case .pasteLatestScreenshot: return String(localized: "Paste Latest Screenshot", bundle: .floe, comment: "A command that pastes the newest screenshot into the app in front.")
-        case .tileWindowLeft: return String(localized: "Tile Window Left", bundle: .floe, comment: "A command that moves the window in front to the left half of the screen.")
-        case .tileWindowRight: return String(localized: "Tile Window Right", bundle: .floe, comment: "A command that moves the window in front to the right half of the screen.")
-        case .tileWindowTop: return String(localized: "Tile Window Top", bundle: .floe, comment: "A command that moves the window in front to the top half of the screen.")
-        case .tileWindowBottom: return String(localized: "Tile Window Bottom", bundle: .floe, comment: "A command that moves the window in front to the bottom half of the screen.")
-        case .moveWindowToNextDisplay: return String(localized: "Move Window to Next Display", bundle: .floe, comment: "A command that moves the window in front to the next display.")
-        case .moveWindowToPreviousDisplay: return String(localized: "Move Window to Previous Display", bundle: .floe, comment: "A command that moves the window in front to the previous display.")
-        case .maximizeWindow: return String(localized: "Maximize Window", bundle: .floe, comment: "A command that makes the window in front fill the screen, without entering full screen.")
-        case .centerWindow: return String(localized: "Center Window", bundle: .floe, comment: "A command that moves the window in front to the middle of its screen, keeping its size.")
+        case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
+            return tile?.title ?? ""
+        case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:
+            return displayStep?.title ?? ""
         case .restoreWindow: return String(localized: "Restore Window", bundle: .floe, comment: "A command that puts the window in front back where it was, at the size it had, before Floe tiled or moved it.")
         case .translateSelection: return String(localized: "Translate Selection", bundle: .floe, comment: "A command that translates the text selected in the app in front.")
         }
@@ -118,22 +112,16 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .hideOtherApps: return "eye.slash"
         case .quitAllApps: return "xmark.square"
         case .quitFloe: return "xmark.circle"
-        case .playPause: return "playpause"
-        case .nextTrack: return "forward.end"
-        case .previousTrack: return "backward.end"
-        case .nowPlaying: return "music.note"
+        case .playPause, .nextTrack, .previousTrack, .nowPlaying:
+            return music?.symbol ?? ""
         case .pickColor: return "eyedropper"
         case .copyScreenText: return "text.viewfinder"
         case .copyPointerText: return "cursorarrow.rays"
         case .pasteLatestScreenshot: return "photo.badge.arrow.down"
-        case .tileWindowLeft: return "rectangle.lefthalf.filled"
-        case .tileWindowRight: return "rectangle.righthalf.filled"
-        case .tileWindowTop: return "rectangle.tophalf.filled"
-        case .tileWindowBottom: return "rectangle.bottomhalf.filled"
-        case .moveWindowToNextDisplay: return "inset.filled.righthalf.arrow.right.rectangle"
-        case .moveWindowToPreviousDisplay: return "inset.filled.lefthalf.arrow.left.rectangle"
-        case .maximizeWindow: return "rectangle.fill"
-        case .centerWindow: return "rectangle.center.inset.filled"
+        case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
+            return tile?.symbol ?? ""
+        case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:
+            return displayStep?.symbol ?? ""
         case .restoreWindow: return "arrow.uturn.backward.square"
         case .translateSelection: return "translate"
         }
@@ -161,22 +149,16 @@ enum SystemCommand: String, CaseIterable, Identifiable {
         case .hideOtherApps: String(localized: "hide, hide other apps, hide others", bundle: .floe, comment: "Words that find the Hide Other Apps command, separated by commas.")
         case .quitAllApps: String(localized: "quit all apps, quit all, close all apps", bundle: .floe, comment: "Words that find the Quit All Apps command, separated by commas.")
         case .quitFloe: String(localized: "quit floe, close floe, quit, close", bundle: .floe, comment: "Words that find the Quit Floe command, separated by commas")
-        case .playPause: String(localized: "play, pause, resume, stop music, music, spotify", bundle: .floe, comment: "Words that find the Play/Pause command, separated by commas.")
-        case .nextTrack: String(localized: "next song, skip, skip song, music, spotify", bundle: .floe, comment: "Words that find the Next Track command, separated by commas.")
-        case .previousTrack: String(localized: "previous, previous song, last song, go back, music, spotify", bundle: .floe, comment: "Words that find the Previous Track command, separated by commas.")
-        case .nowPlaying: String(localized: "what's playing, what is playing, current song, song, track, music, spotify", bundle: .floe, comment: "Words that find the Now Playing command, separated by commas.")
+        case .playPause, .nextTrack, .previousTrack, .nowPlaying:
+            music?.keywordText ?? ""
         case .pickColor: String(localized: "color, colour, eyedropper, color picker, hex", bundle: .floe, comment: "Words that find the Pick Color from Screen command, separated by commas.")
         case .copyScreenText: String(localized: "ocr, text from screen, read text, screenshot text, qr, scan, barcode", bundle: .floe, comment: "Words that find the Copy Text from Screen command, separated by commas.")
         case .copyPointerText: String(localized: "mouse, cursor, hover, copy label, copy button, error message, dialog, copy text", bundle: .floe, comment: "Words that find the Copy Text Under Pointer command, separated by commas.")
         case .pasteLatestScreenshot: String(localized: "screenshot, screen shot, last screenshot, recent screenshot, paste image, capture", bundle: .floe, comment: "Words that find the Paste Latest Screenshot command, separated by commas.")
-        case .tileWindowLeft: String(localized: "left half, snap left, window left, window management", bundle: .floe, comment: "Words that find the Tile Window Left command, separated by commas.")
-        case .tileWindowRight: String(localized: "right half, snap right, window right, window management", bundle: .floe, comment: "Words that find the Tile Window Right command, separated by commas.")
-        case .tileWindowTop: String(localized: "top half, snap top, window top, window management", bundle: .floe, comment: "Words that find the Tile Window Top command, separated by commas.")
-        case .tileWindowBottom: String(localized: "bottom half, snap bottom, window bottom, window management", bundle: .floe, comment: "Words that find the Tile Window Bottom command, separated by commas.")
-        case .moveWindowToNextDisplay: String(localized: "next display, next screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Next Display command, separated by commas.")
-        case .moveWindowToPreviousDisplay: String(localized: "previous display, previous screen, other monitor, move to display, window management", bundle: .floe, comment: "Words that find the Move Window to Previous Display command, separated by commas.")
-        case .maximizeWindow: String(localized: "maximize, maximise, fullscreen, fill screen, window management", bundle: .floe, comment: "Words that find the Maximize Window command, separated by commas.")
-        case .centerWindow: String(localized: "center, centre, middle, window center, window management", bundle: .floe, comment: "Words that find the Center Window command, separated by commas.")
+        case .tileWindowLeft, .tileWindowRight, .tileWindowTop, .tileWindowBottom, .maximizeWindow, .centerWindow:
+            tile?.keywordText ?? ""
+        case .moveWindowToNextDisplay, .moveWindowToPreviousDisplay:
+            displayStep?.keywordText ?? ""
         case .restoreWindow: String(localized: "restore, undo tile, previous size, previous position, put back, window management", bundle: .floe, comment: "Words that find the Restore Window command, separated by commas.")
         case .translateSelection: String(localized: "translate, translation, selected text, selection, language", bundle: .floe, comment: "Words that find the Translate Selection command, separated by commas.")
         }

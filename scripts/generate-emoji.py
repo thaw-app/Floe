@@ -74,6 +74,26 @@ def row(character: str, name: str, keywords: list) -> str:
     return "\t".join(fields)
 
 
+def picker_emoji(ordering: list):
+    """Each emoji the picker shows, in its order, with its shortcodes and emoticons."""
+    for group in ordering:
+        for emoji in group["emoji"]:
+            shortcodes = [code.strip(":").replace("_", " ") for code in emoji["shortcodes"]]
+            yield "".join(map(chr, emoji["base"])), shortcodes + emoji["emoticons"]
+            # The picker hides 👩‍💻 and 👨‍💻 among the skin tones of 🧑‍💻. The search lists each; Floe adds tones itself.
+            for alternate in emoji["alternates"]:
+                character = "".join(map(chr, alternate))
+                if not SKIN_TONES & set(character):
+                    yield character, []
+
+
+def named_symbols(annotated: dict):
+    """Each character CLDR names that can be picked on its own."""
+    for key in annotated:
+        if key not in COMPONENTS and not SKIN_TONES & set(key):
+            yield key, []
+
+
 def main() -> int:
     ordering = fetch(ORDERING)
     # CLDR writes its keys without the variation selector. The derived file has the sequences: flags, keycaps,
@@ -83,32 +103,23 @@ def main() -> int:
     rows = []
     seen = set()
 
-    def add(character: str, extra: list) -> None:
-        key = character.replace(VARIATION_SELECTOR, "")
-        # The picker shows a few in two groups, 🔥 among the faces and with the weather; the first place is kept.
-        if key in seen:
-            return
-        annotation = plain.get(key) or derived.get(key)
-        if annotation is None:
-            sys.exit(f"error: CLDR {CLDR_VERSION} has no name for {character!r}")
-        rows.append(row(character, annotation["tts"][0], words(annotation.get("default", []), extra)))
-        seen.add(key)
+    def add(entries) -> None:
+        for character, extra in entries:
+            key = character.replace(VARIATION_SELECTOR, "")
+            # The picker shows a few in two groups, 🔥 among the faces and with the weather; the first place is kept.
+            if key in seen:
+                continue
+            annotation = plain.get(key) or derived.get(key)
+            if annotation is None:
+                sys.exit(f"error: CLDR {CLDR_VERSION} has no name for {character!r}")
+            rows.append(row(character, annotation["tts"][0], words(annotation.get("default", []), extra)))
+            seen.add(key)
 
-    for group in ordering:
-        for emoji in group["emoji"]:
-            shortcodes = [code.strip(":").replace("_", " ") for code in emoji["shortcodes"]]
-            add("".join(map(chr, emoji["base"])), shortcodes + emoji["emoticons"])
-            # The picker hides 👩‍💻 and 👨‍💻 among the skin tones of 🧑‍💻. The search lists each; Floe adds tones itself.
-            for alternate in emoji["alternates"]:
-                character = "".join(map(chr, alternate))
-                if not SKIN_TONES & set(character):
-                    add(character, [])
+    add(picker_emoji(ordering))
     emoji_count = len(rows)
     # Then the symbols CLDR names, and last what only its derived file has: gendered families, currencies by country.
-    for annotated in (plain, derived):
-        for key in annotated:
-            if key not in COMPONENTS and not SKIN_TONES & set(key):
-                add(key, [])
+    add(named_symbols(plain))
+    add(named_symbols(derived))
     TABLE.write_text(HEADER + "\n".join(rows) + "\n", encoding="utf-8")
     print(f"wrote {TABLE.relative_to(ROOT)}: {emoji_count} emoji from the picker and {len(rows) - emoji_count} more")
     return 0

@@ -107,7 +107,7 @@ struct FileIndexServiceTests {
         #expect(AppSettings(defaults: defaults, savesAfterEdits: false).indexesFileNames)
         let entry = try #require(SearchIndex.staticEntries.first { $0.id == "privacy.indexesFileNames" })
         #expect(entry.title == "Fast file search")
-        #expect(entry.pane == .privacy)
+        #expect(entry.pane.page == .privacy)
     }
 
     @Test func foregroundIndexNeverWritesOrDeletesTheResidentCache() async throws {

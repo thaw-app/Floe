@@ -116,21 +116,21 @@ struct SearchIndexTests {
     @Test func everyStaticEntryHasATitleAndTheLabelOfItsPane() {
         for entry in SearchIndex.staticEntries {
             #expect(!entry.title.isEmpty)
-            switch entry.pane {
-            case .general: #expect(entry.paneLabel == .general)
-            case .commands: #expect(entry.paneLabel == .commands)
-            case .actions: #expect(entry.paneLabel == .actions)
-            case .applications: #expect(entry.paneLabel == .applications)
-            case .ai: #expect(entry.paneLabel == .ai)
-            case .sync: #expect(entry.paneLabel == .sync)
-            case .appearance: #expect(entry.paneLabel == .appearance)
-            case .keyboard: #expect(entry.paneLabel == .keyboard)
-            case .quicklinks, .raycastImport: #expect(entry.paneLabel == .quicklinks)
-            case .fallbacks: #expect(entry.paneLabel == .fallbacks)
-            case .snippets: #expect(entry.paneLabel == .snippets)
-            case .extensionStore: #expect(entry.paneLabel == .extensionStore)
-            case .privacy: #expect(entry.paneLabel == .privacy)
-            case .about: #expect(entry.paneLabel == .about)
+            switch entry.pane.page {
+            case .general: #expect(entry.pane.label == .general)
+            case .commands: #expect(entry.pane.label == .commands)
+            case .actions: #expect(entry.pane.label == .actions)
+            case .applications: #expect(entry.pane.label == .applications)
+            case .ai: #expect(entry.pane.label == .ai)
+            case .sync: #expect(entry.pane.label == .sync)
+            case .appearance: #expect(entry.pane.label == .appearance)
+            case .keyboard: #expect(entry.pane.label == .keyboard)
+            case .quicklinks, .raycastImport: #expect(entry.pane.label == .quicklinks)
+            case .fallbacks: #expect(entry.pane.label == .fallbacks)
+            case .snippets: #expect(entry.pane.label == .snippets)
+            case .extensionStore: #expect(entry.pane.label == .extensionStore)
+            case .privacy: #expect(entry.pane.label == .privacy)
+            case .about: #expect(entry.pane.label == .about)
             case .extensionPage: Issue.record("\(entry.id) is a static entry on an extension's pane")
             }
         }
@@ -138,7 +138,7 @@ struct SearchIndexTests {
 
     @Test(arguments: [SettingsPage.general, .commands, .actions, .applications, .ai, .sync, .quicklinks, .fallbacks, .snippets, .extensionStore, .appearance, .keyboard, .privacy, .about])
     func everyPaneOfFloeCanBeFoundByName(pane: SettingsPage) {
-        #expect(SearchIndex.staticEntries.contains { $0.id.hasPrefix("pane.") && $0.pane == pane })
+        #expect(SearchIndex.staticEntries.contains { $0.id.hasPrefix("pane.") && $0.pane.page == pane })
     }
 
     @Test func aboutHasThawsSymbolInTheSearchResults() {
@@ -148,7 +148,7 @@ struct SearchIndexTests {
     @Test func entriesForAPaneAreOnlyThatPanes() {
         let general = SearchIndex.entries(for: .general)
         #expect(general.count == SearchIndex.generalEntries.count + 1)
-        #expect(general.allSatisfy { $0.pane == .general })
+        #expect(general.allSatisfy { $0.pane.page == .general })
         #expect(SearchIndex.entries(for: .extensionPage("none")).isEmpty)
     }
 
@@ -168,13 +168,13 @@ struct SearchIndexTests {
     @Test func extensionEntriesPointAtTheExtensionsPane() throws {
         let entries = SearchIndex.extensionEntries(for: SearchFixture.commands)
         let zeta = entries.filter { $0.id.contains("zeta-tools") }
-        #expect(zeta.allSatisfy { $0.pane == .extensionPage("zeta-tools") })
-        let label = try #require(zeta.first?.paneLabel)
+        #expect(zeta.allSatisfy { $0.pane.page == .extensionPage("zeta-tools") })
+        let label = try #require(zeta.first?.pane.label)
         #expect(label == SearchPaneLabel(title: "Zeta Tools", icon: "zeta.png", assetsPath: "/tmp/zeta-tools/assets"))
         // An extension without an icon gets the sidebar's fallback.
         let alpha = try #require(entries.first { $0.id == "extension.alpha-notes" })
-        #expect(alpha.paneLabel.icon == "icon:Terminal")
-        #expect(alpha.paneLabel.symbol == nil)
+        #expect(alpha.pane.label.icon == "icon:Terminal")
+        #expect(alpha.pane.label.symbol == nil)
     }
 
     @Test func commandsAndTheirPreferencesAnchorToTheCommand() throws {
@@ -286,7 +286,7 @@ struct SearchModelTests {
         #expect(panes.contains(.applications))
         let general = try #require(model.displayedGroups.first { $0.pane == .general })
         #expect(general.label == .general)
-        #expect(general.entries.allSatisfy { $0.pane == .general })
+        #expect(general.entries.allSatisfy { $0.pane.page == .general })
         #expect(model.resultCount == model.displayedGroups.reduce(0) { $0 + $1.entries.count })
     }
 

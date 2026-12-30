@@ -74,7 +74,7 @@ struct SettingsStringsTests {
         let entry = try #require(SearchIndex.staticEntries.first { $0.id == "privacy.reminders" })
         #expect(entry.title == "Reminders")
         #expect(entry.section == "Reminders and Events")
-        #expect(entry.pane == .privacy)
+        #expect(entry.pane.page == .privacy)
     }
 
     @Test func anEntryIsFoundByItsTitleByAKeywordAndByItsSection() throws {

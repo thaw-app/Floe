@@ -124,3 +124,33 @@ nonisolated enum MusicControls {
         await runner(source)
     }
 }
+
+/// The name, symbol and search words of each music command.
+extension MusicCommand {
+    var title: String {
+        switch self {
+        case .playPause: String(localized: "Play/Pause", bundle: .floe, comment: "A command that pauses the music, or plays it again.")
+        case .nextTrack: String(localized: "Next Track", bundle: .floe, comment: "A command that skips to the next song.")
+        case .previousTrack: String(localized: "Previous Track", bundle: .floe, comment: "A command that goes back to the song before.")
+        case .nowPlaying: String(localized: "Now Playing", bundle: .floe, comment: "A command that shows the song that is playing and its artist.")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .playPause: "playpause"
+        case .nextTrack: "forward.end"
+        case .previousTrack: "backward.end"
+        case .nowPlaying: "music.note"
+        }
+    }
+
+    var keywordText: String {
+        switch self {
+        case .playPause: String(localized: "play, pause, resume, stop music, music, spotify", bundle: .floe, comment: "Words that find the Play/Pause command, separated by commas.")
+        case .nextTrack: String(localized: "next song, skip, skip song, music, spotify", bundle: .floe, comment: "Words that find the Next Track command, separated by commas.")
+        case .previousTrack: String(localized: "previous, previous song, last song, go back, music, spotify", bundle: .floe, comment: "Words that find the Previous Track command, separated by commas.")
+        case .nowPlaying: String(localized: "what's playing, what is playing, current song, song, track, music, spotify", bundle: .floe, comment: "Words that find the Now Playing command, separated by commas.")
+        }
+    }
+}

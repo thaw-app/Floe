@@ -319,7 +319,7 @@ struct AISourcesTests {
     @Test func theSwitchIsFoundBySearchingSettings() {
         let entry = SearchIndex.privacyEntries.first { $0.id == "privacy.aiOnThisMacOnly" }
         #expect(entry?.title == "Only use AI that runs on this Mac")
-        #expect(entry?.pane == .privacy)
+        #expect(entry?.pane.page == .privacy)
         #expect(entry?.section == "Network Access")
         #expect(SearchIndex.staticEntries.contains { $0.id == "privacy.aiOnThisMacOnly" })
     }

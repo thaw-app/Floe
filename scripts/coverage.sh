@@ -26,8 +26,8 @@ fi
 
 # The processes started below one, at any depth.
 below() {
-    local child
-    for child in $(pgrep -P "$1" || true); do
+    local parent="$1" child
+    for child in $(pgrep -P "$parent" || true); do
         echo "$child"
         below "$child"
     done
