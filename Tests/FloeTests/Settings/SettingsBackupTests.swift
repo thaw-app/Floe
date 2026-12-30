@@ -356,6 +356,17 @@ struct SettingsBackupTests {
         backup.stop()
     }
 
+    @Test func aClockSetBackSinceLaunchDoesNotMakeTheWaitForLaunchLonger() async {
+        let clock = Clock(sleepsAllowed: 0)
+        let backup = makeBackup(clock)
+        backup.use(BackupSchedule(isOn: false, frequency: .daily))
+        clock.advance(by: -30 * 86400)
+        backup.use(BackupSchedule(isOn: true, frequency: .daily))
+        await wait(for: clock)
+        #expect(clock.sleeps.first == SettingsBackup.launchDelay)
+        backup.stop()
+    }
+
     @Test func aBackupWrittenBeforeTheClockWentBackIsNotWaitedOut() async {
         let clock = Clock(sleepsAllowed: 1)
         let backup = SettingsBackup(environment: SettingsBackup.Environment(

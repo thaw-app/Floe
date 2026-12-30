@@ -50,8 +50,10 @@ final class SettingsBackup {
         stop()
         guard schedule.isOn else { return }
         // What is left of the wait for launch to end, whether the schedule was on at launch or is switched on right
-        // after it. Nothing is left later, and a schedule switched on then is followed at once.
-        let delay = max(.zero, Self.launchDelay - .seconds(now.timeIntervalSince(launched)))
+        // after it. Nothing is left later, and a schedule switched on then is followed at once. Never more than the
+        // whole wait: a clock set back since launch puts launch later than now.
+        let sinceLaunch = Duration.seconds(now.timeIntervalSince(launched))
+        let delay = min(Self.launchDelay, max(.zero, Self.launchDelay - sinceLaunch))
         let folder = schedule.folderURL
         let task = Task { [environment, before = last[folder]] in
             // A backup being written to this folder ends first, so the look at the folder finds it. A task in another
@@ -75,9 +77,10 @@ final class SettingsBackup {
         while !Task.isCancelled {
             let now = environment.now()
             // The clock went back since the backup was written. The folder is asked again, which leaves out a backup
-            // dated later than now, as it does at launch.
+            // dated later than now, as it does at launch. The schedule may have been called off meanwhile.
             if let written = last, written > now {
                 last = await environment.newest(schedule, now)
+                continue
             }
             if let due = last.map({ schedule.frequency.due(after: $0) }), due > now {
                 try? await environment.sleep(.seconds(due.timeIntervalSince(now)))
