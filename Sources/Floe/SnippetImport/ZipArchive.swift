@@ -55,9 +55,11 @@ nonisolated struct ZipArchive {
 
     /// Nil when the data is no zip archive, is damaged, or goes past the limits.
     init?(_ data: Data, limits: Limits = Limits()) {
+        // Asked before a slice is copied: one too large is not copied to find that out.
+        guard data.count <= limits.archive else { return nil }
         // A slice keeps the indices of the data it came from.
         let bytes = data.startIndex == 0 ? data : Data(data)
-        guard bytes.count <= limits.archive, let end = Self.end(of: bytes),
+        guard let end = Self.end(of: bytes),
               let count = bytes.number(at: end + 10, bytes: 2), count <= limits.entries,
               let start = bytes.number(at: end + 16, bytes: 4)
         else { return nil }
