@@ -226,6 +226,10 @@ struct SettingsBackupTests {
             state.withLock(\.sleeps)
         }
 
+        func advance(by seconds: TimeInterval) {
+            state.withLock { $0.now += seconds }
+        }
+
         /// Past the sleeps allowed it waits to be cancelled, as a real one would for days.
         func sleep(_ duration: Duration) async throws {
             let isOver = state.withLock {
@@ -340,6 +344,17 @@ struct SettingsBackupTests {
         backup.stop()
     }
 
+    @Test func aScheduleSwitchedOnRightAfterLaunchWaitsForLaunchToEndToo() async {
+        let clock = Clock(sleepsAllowed: 2)
+        let backup = makeBackup(clock)
+        backup.use(BackupSchedule(isOn: false, frequency: .daily))
+        clock.advance(by: 20)
+        backup.use(BackupSchedule(isOn: true, frequency: .daily))
+        await wait(for: clock)
+        #expect(clock.sleeps == [.seconds(40), Self.day, Self.day], "what is left of the wait for launch to end")
+        backup.stop()
+    }
+
     @Test func aBackupMadeBeforeIsWaitedOut() async {
         let clock = Clock(sleepsAllowed: 1)
         let backup = makeBackup(clock, newest: clock.now + 60 - 3600)
@@ -365,6 +380,7 @@ struct SettingsBackupTests {
         let backup = makeBackup(clock)
         backup.use(BackupSchedule())
         #expect(backup.running == nil)
+        clock.advance(by: 60)
         backup.use(BackupSchedule(isOn: true, frequency: .weekly))
         await wait(for: clock)
         #expect(clock.sleeps == [.zero, Self.day * 7])

@@ -32,7 +32,8 @@ final class SettingsBackup {
     static let retryDelay = Duration.seconds(60 * 60)
 
     let environment: Environment
-    private var hasStarted = false
+    /// When a schedule was first handed over, which is at launch.
+    private var launched: Date?
     private(set) var running: Task<Void, Never>?
     /// The last task of each folder. Called off, it may still be writing a backup there, which the next one waits for.
     private var last: [URL: Task<Void, Never>] = [:]
@@ -43,10 +44,14 @@ final class SettingsBackup {
 
     /// Follows the schedule as it is now, in place of the one before.
     func use(_ schedule: BackupSchedule) {
-        let delay = hasStarted ? Duration.zero : Self.launchDelay
-        hasStarted = true
+        let now = environment.now()
+        let launched = launched ?? now
+        self.launched = launched
         stop()
         guard schedule.isOn else { return }
+        // What is left of the wait for launch to end, whether the schedule was on at launch or is switched on right
+        // after it. Nothing is left later, and a schedule switched on then is followed at once.
+        let delay = max(.zero, Self.launchDelay - .seconds(now.timeIntervalSince(launched)))
         let folder = schedule.folderURL
         let task = Task { [environment, before = last[folder]] in
             // A backup being written to this folder ends first, so the look at the folder finds it. A task in another
