@@ -61,10 +61,15 @@ extension ClipboardHistoryStore {
     }
 
     /// Puts an entry on the pasteboard and leaves it where it is in the list: the watcher is not to see it, or it
-    /// would move the entry to the top.
+    /// would move the entry to the top. A pasteboard the write left as it was may hold a copy not looked at yet, and
+    /// that one the watcher still sees.
     func writeInPlace(_ entry: ClipboardEntry, board: NSPasteboard = .general) -> Bool {
-        defer { watcher?.skipToNow() }
-        return Self.writeToPasteboard(entry, board: board)
+        let before = board.changeCount
+        let isWritten = Self.writeToPasteboard(entry, board: board)
+        if board.changeCount != before {
+            watcher?.skipToNow()
+        }
+        return isWritten
     }
 
     /// Writes an entry back to a pasteboard, with its formatting when it has any and with the mark that
@@ -72,9 +77,11 @@ extension ClipboardHistoryStore {
     /// into to give it its own. False when the pasteboard did not take it.
     @discardableResult
     static func writeToPasteboard(_ entry: ClipboardEntry, plain: Bool = false, board: NSPasteboard = .general, directory: URL = ClipboardHistoryStore.directory) -> Bool {
-        let before = board.changeCount
-        board.clearContents()
-        let written: Bool
+        // Made before the pasteboard is emptied: an entry with nothing to write, such as an image whose file is gone,
+        // leaves there what was there.
+        let objects: [any NSPasteboardWriting]
+        // A text carries the mark in its own item.
+        var isMarked = false
         switch entry.kind {
         case .text, .link:
             guard let text = entry.text else { return false }
@@ -86,15 +93,19 @@ extension ClipboardHistoryStore {
                 }
             }
             item.setString(entry.id.uuidString, forType: ClipboardCapture.ownEntryType)
-            written = board.writeObjects([item])
+            objects = [item]
+            isMarked = true
         case .file:
-            let urls = (entry.filePaths ?? []).map { URL(fileURLWithPath: $0) as NSURL }
-            written = !urls.isEmpty && board.writeObjects(urls) && mark(board, as: entry)
+            objects = (entry.filePaths ?? []).map { URL(fileURLWithPath: $0) as NSURL }
         case .image:
             guard let name = entry.imageFile, let data = storedFile(name, in: directory), let image = NSImage(data: data)
             else { return false }
-            written = board.writeObjects([picture(image, png: data, of: entry)]) && mark(board, as: entry)
+            objects = [picture(image, png: data, of: entry)]
         }
+        guard !objects.isEmpty else { return false }
+        let before = board.changeCount
+        board.clearContents()
+        let written = board.writeObjects(objects) && (isMarked || mark(board, as: entry))
         // The count moves when the pasteboard takes the entry: pasting before it has gives the copy before this one.
         return written && board.changeCount != before
     }

@@ -339,7 +339,13 @@ final class ClipboardFormatsTests {
 
     @Test func anEntryWithNothingToWriteIsNotACopy() {
         let entry = ClipboardEntry(id: UUID(), kind: .image, imageFile: "gone.png", date: Date(), pinned: false)
+        board.clearContents()
+        board.setString("held", forType: .string)
         #expect(!ClipboardHistoryStore.writeToPasteboard(entry, board: board, directory: directory))
+        #expect(board.string(forType: .string) == "held", "the pasteboard keeps what it held")
+        let files = ClipboardEntry(id: UUID(), kind: .file, date: Date(), pinned: false)
+        #expect(!ClipboardHistoryStore.writeToPasteboard(files, board: board, directory: directory))
+        #expect(board.string(forType: .string) == "held")
     }
 
     // MARK: Pasting

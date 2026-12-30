@@ -166,6 +166,26 @@ struct SequentialPasteTests {
         #expect(await store.latestEntries().map(\.kind) == [.image, .text, .text], "an image is in the list once the worker made its entry")
     }
 
+    @Test func anEntryWithNothingToWriteLeavesACopyNotLookedAtYetToBeSeen() async {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let store = ClipboardHistoryStore.detached()
+        store.watcher = ClipboardWatcher(
+            changeCount: { board.changeCount },
+            read: { ClipboardCapture.reading(board, from: CopySource(name: "Tests")) },
+            isRecording: { true },
+            deliver: { [weak store] in store?.take($0) }
+        )
+        for _ in 0 ..< 5000 where !store.isLoaded {
+            try? await Task.sleep(for: .milliseconds(1))
+        }
+        board.clearContents()
+        board.setString("fresh", forType: .string)
+        #expect(!store.writeInPlace(ClipboardEntry(id: UUID(), kind: .file, date: Date(), pinned: false), board: board))
+        #expect(board.string(forType: .string) == "fresh")
+        #expect(await store.latestEntries().first?.text == "fresh")
+    }
+
     @Test func theLauncherSaysWhereToTurnTheHistoryOnWhenAnotherAppKeepsIt() async {
         let settings = AppSettings(defaults: MemoryDefaults())
         settings.clipboardHandler = .app
