@@ -8,6 +8,8 @@
 // Node's fetch takes certificate and proxy settings from an agent or an undici dispatcher; Bun's takes them as
 // tls and proxy, and ignores the others. Self-hosted servers with their own certificate, and proxies, need them.
 
+import http from "node:http";
+import https from "node:https";
 import { brokerTokenURL } from "../broker";
 
 type TLS = { rejectUnauthorized?: boolean; ca?: unknown; cert?: unknown; key?: unknown; checkServerIdentity?: unknown };
@@ -86,6 +88,48 @@ function viaBroker(input: unknown): unknown {
   const token = address === undefined ? undefined : brokerTokenURL(address);
   if (token === undefined) return input;
   return input instanceof Request ? new Request(token, input) : token;
+}
+
+type NodeTarget = { hostname?: string | null; host?: string | null; port?: number | string | null; path?: string | null };
+type NodeRequest = (...args: unknown[]) => http.ClientRequest;
+
+// The address of an https.request, given as text, as a URL or as options.
+function nodeAddress(target: unknown): string | undefined {
+  const given = addressOf(target);
+  if (given !== undefined || typeof target !== "object" || target === null) return given;
+  const { hostname, host, port, path } = target as NodeTarget;
+  const name = hostname ?? host;
+  return name ? `https://${name}${port && !name.includes(":") ? `:${port}` : ""}${path ?? "/"}` : undefined;
+}
+
+// The parts of a request's options that name where it goes. The service's address takes their place.
+const addressOptions = new Set(["protocol", "slashes", "auth", "host", "hostname", "servername", "port", "path", "pathname", "search", "query", "hash", "href"]);
+
+function optionsFor(address: URL, given: object[]): object {
+  const options = Object.fromEntries(Object.entries(Object.assign({}, ...given)).filter(([name]) => !addressOptions.has(name)));
+  // An agent made for https cannot open a plain connection, which only a service on this Mac takes.
+  if (address.protocol === "http:") delete options.agent;
+  return options;
+}
+
+/// Sends token requests to Floe's service for an extension that carries its own copy of node-fetch: that asks
+/// through https and never through the runtime's fetch. The function returned puts https back as it was.
+export function sendNodeTokenRequestsToBroker(): () => void {
+  const originals = { request: https.request, get: https.get };
+  for (const name of ["request", "get"] as const) {
+    const original = originals[name] as NodeRequest;
+    const replacement: NodeRequest = (...args) => {
+      const address = nodeAddress(args[0]);
+      const token = address === undefined ? undefined : brokerTokenURL(address);
+      if (token === undefined) return original(...args);
+      const url = new URL(token);
+      const send = url.protocol === "https:" ? original : (http[name] as NodeRequest);
+      const given = args.filter((arg): arg is object => typeof arg === "object" && arg !== null && !(arg instanceof URL));
+      return send(url, optionsFor(url, given), args.find((arg) => typeof arg === "function"));
+    };
+    Object.assign(https, { [name]: replacement });
+  }
+  return () => void Object.assign(https, originals);
 }
 
 export function withNodeOptions<F extends (input: never, init?: never) => Promise<unknown>>(fetch: F): F {

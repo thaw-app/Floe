@@ -7,10 +7,12 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
+import http from "node:http";
 import https from "node:https";
 import path from "node:path";
+import url from "node:url";
 import { brokerTokenURL } from "../broker";
-import { bunInit, withNodeOptions } from "../compat/network";
+import { bunInit, sendNodeTokenRequestsToBroker, withNodeOptions } from "../compat/network";
 import { makeTempDir } from "./support";
 
 const fetch = require("../compat/node-fetch.ts");
@@ -196,6 +198,36 @@ describe("token requests with Floe's sign-in service named", () => {
     expect(await (await undici.fetch(new URL("https://linear.oauth.raycast.com/token"), post(body))).json()).toEqual(expected);
     const wrapped = withNodeOptions(globalThis.fetch);
     expect(await (await wrapped(new Request("https://linear.oauth.raycast.com/token", post(body)))).json()).toEqual(expected);
+  });
+
+  // The GitHub and Notion extensions carry their own node-fetch, which asks with the parts of url.parse.
+  test("a token request through https goes to the service, however it is addressed, and others are left alone", async () => {
+    process.env.FLOE_OAUTH_BROKER = `http://localhost:${service.port}`;
+    const body = { grant_type: "authorization_code", code: "abc" };
+    const { method, headers, body: text } = post(body);
+    const address = "https://github.oauth.raycast.com/token";
+    const answer = (...target: unknown[]) =>
+      new Promise((resolve, reject) => {
+        const asked = (https.request as (...args: unknown[]) => http.ClientRequest)(...target, (response: http.IncomingMessage) => {
+          response.setEncoding("utf8");
+          let received = "";
+          response.on("data", (part) => (received += part)).on("end", () => resolve(received));
+        });
+        asked.on("error", reject).end(text);
+      });
+    const original = https.request;
+    const restore = sendNodeTokenRequestsToBroker();
+    try {
+      const expected = JSON.stringify({ method: "POST", path: "/v1/floe/oauth/github/token", body });
+      const agent = new https.Agent({ ca });
+      expect(await answer({ ...url.parse(address), method, headers, agent })).toBe(expected);
+      expect(await answer(address, { method, headers })).toBe(expected);
+      expect(await answer(new URL(address), { method, headers })).toBe(expected);
+      expect(await answer({ hostname: "localhost", port: secure.port, path: "/", method, headers, agent })).toBe("secure application/json");
+    } finally {
+      restore();
+    }
+    expect(https.request).toBe(original);
   });
 
   test("a refresh goes to the same address", async () => {
