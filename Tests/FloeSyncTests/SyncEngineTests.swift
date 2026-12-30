@@ -94,6 +94,28 @@ struct SyncEngineTests {
         #expect(a.engine.journal.records["alias"]?.time == 2000, "the change is still dated, for the day sync is switched on")
     }
 
+    @Test func anItemTheAppDoesNotTakeBackIsForgottenAndNotRemoved() {
+        let record = { SyncRecord(value: $0, time: 1000, device: "a") }
+        var journal = SyncJournal(device: "a", records: ["snip/1": record("1"), "snip/2": record("2"), "alias": record("3")], seen: ["snip/1": "1", "snip/2": "2", "alias": "3"])
+        var values = ["alias": "3"]
+        let client = SyncClient(snapshot: { values }, apply: { changed, _ in
+            values["snip/1"] = changed["snip/1"]
+            return ["snip/2"]
+        })
+        let list = SyncList(itemPrefix: "snip/", orderKey: "snip#order", isUnread: { false }, replaced: { ["copy"] }, isSaved: { true })
+        let isRestored = journal.restore(list, in: client)
+        #expect(isRestored)
+        #expect(values == ["alias": "3", "snip/1": "1"])
+        #expect(Set(journal.records.keys) == ["snip/1", "alias"] && Set(journal.seen.keys) == ["snip/1", "alias"])
+        let isRestoredAgain = journal.restore(list, in: client)
+        #expect(!isRestoredAgain, "one file set aside gives its items back once")
+    }
+
+    @Test func aJournalFromAnOlderVersionStillLoads() throws {
+        let older = Data(#"{"device":"a","records":{},"seen":{"alias":"1"},"wasOn":true,"clearedAt":0}"#.utf8)
+        #expect(try JSONDecoder().decode(SyncJournal.self, from: older) == SyncJournal(device: "a", seen: ["alias": "1"], wasOn: true))
+    }
+
     @Test func anEditOnOneMacArrivesOnTheOther() {
         let a = mac("a")
         let b = mac("b")

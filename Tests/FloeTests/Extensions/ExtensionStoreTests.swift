@@ -60,6 +60,7 @@ struct ExtensionStoreTests {
             try await ExtensionStore.runTool(executable: "/nonexistent/floe-tool", arguments: [], context: "Bun install failed")
         }
         #expect(failure?.message.hasPrefix("Bun install failed: ") == true)
+        #expect(failure?.message.contains("/nonexistent/floe-tool") == true, "it says what could not start")
     }
 
     @Test func aManifestWithOnlyCommandNamesFallsBackToThem() {

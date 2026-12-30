@@ -18,7 +18,7 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
-            name: "FendTests",
+            name: "FloeRustTests",
             dependencies: ["FloeRust"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),

@@ -72,19 +72,8 @@ nonisolated struct SyncJournal: Codable, Equatable {
     var wasOn = false
     /// The time of the newest "everything was removed from iCloud" note this Mac has acted on.
     var clearedAt: TimeInterval = 0
-}
-
-/// Where the journal is kept.
-public struct SyncJournalStorage {
-    var load: () -> SyncJournal?
-    var save: (SyncJournal) -> Void
-
-    public static func file(_ url: URL) -> SyncJournalStorage {
-        SyncJournalStorage(
-            load: { SyncFile.read(SyncJournal.self, from: url) },
-            save: { SyncFile.write($0, to: url) }
-        )
-    }
+    /// The unreadable files whose items were given back already, by name. Optional, so an older journal still loads.
+    var restored: Set<String>?
 }
 
 /// The app's side of sync: what it holds, and how it takes what another Mac changed.
@@ -100,19 +89,22 @@ public struct SyncClient {
     /// A value taken in without what must not stay in the store, such as a credential an older version sent, or nil
     /// to keep it. The engine sends the cleaned value back.
     var cleaned: (_ key: String, _ value: String) -> String?
+    var lists: [SyncList]
 
     public init(
         snapshot: @escaping () -> [String: String],
         defaults: [String: String] = [:],
         apply: @escaping (_ changed: [String: String], _ removed: Set<String>) -> Set<String>,
         turnOff: @escaping () -> Void = { /* an app without a switch has nothing to turn */ },
-        cleaned: @escaping (_ key: String, _ value: String) -> String? = { _, _ in nil }
+        cleaned: @escaping (_ key: String, _ value: String) -> String? = { _, _ in nil },
+        lists: [SyncList] = []
     ) {
         self.snapshot = snapshot
         self.defaults = defaults
         self.apply = apply
         self.turnOff = turnOff
         self.cleaned = cleaned
+        self.lists = lists
     }
 }
 
@@ -131,6 +123,8 @@ public final class SyncEngine {
     private(set) var journal: SyncJournal
     private(set) var isOn = false
     private var isFull = false
+    /// The lists whose files could not be read at the last look. Nothing is noted or taken in for them.
+    private var unread: [SyncList] = []
     /// A deliberate join accepts the clear marker in the first download, not a later removal.
     private var acceptsInitialClear = false
     public private(set) var status = SyncStatus() {
@@ -212,6 +206,7 @@ public final class SyncEngine {
         }
         var (remote, skipped) = SyncWire.decode(contents.filter { $0.key != Self.clearedKey }, in: store.limits)
         var outcome = SyncMerge.merge(local: journal.records, remote: remote)
+        outcome.apply = outcome.apply.filter { !isUnread($0) }
         skipped += take(&outcome, from: remote)
         clean(&outcome, against: remote)
         send(outcome.push, to: store, holding: &remote)
@@ -301,8 +296,12 @@ public final class SyncEngine {
 
     /// Notes what the app changed since the last look. Answers whether anything did.
     private func track() -> Bool {
-        let snapshot = client.snapshot()
+        unread = client.lists.filter { $0.isUnread() }
         var changed = false
+        for list in client.lists where !isUnread(list.orderKey) && journal.restore(list, in: client) {
+            changed = true
+        }
+        let snapshot = client.snapshot().filter { !isUnread($0.key) }
         for (key, value) in snapshot {
             let digest = SyncWire.digest(value)
             guard journal.seen[key] != digest else { continue }
@@ -311,12 +310,16 @@ public final class SyncEngine {
             journal.seen[key] = digest
             changed = true
         }
-        for key in journal.seen.keys where snapshot[key] == nil {
+        for key in journal.seen.keys where snapshot[key] == nil && !isUnread(key) {
             journal.records[key] = SyncRecord(value: nil, time: stamp(after: journal.records[key]?.time), device: journal.device)
             journal.seen[key] = nil
             changed = true
         }
         return changed
+    }
+
+    private func isUnread(_ key: String) -> Bool {
+        unread.contains { $0.holds(key) }
     }
 
     /// Hands the app the records that won from the store. Answers how many the app refused.

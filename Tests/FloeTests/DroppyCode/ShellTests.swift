@@ -42,6 +42,15 @@ struct ShellTests {
         #expect(result.output == "\(directory.path)\nhello")
     }
 
+    @Test func aDirectoryThatIsNotThereIsNamedAndTheArgumentsAreNot() async throws {
+        let missing = URL(fileURLWithPath: "/nonexistent/floe-folder")
+        let error = try #require(await #expect(throws: (any Error).self) {
+            try await Shell.run(tool("/bin/echo"), ["token-argument"], in: missing, environment: ["TOKEN": "token-value"])
+        })
+        #expect(error.localizedDescription.contains(missing.path))
+        #expect(!error.localizedDescription.contains("token-"))
+    }
+
     @Test func stopsAProcessThatOutlivesItsDeadline() async throws {
         let started = Date()
         let result = try await Shell.run(tool("/bin/sleep"), ["600"], environment: [:], timeout: 0.2)

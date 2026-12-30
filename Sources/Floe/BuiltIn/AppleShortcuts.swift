@@ -144,6 +144,7 @@ nonisolated struct ShortcutsTool: Sendable {
                 errorOutput: result.standardError
             )
         } catch {
+            Log.app.error("The shortcuts tool did not run: \(error.localizedDescription)")
             return ShortcutsToolResult(succeeded: false, errorOutput: error.localizedDescription)
         }
     }

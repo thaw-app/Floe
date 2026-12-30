@@ -65,7 +65,7 @@ final nonisolated class CalculatorHistory: Sendable {
     }
 
     func forget() {
-        try? FileManager.default.removeItem(at: file)
+        JSONFile.remove(file)
     }
 
     /// What was calculated may be private: the file is the user's alone and stays out of backups, where forgetting

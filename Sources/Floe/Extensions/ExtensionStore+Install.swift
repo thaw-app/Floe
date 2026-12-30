@@ -107,8 +107,12 @@ extension ExtensionStore {
         let stderr: String
     }
 
-    struct StoreFailure: Error {
+    nonisolated struct StoreFailure: LocalizedError {
         let message: String
+
+        var errorDescription: String? {
+            message
+        }
     }
 
     private static nonisolated func lastLine(_ text: String) -> String {
@@ -144,6 +148,7 @@ extension ExtensionStore {
         } catch let failure as StoreFailure {
             throw failure
         } catch {
+            Log.extensions.error("\(URL(fileURLWithPath: executable).lastPathComponent) did not run: \(error.localizedDescription)")
             throw StoreFailure(message: String(localized: "\(context): \(error.localizedDescription)", bundle: .floe, comment: "The first placeholder says what failed, the second is the reason."))
         }
     }

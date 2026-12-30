@@ -1639,9 +1639,6 @@
     "Copying the text under the pointer needs Accessibility access. Turn it on in System Settings." : {
       "comment" : "Accessibility is the name of a permission in System Settings."
     },
-    "Could not find the extensions folder in the Raycast repository." : {
-
-    },
     "Could not install \"%@\": %@" : {
       "comment" : "The first placeholder is an extension's name, the second is the reason.",
       "localizations" : {
@@ -2537,6 +2534,12 @@
           }
         }
       }
+    },
+    "GitHub is limiting how often Floe asks. Try again after %@." : {
+      "comment" : "The placeholder is a time of day, such as 3:40 PM."
+    },
+    "GitHub is limiting how often Floe asks. Try again in an hour." : {
+
     },
     "Glass" : {
       "comment" : "The heading over the settings for the launcher's glass material."
