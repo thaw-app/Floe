@@ -58,7 +58,7 @@ struct SettingsStringsTests {
             "general.toggleHotkey", "general.launchAtLogin", "general.showInDock", "general.showInMenuBar", "general.settingsTheme", "general.textSize", "general.checkForUpdates", "general.popToRootDelay", "general.showWelcome",
             "applications.terminalApp", "applications.editorApp", "applications.browserApp", "applications.notesApp", "applications.clipboardApp", "applications.clearClipboardHistory", "applications.clipboardExcludedApps", "applications.appSearchFolders",
             "ai.aiEnabled", "ai.aiSource", "ai.aiTool", "ai.aiAddress", "ai.aiModel", "ai.aiKey",
-            "sync.syncsWithICloud", "sync.syncsExtensionSettings", "sync.syncsPasswords", "sync.transferSettings", "privacy.diagnosticLogging",
+            "sync.syncsWithICloud", "sync.syncsExtensionSettings", "sync.syncsPasswords", "sync.transferSettings", "sync.backups", "privacy.diagnosticLogging",
             "commands.builtInHotkeys", "commands.menuBarSearchHotkey", "commands.menuItemSearchHotkey", "commands.floatingNoteHotkey", "commands.emojiSkinTone", "commands.awakeLetsDisplaySleep", "commands.focusShortcut", "commands.definitionKeyword", "commands.menuBarApp",
             "commands.screenshotLocation", "commands.readsScreenshotText", "commands.screenshotFolders",
             "commands.runsShellCommands", "commands.suggestsShellCommands", "commands.recognizesCommands",

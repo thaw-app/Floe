@@ -88,6 +88,7 @@ struct StoredSettingsTests {
         stored.aiSourceByExtension = ["journal": .appleIntelligence]
         stored.syncsWithICloud = true
         stored.syncsExtensionSettings = false
+        stored.backups = BackupSchedule(isOn: true, frequency: .weekly)
     }
 
     private static func changeLook(_ stored: inout AppSettings.Stored) {

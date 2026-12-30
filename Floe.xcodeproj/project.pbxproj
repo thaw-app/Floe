@@ -214,6 +214,7 @@
 		63306AA3252F2A2A9842CF02 /* DequeModule in Frameworks */ = {isa = PBXBuildFile; productRef = 97536C0D3B3159180D4AFBA9 /* DequeModule */; };
 		634C27A628FB29D607187209 /* Session+Memory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2368E725055044F98037A035 /* Session+Memory.swift */; };
 		63A875F55A40AC8CB417058E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3F4985D458BAC986B45EABD6 /* Localizable.xcstrings */; };
+		652B83ACA5A984B0D95EE73F /* SettingsBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A6B8BB62622C5BECC8ADFA /* SettingsBackup.swift */; };
 		65BBFABEC4C28E4DD6F275FA /* Paths.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4BEB4B64893659E53DFB1EB /* Paths.swift */; };
 		6645EF77502B298199062CC3 /* SettingsTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F2A1CE97719EDA4CDBECB31 /* SettingsTabs.swift */; };
 		66D62EF86F9750EBD438D121 /* MenuBarPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CFC538C631DB3824BC675A /* MenuBarPresenter.swift */; };
@@ -525,6 +526,7 @@
 		F9B3B47DEEA783429379F12E /* PathListing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6892E9C7DE2B3E77FDC5C08B /* PathListing.swift */; };
 		FAAB08A78B392CBA44D7CCD9 /* Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6F4E8DCF13BAB295B0E243 /* Calendar.swift */; };
 		FB516ECDC03D3842AE884371 /* Model+Composing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F718DA8C0171FDA923F28CB8 /* Model+Composing.swift */; };
+		FB7E46831EC1FAF0222DB9BD /* BackupSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD8B4416850AA804CDF1C293 /* BackupSchedule.swift */; };
 		FBFCDE368355AF0BD1FEA77D /* AppIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4731FA61633C822F2A037E4 /* AppIconView.swift */; };
 		FC76AF4AECC462F60A92B3C8 /* CheckpointRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81DB794172B27F16BF9E5AAD /* CheckpointRows.swift */; };
 		FCCF52F69D224FA49FD997F5 /* SessionApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C57AC0E927EED62D758528 /* SessionApps.swift */; };
@@ -918,6 +920,7 @@
 		ACBB62A556549C2682A1A67B /* ExtensionStore+Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExtensionStore+Updates.swift"; sourceTree = "<group>"; };
 		ACEA04274E0B77D710CBC5AC /* ReminderRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderRows.swift; sourceTree = "<group>"; };
 		AD6E736E94FFB03FFF4F6845 /* SettingsTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTransfer.swift; sourceTree = "<group>"; };
+		AD8B4416850AA804CDF1C293 /* BackupSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSchedule.swift; sourceTree = "<group>"; };
 		AE77F4EE054A6C520DC7476B /* Floe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Floe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF82F110485EAF0110112262 /* ThawUIWords+Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThawUIWords+Permissions.swift"; sourceTree = "<group>"; };
 		AFD6BB901BAC3B6C007C605B /* ActionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionOptions.swift; sourceTree = "<group>"; };
@@ -1037,6 +1040,7 @@
 		E774C1F41C753E21BA7C13D0 /* FeaturePermissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturePermissions.swift; sourceTree = "<group>"; };
 		E7B3C276BBDED1EA03ABF1CC /* RowOwner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowOwner.swift; sourceTree = "<group>"; };
 		E7DCC87E199BD39B7930CE31 /* ActionKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionKeys.swift; sourceTree = "<group>"; };
+		E8A6B8BB62622C5BECC8ADFA /* SettingsBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBackup.swift; sourceTree = "<group>"; };
 		E9DD49956F83365D3E9CBEBB /* JSONText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONText.swift; sourceTree = "<group>"; };
 		EB4F5761AF75C9E1E6A5A4FF /* AppearanceSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceSettingsPane.swift; sourceTree = "<group>"; };
 		EB5F041E3C79172B5F3FC383 /* BrowserActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserActions.swift; sourceTree = "<group>"; };
@@ -1447,6 +1451,7 @@
 				EB4F5761AF75C9E1E6A5A4FF /* AppearanceSettingsPane.swift */,
 				E59A064A8AD21347832FE98F /* ApplicationSettingsView.swift */,
 				8F0DDB0E6EB4223C3D039FD7 /* AppSettings+Switches.swift */,
+				AD8B4416850AA804CDF1C293 /* BackupSchedule.swift */,
 				160599BC034DE48D363AAF41 /* BuiltInCommandsSection.swift */,
 				17CB95A6A550F06FFBB325DA /* CommandsSearchEntries.swift */,
 				A362E9AB289C28B3231DAA86 /* CommandsSettingsView.swift */,
@@ -1475,6 +1480,7 @@
 				E0A7226F3D1A3378DA3CAA98 /* ScreenshotsSettingsSection.swift */,
 				6ED07F09546BC4754F0E6C60 /* Settings.swift */,
 				B009C61BCEA637D7BACFBD23 /* Settings+Stored.swift */,
+				E8A6B8BB62622C5BECC8ADFA /* SettingsBackup.swift */,
 				12590EA11A0CFF4478B99322 /* SettingsMerge.swift */,
 				F083CEE0A4DB35A8DBC44B67 /* SettingsMode.swift */,
 				3BACEDACC6B12A4DCEF77FDE /* SettingsPageHeader.swift */,
@@ -2112,6 +2118,7 @@
 				E2760517B8C046CFF891F865 /* AutoFillOptOut.swift in Sources */,
 				D0FB536BF9885E1B02784B18 /* AwakeMenuBarItem.swift in Sources */,
 				26CEA7744F41F11AC6042A31 /* BackgroundScheduler.swift in Sources */,
+				FB7E46831EC1FAF0222DB9BD /* BackupSchedule.swift in Sources */,
 				C6B793C81D58EE08F20B468C /* BluetoothBattery.swift in Sources */,
 				A48B203D236A4DC4E1BC47FF /* Bookmarks.swift in Sources */,
 				0B9F4749B71F9218EB6940E5 /* BrewRows.swift in Sources */,
@@ -2470,6 +2477,7 @@
 				FCCF52F69D224FA49FD997F5 /* SessionApps.swift in Sources */,
 				B089842F3DF43385F3F9BF26 /* Settings+Stored.swift in Sources */,
 				C1891D04D4AEAC923DF54C31 /* Settings.swift in Sources */,
+				652B83ACA5A984B0D95EE73F /* SettingsBackup.swift in Sources */,
 				812D7F552D2AFB08DB00480E /* SettingsMerge.swift in Sources */,
 				E8F562A6C0BF3A1DCBFEDB33 /* SettingsMode.swift in Sources */,
 				A10E7B2DBE9FE26F7059D6D7 /* SettingsPageHeader.swift in Sources */,

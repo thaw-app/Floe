@@ -160,6 +160,7 @@ enum SettingsSync {
         "hasSeenOnboarding": Local(.takesFile, "the welcome is shown once on each Mac"),
         "diagnosticLogging": Local(.mayOnlyRemove, "a log file on this Mac"),
         "syncsWithICloud": Local(.keepsThisMac, "the sync switch itself, so each Mac joins by choice"),
+        "backups": Local(.keepsThisMac, "writes files to a folder on this Mac, which only its user chooses"),
         "syncsExtensionSettings": Local(.mayOnlyRemove, "whether this Mac shares its extensions' settings, chosen on each Mac"),
     ]
 

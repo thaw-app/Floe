@@ -51,6 +51,14 @@ struct SettingsReloadTests {
         #expect(launcher.hyperKey == .capsLock)
     }
 
+    @Test func theBackupScheduleSurvivesASaveAndReloadAndIsOffAtFirst() {
+        #expect(launcher.backups == BackupSchedule(isOn: false, frequency: .weekly, folder: ""))
+        window.backups = BackupSchedule(isOn: true, frequency: .monthly, folder: "/Volumes/Disk")
+        window.save()
+        launcher.reload()
+        #expect(launcher.backups == window.backups)
+    }
+
     @Test func aReloadIsNotAnEditSoNothingEchoesBack() {
         var launcherSaves = 0
         launcher.onSaved = { launcherSaves += 1 }

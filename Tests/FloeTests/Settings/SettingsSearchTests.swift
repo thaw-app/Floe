@@ -375,6 +375,7 @@ struct SettingsSearchNavigationTests {
         ("ai.aiSource", .ai),
         ("sync.syncsWithICloud", .sync),
         ("sync.transferSettings", .sync),
+        ("sync.backups", .sync),
         ("privacy.diagnosticLogging", .privacy),
     ])
     func aSettingMovedOutOfGeneralOpensItsNewPage(id: String, page: SettingsPage) throws {

@@ -1099,8 +1099,17 @@
     "Back" : {
       "comment" : "A button that leaves the error and goes back.\nA button that returns to the search."
     },
+    "Back up" : {
+
+    },
+    "Back up automatically" : {
+
+    },
     "Background" : {
       "comment" : "A command that runs without a window of its own."
+    },
+    "Backup folder" : {
+
     },
     "Base" : {
       "comment" : "A label on the calculator result that says what kind of calculation it is."
@@ -1753,6 +1762,9 @@
     },
     "Cut" : {
       "comment" : "A verb in the Edit menu: remove the selection and put it on the clipboard."
+    },
+    "Daily" : {
+      "comment" : "How often settings are backed up."
     },
     "Dark" : {
       "comment" : "A skin tone for emoji.\nA theme for the Settings window."
@@ -3155,6 +3167,9 @@
     "Mono" : {
       "comment" : "A beam around the search field in greys alone."
     },
+    "Monthly" : {
+      "comment" : "How often settings are backed up."
+    },
     "More" : {
       "comment" : "The label of the menu with the note's commands."
     },
@@ -4433,6 +4448,9 @@
     },
     "Saved to Notes" : {
       "comment" : "Notes is Apple's notes app."
+    },
+    "Saves a settings file on a schedule and keeps the newest %lld. Import brings one back." : {
+
     },
     "Scratch Note" : {
       "comment" : "The name of the one note the floating note keeps when the notes app cannot be read back."
@@ -5861,6 +5879,9 @@
     "Web Address" : {
 
     },
+    "Weekly" : {
+      "comment" : "How often settings are backed up."
+    },
     "Welcome" : {
       "comment" : "The heading over the button that shows the welcome window again."
     },
@@ -6049,6 +6070,9 @@
     },
     "backup" : {
       "comment" : "Words that find the Time Machine pane of System Settings, separated by commas."
+    },
+    "backup, automatic, schedule, daily, weekly, monthly, folder, restore" : {
+      "comment" : "Words that find the Back up automatically setting in the settings search, separated by commas."
     },
     "beam, glow, light, border, rainbow, animation, search bar, input" : {
       "comment" : "Words that find the Search field beam setting in the settings search, separated by commas."

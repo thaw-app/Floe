@@ -93,6 +93,7 @@ extension AppSettings {
         var aiSourceByExtension: [String: AISource]?
         var syncsWithICloud: Bool?
         var syncsExtensionSettings: Bool?
+        var backups: BackupSchedule?
     }
 }
 
@@ -247,6 +248,7 @@ extension AppSettings {
         stored.aiSourceByExtension = aiSourceByExtension
         stored.syncsWithICloud = syncsWithICloud
         stored.syncsExtensionSettings = syncsExtensionSettings
+        stored.backups = backups
     }
 
     func addAppSearchFolder(_ path: String) {

@@ -172,6 +172,9 @@ final class AppSettings: ObservableObject {
     /// Whether extension preferences are among what syncs. Only matters while `syncsWithICloud` is on.
     @Published var syncsExtensionSettings = true
 
+    /// When Floe's own process saves the settings to a file, and in which folder.
+    @Published var backups = BackupSchedule()
+
     private static let defaultsKey = "settings"
     private let defaults: UserDefaults
     private var cancellable: AnyCancellable?
@@ -280,6 +283,7 @@ final class AppSettings: ObservableObject {
         applyApps(stored)
         menuBarItemNames = stored.menuBarItemNames ?? [:]
         applyPresence(stored)
+        backups = stored.backups ?? BackupSchedule()
         hasSeenOnboarding = stored.hasSeenOnboarding ?? false
         applyAppearance(stored)
         aiSource = stored.aiSource ?? aiSource

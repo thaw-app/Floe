@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let outputSwitch = OutputSwitch()
     private var awakeItem: AwakeMenuBarItem?
     private let hyperKey = HyperKeyController.live()
+    private lazy var backup = SettingsBackup.live(settings: settings) { [weak self] in self?.model.catalog.allCommands ?? [] }
 
     /// Starts the services, the launcher's window and the routes into it. The window itself is made on its first show.
     func applicationDidFinishLaunching(_: Notification) {
@@ -73,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         followCommands()
         followSoundOutput()
         followKeepAwake()
+        followBackups()
         model.startCatalogLoading()
         Log.app.notice("Launched in \(Log.milliseconds(since: processStart)) ms")
 
@@ -149,6 +151,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
     }
 
+    /// Backs up the settings on the schedule chosen in Settings.
+    private func followBackups() {
+        settings.$backups.removeDuplicates()
+            .sink { [backup] in backup.use($0) }
+            .store(in: &cancellables)
+    }
+
     /// The launcher hotkey plus one per command that has a hotkey assigned.
     private func registerHotkeys() {
         hotkeys.unregisterAll()
@@ -209,6 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Flushes what is kept and stops the processes Floe started, before quitting or ending a benchmark.
     func shutDown() {
         hyperKey.stop()
+        backup.stop()
         model.runner.stopAll()
         menuBarCommands?.stopAll()
         backgroundScheduler?.stopAll()
