@@ -64,7 +64,8 @@ struct SyncSettingsView: View {
     }
 
     private static func show(_ error: Error) {
-        Log.app.error("Settings were not exported or imported: \(error.localizedDescription)")
+        // The system's own description would name the file the user chose.
+        Log.app.error("Settings were not exported or imported: \((error as NSError).domain) \((error as NSError).code)")
         let alert = NSAlert()
         alert.messageText = String(localized: "Couldn't transfer settings", bundle: .floe)
         alert.informativeText = error.localizedDescription

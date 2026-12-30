@@ -130,8 +130,9 @@ final class HyperKeyController {
         var stopListening: () -> Void
         /// Caps Lock left on could not be switched off once the key is remapped.
         var turnOffCapsLock: () -> Void
-        /// Calls back after a keyboard is connected.
+        /// Calls back after a keyboard is connected, until it is told to stop.
         var watchKeyboards: (@escaping () -> Void) -> Void
+        var stopWatchingKeyboards: () -> Void
     }
 
     private let system: System
@@ -139,7 +140,6 @@ final class HyperKeyController {
     private let retryDelay: Duration
     private var key: HyperKey?
     private var isListening = false
-    private var watchesKeyboards = false
     private var retry: Task<Void, Never>?
 
     init(system: System, remapper: HyperKeyRemapper, retryDelay: Duration = .seconds(10)) {
@@ -173,10 +173,7 @@ final class HyperKeyController {
             system.turnOffCapsLock()
         }
         remapper.apply(key)
-        if !watchesKeyboards {
-            watchesKeyboards = true
-            system.watchKeyboards { [weak self] in self?.keyboardConnected() }
-        }
+        system.watchKeyboards { [weak self] in self?.keyboardConnected() }
     }
 
     /// Accessibility may be granted at any time, and macOS doesn't say when.
@@ -198,6 +195,7 @@ final class HyperKeyController {
         if isListening {
             isListening = false
             system.stopListening()
+            system.stopWatchingKeyboards()
         }
         remapper.restore()
     }

@@ -30,7 +30,15 @@ extension HyperKeyController.System {
                 tap = nil
             },
             turnOffCapsLock: turnOffCapsLock,
-            watchKeyboards: { watch = KeyboardWatch(onConnect: $0); watch?.start() }
+            watchKeyboards: { onConnect in
+                watch?.stop()
+                watch = KeyboardWatch(onConnect: onConnect)
+                watch?.start()
+            },
+            stopWatchingKeyboards: {
+                watch?.stop()
+                watch = nil
+            }
         )
     }
 
@@ -52,15 +60,7 @@ extension HyperKeyRemapper.Keyboards {
 
     /// Read and set on each keyboard: setting it for the whole system would replace what other tools mapped on one.
     static let live = Self(
-        all: {
-            services().map { id, service in
-                let stored = IOHIDServiceClientCopyProperty(service, property) as? [[String: NSNumber]] ?? []
-                return (id, stored.compactMap { entry in
-                    guard let from = entry[source], let to = entry[destination] else { return nil }
-                    return KeyRemap(source: from.uint64Value, destination: to.uint64Value)
-                })
-            }
-        },
+        all: { services().map { ($0.id, remaps(on: $0.service)) } },
         set: { id, remaps in
             guard let service = services().first(where: { $0.id == id })?.service else { return }
             let entries = remaps.map { [source: NSNumber(value: $0.source), destination: NSNumber(value: $0.destination)] }
@@ -71,6 +71,14 @@ extension HyperKeyRemapper.Keyboards {
     )
 
     private static let client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+
+    private static func remaps(on service: IOHIDServiceClient) -> [KeyRemap] {
+        let stored = IOHIDServiceClientCopyProperty(service, property) as? [[String: NSNumber]] ?? []
+        return stored.compactMap { entry in
+            guard let from = entry[source], let to = entry[destination] else { return nil }
+            return KeyRemap(source: from.uint64Value, destination: to.uint64Value)
+        }
+    }
 
     private static func services() -> [(id: UInt64, service: IOHIDServiceClient)] {
         let all = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] ?? []
@@ -202,7 +210,7 @@ private final class KeyboardWatch {
         self.onConnect = onConnect
     }
 
-    /// Watches for as long as Floe runs.
+    /// The notification holds the watch until stop, so its callback never reaches a watch that is gone.
     func start() {
         guard port == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         self.port = port
@@ -220,6 +228,18 @@ private final class KeyboardWatch {
         IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, IOServiceMatching("IOHIDEventService"), added, this, &iterator)
         // The notification is armed only once those already there have been read.
         drain(iterator)
+    }
+
+    /// Releasing the iterator takes the notification away. The port goes after it, and with it the hold from start.
+    func stop() {
+        guard let port else { return }
+        self.port = nil
+        settling?.cancel()
+        settling = nil
+        IOObjectRelease(iterator)
+        iterator = IO_OBJECT_NULL
+        IONotificationPortDestroy(port)
+        Unmanaged.passUnretained(self).release()
     }
 
     private func drain(_ iterator: io_iterator_t) {

@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
 import React, { useState } from "react";
 import { dispatchEvent, reportError, toError } from "../renderer";
-import { find, findAll, fire, installRuntime, renderCount, resetStage, sent, settle, show, text, type TreeNode } from "./support";
+import { find, findAll, fire, fireForRender, installRuntime, renderCount, resetStage, sent, settle, show, text, type TreeNode } from "./support";
 
 const h = React.createElement;
 installRuntime("renderer-tests");
@@ -364,7 +364,7 @@ describe("what a commit sends", () => {
     const counter = find(await show(h(Counter)), "counter");
     for (const expected of [1, 2, 3]) {
       const before = renderCount();
-      expect(find(await fire(counter, "onIncrement"), "counter").props.count).toBe(expected);
+      expect(find(await fireForRender(counter, "onIncrement"), "counter").props.count).toBe(expected);
       expect(renderCount() - before).toBe(1);
     }
   });
