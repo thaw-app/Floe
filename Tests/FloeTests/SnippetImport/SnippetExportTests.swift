@@ -21,22 +21,29 @@ private enum ZipFixture {
         var method: Int?
         /// Nil for the true one.
         var checksum: Int?
+        /// Bytes after the packed ones that the sizes count and nothing reads.
+        var padding = 0
+        /// How many entries of the directory name the file.
+        var entries = 1
     }
 
     static func archive(_ files: [File], comment: String = "") -> Data {
         var body = Data()
         var directory = Data()
         for file in files {
-            let packed = file.isDeflated ? deflated(file.contents) : file.contents
+            let packed = (file.isDeflated ? deflated(file.contents) : file.contents) + Data(count: file.padding)
             let name = Data(file.name.utf8)
             let offset = body.count
             // The version, flags, method, time, date, checksum and sizes, which both records hold.
             let shared = number(20, 2) + number(file.flags, 2) + number(file.method ?? (file.isDeflated ? 8 : 0), 2) + number(0, 4) + number(file.checksum ?? checksum(of: file.contents), 4)
                 + number(packed.count, 4) + number(file.contents.count, 4) + number(name.count, 2)
             body += number(0x0403_4B50, 4) + shared + number(0, 2) + name + packed
-            directory += number(0x0201_4B50, 4) + number(20, 2) + shared + number(0, 12) + number(offset, 4) + name
+            for _ in 0 ..< file.entries {
+                directory += number(0x0201_4B50, 4) + number(20, 2) + shared + number(0, 12) + number(offset, 4) + name
+            }
         }
-        let end = number(0x0605_4B50, 4) + number(0, 4) + number(files.count, 2) + number(files.count, 2)
+        let count = files.reduce(0) { $0 + $1.entries }
+        let end = number(0x0605_4B50, 4) + number(0, 4) + number(count, 2) + number(count, 2)
             + number(directory.count, 4) + number(body.count, 4) + number(comment.utf8.count, 2) + Data(comment.utf8)
         return body + directory + end
     }
@@ -132,6 +139,14 @@ struct SnippetExportTests {
         #expect(ZipArchive(archive, limits: .init(archive: 10)) == nil)
         let stored = ZipFixture.archive([ZipFixture.File(name: "a", contents: Data(count: 100))])
         #expect(ZipArchive(stored, limits: .init(entry: 99))?.contents { _ in true } == nil)
+    }
+
+    @Test func entriesThatNameTheSameBytesAreNotRead() {
+        var file = ZipFixture.File(name: "a.json", contents: Data("{}".utf8), isDeflated: true, padding: 4096)
+        #expect(ZipArchive(ZipFixture.archive([file]))?.contents { _ in true }?.map(\.data) == [file.contents], "what follows the packed bytes inside an entry is not read")
+        // Each entry read would copy the padded bytes again, however little comes out of them.
+        file.entries = 2
+        #expect(ZipArchive(ZipFixture.archive([file])) == nil)
     }
 
     @Test func anEncryptedOrUnknownEntryIsNotRead() {

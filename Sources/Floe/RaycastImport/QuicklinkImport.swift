@@ -74,7 +74,9 @@ enum QuicklinkImport {
         return (2...).lazy.map { "\(keyword)\($0)" }.first { !taken.contains($0) } ?? keyword
     }
 
-    private static let placeholderPattern = #/\{([A-Za-z][\w-]*)([^}]*)\}/#
+    /// A brace inside a quoted value does not end the placeholder. The options are matched without going back over
+    /// them, so a link of many quotes is not tried in every pairing of them.
+    private static let placeholderPattern = #/\{([A-Za-z][\w-]*)((?:"[^"]*"|[^}])*+)\}/#
 
     /// Whether Floe has a value for a placeholder as it is written, whatever the value is once the link opens.
     private static func isFilled(_ written: String) -> Bool {
@@ -85,9 +87,10 @@ enum QuicklinkImport {
 
     /// The placeholder as Floe writes it, or why Floe can't fill it. An argument becomes {query}, and may have a name
     /// but no default: Floe's {query} has no value of its own to fall back on when nothing is typed.
-    private static func converted(_ word: String, options: Substring) -> Result<String, Reason> {
-        // Floe encodes the text and changes nothing else in it, as Raycast's percent-encode does on its own.
-        let options = options.wholeMatch(of: #/([^|]*?)\s*\|\s*percent-encode\s*/#)?.output.1 ?? options
+    private static func converted(_ word: String, options: Substring, inQuery: Bool) -> Result<String, Reason> {
+        // In the query or the fragment Floe encodes the text and changes nothing else in it, as Raycast's
+        // percent-encode does on its own. In a path Floe keeps the slashes, so there the modifier stays.
+        let options = inQuery ? options.wholeMatch(of: #/([^|]*?)\s*\|\s*percent-encode\s*/#)?.output.1 ?? options : options
         guard word == "argument" || word == "query" else {
             let written = "{\(word)\(options)}"
             let isKnown = ["selection", "clipboard", "snippet", "date", "time", "datetime", "day", "uuid"].contains(word)
@@ -104,14 +107,24 @@ enum QuicklinkImport {
     /// Raycast's {argument …} and {query} become Floe's {query}: one name used twice is one argument, each unnamed
     /// one its own. The other placeholders stay, filled in when the link opens.
     private static func floeURL(_ link: String, home: URL) -> Result<String, Reason> {
+        // A path on this Mac has no query, whatever its names hold.
+        let isPath = link.hasPrefix("~") || link.hasPrefix("/")
         var arguments = Set<String>()
         var url = ""
         var end = link.startIndex
+        var inQuery = false
+        // A file URL escapes the braces, and Floe fills a placeholder only as it is written. Each one waits as
+        // letters and digits, which no escaping changes, until the link is made.
+        var held: [String: String] = [:]
         for match in link.matches(of: placeholderPattern) {
             let word = match.output.1.lowercased()
-            switch converted(word, options: match.output.2) {
+            let before = link[end ..< match.range.lowerBound]
+            inQuery = inQuery || !isPath && before.contains { $0 == "?" || $0 == "#" }
+            switch converted(word, options: match.output.2, inQuery: inQuery) {
             case let .success(written):
-                url += link[end ..< match.range.lowerBound] + written
+                let standIn = UUID().uuidString
+                held[standIn] = written
+                url += before + standIn
                 end = match.range.upperBound
             case let .failure(reason):
                 return .failure(reason)
@@ -124,20 +137,12 @@ enum QuicklinkImport {
         guard arguments.count <= 1 else { return .failure(.severalArguments) }
         url += link[end...]
         if url.hasPrefix("~/") || url == "~" {
-            url = fileLink(home.appending(path: String(url.dropFirst(2)), directoryHint: .notDirectory))
+            url = home.appending(path: String(url.dropFirst(2)), directoryHint: .notDirectory).absoluteString
         } else if url.hasPrefix("/") {
-            url = fileLink(URL(filePath: url, directoryHint: .notDirectory))
+            url = URL(filePath: url, directoryHint: .notDirectory).absoluteString
         }
         guard let scheme = URL(string: url)?.scheme, !scheme.isEmpty else { return .failure(.notALink) }
-        return .success(url)
-    }
-
-    /// A file URL escapes the braces, and Floe fills its placeholders only as they are written.
-    private static func fileLink(_ file: URL) -> String {
-        file.absoluteString.replacing(#/%7B.*?%7D/#) { match in
-            let written = match.output.removingPercentEncoding ?? ""
-            return isFilled(written) ? written : String(match.output)
-        }
+        return .success(held.reduce(url) { $0.replacing($1.key, with: $1.value) })
     }
 
     /// Raycast's icons that have a symbol to match, by their name without the size.

@@ -70,6 +70,9 @@ nonisolated struct ZipArchive {
             entries.append(entry)
             offset += length
         }
+        // The files lie one after another, so packed they take no more than the archive. Only entries that name the
+        // same bytes take more, and each of them would have those bytes copied again to be read.
+        guard entries.reduce(0, { $0 + $1.compressedSize }) <= bytes.count else { return nil }
         self.bytes = bytes
         self.entries = entries
         self.limits = limits

@@ -95,6 +95,39 @@ final class SnippetImportTests {
         #expect(told.isEmpty)
     }
 
+    @Test func anImportThatEndsLateLeavesTheOneStartedAfterItAlone() async {
+        let files = ["first", "second"].map { URL(fileURLWithPath: "/tmp/\($0).alfredsnippets") }
+        let gates = files.map { _ in AsyncStream.makeStream(of: Void.self) }
+        let (began, beginning) = AsyncStream.makeStream(of: Void.self)
+        var chosen = files.makeIterator()
+        var held = environment()
+        held.chooseFile = { chosen.next() }
+        // Held by suspending, not on a semaphore: a waiting thread would be one of the few the tests share.
+        held.read = { file in
+            beginning.yield()
+            let gate = gates[files.firstIndex(of: file) ?? 0].stream
+            // Waited for in a task of its own: calling the import off ends that wait no more than it ends a read from disk.
+            await Task {
+                var opened = gate.makeAsyncIterator()
+                await opened.next()
+            }.value
+            let name = file.deletingPathExtension().lastPathComponent
+            return [ImportedSnippet(name: name, keyword: ";\(name)", text: name)]
+        }
+        var reading = began.makeAsyncIterator()
+        let first = SnippetImportFlow.start(.file, inPlaceOf: nil, into: store, environment: held)
+        await reading.next()
+        let second = SnippetImportFlow.start(.file, inPlaceOf: first, into: store, environment: held)
+        await reading.next()
+        gates[0].continuation.yield()
+        await first.value
+        #expect(store.snippets.isEmpty, "the import that was replaced adds nothing")
+        gates[1].continuation.yield()
+        await second.value
+        #expect(store.snippets.map(\.name) == ["second"])
+        #expect(told.map(\.title) == ["Snippets imported: 1"])
+    }
+
     @Test func aFileIsReadFromDisk() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("Text Substitutions.plist")

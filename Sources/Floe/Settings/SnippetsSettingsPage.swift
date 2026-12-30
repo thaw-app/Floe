@@ -12,8 +12,8 @@ import ThawUI
 struct SnippetsSettingsPage: View {
     @ObservedObject var store: SnippetStore
     @State private var editing: Snippet?
-    /// Where snippets are being imported from. Nil when no import is running.
-    @State private var importing: SnippetImportFlow.Source?
+    /// The import started last, which the next one or leaving the page ends if it is still running.
+    @State private var importing: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -44,18 +44,14 @@ struct SnippetsSettingsPage: View {
                 }
                 HStack {
                     Button("New Snippet") { editing = Snippet(name: "", keyword: "", text: "") }
-                    Button("Import…") { importing = .file }
-                    Button("Import Text Replacements") { importing = .textReplacements }
+                    Button("Import…") { startImport(.file) }
+                    Button("Import Text Replacements") { startImport(.textReplacements) }
                 }
                 .buttonStyle(.settingsGlass)
             }
         }
         .formStyle(.grouped)
-        .task(id: importing) {
-            guard let source = importing else { return }
-            await SnippetImportFlow.run(source, into: store, environment: .live)
-            importing = nil
-        }
+        .onDisappear { importing?.cancel() }
         .sheet(item: $editing) { snippet in
             SnippetEditor(snippet: snippet, others: store.snippets, isNew: !store.snippets.contains { $0.id == snippet.id }) { result in
                 if let result {
@@ -69,6 +65,10 @@ struct SnippetsSettingsPage: View {
                 editing = $0.duplicate()
             }
         }
+    }
+
+    private func startImport(_ source: SnippetImportFlow.Source) {
+        importing = SnippetImportFlow.start(source, inPlaceOf: importing, into: store, environment: .live)
     }
 }
 

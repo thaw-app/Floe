@@ -30,6 +30,13 @@ enum SnippetImportFlow {
         String(localized: "Choose an .alfredsnippets file from Alfred, or the .plist file macOS makes of text replacements.", bundle: .floe, comment: "Which files snippets can be imported from.")
     }
 
+    /// Starts an import in place of the one before, which is cancelled here and then ends without an alert or a
+    /// change, however late its file is read. A run that finishes changes nothing a later one depends on.
+    static func start(_ source: Source, inPlaceOf running: Task<Void, Never>?, into store: SnippetStore, environment: Environment) -> Task<Void, Never> {
+        running?.cancel()
+        return Task { await run(source, into: store, environment: environment) }
+    }
+
     static func run(_ source: Source, into store: SnippetStore, environment: Environment) async {
         guard source == .file else {
             add(environment.textReplacements(), to: store, tell: environment.tell)
