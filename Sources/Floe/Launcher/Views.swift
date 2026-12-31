@@ -265,6 +265,8 @@ struct RootRow: View, Equatable {
         if case let .file(file) = item, !file.matched.isEmpty {
             // The index matched the name itself, also when the query began with a scope's word.
             matched = file.matched
+        } else if case let .moveTarget(target) = item, !target.folder.matched.isEmpty {
+            matched = target.folder.matched
         } else {
             matched = Fuzzy.match(model.searchedQuery, item.title)?.matched ?? []
         }

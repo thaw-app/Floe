@@ -28,6 +28,11 @@ struct ModeHost {
         // No root search.
     }
 
+    /// Leaves for the root search with the folders a file can be moved into.
+    var moveToFolder: (URL) -> Void = { _ in
+        // No root search.
+    }
+
     /// Opens or closes the Actions menu of the view on screen.
     var showActions: () -> Void = { /* no menu */ }
     /// Whether the launcher is on screen, for work that finishes after the user may have opened it again.
@@ -54,6 +59,6 @@ struct ModeHost {
 
     /// What the rows of a file's Actions menu need from the launcher, in a view that lists files.
     func actionHost(preferredApps: [RoleApp]) -> ActionHost {
-        ActionHost(showHUD: showHUD, dismiss: dismiss, preferredApps: preferredApps, record: record, search: search, used: usedAction, lastUsed: lastUsedAction)
+        ActionHost(showHUD: showHUD, dismiss: dismiss, preferredApps: preferredApps, record: record, search: search, moveToFolder: moveToFolder, used: usedAction, lastUsed: lastUsedAction)
     }
 }

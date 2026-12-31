@@ -74,12 +74,9 @@ struct RootIcon: View {
                 .clipShape(RoundedRectangle(cornerRadius: box * 0.22, style: .continuous))
                 .accessibilityHidden(true)
         case let .file(file):
-            if let kind = file.iconKind {
-                // A type's icon is drawn from the system's own, without looking at a file.
-                Image(nsImage: NSWorkspace.shared.icon(for: UTType(kind) ?? .data)).resizable().frame(width: box, height: box)
-            } else {
-                AppIconView(path: file.url.path, size: 24)
-            }
+            fileIcon(file)
+        case let .moveTarget(target):
+            fileIcon(target.folder)
         case let .browserTab(row):
             // The browser's icon says where the tab is; a browser that refused shows the raised hand.
             if case .tab = row, let path = row.browser.applicationURL?.path {
@@ -128,6 +125,16 @@ struct RootIcon: View {
              .reminderDraft, .eventDraft, .contact, .outgoing, .focus, .keyword,
              .definition, .answer, .bookmark, .brew, .soundDevice, .qrCode, .place, .timer, .awake, .receipt, .shell:
             symbolIcon
+        }
+    }
+
+    @ViewBuilder
+    private func fileIcon(_ file: FileResult) -> some View {
+        if let kind = file.iconKind {
+            // A type's icon is drawn from the system's own, without looking at a file.
+            Image(nsImage: NSWorkspace.shared.icon(for: UTType(kind) ?? .data)).resizable().frame(width: box, height: box)
+        } else {
+            AppIconView(path: file.url.path, size: 24)
         }
     }
 

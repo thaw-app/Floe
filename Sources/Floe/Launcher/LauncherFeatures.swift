@@ -25,6 +25,7 @@ final class LauncherFeatures {
     let menuItems = MenuItemRows()
     let brew = BrewRows()
     let sound = SoundRows()
+    let moves = MoveRows()
     let places = PlaceRows()
     let qrCodes = QRCodeRows()
     let shortcuts = ShortcutRows()
@@ -46,7 +47,7 @@ final class LauncherFeatures {
         shell = ShellRows(settings: model.settings)
         notes = NoteRows(settings: model.settings)
         screenshots = ScreenshotFeature(settings: model.settings)
-        rowOwners = [shell, checkpoints, timers, reminders, events, receipts, contacts, focus, emoji, windows, menuItems, brew, sound, places, qrCodes, shortcuts, scripts, system, notes, found, paths]
+        rowOwners = [shell, checkpoints, timers, reminders, events, receipts, contacts, focus, emoji, windows, menuItems, brew, sound, moves, places, qrCodes, shortcuts, scripts, system, notes, found, paths]
         let links = Links(model: model)
         connectShell(links)
         connectKept(links)
@@ -149,7 +150,7 @@ final class LauncherFeatures {
                 case .checkpoint: checkpoints.deleteCheckpoint
                 case .timer: timers.stopTimer
                 case .reminder: reminders.environment.delete
-                case .command, .trash, .process, .extensionRemoved, .note, .noteLine, .fileEdit: nil
+                case .command, .trash, .process, .extensionRemoved, .note, .noteLine, .fileEdit, .fileMove: nil
                 }
             }
         )
@@ -181,6 +182,8 @@ final class LauncherFeatures {
             shell.runShellCommand(command, terminal: terminal, inTerminal: true)
         }
         sound.host = host
+        moves.host = host
+        moves.search = { model?.search(for: $0) }
         places.host = host
         qrCodes.host = host
     }

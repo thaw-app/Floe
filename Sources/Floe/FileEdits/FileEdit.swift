@@ -133,19 +133,30 @@ nonisolated enum FileEditOutput {
         String(localized: "\(file.deletingPathExtension().lastPathComponent) smaller", bundle: .floe, comment: "The name of a file Floe wrote: a smaller copy of the file the placeholder names.")
     }
 
-    /// Moves a written file into a folder, keeping its name when that is free and numbering it when it is not. The
-    /// move never replaces a file: a name taken in the meantime is passed over like any other.
+    /// Moves a written file into a folder, keeping its name when that is free and numbering it when it is not.
     static func place(_ written: URL, in folder: URL) throws -> URL {
-        let stem = written.deletingPathExtension().lastPathComponent
-        let ending = written.pathExtension
+        do {
+            return try move(written, into: folder)
+        } catch {
+            throw FileEditError.unwritable
+        }
+    }
+
+    /// Moves a file or a folder into a folder of the same disk, under its own name when that is free and a numbered
+    /// one when it is not. The move never replaces what is there: a name taken in the meantime is passed over like
+    /// any other. Throws what the system said of the move that failed.
+    static func move(_ item: URL, into folder: URL) throws(POSIXError) -> URL {
+        let stem = item.deletingPathExtension().lastPathComponent
+        let ending = item.pathExtension
         for number in 1 ... namesTried {
             let name = number == 1 ? stem : "\(stem) \(number)"
             let target = folder.appendingPathComponent(name).appendingPathExtension(ending)
-            if renameatx_np(AT_FDCWD, written.path, AT_FDCWD, target.path, UInt32(RENAME_EXCL)) == 0 {
+            if renameatx_np(AT_FDCWD, item.path, AT_FDCWD, target.path, UInt32(RENAME_EXCL)) == 0 {
                 return target
             }
-            guard errno == EEXIST else { break }
+            let code = errno
+            guard code == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
         }
-        throw FileEditError.unwritable
+        throw POSIXError(.EEXIST)
     }
 }

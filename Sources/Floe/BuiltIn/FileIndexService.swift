@@ -322,16 +322,18 @@ final nonisolated class FileIndexService: Sendable {
 
     /// The files whose names match, best first; nil while either index is not ready to ask, so Spotlight answers
     /// rather than one index alone leaving the other folder's files out.
-    func files(matching query: String, limit: Int = 50) -> [FileResult]? {
-        // Asked for more than is shown, since the apps among the hits are dropped.
-        guard let hits = hits(matching: query, limit: limit * 2) else { return nil }
+    func files(matching query: String, limit: Int = 50, foldersOnly: Bool = false) -> [FileResult]? {
+        // Asked for more than is shown, since the apps among the hits are dropped, and for folders the files too.
+        let asked = limit * (foldersOnly ? Self.hitsPerFolder : 2)
+        guard let hits = hits(matching: query, limit: asked) else { return nil }
         var others: [FileIndex.Hit] = []
         if let alongside {
-            guard let found = alongside.hits(matching: query, limit: limit * 2) else { return nil }
+            guard let found = alongside.hits(matching: query, limit: asked) else { return nil }
             others = found
         }
         let home = NSHomeDirectory()
-        let ranked = Self.ranked(hits + others, lastUsed: environment.lastUsed)
+        let kept = foldersOnly ? (hits + others).filter(\.isFolder) : hits + others
+        let ranked = Self.ranked(kept, lastUsed: environment.lastUsed)
         return Array(ranked.lazy.compactMap { Self.result(for: $0.hit, home: home, lastUsed: $0.lastUsed) }.prefix(limit))
     }
 
@@ -342,6 +344,9 @@ final nonisolated class FileIndexService: Sendable {
 }
 
 nonisolated extension FileIndexService {
+    /// How many hits are asked for each folder shown: the index ranks files and folders together, and most are files.
+    static let hitsPerFolder = 20
+
     /// The hits in the order shown. One opened today gains a quarter of its score, and the gain fades to nothing over thirty days.
     static func ranked(_ hits: [FileIndex.Hit], lastUsed: (String) -> Date?, now: Date = Date()) -> [(hit: FileIndex.Hit, lastUsed: Date?)] {
         let scored = hits.enumerated().map { place, hit in

@@ -13,7 +13,7 @@ extension RootItem {
     var isScopeResult: Bool {
         switch self {
         case let .focus(request, _): request != .toggle
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: true
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .moveTarget, .qrCode, .place: true
         default: false
         }
     }
@@ -22,6 +22,7 @@ extension RootItem {
     var rowLabel: String {
         switch self {
         case let .file(file): file.folderName()
+        case let .moveTarget(target): target.folder.displayPath
         case let .clipboardEntry(entry): entry.sourceApp ?? entry.kind.rawValue.capitalized
         case let .menuBarItem(extra, name): extra.ownerName.isEmpty || extra.ownerName == name ? kind : extra.ownerName
         case let .browserTab(row): row.label

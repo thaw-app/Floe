@@ -68,6 +68,7 @@ extension ActionOption {
         ]
         let copyFile = ActionOption(id: .copyFile, title: String(localized: "Copy File", bundle: .floe))
         let trash = ActionOption(id: .moveToTrash, title: String(localized: "Move to Trash…", bundle: .floe))
+        let move = ActionOption(id: .moveToFolder, title: FileActions.moveToFolderTitle)
         switch kind {
         case .app:
             // An app found as a file, such as by its path, has a file's menu, so its rows are an app's too.
@@ -86,12 +87,13 @@ extension ActionOption {
             ] + copies + [
                 copyFile,
                 ActionOption(id: .copyBundleIdentifier, title: String(localized: "Copy Bundle Identifier", bundle: .floe)),
+                move,
                 trash,
             ] + keptRows(for: kind)
         case .file:
-            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + edits + copies + [copyFile, trash]
+            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + edits + copies + [copyFile, move, trash]
         case .folder:
-            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + copies + [copyFile, trash]
+            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + copies + [copyFile, move, trash]
         case .url:
             return [openWith, ActionOption(id: .copyAddress, title: String(localized: "Copy Address", bundle: .floe))]
         case .text:

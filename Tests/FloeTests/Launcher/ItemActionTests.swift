@@ -438,7 +438,7 @@ struct ActionIDTests {
     @Test func floesOwnActionIDsKeepTheirNames() {
         let names: [ActionID: String] = [
             .primary: "floe:primary", .own: "floe:own", .showInFinder: "floe:showInFinder", .quickLook: "floe:quickLook",
-            .moveToTrash: "floe:moveToTrash", .copyPath: "floe:copyPath", .copyName: "floe:copyName",
+            .moveToTrash: "floe:moveToTrash", .moveToFolder: "floe:moveToFolder", .copyPath: "floe:copyPath", .copyName: "floe:copyName",
             .copyFile: "floe:copyFile", .copyBundleIdentifier: "floe:copyBundleIdentifier",
             .copyAddress: "floe:copyAddress", .copy: "floe:copy", .hide: "floe:hide", .quit: "floe:quit",
             .restart: "floe:restart", .forceQuit: "floe:forceQuit", .configureExtension: "floe:configureExtension",

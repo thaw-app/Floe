@@ -67,6 +67,7 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let pastePlain = ActionID(floe: "pastePlain")
     static let getInfo = ActionID(floe: "getInfo")
     static let showUsers = ActionID(floe: "showUsers")
+    static let moveToFolder = ActionID(floe: "moveToFolder")
     static let setAlias = ActionID(floe: "setAlias")
     static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
@@ -216,14 +217,22 @@ enum FileActions {
         }
         actions.append(nil)
         actions += copies(of: url, host: host)
-        if canTrash(url) {
-            actions += [nil, trashAction(url, host: host)]
+        var moves: [ItemAction?] = []
+        if let move = host.moveToFolder {
+            moves.append(ItemAction(title: moveToFolderTitle, symbol: "folder.badge.plus", id: .moveToFolder) { move(url) })
         }
-        return actions
+        if canTrash(url) {
+            moves.append(trashAction(url, host: host))
+        }
+        return moves.isEmpty ? actions : actions + [nil] + moves
     }
 
     static var showUsersTitle: String {
         String(localized: "Show What's Using It", bundle: .floe, comment: "An action on a file or folder: lists the apps and programs that have it open.")
+    }
+
+    static var moveToFolderTitle: String {
+        String(localized: "Move to Folder…", bundle: .floe, comment: "An action on a file or folder: lists folders, and moves it into the one chosen.")
     }
 
     static func trashAction(_ url: URL, host: ActionHost) -> ItemAction {

@@ -56,6 +56,9 @@
     "%@ can show in the menu bar. Floe adds a menu bar command only when you ask, and you can change this later under Commands." : {
       "comment" : "The placeholder is the names of one or more commands. Commands is the name of a settings page."
     },
+    "%@ cannot be moved into itself" : {
+      "comment" : "The placeholder is the name of a folder."
+    },
     "%@ copy" : {
       "comment" : "The name of a duplicated snippet or quicklink. The placeholder is the name of the original."
     },
@@ -109,6 +112,17 @@
     "%@ is already as small as Floe can make it" : {
       "comment" : "The placeholder is a file name."
     },
+    "%@ is already in %@" : {
+      "comment" : "The first placeholder is a file name, the second the name of the folder it is in.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is already in %2$@"
+          }
+        }
+      }
+    },
     "%@ is already that small" : {
       "comment" : "Shown when a picture was to be resized to a size it is already under. The placeholder is a file name."
     },
@@ -140,11 +154,20 @@
     "%@ is no longer in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
+    "%@ is no longer there" : {
+      "comment" : "Shown when a file was to be moved and is gone. The placeholder is a file name."
+    },
+    "%@ is no longer where Floe moved it" : {
+      "comment" : "The placeholder is a file name."
+    },
     "%@ is no longer where Floe wrote it" : {
       "comment" : "The placeholder is the name of a note's file."
     },
     "%@ is off" : {
       "comment" : "The placeholder is the name of a permission, such as System & App Protection Override."
+    },
+    "%@ is on another disk, and Floe moves files only within one" : {
+      "comment" : "The placeholder is a folder's name."
     },
     "%@ is one of Floe's hotkeys, so it can't also run an action." : {
       "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
@@ -280,6 +303,9 @@
     },
     "%@ was not found on your PATH." : {
       "comment" : "The placeholder is the name of a command, and PATH is the shell variable and stays as written."
+    },
+    "%@ was not moved" : {
+      "comment" : "The placeholder is a file name."
     },
     "%@ · %@" : {
       "comment" : "Beside a reminder that goes to a list the user named. The first placeholder is when it is due, the second is the list.\nThe track that is playing. The first placeholder is its name, the second is the artist.",
@@ -2347,6 +2373,17 @@
     "Floe lists the items apps put in the menu bar." : {
 
     },
+    "Floe may not move %@ to %@" : {
+      "comment" : "Shown when macOS refuses the move. The first placeholder is a file name, the second a folder's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Floe may not move %1$@ to %2$@"
+          }
+        }
+      }
+    },
     "Floe may not use Calendar. Allow full access in System Settings > Privacy & Security > Calendars." : {
 
     },
@@ -2457,6 +2494,9 @@
     "Focus for %@" : {
       "comment" : "The title of the row that turns a Focus on for a while. The placeholder is how long, such as 1 hr."
     },
+    "Folder" : {
+      "comment" : "The kind of a result, shown beside its title."
+    },
     "Folders" : {
       "comment" : "Results that are folders, as one of the kinds of result whose actions are chosen in Settings.\nThe title of a permission: access to the Desktop, Documents and Downloads folders."
     },
@@ -2507,6 +2547,17 @@
     },
     "Frequency" : {
       "comment" : "A kind of unit, named in a calculator error."
+    },
+    "From %@ to %@" : {
+      "comment" : "In the receipt of a moved file. The first placeholder is the folder it was in, the second where it is now, as paths.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@ to %2$@"
+          }
+        }
+      }
     },
     "From %@, %@" : {
       "comment" : "A line of a receipt for a file Floe wrote by editing another. The first placeholder is the name of the file that was edited, the second the sizes before and after, such as 4.2 MB → 1.1 MB.",
@@ -3292,6 +3343,9 @@
         }
       }
     },
+    "Move %@ to" : {
+      "comment" : "The title of a list of folders. The placeholder is the name of the file that is moved into the one chosen."
+    },
     "Move Down" : {
 
     },
@@ -3300,6 +3354,9 @@
     },
     "Move Down in Favorites" : {
 
+    },
+    "Move Here" : {
+      "comment" : "A button that moves a file into the selected folder."
     },
     "Move Up" : {
 
@@ -3319,6 +3376,12 @@
     "Move and resize the window in front when you tile it." : {
 
     },
+    "Move to Folder" : {
+      "comment" : "The title of a list of folders a file can be moved into."
+    },
+    "Move to Folder…" : {
+      "comment" : "An action on a file or folder: lists folders, and moves it into the one chosen."
+    },
     "Move to Trash" : {
 
     },
@@ -3327,6 +3390,28 @@
     },
     "Move “%@” to the Trash?" : {
       "comment" : "The placeholder is a file name."
+    },
+    "Moved %@ to %@" : {
+      "comment" : "A receipt. The first placeholder is a file name, the second the name of the folder it went into.\nThe first placeholder is a file name, the second the name of the folder it went into.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Moved %@ to %@ as %@" : {
+      "comment" : "The first placeholder is a file name, the second a folder's name, the third the name the file has there, as its own was taken.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ to %2$@ as %3$@"
+          }
+        }
+      }
     },
     "Moved %@ to the Trash" : {
       "comment" : "A receipt. The placeholder is a file name."
@@ -3479,6 +3564,9 @@
 
     },
     "No folder chosen" : {
+
+    },
+    "No folders match" : {
 
     },
     "No items match" : {
@@ -5004,6 +5092,9 @@
     "Something else is where %@ was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
+    "Something else is where %@ was, so it stays where it is" : {
+      "comment" : "Shown when a moved file cannot be put back. The placeholder is a file name."
+    },
     "Sort the lines of a copied text. Also uniquelines, joinlines, removeaccents" : {
       "comment" : "The words after Also are typed as they are and stay in English."
     },
@@ -5393,8 +5484,14 @@
     "The file couldn't be read as text." : {
 
     },
+    "The folder %@ is no longer there" : {
+      "comment" : "Shown when a file was to be moved into a folder that is gone. The placeholder is a folder's name."
+    },
     "The folder %@ was in is not as it was, so it stays in the Trash" : {
       "comment" : "The placeholder is a file name."
+    },
+    "The folder %@ was in is not as it was, so it stays where it is" : {
+      "comment" : "Shown when a moved file cannot be put back. The placeholder is a file name."
     },
     "The introduction from the first launch." : {
 

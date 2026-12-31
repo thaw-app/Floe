@@ -132,6 +132,8 @@ enum RootItem: Identifiable {
     case place(Place)
     /// A Homebrew package, found by "brew" and its name; Return installs it in the terminal, or upgrades it.
     case brew(BrewPackage)
+    /// A folder the file named by Move to Folder can go into; Return moves it there.
+    case moveTarget(MoveTarget)
 
     static let menuBarSearchKey = "builtin:menubar-search"
     static let menuItemSearchKey = "builtin:menu-item-search"
@@ -205,6 +207,7 @@ enum RootItem: Identifiable {
         case let .soundDevice(row): "sound:\(row.device.id)"
         case .qrCode: "qr-code"
         case let .place(place): "place:\(place.latitude),\(place.longitude):\(place.name)"
+        case let .moveTarget(target): "move:\(target.folder.id)"
         }
     }
 
@@ -276,6 +279,7 @@ enum RootItem: Identifiable {
         case let .brew(package): package.name
         case let .soundDevice(row): row.device.name
         case let .place(place): place.name
+        case let .moveTarget(target): target.folder.name
         case let .qrCode(text): String(localized: "QR Code for \(text)", bundle: .floe, comment: "The placeholder is the text or the link the code holds.")
         case .window(.access): AccessibilityNotice.windowsRow.text()
         case let .shell(row, _): row.origin == .typed ? String(localized: "Run \(row.text)", bundle: .floe, comment: "The placeholder is a shell command the user typed.") : row.text
@@ -319,7 +323,7 @@ enum RootItem: Identifiable {
         case let .emoji(emoji): emoji.id
         case let .focus(request, _): request == .toggle ? id : nil
         case .settings, .extensionStore, .settingsPane, .note, .thaw, .punkto, .finderSelection, .calculator, .quicklink, .searchFiles, .event, .fallbackCommand: nil
-        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: nil
+        case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess, .browserTab, .askAI, .webAddress, .shell, .process, .receipt, .checkpoint, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .moveTarget, .qrCode, .place: nil
         }
     }
 }
@@ -364,6 +368,7 @@ extension RootItem {
         case .bookmark: String(localized: "Bookmark", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a page saved in a browser.")
         case .brew: "Homebrew"
         case .place: String(localized: "Place", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a place on the map.")
+        case .moveTarget: String(localized: "Folder", bundle: .floe, comment: "The kind of a result, shown beside its title.")
         case .qrCode: String(localized: "QR Code", bundle: .floe, comment: "The kind of a result, shown beside its title, and the name of the file it is saved as.")
         case let .soundDevice(row): SoundDeviceScope(role: row.device.role).title
         case .menuItem: String(localized: "Menu Item", bundle: .floe, comment: "The kind of a result, shown beside its title. Here a command in the menus of the app in front.")

@@ -84,11 +84,13 @@ final class UsageStore {
         defaults.set(queries, forKey: Self.queriesKey)
     }
 
-    /// Forgets the search history: the searches, what was picked from them and the completions of typed paths.
+    /// Forgets the search history: the searches, what was picked from them, the completions of typed paths and the
+    /// folders files were moved to.
     func forgetQueries() {
         defaults.removeObject(forKey: Self.queriesKey)
         defaults.removeObject(forKey: Self.pathUsesKey)
         defaults.removeObject(forKey: Self.picksKey)
+        defaults.removeObject(forKey: MoveDestinations.defaultsKey)
     }
 
     /// Forgets how much a row was used: its uses, as a typed path's completion too, and its picks from every search.

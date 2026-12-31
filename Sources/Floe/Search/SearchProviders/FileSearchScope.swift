@@ -22,14 +22,16 @@ final class FileSearchScope: SearchScope {
     let emptyTitle = String(localized: "No files match", bundle: .floe)
 
     /// Its own search, so the file search view's results are left alone.
-    private lazy var search = FileSearch(publishesProgress: true, index: index)
+    private lazy var search = FileSearch(publishesProgress: true, foldersOnly: foldersOnly, index: index)
     private let index: FileIndexService
+    private let foldersOnly: Bool
     /// Bumped per query, so a stream that ends late does not stop the search that replaced it.
     private var round = 0
     private var subscriptions: Set<AnyCancellable> = []
 
-    init(index: FileIndexService = .shared) {
+    init(index: FileIndexService = .shared, foldersOnly: Bool = false) {
         self.index = index
+        self.foldersOnly = foldersOnly
     }
 
     func updates(for text: String, context _: SearchContext) -> AsyncStream<[RootItem]>? {
