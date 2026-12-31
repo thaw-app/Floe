@@ -56,7 +56,10 @@ extension LauncherModel {
             showActions: { [weak self] in self?.panelHost.showActions() },
             isPanelShown: { [weak self] in self?.isPanelShown ?? false },
             paste: { [weak self] in self?.runner.paste(text: $0) },
-            panelKeys: { [weak self] in self?.settings.panelKeyMap ?? .standard }
+            panelKeys: { [weak self] in self?.settings.panelKeyMap ?? .standard },
+            record: { [weak self] in self?.record($0) },
+            usedAction: { [weak self] in self?.usage.recordUse(of: $0.rawValue) },
+            lastUsedAction: { [weak self] in self?.usage.records[$0.rawValue]?.lastUsed }
         )
     }
 }

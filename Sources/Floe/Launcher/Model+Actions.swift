@@ -15,7 +15,9 @@ extension LauncherModel {
             dismiss: { [weak self] in self?.leave() },
             preferredApps: resolvedApps.apps,
             record: { [weak self] in self?.record($0) },
-            search: { [weak self] in self?.search(for: $0) }
+            search: { [weak self] in self?.search(for: $0) },
+            used: { [weak self] in self?.usage.recordUse(of: $0.rawValue) },
+            lastUsed: { [weak self] in self?.usage.records[$0.rawValue]?.lastUsed }
         )
     }
 

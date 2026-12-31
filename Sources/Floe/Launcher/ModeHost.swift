@@ -39,4 +39,21 @@ struct ModeHost {
 
     /// The keys that move the selection, as set in Settings. Read on each key press, so a change applies at once.
     var panelKeys: () -> PanelKeyMap = { .standard }
+
+    /// Keeps a receipt of something that changed the Mac.
+    var record: (Receipt) -> Void = { _ in
+        // No receipts.
+    }
+
+    /// Notes that a row of an Actions menu was run, and answers when one last was.
+    var usedAction: (ActionID) -> Void = { _ in
+        // Nothing remembers it.
+    }
+
+    var lastUsedAction: (ActionID) -> Date? = { _ in nil }
+
+    /// What the rows of a file's Actions menu need from the launcher, in a view that lists files.
+    func actionHost(preferredApps: [RoleApp]) -> ActionHost {
+        ActionHost(showHUD: showHUD, dismiss: dismiss, preferredApps: preferredApps, record: record, search: search, used: usedAction, lastUsed: lastUsedAction)
+    }
 }

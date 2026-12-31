@@ -39,6 +39,18 @@ extension ActionOption {
         ]
     }
 
+    /// The quick edits, each listed once though only the files it is made of have it. What a submenu offers
+    /// depends on the file, so its rows are left to it.
+    private static var edits: [ActionOption] {
+        [
+            ActionOption(id: .makeSmaller, title: FileEditActions.makeSmallerTitle),
+            ActionOption(id: .convert, title: FileEditActions.convertTitle, isSubmenu: true),
+            ActionOption(id: .resize, title: FileEditActions.resizeTitle, isSubmenu: true),
+            ActionOption(id: .removeBackground, title: FileEditActions.removeBackgroundTitle),
+            ActionOption(id: .copyText, title: FileEditActions.copyTextTitle),
+        ]
+    }
+
     private static func floeRows(for kind: SubjectKind, roleApps: [RoleApp]) -> [ActionOption] {
         let openWith = ActionOption(id: .openWith, title: String(localized: "Open With", bundle: .floe, comment: "The title of a submenu that lists apps."), isSubmenu: true)
         let roles = roleApps.map { entry in
@@ -74,7 +86,9 @@ extension ActionOption {
                 ActionOption(id: .copyBundleIdentifier, title: String(localized: "Copy Bundle Identifier", bundle: .floe)),
                 trash,
             ] + keptRows(for: kind)
-        case .file, .folder:
+        case .file:
+            return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + edits + copies + [copyFile, trash]
+        case .folder:
             return [openWith] + roles + [showInFinder, quickLook, getInfo, showUsers] + copies + [copyFile, trash]
         case .url:
             return [openWith, ActionOption(id: .copyAddress, title: String(localized: "Copy Address", bundle: .floe))]
