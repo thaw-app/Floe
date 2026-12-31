@@ -95,8 +95,7 @@ nonisolated enum ImageEdits {
         case .heic: .heic
         default: picture.isSeeThrough ? .heic : .jpeg
         }
-        let name = String(localized: "\(picture.stem) smaller", bundle: .floe, comment: "The name of a file Floe wrote: a smaller copy of the file the placeholder names.")
-        return try picture.copy(as: format, quality: smallerQuality[format] ?? keptQuality, to: folder.appendingPathComponent(name))
+        return try picture.copy(as: format, quality: smallerQuality[format] ?? keptQuality, to: folder.appendingPathComponent(FileEditOutput.smallerName(for: file)))
     }
 
     static func converted(_ file: URL, to format: Format, into folder: URL) throws -> URL {

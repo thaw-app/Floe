@@ -32,8 +32,22 @@ enum FileEditActions {
     /// The edits of a file of this kind, the one used last first. None for a kind Floe edits nothing of. The kind
     /// is what the file's name says, so nothing is read from the disk.
     static func actions(for file: URL, host: ActionHost) -> [ItemAction] {
-        guard ImageEdits.type(of: file) != nil else { return [] }
-        return lastUsedFirst(imageActions(for: file, host: host), host: host)
+        if ImageEdits.type(of: file) != nil {
+            return lastUsedFirst(imageActions(for: file, host: host), host: host)
+        }
+        return PDFEdits.isPDF(file) ? lastUsedFirst(pdfActions(for: file, host: host), host: host) : []
+    }
+
+    private static func makeSmaller(_ file: URL, host: ActionHost) -> ItemAction {
+        ItemAction(title: makeSmallerTitle, symbol: "arrow.down.right.and.arrow.up.left", id: .makeSmaller) { start(.smaller, as: .makeSmaller, on: file, host: host) }
+    }
+
+    private static func copyText(_ file: URL, host: ActionHost) -> ItemAction {
+        ItemAction(title: copyTextTitle, symbol: "text.viewfinder", id: .copyText) { copyText(in: file, host: host) }
+    }
+
+    private static func pdfActions(for file: URL, host: ActionHost) -> [ItemAction] {
+        [makeSmaller(file, host: host), copyText(file, host: host)]
     }
 
     private static func imageActions(for file: URL, host: ActionHost) -> [ItemAction] {
@@ -44,11 +58,11 @@ enum FileEditActions {
             ItemAction(title: title(of: size), symbol: "photo") { start(.resize(size), as: .resize, on: file, host: host) }
         }
         return [
-            ItemAction(title: makeSmallerTitle, symbol: "arrow.down.right.and.arrow.up.left", id: .makeSmaller) { start(.smaller, as: .makeSmaller, on: file, host: host) },
+            makeSmaller(file, host: host),
             ItemAction(title: convertTitle, symbol: "arrow.triangle.2.circlepath", children: formats, id: .convert),
             ItemAction(title: resizeTitle, symbol: "arrow.up.left.and.arrow.down.right", children: sizes, id: .resize),
             ItemAction(title: removeBackgroundTitle, symbol: "person.and.background.dotted", id: .removeBackground) { start(.removeBackground, as: .removeBackground, on: file, host: host) },
-            ItemAction(title: copyTextTitle, symbol: "text.viewfinder", id: .copyText) { copyText(in: file, host: host) },
+            copyText(file, host: host),
         ]
     }
 
@@ -89,7 +103,7 @@ enum FileEditActions {
         }
     }
 
-    /// Copies what Vision reads in a picture. `copy` puts it on the clipboard; a test takes it instead.
+    /// Copies what is read in a picture or a PDF. `copy` puts it on the clipboard; a test takes it instead.
     @discardableResult
     static func copyText(in file: URL, host: ActionHost, copy: @escaping (String) -> Void = { NSPasteboard.general.copy($0) }) -> Task<Void, Never> {
         let name = file.lastPathComponent

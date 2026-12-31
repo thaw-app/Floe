@@ -33,6 +33,6 @@ struct ActionHost {
     var lastUsed: (ActionID) -> Date? = { _ in nil }
     /// Makes an edited copy of a file. A test answers in its place.
     var edit: (FileEdit, URL) async throws -> FileEditResult = { try await $0.run(on: $1) }
-    /// Reads the text and the codes in a picture file.
-    var read: (URL) async throws -> ScreenReading = { try await ImageEdits.reading(of: $0) }
+    /// Reads the text and the codes in a picture file, or the text of a PDF.
+    var read: (URL) async throws -> ScreenReading = { try await FileEdit.reading(of: $0) }
 }

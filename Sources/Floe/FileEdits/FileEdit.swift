@@ -39,11 +39,22 @@ nonisolated enum FileEdit: Hashable, Sendable {
     /// Writes the edited file into a folder, under the name it is to have beside the original.
     private func write(_ source: URL, into folder: URL) async throws -> URL {
         switch self {
-        case .smaller: try ImageEdits.smaller(source, into: folder)
+        case .smaller:
+            if PDFEdits.isPDF(source) {
+                try PDFEdits.smaller(source, into: folder)
+            } else {
+                try ImageEdits.smaller(source, into: folder)
+            }
         case let .convert(format): try ImageEdits.converted(source, to: format, into: folder)
         case let .resize(size): try ImageEdits.resized(source, to: size, into: folder)
         case .removeBackground: try await ImageEdits.withoutBackground(source, into: folder)
         }
+    }
+
+    /// What is read in a file: a picture's text and codes, as Vision finds them, or the text of a PDF.
+    @concurrent
+    static func reading(of file: URL) async throws -> ScreenReading {
+        try await PDFEdits.isPDF(file) ? PDFEdits.reading(of: file) : ImageEdits.reading(of: file)
     }
 
     private static func measure(_ file: URL, fileManager: FileManager) throws -> (size: Int, modified: Date?) {
@@ -83,6 +94,8 @@ nonisolated enum FileEditError: Error, Equatable {
     case noSubject
     /// The new file could not be written beside the original.
     case unwritable
+    /// A PDF with a password or with limits on what may be done with it.
+    case protected
 
     /// What the HUD says. `name` is the file that was to be edited.
     func message(for name: String) -> String {
@@ -93,6 +106,7 @@ nonisolated enum FileEditError: Error, Equatable {
         case .alreadySmall: String(localized: "\(name) is already that small", bundle: .floe, comment: "Shown when a picture was to be resized to a size it is already under. The placeholder is a file name.")
         case .noSubject: String(localized: "Nothing in \(name) stands out from its background", bundle: .floe, comment: "Shown when the background of a picture was to be removed and no subject was found in it. The placeholder is a file name.")
         case .unwritable: String(localized: "Couldn't save a new file beside \(name)", bundle: .floe, comment: "The placeholder is a file name.")
+        case .protected: String(localized: "\(name) is protected, and Floe leaves protected PDFs as they are", bundle: .floe, comment: "Shown for a PDF that has a password or limits on copying and printing. The placeholder is a file name.")
         }
     }
 }
@@ -101,6 +115,11 @@ nonisolated enum FileEditError: Error, Equatable {
 nonisolated enum FileEditOutput {
     /// How many names are tried before giving up: the one asked for, then the same with a number.
     static let namesTried = 1000
+
+    /// What a smaller copy of a file is called, without its extension.
+    static func smallerName(for file: URL) -> String {
+        String(localized: "\(file.deletingPathExtension().lastPathComponent) smaller", bundle: .floe, comment: "The name of a file Floe wrote: a smaller copy of the file the placeholder names.")
+    }
 
     /// Moves a written file into a folder, keeping its name when that is free and numbering it when it is not. The
     /// move never replaces a file: a name taken in the meantime is passed over like any other.

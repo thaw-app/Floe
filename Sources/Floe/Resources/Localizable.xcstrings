@@ -138,6 +138,9 @@
     "%@ is one of Floe's hotkeys, so it can't also work in the launcher." : {
       "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
     },
+    "%@ is protected, and Floe leaves protected PDFs as they are" : {
+      "comment" : "Shown for a PDF that has a password or limits on copying and printing. The placeholder is a file name."
+    },
     "%@ is ready" : {
       "comment" : "The placeholder is the name of this app."
     },

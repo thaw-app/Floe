@@ -39,7 +39,7 @@ extension ActionOption {
         ]
     }
 
-    /// The quick edits, each listed once though only the files it is made of have it. What a submenu offers
+    /// The quick edits, each listed once though only the files it is made of have it: a picture has them all, a PDF two. What a submenu offers
     /// depends on the file, so its rows are left to it.
     private static var edits: [ActionOption] {
         [

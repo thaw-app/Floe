@@ -70,7 +70,7 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
   - `FileEdits`: the quick edits of a file, which are rows of its Actions menu. An edit (`FileEdit.swift`) writes a
     new file in a folder of its own and moves it beside the original under a name nothing else has, so the original
     is never written to and a half-written file is never beside it. A picture's edits are ImageIO's and Vision's
-    (`ImageEdits.swift`). The rows, the one used last first, and the receipt that takes an edit back are in
+    (`ImageEdits.swift`), a PDF's are PDFKit's (`PDFEdits.swift`). The rows, the one used last first, and the receipt that takes an edit back are in
     `FileEditActions.swift`.
   - `AI`: Ask AI and the sources that answer a prompt. An answer can be followed up: `AskAIModel` keeps the turns of
     one conversation in memory while the answer view is open and drops them when it closes; none of it is saved or logged.
