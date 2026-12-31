@@ -44,6 +44,7 @@ these four.
 - **Edit a picture from its Actions menu (⌘K):** make it smaller, convert it, resize it or remove its background, each as a new file beside the original, or copy the text in it.
 - **Make a PDF smaller or copy its text from its Actions menu (⌘K).** The smaller PDF is a new file beside the original.
 - **Make a video smaller, save its sound or turn it into a GIF from its Actions menu (⌘K)**, each as a new file beside the original.
+- **Old screenshots move to the Trash after 7, 30 or 90 days** once you choose a time in Settings › Commands, except the ones you pin in Search Screenshots (⇧⌘P).
 - **Move to Folder… in a file's Actions menu (⌘K):** type part of a folder's name and press Return, with the folder that kind of file last went to first. Its receipt puts the file back.
 - **Auto Quit on the Applications page in Settings** quits the apps you choose once they have been in the background for 1 to 15 minutes, and waits while they play sound or the microphone or camera is in use.
 

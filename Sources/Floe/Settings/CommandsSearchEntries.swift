@@ -164,6 +164,18 @@ extension SearchIndex {
             ).searchTerms
         ),
         .commands(
+            "screenshotRetention",
+            tab: .builtIn,
+            String(localized: "Move old screenshots to the Trash", bundle: .floe),
+            description: ScreenshotRetention.explanation,
+            section: String(localized: "Screenshots", bundle: .floe),
+            keywords: String(
+                localized: "screenshot, old, clean up, delete, trash, pin, keep, 7 days, 30 days, 90 days",
+                bundle: .floe,
+                comment: "Words that find the Move old screenshots to the Trash setting in the settings search, separated by commas."
+            ).searchTerms
+        ),
+        .commands(
             "screenshotFolders",
             tab: .builtIn,
             String(localized: "Other screenshot folders", bundle: .floe),

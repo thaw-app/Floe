@@ -322,7 +322,7 @@ struct ScreenshotSearchModelTests {
         let (model, file) = await loaded(environment())
         defer { try? FileManager.default.removeItem(at: file) }
         let titles = model.actions(for: Shots.receipt).map { $0?.title }
-        #expect(Array(titles.prefix(5)) == ["Paste", "Copy Screenshot", "Copy Text in Screenshot", "Show as List", nil])
+        #expect(Array(titles.prefix(6)) == ["Paste", "Copy Screenshot", "Copy Text in Screenshot", "Pin Screenshot", "Show as List", nil])
         #expect(titles.contains("Show in Finder"))
     }
 

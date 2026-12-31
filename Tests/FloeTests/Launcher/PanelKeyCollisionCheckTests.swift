@@ -103,12 +103,14 @@ struct PanelKeyCollisionCheckTests {
         #expect(PanelKeyCollisionCheck(rename, for: .selectNext, in: PanelKeyChoices(), actionKeys: [:], hotkeys: [], layout: swapped) == .reserved(rename))
     }
 
-    /// Keys a list handles before the keys that move: Copy Text in Search Screenshots, and Quick Look in Clipboard
-    /// History.
+    /// Keys a list handles before the keys that move: Copy Text and Pin in Search Screenshots, and Quick Look in
+    /// Clipboard History.
     @Test func theListsOwnKeysAreReserved() {
         let copyText = KeyCombination(key: KeyLayout.current.key(typing: "t"), modifiers: [.command, .shift])
         let quickLook = KeyCombination(key: .y, modifiers: .command)
+        let pin = KeyCombination(key: KeyLayout.current.key(typing: "p"), modifiers: [.command, .shift])
         #expect(refusal(copyText) == .reserved(copyText))
+        #expect(refusal(pin) == .reserved(pin))
         #expect(refusal(quickLook) == .reserved(quickLook))
     }
 }

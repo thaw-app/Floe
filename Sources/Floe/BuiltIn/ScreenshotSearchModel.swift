@@ -17,6 +17,8 @@ final class ScreenshotSearchModel: ObservableObject {
         var readText: @concurrent @Sendable (URL) async -> String = ScreenshotLibrary.text(in:)
         var pasting = ScreenshotPasting()
         var copyText: (String) -> Void = { NSPasteboard.general.copy($0) }
+        var pinned: @concurrent @Sendable ([Screenshot]) async -> Set<String> = ScreenshotPins.pinned(among:)
+        var setPinned: (Bool, URL) -> Bool = ScreenshotPins.set(_:on:)
         var preview: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
         var defaults = UserDefaults.standard
         var now: () -> Date = { Date() }
@@ -35,6 +37,8 @@ final class ScreenshotSearchModel: ObservableObject {
     @Published private(set) var isLoading = false
     /// How many screenshots are still to be read for their text, while they are read.
     @Published private(set) var unread = 0
+    /// The ids of the screenshots the user pinned, which upkeep leaves where they are.
+    @Published var pinned: Set<String> = []
     @Published var layout: ScreenshotLayout {
         didSet { environment.defaults.set(layout.rawValue, forKey: ScreenshotLayout.storageKey) }
     }
@@ -66,7 +70,7 @@ final class ScreenshotSearchModel: ObservableObject {
     private let folders: [URL]
     /// Nil when the user turned reading off: then only names are searched.
     private var store: ScreenshotTextStore?
-    private let environment: Environment
+    let environment: Environment
 
     init(folders: [URL], store: ScreenshotTextStore?, environment: Environment = Environment()) {
         self.folders = folders
@@ -110,11 +114,14 @@ final class ScreenshotSearchModel: ObservableObject {
     func load() {
         isLoading = true
         let find = environment.find
+        let pins = environment.pinned
         let folders = folders
         loading = Task { [weak self] in
             let found = await find(folders)
+            let pinned = await pins(found)
             guard let self, !Task.isCancelled else { return }
             all = found
+            self.pinned = pinned
             if let store {
                 texts = await store.texts(for: found)
                 guard !Task.isCancelled else { return }
@@ -260,6 +267,7 @@ final class ScreenshotSearchModel: ObservableObject {
         if store != nil {
             rows.append(ItemAction(title: String(localized: "Copy Text in Screenshot", bundle: .floe), symbol: "text.viewfinder", shortcut: copyTextKeys(for: shot)) { [weak self] in self?.copyText(of: shot) })
         }
+        rows.append(ItemAction(title: pinTitle(for: shot), symbol: isPinned(shot) ? "pin.slash" : "pin", shortcut: pinKeys(for: shot)) { [weak self] in self?.togglePin(shot) })
         rows.append(ItemAction(title: layout == .grid ? String(localized: "Show as List", bundle: .floe) : String(localized: "Show as Grid", bundle: .floe), symbol: layout == .grid ? "list.bullet" : "square.grid.2x2") { [weak self] in
             self?.toggleLayout()
         })
@@ -311,10 +319,7 @@ extension ScreenshotSearchModel {
         if let move = Screenshots.move(event.keyCode, flags, keys: host.panelKeys()) {
             return moveSelection(move)
         }
-        if pressed == Self.copyTextKeys {
-            if let shot = selectedScreenshot, store != nil, copyTextKeys(for: shot) != nil {
-                copyText(of: shot)
-            }
+        if pressRowKey(pressed) {
             return true
         }
         switch event.keyCode {
@@ -328,6 +333,24 @@ extension ScreenshotSearchModel {
             pressEscape()
         case 40 where flags == .command:
             host.showActions()
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// The keys of Copy Text and of the pin, which do nothing while a file's row has them. True for either key.
+    private func pressRowKey(_ pressed: KeyCombination) -> Bool {
+        let shot = selectedScreenshot
+        switch pressed {
+        case Self.copyTextKeys:
+            if let shot, store != nil, copyTextKeys(for: shot) != nil {
+                copyText(of: shot)
+            }
+        case Self.pinKeys:
+            if let shot, pinKeys(for: shot) != nil {
+                togglePin(shot)
+            }
         default:
             return false
         }

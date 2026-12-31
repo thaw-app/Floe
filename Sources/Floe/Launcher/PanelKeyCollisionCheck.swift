@@ -72,13 +72,14 @@ enum PanelKeyCollisionCheck: Equatable {
         let rename = KeyCombination(key: layout.key(typing: "e"), modifiers: .command)
         // Keys lists handle before the keys that move. The notes write with ⌘E, make a note with ⌘N and open it
         // with ⌘O, and Clipboard History shows Quick Look with ⌘Y, all by the key's place, whatever the layout.
-        // Search Screenshots copies a screenshot's text with ⌘⇧T, by the letter.
+        // Search Screenshots copies a screenshot's text with ⌘⇧T and pins it with ⌘⇧P, by the letter.
         let lists: Set<KeyCombination> = [
             KeyCombination(key: .e, modifiers: .command),
             KeyCombination(key: .n, modifiers: .command),
             KeyCombination(key: .o, modifiers: .command),
             KeyCombination(key: .y, modifiers: .command),
             KeyCombination(key: layout.key(typing: "t"), modifiers: [.command, .shift]),
+            KeyCombination(key: layout.key(typing: "p"), modifiers: [.command, .shift]),
         ]
         return keys == rename || lists.contains(keys) || AlternativeActionRules.reservedKeys(on: layout).contains(keys)
     }

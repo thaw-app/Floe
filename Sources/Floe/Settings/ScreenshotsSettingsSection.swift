@@ -9,8 +9,8 @@ import AppKit
 import SwiftUI
 import ThawUI
 
-/// Where screenshots are saved and found: macOS's own folder for them, the folders other apps save to, and
-/// whether the text in them is read.
+/// Where screenshots are saved and found: macOS's own folder for them, the folders other apps save to, whether
+/// the text in them is read, and when old ones go to the Trash.
 struct ScreenshotsSettingsSection: View {
     @ObservedObject var settings: AppSettings
     /// Read from macOS when the section is shown, after it is changed here, and when Settings comes to the front
@@ -35,6 +35,12 @@ struct ScreenshotsSettingsSection: View {
             Toggle(isOn: $settings.readsScreenshotText) {
                 Text("Search the text in screenshots")
                 Text("Floe reads the text in your screenshots and keeps it on this Mac, so a search can find it. Turning this off deletes what was read.")
+            }
+            ThawPicker(selection: $settings.screenshotRetention) {
+                ForEach(ScreenshotRetention.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Text("Move old screenshots to the Trash")
+                Text(ScreenshotRetention.explanation)
             }
             ForEach(settings.screenshotFolders, id: \.self) { path in
                 LabeledContent {
