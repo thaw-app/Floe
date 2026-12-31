@@ -49,6 +49,7 @@ struct ApplicationSettingsView: View {
         Form {
             PreferredAppsSettingsSection(settings: settings)
             ApplicationFoldersSettingsSection(settings: settings)
+            AutoQuitSettingsSection(settings: settings)
             ThawSection {
                 // In the pane: the sidebar's field searches the settings.
                 HStack(spacing: ThawSpacing.compact) {
@@ -151,6 +152,48 @@ private struct ApplicationSettingsRow: View {
         Text(app.name)
             .lineLimit(1)
         Spacer()
+    }
+}
+
+/// The apps that quit after a time in the background, each with its time and Remove, and the button that adds one.
+private struct AutoQuitSettingsSection: View {
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        ThawSection(
+            header: { Text(AutoQuit.title) },
+            content: {
+                ForEach(apps, id: \.identifier) { app in
+                    HStack(spacing: ThawSpacing.compact) {
+                        ThawPicker(selection: delay(of: app.identifier)) {
+                            ForEach(AutoQuitDelay.allCases, id: \.self) { Text(verbatim: $0.title).tag($0) }
+                        } label: {
+                            Text(verbatim: app.name)
+                        }
+                        Button("Remove") { settings.autoQuitApps[app.identifier] = nil }
+                            .buttonStyle(.settingsGlass)
+                    }
+                }
+                Button("Add App…") {
+                    guard let path = ModalGuard.chooseApp() else { return }
+                    settings.autoQuitApps = AutoQuit.adding(Bundle(url: URL(fileURLWithPath: path))?.bundleIdentifier, to: settings.autoQuitApps)
+                }
+                .buttonStyle(.settingsGlass)
+            },
+            footer: {
+                Text("An app here quits once it hasn't been in front for the time you choose. It stays open while it plays sound or while anything uses the microphone or camera, and it can still ask about unsaved changes. Finder and Floe can't be added.")
+            }
+        )
+    }
+
+    private var apps: [(identifier: String, name: String)] {
+        settings.autoQuitApps.keys
+            .map { (identifier: $0, name: ClipboardExclusions.name(of: $0)) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private func delay(of identifier: String) -> Binding<AutoQuitDelay> {
+        Binding { settings.autoQuitApps[identifier] ?? .initial } set: { settings.autoQuitApps[identifier] = $0 }
     }
 }
 

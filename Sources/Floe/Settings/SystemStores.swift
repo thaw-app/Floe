@@ -65,7 +65,7 @@ enum PreferenceStore {
     /// Called after stored values changed. The process link sets it, so the launcher's sync hears of edits made in Settings.
     static var onSaved: () -> Void = { /* nothing listens outside the app */ }
 
-    static func directory(for extensionName: String) -> URL {
+    static nonisolated func directory(for extensionName: String) -> URL {
         Paths.data.appendingPathComponent(extensionName)
     }
 
@@ -73,12 +73,12 @@ enum PreferenceStore {
         PreferenceResolver.storageKey(field, commandName: command?.name)
     }
 
-    private static func file(for extensionName: String) -> URL {
+    private static nonisolated func file(for extensionName: String) -> URL {
         directory(for: extensionName).appendingPathComponent("preferences.json")
     }
 
     /// An extension's plain stored values by storage key. Passwords are not among them.
-    static func storedValues(_ extensionName: String) -> [String: Any] {
+    static nonisolated func storedValues(_ extensionName: String) -> [String: Any] {
         switch storedFile(extensionName) {
         case let .values(values): return values
         case .missing: return [:]
@@ -89,7 +89,7 @@ enum PreferenceStore {
     }
 
     /// An extension's preferences.json, telling a missing file from one that could not be read.
-    static func storedFile(_ extensionName: String) -> PreferenceFile.Contents {
+    static nonisolated func storedFile(_ extensionName: String) -> PreferenceFile.Contents {
         PreferenceFile.read(file(for: extensionName))
     }
 
@@ -127,7 +127,7 @@ enum PreferenceStore {
     }
 
     /// Every extension's plain stored values, for a settings export.
-    static func allStoredValues() -> [String: [String: Any]] {
+    static nonisolated func allStoredValues() -> [String: [String: Any]] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: Paths.data.path)) ?? []
         return names.reduce(into: [:]) { result, name in
             let values = storedValues(name)

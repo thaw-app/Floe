@@ -34,7 +34,7 @@ enum QuicklinkImport {
         case alreadyThere
         /// Floe fills one piece of typed text, and the link asks for more.
         case severalArguments
-        /// A Raycast placeholder Floe has no value for, such as date.
+        /// A Raycast placeholder Floe has no value for, such as browser-tab.
         case placeholder(String)
         /// Neither an address with a scheme nor a path.
         case notALink
@@ -74,62 +74,75 @@ enum QuicklinkImport {
         return (2...).lazy.map { "\(keyword)\($0)" }.first { !taken.contains($0) } ?? keyword
     }
 
-    private static let placeholderPattern = #/\{([A-Za-z][\w-]*)([^}]*)\}/#
+    /// A brace inside a quoted value does not end the placeholder. The options are matched without going back over
+    /// them, so a link of many quotes is not tried in every pairing of them.
+    private static let placeholderPattern = #/\{([A-Za-z][\w-]*)((?:"[^"]*"|[^}])*+)\}/#
 
-    /// Why Floe can't fill a placeholder, or nil when it can. An argument may have a name but no default; the
-    /// selection and the clipboard take no options, such as an earlier copy's offset.
-    private static func problem(with word: String, options: String, modifiers: [String]) -> Reason? {
-        switch word {
-        case "argument", "query":
-            // A quoted value, such as the name, may hold the same letters.
-            if options.replacing(#/"[^"]*"/#, with: "\"\"").contains(#/(^|\s)default\s*=/#) {
-                // Floe's {query} has no value of its own to fall back on when nothing is typed.
-                .placeholder("\(word) default")
-            } else {
-                modifiers.isEmpty ? nil : .placeholder(([word] + modifiers).joined(separator: " | "))
-            }
-        case "selection", "clipboard":
-            options.isEmpty && modifiers.isEmpty ? nil : .placeholder(([options.isEmpty ? word : "\(word) \(options)"] + modifiers).joined(separator: " | "))
-        default:
-            .placeholder(word)
+    /// Whether Floe has a value for a placeholder as it is written, whatever the value is once the link opens.
+    private static func isFilled(_ written: String) -> Bool {
+        let values = PlaceholderValues(query: "", selection: "", lookups: PlaceholderLookups(snippet: { _ in "" }))
+        guard let match = TextPlaceholder.matches(in: written).first, match.range == written.startIndex ..< written.endIndex else { return false }
+        return values.value(of: match.placeholder) != nil
+    }
+
+    /// The placeholder as Floe writes it, or why Floe can't fill it. An argument becomes {query}, and may have a name
+    /// but no default: Floe's {query} has no value of its own to fall back on when nothing is typed.
+    private static func converted(_ word: String, options: Substring, inQuery: Bool) -> Result<String, Reason> {
+        // In the query or the fragment Floe encodes the text and changes nothing else in it, as Raycast's
+        // percent-encode does on its own. In a path Floe keeps the slashes, so there the modifier stays.
+        let options = inQuery ? options.wholeMatch(of: #/([^|]*?)\s*\|\s*percent-encode\s*/#)?.output.1 ?? options : options
+        guard word == "argument" || word == "query" else {
+            let written = "{\(word)\(options)}"
+            let isKnown = ["selection", "clipboard", "snippet", "date", "time", "datetime", "day", "uuid"].contains(word)
+            return isFilled(written) ? .success(written) : .failure(.placeholder(isKnown ? "\(word)\(options)" : word))
         }
+        // A quoted value, such as the name, may hold the same letters.
+        let unquoted = options.replacing(#/"[^"]*"/#, with: "\"\"")
+        guard !unquoted.contains(#/(^|\s)default\s*=/#) else { return .failure(.placeholder("\(word) default")) }
+        let modifiers = unquoted.split(separator: "|", omittingEmptySubsequences: false).dropFirst().map { $0.trimmingCharacters(in: .whitespaces) }
+        let written = "{\((["query"] + modifiers).joined(separator: " | "))}"
+        return isFilled(written) ? .success(written) : .failure(.placeholder(([word] + modifiers).joined(separator: " | ")))
     }
 
     /// Raycast's {argument …} and {query} become Floe's {query}: one name used twice is one argument, each unnamed
-    /// one its own. {selection} and {clipboard} stay, read when the link opens.
+    /// one its own. The other placeholders stay, filled in when the link opens.
     private static func floeURL(_ link: String, home: URL) -> Result<String, Reason> {
+        // A path on this Mac has no query, whatever its names hold.
+        let isPath = link.hasPrefix("~") || link.hasPrefix("/")
         var arguments = Set<String>()
+        var url = ""
+        var end = link.startIndex
+        var inQuery = false
+        // A file URL escapes the braces, and Floe fills a placeholder only as it is written. Each one waits as
+        // letters and digits, which no escaping changes, until the link is made.
+        var held: [String: String] = [:]
         for match in link.matches(of: placeholderPattern) {
             let word = match.output.1.lowercased()
-            // Floe encodes the text and changes nothing else in it, as Raycast's percent-encode does.
-            let parts = match.output.2.split(separator: "|", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-            let modifiers = parts.dropFirst().filter { $0 != "percent-encode" }
-            let options = parts.first ?? ""
-            if let problem = problem(with: word, options: options, modifiers: Array(modifiers)) {
-                return .failure(problem)
+            let before = link[end ..< match.range.lowerBound]
+            inQuery = inQuery || !isPath && before.contains { $0 == "?" || $0 == "#" }
+            switch converted(word, options: match.output.2, inQuery: inQuery) {
+            case let .success(written):
+                let standIn = UUID().uuidString
+                held[standIn] = written
+                url += before + standIn
+                end = match.range.upperBound
+            case let .failure(reason):
+                return .failure(reason)
             }
             if word == "argument" || word == "query" {
-                let name = options.firstMatch(of: #/name\s*=\s*"([^"]*)"/#).map { String($0.output.1) }
+                let name = match.output.2.firstMatch(of: #/name\s*=\s*"([^"]*)"/#).map { String($0.output.1) }
                 arguments.insert(name ?? UUID().uuidString)
             }
         }
         guard arguments.count <= 1 else { return .failure(.severalArguments) }
-        var url = link.replacing(placeholderPattern) { match in
-            let word = match.output.1.lowercased()
-            return word == "selection" || word == "clipboard" ? "{\(word)}" : "{query}"
-        }
+        url += link[end...]
         if url.hasPrefix("~/") || url == "~" {
-            url = fileLink(home.appending(path: String(url.dropFirst(2)), directoryHint: .notDirectory))
+            url = home.appending(path: String(url.dropFirst(2)), directoryHint: .notDirectory).absoluteString
         } else if url.hasPrefix("/") {
-            url = fileLink(URL(filePath: url, directoryHint: .notDirectory))
+            url = URL(filePath: url, directoryHint: .notDirectory).absoluteString
         }
         guard let scheme = URL(string: url)?.scheme, !scheme.isEmpty else { return .failure(.notALink) }
-        return .success(url)
-    }
-
-    /// A file URL escapes the braces, and Floe fills its placeholders only as they are written.
-    private static func fileLink(_ file: URL) -> String {
-        ["query", "selection", "clipboard"].reduce(file.absoluteString) { $0.replacing("%7B\($1)%7D", with: "{\($1)}") }
+        return .success(held.reduce(url) { $0.replacing($1.key, with: $1.value) })
     }
 
     /// Raycast's icons that have a symbol to match, by their name without the size.
@@ -142,7 +155,7 @@ enum QuicklinkImport {
 
     private static func symbol(for iconName: String?, url: String) -> String {
         let name = iconName?.replacing(#/-\d+$/#, with: "")
-        return name.flatMap { symbols[$0] } ?? (url.contains("{query}") ? "magnifyingglass" : "link")
+        return name.flatMap { symbols[$0] } ?? (url.contains("{query") ? "magnifyingglass" : "link")
     }
 
     /// The first letter of each word, or the one word whole; link for a name with neither letters nor digits.

@@ -80,12 +80,15 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     and the views an extension's forms and errors are drawn with, `ActionMenu`, its ⌘K, among them, which draws
     the shared action panel.
   - `Settings`: the settings model (`Settings.swift`), its window, pages and sections, settings search entries,
-    import and export, and the Keychain and preference stores. `SettingsMode.swift` is the settings process. It lists
+    import, export and scheduled backups, and the Keychain and preference stores. `SettingsMode.swift` is the settings process. It lists
     commands, scripts and apps from a `CatalogStore` (in `Launcher`) of its own, as the launcher does.
   - `RaycastImport`: Import from Raycast, which the settings process runs. It reads Raycast's quicklinks export and
     its `.rayconfig` backup (`RaycastExport.swift`, with the scrypt key derivation the backup's passphrase needs in
     `Scrypt.swift` and gzip through the system's zlib), turns Raycast's links into Floe's and says what it left out
     (`QuicklinkImport.swift`), and asks for the file and passphrase (`RaycastImportFlow.swift`).
+  - `SnippetImport`: Import on the Snippets page, which the settings process runs. It reads an Alfred collection, a zip
+    archive unpacked in memory (`ZipArchive.swift`), and the text replacements of macOS, from the defaults or a property
+    list (`SnippetExport.swift`), and decides what comes in (`SnippetImport.swift`).
   - `Picker`: `Floe --pick`.
   - `PreferredApps`, `Thaw` and `DroppyCode` are described below. `Tests/FloeTests` has the same folders.
 - `Sources/FloeSync`: settings sync through iCloud, by CloudKit or the key-value store, a module of its own that the

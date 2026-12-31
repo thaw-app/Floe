@@ -41,8 +41,8 @@ struct QuicklinkImportTests {
         let result = plan([
             RaycastQuicklink(name: "Translate", link: "https://t.example/?from={argument name=\"from\"}&to={argument name=\"to\"}"),
             RaycastQuicklink(name: "Two", link: "https://two.example/{argument}/{argument}"),
-            RaycastQuicklink(name: "Earlier", link: "https://p.example/?q={clipboard offset=1}"),
-            RaycastQuicklink(name: "Today", link: "https://d.example/{date format=\"yyyy-MM-dd\"}"),
+            RaycastQuicklink(name: "Earlier", link: "https://p.example/?q={clipboard offset=last}"),
+            RaycastQuicklink(name: "Page", link: "https://d.example/{browser-tab format=\"text\"}"),
             RaycastQuicklink(name: "Same", link: "https://s.example/{argument name=\"q\"}?again={argument name=\"q\"}"),
             RaycastQuicklink(name: "Named", link: "https://n.example/?q={argument name=\"find default=x\"}"),
             RaycastQuicklink(name: "Optional", link: "https://o.example/?q={argument default=\"news\"}"),
@@ -50,8 +50,8 @@ struct QuicklinkImportTests {
         #expect(result.skipped == [
             .init(name: "Translate", reason: .severalArguments),
             .init(name: "Two", reason: .severalArguments),
-            .init(name: "Earlier", reason: .placeholder("clipboard offset=1")),
-            .init(name: "Today", reason: .placeholder("date")),
+            .init(name: "Earlier", reason: .placeholder("clipboard offset=last")),
+            .init(name: "Page", reason: .placeholder("browser-tab")),
             .init(name: "Optional", reason: .placeholder("argument default")),
         ])
         #expect(result.added.map(\.url) == ["https://s.example/{query}?again={query}", "https://n.example/?q={query}"])
@@ -71,13 +71,70 @@ struct QuicklinkImportTests {
         #expect(result.skipped.isEmpty)
     }
 
-    @Test func anArgumentThatRaycastChangesIsSkippedAndOneItEncodesIsKept() {
+    @Test func anArgumentKeepsItsModifiersAndOneRaycastOnlyEncodesNeedsNone() {
         let result = plan([
             RaycastQuicklink(name: "Ticket", link: "https://t.example/{argument name=\"id\" | uppercase}"),
             RaycastQuicklink(name: "Search", link: "https://s.example/?q={argument | percent-encode}"),
+            RaycastQuicklink(name: "Loud", link: "https://l.example/?q={argument | shout}"),
         ])
-        #expect(result.skipped == [.init(name: "Ticket", reason: .placeholder("argument | uppercase"))])
-        #expect(result.added.map(\.url) == ["https://s.example/?q={query}"])
+        #expect(result.skipped == [.init(name: "Loud", reason: .placeholder("argument | shout"))])
+        #expect(result.added.map(\.url) == ["https://t.example/{query | uppercase}", "https://s.example/?q={query}"])
+        #expect(result.added.map(\.symbol) == ["magnifyingglass", "magnifyingglass"])
+    }
+
+    @Test func datesEarlierCopiesAndSnippetsStayAsRaycastWritesThem() {
+        let result = plan([
+            RaycastQuicklink(name: "Today", link: "https://d.example/{Date format=\"yyyy-MM-dd\" offset=+1d}"),
+            RaycastQuicklink(name: "Earlier", link: "https://p.example/?q={clipboard offset=1 | trim}"),
+            RaycastQuicklink(name: "Reply", link: "mailto:me@example.com?body={snippet name=\"Thanks\"}"),
+            RaycastQuicklink(name: "Journal", link: "~/Journal/{date format=\"yyyy MM\"}.md"),
+        ])
+        #expect(result.added.map(\.url) == [
+            "https://d.example/{date format=\"yyyy-MM-dd\" offset=+1d}",
+            "https://p.example/?q={clipboard offset=1 | trim}",
+            "mailto:me@example.com?body={snippet name=\"Thanks\"}",
+            "file:///Users/me/Journal/{date format=\"yyyy MM\"}.md",
+        ])
+        #expect(result.skipped.isEmpty)
+    }
+
+    @Test func aValueEncodedWholeKeepsItsModifierWhereFloeWouldKeepTheSlashes() throws {
+        let result = plan([
+            RaycastQuicklink(name: "Month", link: "https://d.example/{date format=\"yyyy/MM\" | percent-encode}"),
+            RaycastQuicklink(name: "Trimmed", link: "https://d.example/{date format=\"yyyy/MM\" | trim | percent-encode}"),
+            RaycastQuicklink(name: "Repo", link: "https://g.example/{argument | percent-encode}/issues"),
+            RaycastQuicklink(name: "Note", link: "~/Notes?/{selection | percent-encode}.md"),
+            RaycastQuicklink(name: "Search", link: "https://s.example/find?in={date format=\"yyyy/MM\" | percent-encode}"),
+            RaycastQuicklink(name: "Section", link: "https://s.example/page#{clipboard | percent-encode}"),
+        ])
+        #expect(result.added.map(\.url) == [
+            "https://d.example/{date format=\"yyyy/MM\" | percent-encode}",
+            "https://d.example/{date format=\"yyyy/MM\" | trim | percent-encode}",
+            "https://g.example/{query | percent-encode}/issues",
+            "file:///Users/me/Notes%3F/{selection | percent-encode}.md",
+            "https://s.example/find?in={date format=\"yyyy/MM\"}",
+            "https://s.example/page#{clipboard}",
+        ])
+        #expect(result.skipped.isEmpty)
+        let repo = try #require(result.added.first { $0.name == "Repo" })
+        #expect(url(for: repo, query: "owner/repo")?.absoluteString == "https://g.example/owner%2Frepo/issues", "one part of the path, as in Raycast")
+    }
+
+    @Test func aBraceInsideAQuotedValueDoesNotEndThePlaceholder() {
+        let result = plan([
+            RaycastQuicklink(name: "Reply", link: "mailto:me@example.com?body={snippet name=\"Sign}off\"}"),
+            RaycastQuicklink(name: "Year", link: "https://d.example/{Date format=\"'{'yyyy'}'\"}/notes"),
+            RaycastQuicklink(name: "Journal", link: "~/Journal/{date format=\"'{'yyyy'}'\"}.md"),
+            RaycastQuicklink(name: "Find", link: "https://s.example/?q={argument name=\"a}b\"}&again={Argument name=\"a}b\" | uppercase}"),
+            RaycastQuicklink(name: "Open", link: "https://o.example/?q={clipboard offset=\"1}"),
+        ])
+        #expect(result.added.map(\.url) == [
+            "mailto:me@example.com?body={snippet name=\"Sign}off\"}",
+            "https://d.example/{date format=\"'{'yyyy'}'\"}/notes",
+            "file:///Users/me/Journal/{date format=\"'{'yyyy'}'\"}.md",
+            "https://s.example/?q={query}&again={query | uppercase}",
+        ])
+        #expect(result.skipped == [.init(name: "Open", reason: .placeholder("clipboard offset=\"1"))], "a quote left open is still told")
     }
 
     @Test func aFolderBecomesAFileLinkAndAnythingWithoutASchemeIsSkipped() {

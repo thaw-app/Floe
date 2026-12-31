@@ -49,6 +49,27 @@ struct SnippetTests {
         #expect(Snippet.expansion(of: "a{cursor}é👍🏽", clipboard: "").cursorBack == 2, "characters, not code units")
     }
 
+    @Test func theCursorIsPlacedByTheOuterSnippetAndNotByOneItNames() {
+        let lookups = PlaceholderLookups(snippet: { $0 == "Bye" ? "Best,{cursor}\nOwen" : nil })
+        let filled = Snippet.expansion(of: "{cursor} {snippet name=\"Bye\"}", clipboard: "", lookups: lookups)
+        #expect(filled == Snippet.Expansion(text: " Best,\nOwen", cursorBack: 11))
+        #expect(Snippet.expansion(of: "{snippet name=\"Bye\"}", clipboard: "", lookups: lookups) == Snippet.Expansion(text: "Best,\nOwen"))
+    }
+
+    @MainActor
+    @Test func theStoreFillsInItsOwnSnippetsAndTheCopiesBeforeTheClipboard() {
+        let store = SnippetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent("floe-snippets-\(UUID().uuidString)/snippets.json"))
+        defer { try? FileManager.default.removeItem(at: store.file.deletingLastPathComponent()) }
+        store.snippets = [sig]
+        store.earlierCopies = { clipboard in { "\($0) before \(clipboard)" } }
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("now", forType: .string)
+        let snippet = Snippet(name: "All", keyword: ";all", text: "{clipboard}, {clipboard offset=2}. {snippet name=\"Signature\"}")
+        #expect(store.expanded(snippet, from: pasteboard).text == "now, 2 before now. Best,\nOwen")
+    }
+
     /// The keys a paste moving left by count sends, in order: "⌘V↓" for a key down with Command, "←↑" for an arrow up.
     private func keys(movingLeft count: Int) -> [String] {
         var keys: [String] = []

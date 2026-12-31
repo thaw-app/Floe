@@ -228,6 +228,85 @@ final class ClipboardHistoryTests {
 
     // MARK: Bytes
 
+    @Test func earlierTextIsCountedFromWhatIsOnTheClipboard() async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        try store.record(image(png(height: 8), at: 0))
+        for (seconds, copy) in ["first", "https://second.example", "third"].enumerated() {
+            store.record(text(copy, at: Double(seconds + 1)))
+        }
+        store.flush()
+        let earlier = store.earlierTexts(before: "third")
+        #expect(earlier(1) == "https://second.example")
+        #expect(earlier(2) == "first")
+        #expect(earlier(3) == nil, "an image is no text")
+        #expect(store.earlierTexts(before: "a password, never saved")(1) == "third", "the clipboard is the last copy, saved or not")
+        #expect(store.earlierTexts(before: "")(1) == "https://second.example", "an image on the clipboard: the last text is the third")
+        #expect(store.earlierTexts(before: " third ")(1) == "third", "a text is saved as it was copied, so one with spaces is another copy")
+        store.record(text("https://fourth.example", at: 9))
+        #expect(store.earlierTexts(before: " https://fourth.example\n")(1) == "third", "a link is saved without the space around it")
+    }
+
+    @Test func aLinkKeptWithTheSpaceAroundItIsStillTheCopyOnTheClipboard() async {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("first", at: 1))
+        store.record(text(" file:///tmp/report.txt ", at: 2))
+        #expect(store.entries.first?.kind == .link)
+        #expect(store.earlierTexts(before: " file:///tmp/report.txt ")(1) == "first", "only a web address loses the space around it")
+        #expect(store.earlierTexts(before: "file:///tmp/report.txt")(1) == " file:///tmp/report.txt ", "without the space it is another copy")
+    }
+
+    @Test func earlierTextsAreThoseOfTheHistoryAsItWasWhenAskedFor() async {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("before", at: 1))
+        store.record(text("on the clipboard", at: 2))
+        let earlier = store.earlierTexts(before: "on the clipboard")
+        store.record(text("selected, and copied to be read", at: 3))
+        #expect(earlier(1) == "before")
+        #expect(store.earlierTexts(before: "on the clipboard")(1) == "selected, and copied to be read", "counted now, the new copy is the last one")
+    }
+
+    @Test func aCopyTheWorkerIsStillMakingIsWaitedForButNotForLong() async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        store.record(text("before", at: 1))
+        conversionGate.arm()
+        try store.record(image(png(height: 40), at: 2))
+        await waitFor("the conversion starts") { conversionGate.isEntered }
+        #expect(await store.latestEntries(waitingAtMost: 0.04).map(\.kind) == [.text], "the wait ends with the image still on its way")
+
+        Task { [conversionGate] in
+            try? await Task.sleep(for: .milliseconds(30))
+            conversionGate.open()
+        }
+        #expect(await store.latestEntries().map(\.kind) == [.image, .text])
+        store.flush()
+        try expectConsistent(store)
+    }
+
+    @Test(arguments: [false, true]) func aCopyMadeDuringTheWaitIsInTheListToo(isImage: Bool) async throws {
+        let store = makeStore()
+        await waitFor("the load") { store.isLoaded }
+        var count = 1
+        var copied: ClipboardCapture.Reading = .empty
+        store.watcher = ClipboardWatcher(changeCount: { count }, read: { copied }, isRecording: { true }) { [weak store] in store?.take($0) }
+        conversionGate.arm()
+        try store.record(image(png(height: 40), at: 1))
+        await waitFor("the conversion starts") { conversionGate.isEntered }
+        let during = try isImage ? image(png(height: 41), at: 2) : text("during", at: 2)
+        Task { [conversionGate] in
+            try? await Task.sleep(for: .milliseconds(30))
+            count = 2
+            copied = .copy(during)
+            conversionGate.open()
+        }
+        let kinds = await store.latestEntries().map(\.kind)
+        #expect(kinds == [isImage ? .image : .text, .image], "a paste is about to replace it on the pasteboard, and an image is the worker's to make first")
+        store.flush()
+    }
+
     @Test func theByteTotalMatchesTheDiskAfterAddsAndRemovals() throws {
         let store = makeStore()
         let first = try png(height: 40)

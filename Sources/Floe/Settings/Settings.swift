@@ -93,6 +93,8 @@ final class AppSettings: ObservableObject {
     @Published var clipboardURL = ""
     /// The apps whose copies are not saved to the clipboard history, by bundle identifier. Not synced.
     @Published var clipboardExcludedApps: [String] = []
+    /// The apps that quit after a time in the background, by bundle identifier. Not synced.
+    @Published var autoQuitApps: [String: AutoQuitDelay] = [:]
     /// Names given to menu bar items with Edit Name, keyed by `MenuBarExtra.id`.
     @Published var menuBarItemNames: [String: String] = [:]
     /// True while a hotkey recorder is listening, so the registry can stand down.
@@ -171,6 +173,9 @@ final class AppSettings: ObservableObject {
     @Published var syncsWithICloud = false
     /// Whether extension preferences are among what syncs. Only matters while `syncsWithICloud` is on.
     @Published var syncsExtensionSettings = true
+
+    /// When Floe's own process saves the settings to a file, and in which folder.
+    @Published var backups = BackupSchedule()
 
     private static let defaultsKey = "settings"
     private let defaults: UserDefaults
@@ -280,6 +285,7 @@ final class AppSettings: ObservableObject {
         applyApps(stored)
         menuBarItemNames = stored.menuBarItemNames ?? [:]
         applyPresence(stored)
+        backups = stored.backups ?? BackupSchedule()
         hasSeenOnboarding = stored.hasSeenOnboarding ?? false
         applyAppearance(stored)
         aiSource = stored.aiSource ?? aiSource
@@ -325,6 +331,7 @@ final class AppSettings: ObservableObject {
         clipboardApp = stored.clipboardApp
         clipboardURL = stored.clipboardURL ?? ""
         clipboardExcludedApps = stored.clipboardExcludedApps ?? []
+        autoQuitApps = stored.autoQuitApps ?? [:]
         menuBarApp = stored.menuBarApp
     }
 

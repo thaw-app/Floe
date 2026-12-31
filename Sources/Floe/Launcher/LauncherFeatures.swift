@@ -31,6 +31,7 @@ final class LauncherFeatures {
     let scripts = ScriptRows()
     let system = SystemRows()
     let screenshots: ScreenshotFeature
+    let sequentialPaste = SequentialPaste()
     let notes: NoteRows
     let found = FoundRows()
     /// The rows that complete a typed path, and the one that asks for a protected folder.
@@ -52,6 +53,7 @@ final class LauncherFeatures {
         connectReaching(links)
         connectKeywords(links)
         connectSearched(links)
+        connectClipboard(links)
         connectActions(links)
     }
 
@@ -237,6 +239,16 @@ final class LauncherFeatures {
             model?.pathListing.forget()
             model?.refresh()
         }
+    }
+
+    /// Paste Sequentially, which walks the clipboard history.
+    private func connectClipboard(_ links: Links) {
+        weak let model = links.model
+        sequentialPaste.environment.keepsHistory = { model?.settings.recordsClipboardHistory ?? false }
+        sequentialPaste.environment.entries = { await model?.clipboard.latestEntries() ?? [] }
+        sequentialPaste.environment.write = { model?.clipboard.writeInPlace($0) ?? false }
+        sequentialPaste.environment.showHUD = links.showHUD
+        system.pasteSequentially = { [sequentialPaste] in sequentialPaste.run() }
     }
 
     /// The user's choices of actions, which stand in front of what Floe does on a result.

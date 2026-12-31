@@ -10,9 +10,9 @@ import Foundation
 /// Floe's settings in one file, to move them to another Mac or keep a copy. Extension preferences
 /// come along, but passwords never do: only their names, so an import can say which to enter again.
 enum SettingsTransfer {
-    static let version = 1
+    static nonisolated let version = 1
 
-    struct Archive {
+    nonisolated struct Archive {
         var settings: Data
         /// Plain preference values by extension name, then storage key.
         var preferences: [String: [String: Any]]
@@ -41,7 +41,14 @@ enum SettingsTransfer {
         }
     }
 
-    static func encode(_ archive: Archive, exportedAt: Date = Date()) throws -> Data {
+    /// The export file for these settings, with every extension's plain preferences read now.
+    static nonisolated func file(
+        settings: Data, secretKeys: [String: [String]], preferences: () -> [String: [String: Any]] = PreferenceStore.allStoredValues
+    ) throws -> Data {
+        try encode(Archive(settings: settings, preferences: preferences(), secretKeys: secretKeys))
+    }
+
+    static nonisolated func encode(_ archive: Archive, exportedAt: Date = Date()) throws -> Data {
         let settings = try JSONSerialization.jsonObject(with: archive.settings)
         let object: [String: Any] = [
             "version": version,

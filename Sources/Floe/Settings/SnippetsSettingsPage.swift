@@ -12,6 +12,8 @@ import ThawUI
 struct SnippetsSettingsPage: View {
     @ObservedObject var store: SnippetStore
     @State private var editing: Snippet?
+    /// The import started last, which the next one or leaving the page ends if it is still running.
+    @State private var importing: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -40,11 +42,16 @@ struct SnippetsSettingsPage: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Button("New Snippet") { editing = Snippet(name: "", keyword: "", text: "") }
-                    .buttonStyle(.settingsGlass)
+                HStack {
+                    Button("New Snippet") { editing = Snippet(name: "", keyword: "", text: "") }
+                    Button("Import…") { startImport(.file) }
+                    Button("Import Text Replacements") { startImport(.textReplacements) }
+                }
+                .buttonStyle(.settingsGlass)
             }
         }
         .formStyle(.grouped)
+        .onDisappear { importing?.cancel() }
         .sheet(item: $editing) { snippet in
             SnippetEditor(snippet: snippet, others: store.snippets, isNew: !store.snippets.contains { $0.id == snippet.id }) { result in
                 if let result {
@@ -58,6 +65,10 @@ struct SnippetsSettingsPage: View {
                 editing = $0.duplicate()
             }
         }
+    }
+
+    private func startImport(_ source: SnippetImportFlow.Source) {
+        importing = SnippetImportFlow.start(source, inPlaceOf: importing, into: store, environment: .live)
     }
 }
 

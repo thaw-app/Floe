@@ -132,7 +132,7 @@ final class ClipboardHistoryStore: ObservableObject {
 
     let files: ClipboardFiles
     private let limits: Limits
-    private let worker: ClipboardHistoryWorker
+    let worker: ClipboardHistoryWorker
     /// Reads the text in images; nil in tests that leave images unread.
     private let textReader: ClipboardTextReader?
     private var ledger = ClipboardByteLedger()
@@ -142,7 +142,7 @@ final class ClipboardHistoryStore: ObservableObject {
     private var epoch = 0
     private(set) var isLoaded = false
     private var clearsWhenLoaded = false
-    private var watcher: ClipboardWatcher?
+    var watcher: ClipboardWatcher?
     private var recordingObserver: AnyCancellable?
 
     static var directory: URL {
@@ -235,7 +235,7 @@ final class ClipboardHistoryStore: ObservableObject {
     }
 
     /// Takes what the worker has finished, in the order it finished it.
-    private func applyEvents() {
+    func applyEvents() {
         for event in worker.takeEvents() {
             switch event {
             case let .loaded(stored, sizes):

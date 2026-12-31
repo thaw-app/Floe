@@ -12,9 +12,18 @@ import zlib
 nonisolated enum Gzip {
     /// The bytes inside a gzip stream, or nil when it is not one or would grow past limit.
     static func decompress(_ data: Data, limit: Int) -> Data? {
+        inflated(data, windowBits: MAX_WBITS + 16, limit: limit)
+    }
+
+    /// The bytes inside a deflate stream with no header, as a zip archive holds them, under the same limit.
+    static func inflateRaw(_ data: Data, limit: Int) -> Data? {
+        inflated(data, windowBits: -MAX_WBITS, limit: limit)
+    }
+
+    private static func inflated(_ data: Data, windowBits: Int32, limit: Int) -> Data? {
         guard !data.isEmpty else { return nil }
         var stream = z_stream()
-        guard inflateInit2_(&stream, MAX_WBITS + 16, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
+        guard inflateInit2_(&stream, windowBits, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
         defer { inflateEnd(&stream) }
         var input = [UInt8](data)
         var output = Data()
