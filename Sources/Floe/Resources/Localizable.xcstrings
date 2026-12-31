@@ -91,6 +91,9 @@
     "%@ has no Command key. An action's keys need it, so they never take what you type in the search." : {
       "comment" : "The placeholder is a key combination, such as ⌥ K."
     },
+    "%@ has no sound" : {
+      "comment" : "Shown when the sound of a video was to be saved and the video is silent. The placeholder is a file name."
+    },
     "%@ health" : {
       "comment" : "About the battery: how much of its first capacity it still holds. The placeholder is a percentage, such as 91%."
     },
@@ -122,6 +125,17 @@
     },
     "%@ is chosen, which is not on this Mac. While the switch below is on, Floe refuses to ask it, so no question is sent." : {
       "comment" : "The placeholder is the address of a server."
+    },
+    "%@ is longer than %lld seconds, too long for a GIF" : {
+      "comment" : "The first placeholder is a file name, the second a number of seconds, such as 30.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is longer than %2$lld seconds, too long for a GIF"
+          }
+        }
+      }
     },
     "%@ is no longer in the Trash" : {
       "comment" : "The placeholder is a file name."
@@ -2155,6 +2169,9 @@
     "Extra folders searched for apps alongside the standard Applications folders." : {
 
     },
+    "Extract Sound" : {
+      "comment" : "An action on a video: writes its sound as a file of its own."
+    },
     "Fallbacks" : {
       "comment" : "A section title above the searches offered when nothing else matches.\nThe name of a settings page: the rows offered under the results of every search."
     },
@@ -3142,6 +3159,9 @@
     },
     "Mail: %@" : {
       "comment" : "The title of the row that opens an email draft. The placeholder is the first line of what was typed."
+    },
+    "Make GIF" : {
+      "comment" : "An action on a video: writes it as an animated GIF."
     },
     "Make Smaller" : {
       "comment" : "An action on a file: writes a copy that takes less space."
@@ -6043,6 +6063,9 @@
     },
     "Without Accents" : {
       "comment" : "The kind of a result, shown beside its title. Here a text with é written as e."
+    },
+    "Working on %@…" : {
+      "comment" : "Shown when an edit of a video starts, which can take a minute. The placeholder is a file name."
     },
     "Write" : {
       "comment" : "A verb on a button: start changing the note on screen."

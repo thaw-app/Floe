@@ -159,12 +159,13 @@ struct ActionOptionsTests {
         #expect(differences(menu, kind: kind, roleApps: model.resolvedApps.apps) == [])
     }
 
-    @Test func everyRowOfAPicturesMenuIsListed() {
+    @Test(arguments: ["png", "pdf", "mov"])
+    func everyRowOfAFileWithEditsIsListed(ending: String) {
         let model = makeModel()
-        let url = URL(fileURLWithPath: "/tmp/floe-options-no-such-shot.png")
+        let url = URL(fileURLWithPath: "/tmp/floe-options-no-such-file.\(ending)")
         let item = RootItem.file(FileResult(url: url, name: url.lastPathComponent, displayPath: "/tmp", contentType: nil, lastUsed: nil, subjectKind: .file))
         let menu = model.floeActions(for: item)
-        #expect(menu.contains { $0?.id == .makeSmaller } && menu.contains { $0?.id == .resize })
+        #expect(menu.contains { $0?.id == .makeSmaller })
         #expect(differences(menu, kind: .file, roleApps: model.resolvedApps.apps) == [])
     }
 
@@ -218,10 +219,10 @@ struct ActionOptionsTests {
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
         #expect(file.map(\.id) == [
             .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .showUsers, .makeSmaller, .convert, .resize, .removeBackground, .copyText,
-            .copyPath, .copyName, .copyFile, .moveToTrash,
+            .extractSound, .makeGIF, .copyPath, .copyName, .copyFile, .moveToTrash,
         ])
         #expect(file.prefix(3).map(\.title) == ["Open With", "Open in Ghostty", "Open in Zed"], "a role's row is named after its app now")
-        let edits: Set<ActionID> = [.makeSmaller, .convert, .resize, .removeBackground, .copyText]
+        let edits: Set<ActionID> = [.makeSmaller, .convert, .resize, .removeBackground, .copyText, .extractSound, .makeGIF]
         #expect(ActionOption.rows(for: .folder, roleApps: Fake.roleApps) == file.filter { !edits.contains($0.id) }, "a folder has a file's rows but the edits")
         #expect(ActionOption.rows(for: .url, roleApps: Fake.roleApps).map(\.id) == [.openWith, .copyAddress])
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)

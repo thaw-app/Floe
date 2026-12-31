@@ -77,6 +77,8 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let resize = ActionID(floe: "edit/resize")
     static let removeBackground = ActionID(floe: "edit/removeBackground")
     static let copyText = ActionID(floe: "edit/copyText")
+    static let extractSound = ActionID(floe: "edit/extractSound")
+    static let makeGIF = ActionID(floe: "edit/makeGIF")
     /// The Open With submenu itself.
     static let openWith = ActionID(floe: "openWith")
 

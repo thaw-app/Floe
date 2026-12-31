@@ -39,7 +39,7 @@ extension ActionOption {
         ]
     }
 
-    /// The quick edits, each listed once though only the files it is made of have it: a picture has them all, a PDF two. What a submenu offers
+    /// The quick edits, each listed once though only the files it is made of have it: a picture has the first five, a PDF two of them, a video the first and the last two. What a submenu offers
     /// depends on the file, so its rows are left to it.
     private static var edits: [ActionOption] {
         [
@@ -48,6 +48,8 @@ extension ActionOption {
             ActionOption(id: .resize, title: FileEditActions.resizeTitle, isSubmenu: true),
             ActionOption(id: .removeBackground, title: FileEditActions.removeBackgroundTitle),
             ActionOption(id: .copyText, title: FileEditActions.copyTextTitle),
+            ActionOption(id: .extractSound, title: FileEditActions.extractSoundTitle),
+            ActionOption(id: .makeGIF, title: FileEditActions.makeGIFTitle),
         ]
     }
 

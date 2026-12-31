@@ -25,6 +25,14 @@ enum FileEditActions {
         String(localized: "Remove Background", bundle: .floe, comment: "An action on a picture: writes a copy with only its subject.")
     }
 
+    static var extractSoundTitle: String {
+        String(localized: "Extract Sound", bundle: .floe, comment: "An action on a video: writes its sound as a file of its own.")
+    }
+
+    static var makeGIFTitle: String {
+        String(localized: "Make GIF", bundle: .floe, comment: "An action on a video: writes it as an animated GIF.")
+    }
+
     static var copyTextTitle: String {
         String(localized: "Copy Text", bundle: .floe, comment: "A button that copies the text read from a copied image.")
     }
@@ -35,7 +43,18 @@ enum FileEditActions {
         if ImageEdits.type(of: file) != nil {
             return lastUsedFirst(imageActions(for: file, host: host), host: host)
         }
-        return PDFEdits.isPDF(file) ? lastUsedFirst(pdfActions(for: file, host: host), host: host) : []
+        if PDFEdits.isPDF(file) {
+            return lastUsedFirst(pdfActions(for: file, host: host), host: host)
+        }
+        return VideoEdits.isVideo(file) ? lastUsedFirst(videoActions(for: file, host: host), host: host) : []
+    }
+
+    private static func videoActions(for file: URL, host: ActionHost) -> [ItemAction] {
+        [
+            makeSmaller(file, host: host),
+            ItemAction(title: extractSoundTitle, symbol: "waveform", id: .extractSound) { start(.extractSound, as: .extractSound, on: file, host: host) },
+            ItemAction(title: makeGIFTitle, symbol: "photo.stack", id: .makeGIF) { start(.makeGIF, as: .makeGIF, on: file, host: host) },
+        ]
     }
 
     private static func makeSmaller(_ file: URL, host: ActionHost) -> ItemAction {
@@ -92,6 +111,10 @@ enum FileEditActions {
         let name = file.lastPathComponent
         host.used(id)
         host.dismiss()
+        if VideoEdits.isVideo(file) {
+            // A video takes a while, so the wait is said to be one.
+            host.showHUD(String(localized: "Working on \(name)…", bundle: .floe, comment: "Shown when an edit of a video starts, which can take a minute. The placeholder is a file name."))
+        }
         return Task {
             do {
                 let result = try await host.edit(edit, file)

@@ -13,6 +13,8 @@ nonisolated enum FileEdit: Hashable, Sendable {
     case convert(ImageEdits.Format)
     case resize(ImageEdits.Size)
     case removeBackground
+    case extractSound
+    case makeGIF
 
     /// Makes the edited file and answers with where it is and what it weighs. It is written in a folder of its
     /// own first, so a file is beside the original only once it is whole.
@@ -42,12 +44,16 @@ nonisolated enum FileEdit: Hashable, Sendable {
         case .smaller:
             if PDFEdits.isPDF(source) {
                 try PDFEdits.smaller(source, into: folder)
+            } else if VideoEdits.isVideo(source) {
+                try await VideoEdits.smaller(source, into: folder)
             } else {
                 try ImageEdits.smaller(source, into: folder)
             }
         case let .convert(format): try ImageEdits.converted(source, to: format, into: folder)
         case let .resize(size): try ImageEdits.resized(source, to: size, into: folder)
         case .removeBackground: try await ImageEdits.withoutBackground(source, into: folder)
+        case .extractSound: try await VideoEdits.sound(of: source, into: folder)
+        case .makeGIF: try await VideoEdits.gif(of: source, into: folder)
         }
     }
 
@@ -96,6 +102,10 @@ nonisolated enum FileEditError: Error, Equatable {
     case unwritable
     /// A PDF with a password or with limits on what may be done with it.
     case protected
+    /// A video with no sound to take out of it.
+    case noSound
+    /// A video too long to make a GIF of.
+    case tooLong
 
     /// What the HUD says. `name` is the file that was to be edited.
     func message(for name: String) -> String {
@@ -106,6 +116,8 @@ nonisolated enum FileEditError: Error, Equatable {
         case .alreadySmall: String(localized: "\(name) is already that small", bundle: .floe, comment: "Shown when a picture was to be resized to a size it is already under. The placeholder is a file name.")
         case .noSubject: String(localized: "Nothing in \(name) stands out from its background", bundle: .floe, comment: "Shown when the background of a picture was to be removed and no subject was found in it. The placeholder is a file name.")
         case .unwritable: String(localized: "Couldn't save a new file beside \(name)", bundle: .floe, comment: "The placeholder is a file name.")
+        case .noSound: String(localized: "\(name) has no sound", bundle: .floe, comment: "Shown when the sound of a video was to be saved and the video is silent. The placeholder is a file name.")
+        case .tooLong: String(localized: "\(name) is longer than \(Int(VideoEdits.gifLongest)) seconds, too long for a GIF", bundle: .floe, comment: "The first placeholder is a file name, the second a number of seconds, such as 30.")
         case .protected: String(localized: "\(name) is protected, and Floe leaves protected PDFs as they are", bundle: .floe, comment: "Shown for a PDF that has a password or limits on copying and printing. The placeholder is a file name.")
         }
     }

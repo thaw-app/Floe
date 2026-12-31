@@ -43,6 +43,7 @@ these four.
 - **Back up automatically on the Sync page in Settings** saves your settings to a file every day, week or month and keeps the newest five.
 - **Edit a picture from its Actions menu (⌘K):** make it smaller, convert it, resize it or remove its background, each as a new file beside the original, or copy the text in it.
 - **Make a PDF smaller or copy its text from its Actions menu (⌘K).** The smaller PDF is a new file beside the original.
+- **Make a video smaller, save its sound or turn it into a GIF from its Actions menu (⌘K)**, each as a new file beside the original.
 - **Auto Quit on the Applications page in Settings** quits the apps you choose once they have been in the background for 1 to 15 minutes, and waits while they play sound or the microphone or camera is in use.
 
 ### Changed
