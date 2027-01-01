@@ -211,7 +211,7 @@ struct ScreenshotUpkeepTests {
         #expect(few.title == "Moved old screenshots to the Trash")
         #expect(few.detail == "Older than 30 days:\na.png\nb.png")
         #expect(!few.canUndo)
-        #expect(few.text.hasSuffix("The screenshots are in the Trash."))
+        #expect(few.text.hasSuffix("To get one back, take it out of the Trash."), "it does not say where they are, as some may be back")
         #expect(!few.text.contains("cannot be undone"))
 
         let many = Receipt.swept(ScreenshotUpkeep.Swept(names: (1 ... 23).map { "\($0).png" }, days: 7))

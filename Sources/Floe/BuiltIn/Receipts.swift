@@ -139,7 +139,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         } else if kind == .noteLine {
             lines.append(String(localized: "This cannot be undone: the note may have been edited since Floe added the line.", bundle: .floe))
         } else if kind == .upkeep {
-            lines.append(String(localized: "The screenshots are in the Trash.", bundle: .floe))
+            // How to get one back, which stays true once some have been: where they are now is not known.
+            lines.append(String(localized: "To get one back, take it out of the Trash.", bundle: .floe, comment: "The last line of a receipt for old screenshots Floe moved to the Trash, which Floe cannot put back itself."))
         } else if !canUndo {
             lines.append(String(localized: "This cannot be undone.", bundle: .floe))
         }

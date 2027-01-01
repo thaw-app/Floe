@@ -5592,9 +5592,6 @@
     "The screen with the pointer" : {
 
     },
-    "The screenshots are in the Trash." : {
-
-    },
     "The search field is its own piece of glass, and the results are a second piece below it." : {
 
     },
@@ -5748,6 +5745,9 @@
     },
     "To convert money, switch on exchange rates in Settings, Privacy." : {
       "comment" : "A calculator error."
+    },
+    "To get one back, take it out of the Trash." : {
+      "comment" : "The last line of a receipt for old screenshots Floe moved to the Trash, which Floe cannot put back itself."
     },
     "To read and write notes here, choose Apple Notes or a folder of notes, such as an Obsidian vault, as the notes app in Settings." : {
 
