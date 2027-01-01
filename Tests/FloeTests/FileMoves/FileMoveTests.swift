@@ -136,6 +136,22 @@ struct FileMoveTests {
         ])
     }
 
+    @Test func aLinkThatLeadsNowhereFromItsNewFolderIsStillPutBack() async throws {
+        let home = try MoveFolder()
+        let downloads = try home.folder("Downloads")
+        let invoices = try home.folder("Invoices")
+        try home.file("Downloads/March.pdf")
+        let link = downloads.appendingPathComponent("Latest.pdf")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "March.pdf")
+
+        let receipt = try await Receipt.moved(FileMove.move(link, to: invoices))
+        #expect(home.names(in: "Invoices") == ["Latest.pdf"] && home.text(of: "Invoices/Latest.pdf") == nil, "the link moved, and March.pdf is not beside it")
+
+        #expect(ReceiptUndo.undo(receipt) == .putBack)
+        #expect(home.names(in: "Downloads") == ["Latest.pdf", "March.pdf"] && home.names(in: "Invoices") == [])
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == "March.pdf")
+    }
+
     @Test func aMovedFileIsNotPutBackOverAnotherOrWhenItIsGone() async throws {
         let home = try MoveFolder()
         try home.folder("Downloads")

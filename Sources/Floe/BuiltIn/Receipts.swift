@@ -243,7 +243,9 @@ nonisolated enum ReceiptUndo {
     /// above it cannot send the item elsewhere, not even between the check and the move. A receipt from before the
     /// resolved folder was kept goes by the path it has, so it is put back only when no folder on that path is a link.
     private static func putBack(_ trashed: String, to original: String, folder: String?, fileManager: FileManager) -> Outcome {
-        guard fileManager.fileExists(atPath: trashed) else { return .gone }
+        // Asked of the item itself: a link is there whether or not what it leads to is.
+        var item = stat()
+        guard lstat(trashed, &item) == 0 else { return .gone }
         let target = URL(fileURLWithPath: original)
         let name = target.lastPathComponent
         let folder = folder ?? target.deletingLastPathComponent().path

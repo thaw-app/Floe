@@ -85,6 +85,16 @@ struct MoveToFolderScopeTests {
         #expect(try #require(index.files(matching: "note", limit: 2, foldersOnly: true)).map(\.name) == ["Notes"])
     }
 
+    @Test func aPackageIsNotAFolderToMoveInto() async throws {
+        let fixture = try IndexFixture(files: ["Work/Notes/a.txt", "Work/Notes.v2/b.txt", "Pictures/Notes.bundle/inside.txt"])
+        let index = FileIndexService(environment: fixture.environment)
+        index.set(on: true)
+        await index.settled()
+
+        #expect(try Set(#require(index.files(matching: "notes", foldersOnly: true)).map(\.name)) == ["Notes", "Notes.v2"], "a dot in a name makes no package")
+        #expect(try #require(index.files(matching: "notes")).contains { $0.name == "Notes.bundle" }, "a search for files still finds it")
+    }
+
     @Test func aSearchFindsFoldersOnlyByName() async throws {
         let fixture = try IndexFixture(files: ["Work/Invoices/march.pdf", "Old/invoices.txt", "Taxes/Invoices 2025/a.pdf"])
         let index = FileIndexService(environment: fixture.environment)
@@ -118,6 +128,7 @@ struct MoveRowsTests {
     private func makeRows() -> MoveRows {
         let rows = MoveRows()
         rows.destinations = MoveDestinations(defaults: MemoryDefaults())
+        rows.remembers = { true }
         return rows
     }
 
@@ -177,6 +188,26 @@ struct MoveRowsTests {
         #expect(kept.isEmpty && rows.destinations.entries.isEmpty)
     }
 
+    @Test func withSearchesNotRememberedAFolderIsNeitherKeptNorOffered() async {
+        let rows = makeRows()
+        let screens = URL(fileURLWithPath: "/Users/someone/Work/Screens", isDirectory: true)
+        var remembers = true
+        rows.remembers = { remembers }
+        rows.mover = { file, folder in
+            // Switched off while the file moves.
+            remembers = false
+            return FileMoveResult(source: file, moved: folder.appendingPathComponent("Shot.png"), folder: "/Users/someone/Desktop")
+        }
+
+        await rows.move(to: target()).value
+        #expect(rows.destinations.entries.isEmpty)
+
+        rows.destinations.record(screens, for: "public.png")
+        #expect(rows.remembered(for: "public.png").isEmpty, "kept from before and not forgotten yet, so not offered")
+        remembers = true
+        #expect(rows.remembered(for: "public.png") == [screens.path])
+    }
+
     @Test func aFilesMenuHasTheRowWhereThereIsASearchToListFoldersIn() {
         var asked: [URL] = []
         var host = ActionHost(showHUD: { _ in }, dismiss: {})
@@ -209,6 +240,7 @@ struct MoveRowsTests {
         let screens = try home.folder("Screens")
         let file = try home.file("Shot.png")
         let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        model.features.receipts.store = ReceiptStore(file: home.url.appendingPathComponent("Receipts.json"))
         var said: [String] = []
         model.panelHost.showHUD = { said.append($0) }
         let moves = model.features.moves
@@ -231,6 +263,7 @@ struct MoveRowsTests {
         await moves.move(to: target).value
         #expect(said == ["Moved Shot.png to Screens"])
         #expect(home.names(in: "Screens") == ["Shot.png"])
+        #expect(model.features.receipts.store.all.map(\.kind) == [.fileMove], "kept in the test's own file")
         #expect(moves.moving == nil && model.query.isEmpty, "the launcher is back at the root with no file waiting")
 
         model.query = "move to screens"

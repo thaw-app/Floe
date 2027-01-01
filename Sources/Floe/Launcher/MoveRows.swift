@@ -16,6 +16,13 @@ final class MoveRows {
     }
 
     var destinations = MoveDestinations()
+    /// Whether the folders files went to are kept. Off, none is kept and none is offered, also where an imported
+    /// file switched it off and nothing was forgotten yet.
+    var remembers: () -> Bool = {
+        // Set by LauncherFeatures. Until then none is kept.
+        false
+    }
+
     /// Moves the file. A test answers in its place.
     var mover: (URL, URL) async throws -> FileMoveResult = { try await FileMove.move($0, to: $1) }
     /// The file that waits for its folder, from the action until the launcher goes back to the root.
@@ -23,7 +30,7 @@ final class MoveRows {
 
     private(set) lazy var scope = MoveToFolderScope(
         moving: { [weak self] in self?.moving },
-        recent: { [weak self] in self?.destinations.folders(for: $0) ?? [] }
+        recent: { [weak self] in self?.remembered(for: $0) ?? [] }
     )
 
     static var returnTitle: String {
@@ -40,6 +47,11 @@ final class MoveRows {
         moving = nil
     }
 
+    /// The folders files of a kind went to before, none while they are not kept.
+    func remembered(for kind: String) -> [String] {
+        remembers() ? destinations.folders(for: kind) : []
+    }
+
     /// Return on a folder: the panel goes, and the HUD says where the file went or why it stayed.
     @discardableResult
     func move(to target: MoveTarget) -> Task<Void, Never> {
@@ -49,7 +61,10 @@ final class MoveRows {
         return Task {
             do {
                 let result = try await mover(target.file, folder.url)
-                destinations.record(folder.url, for: FileMove.kind(of: target.file))
+                // Asked once the move is made, so switching it off meanwhile counts.
+                if remembers() {
+                    destinations.record(folder.url, for: FileMove.kind(of: target.file))
+                }
                 host.record(.moved(result))
                 host.showHUD(Self.moved(name, to: folder.name, as: result.moved.lastPathComponent))
             } catch {
