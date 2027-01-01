@@ -184,6 +184,7 @@ final class LauncherFeatures {
         sound.host = host
         moves.host = host
         moves.search = { model?.search(for: $0) }
+        moves.remembers = { model?.settings.remembersSearches ?? false }
         places.host = host
         qrCodes.host = host
     }

@@ -334,7 +334,8 @@ final nonisolated class FileIndexService: Sendable {
         }
         let home = NSHomeDirectory()
         let ranked = Self.ranked(hits + others, lastUsed: environment.lastUsed)
-        return Array(ranked.lazy.compactMap { Self.result(for: $0.hit, home: home, lastUsed: $0.lastUsed) }.prefix(limit))
+        let results = ranked.lazy.compactMap { Self.result(for: $0.hit, home: home, lastUsed: $0.lastUsed) }
+        return Array(results.filter { !foldersOnly || !Self.isPackage($0) }.prefix(limit))
     }
 
     /// What this index alone finds; nil until it is ready.
@@ -357,6 +358,13 @@ nonisolated extension FileIndexService {
     }
 
     /// A hit as the row the file search shows, or nil for what that search leaves out: apps and anything in a Library other than iCloud Drive.
+    /// A package, such as a library of photos, is a folder on disk and a file to its owner. Going by its name's
+    /// ending, as the index keeps no types.
+    static func isPackage(_ result: FileResult) -> Bool {
+        let ending = result.url.pathExtension
+        return !ending.isEmpty && UTType(filenameExtension: ending, conformingTo: .directory)?.conforms(to: .package) == true
+    }
+
     static func result(for hit: FileIndex.Hit, home: String, lastUsed: Date? = nil) -> FileResult? {
         let url = URL(fileURLWithPath: hit.path, isDirectory: hit.isFolder)
         let name = url.lastPathComponent
