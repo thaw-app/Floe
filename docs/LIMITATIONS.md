@@ -23,7 +23,7 @@ The gaps as they stand. The [roadmap](https://www.getthaw.app/floe/roadmap) says
 
 - A picture file with several pictures in it, such as an animated GIF, is not edited.
 - A PDF made smaller does not keep its outline. A PDF with a password, or with limits on copying or printing, is not edited.
-- Copy Text finds nothing in a PDF of scanned pages, which hold pictures of text.
+- Copy Text finds nothing in a PDF of scanned pages that has no text of its own: such pages hold pictures of text.
 - A GIF is made only of a video of 30 seconds or less. An edit of a video cannot be stopped once it has started, and shows no progress.
 
 ## Sync

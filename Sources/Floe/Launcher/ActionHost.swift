@@ -25,11 +25,12 @@ struct ActionHost {
     /// Runs a script that asks Finder for something. A test answers in its place.
     var runScript: AppleScriptRunner = AppleScript.run
     var askForAutomation: (_ app: String) -> Void = { SystemCommand.askForAutomation(toControl: $0) }
-    /// Notes that a row was run, and answers when one last was, so the edit used last can lead the others.
+    /// Notes that a row was run.
     var used: (ActionID) -> Void = { _ in
         // A host that remembers none.
     }
 
+    /// When a row was last run, so the edit used last can lead the others.
     var lastUsed: (ActionID) -> Date? = { _ in nil }
     /// Makes an edited copy of a file. A test answers in its place.
     var edit: (FileEdit, URL) async throws -> FileEditResult = { try await $0.run(on: $1) }
