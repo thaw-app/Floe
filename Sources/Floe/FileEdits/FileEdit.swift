@@ -63,8 +63,9 @@ nonisolated enum FileEdit: Hashable, Sendable {
         try await PDFEdits.isPDF(file) ? PDFEdits.reading(of: file) : ImageEdits.reading(of: file)
     }
 
+    /// A link is measured as the file it leads to, which is what an edit reads.
     private static func measure(_ file: URL, fileManager: FileManager) throws -> (size: Int, modified: Date?) {
-        guard let attributes = try? fileManager.attributesOfItem(atPath: file.path), let size = attributes[.size] as? NSNumber else {
+        guard let attributes = try? fileManager.attributesOfItem(atPath: file.resolvingSymlinksInPath().path), let size = attributes[.size] as? NSNumber else {
             throw FileEditError.unreadable
         }
         return (size.intValue, attributes[.modificationDate] as? Date)
@@ -106,6 +107,8 @@ nonisolated enum FileEditError: Error, Equatable {
     case noSound
     /// A video too long to make a GIF of.
     case tooLong
+    /// The edit stopped for a reason that is none of the others.
+    case failed
 
     /// What the HUD says. `name` is the file that was to be edited.
     func message(for name: String) -> String {
@@ -119,6 +122,7 @@ nonisolated enum FileEditError: Error, Equatable {
         case .noSound: String(localized: "\(name) has no sound", bundle: .floe, comment: "Shown when the sound of a video was to be saved and the video is silent. The placeholder is a file name.")
         case .tooLong: String(localized: "\(name) is longer than \(Int(VideoEdits.gifLongest)) seconds, too long for a GIF", bundle: .floe, comment: "The first placeholder is a file name, the second a number of seconds, such as 30.")
         case .protected: String(localized: "\(name) is protected, and Floe leaves protected PDFs as they are", bundle: .floe, comment: "Shown for a PDF that has a password or limits on copying and printing. The placeholder is a file name.")
+        case .failed: String(localized: "Floe couldn't edit \(name)", bundle: .floe, comment: "Shown when an edit of a file stopped and Floe has no better reason to give. The placeholder is a file name.")
         }
     }
 }

@@ -27,7 +27,8 @@ final class PictureFolder {
 
     /// A picture with detail in every pixel, so how much a format keeps changes what it weighs. Its pixels can be
     /// see-through whichever is asked for, as most pictures' can; with `seeThrough` half of them are.
-    static func drawing(width: Int, height: Int, seeThrough: Bool = false) throws -> CGImage {
+    /// `solid` is how solid the other pixels are, of 255.
+    static func drawing(width: Int, height: Int, seeThrough: Bool = false, solid: UInt8 = 255) throws -> CGImage {
         let context = try #require(CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -38,9 +39,9 @@ final class PictureFolder {
             for column in 0 ..< width {
                 let pixel = row * context.bytesPerRow + column * 4
                 for part in 0 ..< 3 {
-                    pixels[pixel + part] = .random(in: 0 ... 255, using: &generator)
+                    pixels[pixel + part] = .random(in: 0 ... solid, using: &generator)
                 }
-                pixels[pixel + 3] = 255
+                pixels[pixel + 3] = solid
             }
         }
         if seeThrough {
@@ -51,11 +52,11 @@ final class PictureFolder {
 
     /// Writes pictures as one file, each frame the same size.
     @discardableResult
-    func write(_ name: String, as type: UTType, frames: Int = 1, width: Int = 400, height: Int = 200, seeThrough: Bool = false, properties: [CFString: Any] = [:]) throws -> URL {
+    func write(_ name: String, as type: UTType, frames: Int = 1, width: Int = 400, height: Int = 200, seeThrough: Bool = false, solid: UInt8 = 255, properties: [CFString: Any] = [:]) throws -> URL {
         let file = url.appendingPathComponent(name)
         let destination = try #require(CGImageDestinationCreateWithURL(file as CFURL, type.identifier as CFString, frames, nil))
         for _ in 0 ..< frames {
-            try CGImageDestinationAddImage(destination, Self.drawing(width: width, height: height, seeThrough: seeThrough), properties as CFDictionary)
+            try CGImageDestinationAddImage(destination, Self.drawing(width: width, height: height, seeThrough: seeThrough, solid: solid), properties as CFDictionary)
         }
         #expect(CGImageDestinationFinalize(destination))
         return file
@@ -121,6 +122,30 @@ struct ImageEditsTests {
         #expect(result.output.lastPathComponent == (seeThrough ? "Shot smaller.heic" : "Shot smaller.jpg"))
         #expect(PictureFolder.size(of: result.output)?.type == (seeThrough ? UTType.heic : .jpeg).identifier)
         #expect(result.after < result.before)
+    }
+
+    @Test func aPictureNearlySolidAllOverIsWrittenAsOneThatIsSolid() async throws {
+        let folder = try PictureFolder()
+        // What one see-through pixel among thousands leaves of its neighbours in the small copy that is looked at.
+        let shot = try folder.write("Shot.png", as: .png, solid: 254)
+
+        let result = try await FileEdit.smaller.run(on: shot)
+
+        #expect(result.output.lastPathComponent == "Shot smaller.jpg")
+    }
+
+    @Test func aLinkToAPictureIsMeasuredAsThePicture() async throws {
+        let folder = try PictureFolder()
+        let photo = try folder.write("Photo.png", as: .png)
+        let link = folder.url.appendingPathComponent("Link.png")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: photo)
+
+        let result = try await FileEdit.smaller.run(on: link)
+
+        // The link itself is a few bytes, which nothing is smaller than.
+        #expect(try result.before == Data(contentsOf: photo).count)
+        #expect(result.after < result.before)
+        #expect(result.output.lastPathComponent == "Link smaller.jpg")
     }
 
     @Test func aPictureThatComesOutNoSmallerIsNotWritten() async throws {
@@ -258,5 +283,6 @@ struct ImageEditsTests {
         #expect(FileEditError.alreadySmall.message(for: "a.png") == "a.png is already that small")
         #expect(FileEditError.noSubject.message(for: "a.png") == "Nothing in a.png stands out from its background")
         #expect(FileEditError.unwritable.message(for: "a.png") == "Couldn't save a new file beside a.png")
+        #expect(FileEditError.failed.message(for: "a.png") == "Floe couldn't edit a.png")
     }
 }

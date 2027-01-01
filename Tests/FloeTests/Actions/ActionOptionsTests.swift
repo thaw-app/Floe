@@ -26,7 +26,8 @@ private enum Fake {
 struct ActionOptionsTests {
     /// A model on a Mac whose terminal and editor resolve and that has two browsers, so every row is on offer.
     private func makeModel() -> LauncherModel {
-        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        // A store of its own: the edit this Mac used last would come first in a picture's menu.
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
         model.resolvedApps.lookup = AppLookup(
             url: { $0 == AppRole.systemTerminal ? Fake.terminal : nil },
             plainTextApp: { Fake.editor },

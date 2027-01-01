@@ -193,7 +193,8 @@ nonisolated enum HUDText {
 
 /// What Floe can do with a file on disk, an application's bundle included.
 enum FileActions {
-    static func actions(for url: URL, host: ActionHost) -> [ItemAction?] {
+    /// `isFolder` is for a folder named like a file, which has none of a file's edits.
+    static func actions(for url: URL, isFolder: Bool = false, host: ActionHost) -> [ItemAction?] {
         var actions: [ItemAction?] = []
         if let openWith = openWith(url, host: host) {
             actions.append(openWith)
@@ -210,7 +211,7 @@ enum FileActions {
         if let search = host.search {
             actions.append(ItemAction(title: showUsersTitle, symbol: "questionmark.folder", id: .showUsers) { search(OpenFiles.query(for: url)) })
         }
-        let edits = FileEditActions.actions(for: url, host: host)
+        let edits = isFolder ? [] : FileEditActions.actions(for: url, host: host)
         if !edits.isEmpty {
             actions += [nil] + edits
         }

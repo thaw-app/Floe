@@ -121,7 +121,7 @@ enum FileEditActions {
                 host.record(.edited(result, from: name))
                 host.showHUD(String(localized: "Made \(result.output.lastPathComponent), \(result.sizes)", bundle: .floe, comment: "Shown after Floe wrote an edited copy of a file. The first placeholder is the new file's name, the second the sizes before and after, such as 4.2 MB → 1.1 MB."))
             } catch {
-                host.showHUD(message(for: error, name: name))
+                host.showHUD(message(for: error, name: name, otherwise: .failed))
             }
         }
     }
@@ -141,16 +141,18 @@ enum FileEditActions {
                 copy(found.text)
                 host.showHUD(found.line)
             } catch {
-                host.showHUD(message(for: error, name: name))
+                host.showHUD(message(for: error, name: name, otherwise: .unreadable))
             }
         }
     }
 
-    private static func message(for error: Error, name: String) -> String {
+    /// What the HUD says of an error. One that is not Floe's own is said as `otherwise`, which fits what was
+    /// being done: it may have come of reading, of writing or of the work between them.
+    private static func message(for error: Error, name: String, otherwise: FileEditError) -> String {
         guard let error = error as? FileEditError else {
             // The system's own description would name the file.
             Log.app.error("A file was not edited: \((error as NSError).domain) \((error as NSError).code)")
-            return FileEditError.unwritable.message(for: name)
+            return otherwise.message(for: name)
         }
         return error.message(for: name)
     }
