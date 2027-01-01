@@ -2352,6 +2352,9 @@
     "Floe collects no analytics or usage data. What you open, and how often, stays in a file on this Mac. The network calls it makes are listed under Network." : {
 
     },
+    "Floe couldn't edit %@" : {
+      "comment" : "Shown when an edit of a file stopped and Floe has no better reason to give. The placeholder is a file name."
+    },
     "Floe couldn't read %@" : {
       "comment" : "The placeholder is a file name."
     },

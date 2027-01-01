@@ -344,7 +344,14 @@ impl Tree {
         }
     }
 
+    #[cfg(test)]
     fn search(&self, query: &str, limit: usize) -> Vec<Hit> {
+        self.matches(query, limit, false)
+    }
+
+    /// The best `limit` matches, best first. With `folders_only` the files are left out before any is counted,
+    /// so a folder is not pushed past the limit by the files that match better.
+    fn matches(&self, query: &str, limit: usize, folders_only: bool) -> Vec<Hit> {
         let query = query.trim();
         if query.is_empty() || limit == 0 {
             return Vec::new();
@@ -358,7 +365,7 @@ impl Tree {
             .enumerate()
             .with_min_len(4096)
             .filter_map(|(id, entry)| {
-                if id == 0 || entry.flags & DEAD != 0 {
+                if id == 0 || entry.flags & DEAD != 0 || (folders_only && entry.flags & DIR == 0) {
                     return None;
                 }
                 MATCHING.with_borrow_mut(|(matcher, buffer, path)| {
@@ -716,18 +723,20 @@ pub unsafe extern "C" fn floe_index_load(
 }
 
 /// The best `limit` matches as one block (see `encode`), its length in `length`. Freed with `floe_index_block_free`.
+/// With `folders_only` they are the best `limit` folders.
 #[no_mangle]
 pub unsafe extern "C" fn floe_index_search(
     index: *const FileIndex,
     query: *const c_char,
     limit: usize,
+    folders_only: bool,
     length: *mut usize,
 ) -> *mut u8 {
     catch_unwind(AssertUnwindSafe(|| {
         let (Some(index), Some(query), Some(length)) = (index.as_ref(), text(query), length.as_mut()) else {
             return ptr::null_mut();
         };
-        let block = encode(&index.read().tree.search(query, limit)).into_boxed_slice();
+        let block = encode(&index.read().tree.matches(query, limit, folders_only)).into_boxed_slice();
         *length = block.len();
         Box::into_raw(block).cast::<u8>()
     }))

@@ -100,7 +100,7 @@ extension LauncherModel {
                 self?.panelHost.openSettings(.extensionPage(command.extensionName))
             })
         case let .file(file):
-            actions += FileActions.actions(for: file.url, host: actionHost)
+            actions += FileActions.actions(for: file.url, isFolder: file.isFolder, host: actionHost)
         case let .clipboardEntry(entry):
             if entry.hasFormatting {
                 actions.append(ItemAction(title: ClipboardEntry.pastePlainTitle, symbol: "textformat", id: .pastePlain) { [weak self] in

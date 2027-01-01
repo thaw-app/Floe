@@ -67,6 +67,9 @@ nonisolated enum ImageEdits {
     static let keptQuality = 0.9
     /// The longer side, in pixels, of the copy looked at for see-through pixels.
     static let alphaSample = 1024
+    /// How solid the least solid pixel of that copy is, of 255, for the picture to count as hiding all that is
+    /// behind it.
+    static let solid: UInt8 = 250
 
     private static let readable = Set(CGImageSourceCopyTypeIdentifiers() as? [String] ?? [])
     private static let writable = Set(CGImageDestinationCopyTypeIdentifiers() as? [String] ?? [])
@@ -123,7 +126,7 @@ nonisolated enum ImageEdits {
         let picture = try Picture(file)
         guard let image = picture.upright(longerSide: picture.longerSide) else { throw FileEditError.unreadable }
         let handler = ImageRequestHandler(image)
-        guard let subjects = try? await handler.perform(GenerateForegroundInstanceMaskRequest()), !subjects.allInstances.isEmpty else {
+        guard let subjects = try await handler.perform(GenerateForegroundInstanceMaskRequest()), !subjects.allInstances.isEmpty else {
             throw FileEditError.noSubject
         }
         let name = String(localized: "\(picture.stem) no background", bundle: .floe, comment: "The name of a file Floe wrote: the picture the placeholder names, with its background removed.")
@@ -186,13 +189,14 @@ nonisolated enum ImageEdits {
         }
 
         /// Whether any of the picture shows what is behind it. Many pictures that could have such pixels have
-        /// none, so the pixels are looked at, in a small copy: one pixel among thousands is no reason to keep them.
+        /// none, so the pixels are looked at, in a small copy: one pixel among thousands fades into its neighbours
+        /// there and leaves them nearly solid, which is no reason to keep them.
         var isSeeThrough: Bool {
             guard properties[kCGImagePropertyHasAlpha] as? Bool == true, let image = upright(longerSide: min(longerSide, ImageEdits.alphaSample)) else { return false }
             let minimum = CIImage(cgImage: image).applyingFilter("CIAreaMinimumAlpha", parameters: [kCIInputExtentKey: CIVector(cgRect: CGRect(x: 0, y: 0, width: image.width, height: image.height))])
             var pixel = [UInt8](repeating: 0, count: 4)
             CIContext(options: [.workingColorSpace: NSNull()]).render(minimum, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
-            return pixel[3] < UInt8.max
+            return pixel[3] < ImageEdits.solid
         }
 
         /// What the file says about the picture, for a copy whose pixels are already the right way up.

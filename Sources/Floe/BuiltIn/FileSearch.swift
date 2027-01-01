@@ -29,6 +29,12 @@ nonisolated struct FileResult: Identifiable, Equatable, Sendable {
         url.path
     }
 
+    /// Whether it is a folder, as the search that found it says: nothing is read from the disk. A folder can be
+    /// named like a file, so its name does not say.
+    var isFolder: Bool {
+        url.hasDirectoryPath || contentType == UTType.folder.identifier
+    }
+
     /// Whether a search leaves a path out for being in a Library. iCloud Drive's folder is in one, but holds the person's files.
     static func isInLibrary(_ path: String, home: String) -> Bool {
         path.contains("/Library/") && (pathInsideICloudDrive(path, home: home) ?? "").isEmpty
