@@ -33,7 +33,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Put back out of the Trash, deleted by its identifier, moved to the Trash while unchanged, or not at all.
+    /// Put back out of the Trash or out of the folder it was moved to, deleted by its identifier, moved to the
+    /// Trash while unchanged, or not at all.
     enum Undo {
         case putBack, delete, discard, none
     }
@@ -45,7 +46,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
     var subject: String
     /// What came of it: a command's first line of output, the path a file was at.
     var detail: String
-    /// For what went to the Trash: where it was, and where in the Trash it is. For a note Floe wrote, `original` is where it is.
+    /// For what went to the Trash or into another folder: where it was, and where it is now. For a note Floe
+    /// wrote, `original` is where it is.
     var original: String?
     var trashed: String?
     /// For what Floe added and can delete again: what Reminders or Calendar knows it by, or a checkpoint's id.
@@ -54,8 +56,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
     var size: Int?
     var modified: Date?
     var undone: Date?
-    /// For what went to the Trash: the folder it was in with every link resolved, so putting it back goes there and
-    /// through no link. Receipts written before this have none.
+    /// For what went to the Trash or into another folder: the folder it was in with every link resolved, so
+    /// putting it back goes there and through no link. Receipts written before this have none.
     var folder: String?
 
     /// Receipts written before events have the identifier under the name it had then.
@@ -64,7 +66,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case identifier = "reminder"
     }
 
-    /// What went to the Trash can be put back, what Floe added deleted, and a note it wrote moved to the Trash.
+    /// What went to the Trash or into another folder can be put back, what Floe added deleted, and a file it wrote
+    /// moved to the Trash.
     /// A command that ran, a process that quit and a line added to a note cannot be taken back. The receipts' file
     /// can be edited, so a receipt holding what another kind would, such as a Trash receipt naming a reminder,
     /// cannot be undone either.
