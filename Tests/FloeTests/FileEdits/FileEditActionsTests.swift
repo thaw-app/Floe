@@ -7,9 +7,11 @@
 
 import CoreGraphics
 @testable import Floe
+import FloeRust
 import Foundation
 import ImageIO
 import Testing
+import UniformTypeIdentifiers
 import Vision
 
 @MainActor
@@ -51,6 +53,20 @@ struct FileEditActionsTests {
         #expect(rows[2].children.map(\.title) == ["50%", "25%", "1920 px", "1280 px", "640 px"])
         #expect(FileEditActions.actions(for: URL(fileURLWithPath: "/tmp/notes.txt"), host: host(asked)).isEmpty)
         #expect(FileEditActions.actions(for: URL(fileURLWithPath: "/tmp/Folder"), host: host(asked)).isEmpty)
+    }
+
+    @Test func aFolderNamedLikeAPictureHasNoEdits() {
+        let asked = Asked()
+        let album = URL(fileURLWithPath: "/tmp/floe-no-such-album.png", isDirectory: true)
+        #expect(!titles(FileActions.actions(for: album, isFolder: true, host: host(asked))).contains("Make Smaller"))
+        #expect(titles(FileActions.actions(for: album, host: host(asked))).contains("Make Smaller"), "its name alone says picture")
+
+        // The index says a hit is a folder in its address, and Spotlight in its type.
+        let hit = FileIndex.Hit(path: "/Users/floe/Album.png", isFolder: true, score: 1, matched: [])
+        #expect(FileIndexService.result(for: hit, home: "/Users/floe")?.isFolder == true)
+        let file = URL(fileURLWithPath: "/Users/floe/Album.png", isDirectory: false)
+        #expect(FileResult(url: file, name: "Album.png", displayPath: "~", contentType: UTType.folder.identifier, lastUsed: nil).isFolder)
+        #expect(!FileResult(url: file, name: "Album.png", displayPath: "~", contentType: UTType.png.identifier, lastUsed: nil).isFolder)
     }
 
     @Test func theEditsHaveAGroupOfTheirOwnInAFilesMenu() {
@@ -123,8 +139,10 @@ struct FileEditActionsTests {
         let asked = Asked()
         let file = URL(fileURLWithPath: "/tmp/Shot.png")
         await FileEditActions.start(.smaller, as: .makeSmaller, on: file, host: host(asked) { _, _ in throw FileEditError.notSmaller }).value
-        await FileEditActions.start(.smaller, as: .makeSmaller, on: file, host: host(asked) { _, _ in throw CocoaError(.fileWriteNoPermission) }).value
-        #expect(asked.said == ["Shot.png is already as small as Floe can make it", "Couldn't save a new file beside Shot.png"])
+        await FileEditActions.start(.smaller, as: .makeSmaller, on: file, host: host(asked) { _, _ in throw FileEditError.unwritable }).value
+        // An error that is not Floe's own may have come of anything, so it is not said to be the writing.
+        await FileEditActions.start(.smaller, as: .makeSmaller, on: file, host: host(asked) { _, _ in throw CancellationError() }).value
+        #expect(asked.said == ["Shot.png is already as small as Floe can make it", "Couldn't save a new file beside Shot.png", "Floe couldn't edit Shot.png"])
         #expect(asked.receipts.isEmpty)
     }
 
@@ -141,10 +159,13 @@ struct FileEditActionsTests {
         await FileEditActions.copyText(in: file, host: host) { copied.append($0) }.value
         host.read = { _ in throw FileEditError.unreadable }
         await FileEditActions.copyText(in: file, host: host) { copied.append($0) }.value
+        // Nothing is written when text is copied, so an error that is not Floe's own is not said to be a save.
+        host.read = { _ in throw CocoaError(.fileReadNoPermission) }
+        await FileEditActions.copyText(in: file, host: host) { copied.append($0) }.value
 
         #expect(copied == ["Total 42", "https://example.com"])
-        #expect(asked.said == ["Copied the text", "Copied what the code says", "No text was found there", "Floe couldn't read Shot.png"])
-        #expect(asked.used == Array(repeating: .copyText, count: 4) && asked.dismissals == 4)
+        #expect(asked.said == ["Copied the text", "Copied what the code says", "No text was found there", "Floe couldn't read Shot.png", "Floe couldn't read Shot.png"])
+        #expect(asked.used == Array(repeating: .copyText, count: 5) && asked.dismissals == 5)
     }
 
     @Test func aCodeInAPictureFileIsRead() async throws {
