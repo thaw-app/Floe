@@ -74,6 +74,17 @@ struct MoveToFolderScopeTests {
         #expect(known[0].iconKind == "public.folder" && known[0].displayPath == "~", "drawn without looking into the folder")
     }
 
+    @Test func aFolderIsFoundBehindAnyNumberOfFilesThatMatchBetter() async throws {
+        let files = (0 ..< 60).map { String(format: "note-%02d.txt", $0) }
+        let fixture = try IndexFixture(files: files + ["Deep/Er/Notes/inside.txt"])
+        let index = FileIndexService(environment: fixture.environment)
+        index.set(on: true)
+        await index.settled()
+
+        #expect(try #require(index.files(matching: "note", limit: 2)).allSatisfy { $0.name.hasSuffix(".txt") }, "the files are nearer the top")
+        #expect(try #require(index.files(matching: "note", limit: 2, foldersOnly: true)).map(\.name) == ["Notes"])
+    }
+
     @Test func aSearchFindsFoldersOnlyByName() async throws {
         let fixture = try IndexFixture(files: ["Work/Invoices/march.pdf", "Old/invoices.txt", "Taxes/Invoices 2025/a.pdf"])
         let index = FileIndexService(environment: fixture.environment)

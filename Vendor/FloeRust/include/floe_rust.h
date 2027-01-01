@@ -161,11 +161,13 @@ int64_t floe_index_load(
 /// The best `limit` matches for `query`, as one block of `*length` bytes to free with `floe_index_block_free`.
 /// Numbers are little-endian uint32 and not aligned: the count of hits, then for each hit its score, one byte
 /// that is 1 for a folder, the length of its path, the path, the count of matched characters in the file name
-/// and their offsets. Returns NULL on failure.
+/// and their offsets. With `folders_only` they are the best `limit` folders: the files are not counted. Returns
+/// NULL on failure.
 uint8_t* _Nullable floe_index_search(
     const FloeFileIndex* _Nonnull index,
     const char* _Nonnull query,
     size_t limit,
+    bool folders_only,
     size_t* _Nonnull length
 );
 

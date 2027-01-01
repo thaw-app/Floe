@@ -386,6 +386,22 @@ fn the_limit_keeps_the_best_matches() {
 }
 
 #[test]
+fn folders_alone_are_counted_when_only_folders_are_asked_for() {
+    let scratch = Scratch::new();
+    for number in 0..40 {
+        scratch.file(&format!("note-{number:02}.txt"));
+    }
+    scratch.file("deep/er/notes/inside.txt");
+    let index = built(&scratch);
+    let tree = &index.read().tree;
+    assert!(tree.search("note", 5).iter().all(|hit| !hit.is_folder), "forty files match better than the folder");
+    let folders = tree.matches("note", 5, true);
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].path, scratch.path("deep/er/notes"));
+    assert!(folders[0].is_folder);
+}
+
+#[test]
 fn the_name_is_matched_and_a_query_with_a_slash_matches_the_path() {
     let scratch = Scratch::new();
     scratch.file("invoices/2026/january.pdf");
@@ -485,7 +501,7 @@ fn the_c_functions_build_search_and_free() {
 
         let query = CString::new("inv").unwrap();
         let mut length = 0;
-        let block = floe_index_search(index, query.as_ptr(), 10, &mut length);
+        let block = floe_index_search(index, query.as_ptr(), 10, false, &mut length);
         let bytes = slice::from_raw_parts(block, length);
         let mut at = 0;
         assert_eq!(number(bytes, &mut at), 1);
@@ -505,7 +521,7 @@ fn the_c_functions_build_search_and_free() {
         floe_index_rescan(index, docs.as_ptr(), false);
         assert_eq!(floe_index_count(index), 4);
 
-        assert!(floe_index_search(index, ptr::null(), 10, &mut length).is_null());
+        assert!(floe_index_search(index, ptr::null(), 10, false, &mut length).is_null());
         assert_eq!(floe_index_build(index, ptr::null(), ptr::null(), 0, ptr::null(), 0, 0), -1);
         assert_eq!(floe_index_count(ptr::null()), 0);
         floe_index_block_free(ptr::null_mut(), 0);

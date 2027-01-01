@@ -35,6 +35,9 @@ struct FileIndexTests {
 
         let folders = index.search("Documents", limit: 10)
         #expect(folders.first?.isFolder == true)
+        // Asked for folders only, the index leaves the files out.
+        #expect(index.search("Documents", limit: 10, foldersOnly: true).map(\.path) == folders.map(\.path))
+        #expect(index.search("inv", limit: 10, foldersOnly: true).isEmpty)
         #expect(index.search("inv", limit: 0).isEmpty)
         #expect(index.search("", limit: 10).isEmpty)
     }
