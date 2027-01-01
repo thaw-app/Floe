@@ -74,6 +74,19 @@ final class PictureFolder {
         else { return nil }
         return (width, height, type)
     }
+
+    /// How solid the pixel in the middle of a picture file is, of 255.
+    static func solidity(of file: URL) throws -> UInt8 {
+        let source = try #require(CGImageSourceCreateWithURL(file as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let context = try #require(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data).bindMemory(to: UInt8.self, capacity: context.bytesPerRow * image.height)
+        return pixels[image.height / 2 * context.bytesPerRow + image.width / 2 * 4 + 3]
+    }
 }
 
 struct ImageEditsTests {
@@ -124,14 +137,15 @@ struct ImageEditsTests {
         #expect(result.after < result.before)
     }
 
-    @Test func aPictureNearlySolidAllOverIsWrittenAsOneThatIsSolid() async throws {
+    @Test func aPictureNearlySolidAllOverKeepsWhatItShowsThrough() async throws {
         let folder = try PictureFolder()
-        // What one see-through pixel among thousands leaves of its neighbours in the small copy that is looked at.
         let shot = try folder.write("Shot.png", as: .png, solid: 254)
 
         let result = try await FileEdit.smaller.run(on: shot)
 
-        #expect(result.output.lastPathComponent == "Shot smaller.jpg")
+        // JPEG would make it solid, and how little shows through is not for Floe to round away.
+        #expect(result.output.lastPathComponent == "Shot smaller.heic")
+        #expect(try PictureFolder.solidity(of: result.output) < UInt8.max)
     }
 
     @Test func aLinkToAPictureIsMeasuredAsThePicture() async throws {
