@@ -15,13 +15,15 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case note, noteLine, checkpoint
         /// A timer started. Its identifier is the timer's, and stops it while it runs.
         case timer
+        /// A file written by a quick edit of another, which is left as it was.
+        case fileEdit
 
         /// How a receipt of this kind is taken back.
         var undo: Undo {
             switch self {
             case .trash, .extensionRemoved: .putBack
             case .reminder, .event, .checkpoint, .timer: .delete
-            case .note: .discard
+            case .note, .fileEdit: .discard
             case .command, .process, .noteLine: .none
             }
         }
@@ -84,6 +86,7 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case .noteLine: String(localized: "Added a line to the note \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name of a note's file, such as 2026-10-08.")
         case .checkpoint: String(localized: "Saved the checkpoint \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name the user gave a checkpoint.")
         case .timer: String(localized: "Started the timer \(subject)", bundle: .floe, comment: "A receipt. The placeholder is a timer's label, or how long it runs, such as 10 min.")
+        case .fileEdit: String(localized: "Made \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name of a file Floe wrote by editing another.")
         }
     }
 
@@ -92,7 +95,7 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
         let when = formatter.localizedString(for: date, relativeTo: now)
-        if kind == .note {
+        if kind.undo == .discard {
             return undone != nil
                 ? String(localized: "\(when) · moved to the Trash", bundle: .floe, comment: "Beside the receipt of a note that was moved to the Trash again. The placeholder is a time, such as 2 hr. ago.")
                 : String(localized: "\(when) · can be moved to the Trash", bundle: .floe, comment: "Beside the receipt of a note Floe wrote. The placeholder is a time, such as 2 hr. ago.")
@@ -131,7 +134,7 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
     }
 
     private func undoneLine(_ when: String) -> String {
-        if kind == .note {
+        if kind.undo == .discard {
             return String(localized: "Moved to the Trash \(when)", bundle: .floe, comment: "When a note Floe wrote was moved to the Trash again. The placeholder is a date and time.")
         }
         if kind == .timer {

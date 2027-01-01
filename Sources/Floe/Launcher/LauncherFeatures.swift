@@ -149,7 +149,7 @@ final class LauncherFeatures {
                 case .checkpoint: checkpoints.deleteCheckpoint
                 case .timer: timers.stopTimer
                 case .reminder: reminders.environment.delete
-                case .command, .trash, .process, .extensionRemoved, .note, .noteLine: nil
+                case .command, .trash, .process, .extensionRemoved, .note, .noteLine, .fileEdit: nil
                 }
             }
         )

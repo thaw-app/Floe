@@ -15,7 +15,9 @@ extension LauncherModel {
             dismiss: { [weak self] in self?.leave() },
             preferredApps: resolvedApps.apps,
             record: { [weak self] in self?.record($0) },
-            search: { [weak self] in self?.search(for: $0) }
+            search: { [weak self] in self?.search(for: $0) },
+            used: { [weak self] in self?.usage.recordUse(of: $0.rawValue) },
+            lastUsed: { [weak self] in self?.usage.records[$0.rawValue]?.lastUsed }
         )
     }
 
@@ -97,7 +99,7 @@ extension LauncherModel {
                 self?.panelHost.openSettings(.extensionPage(command.extensionName))
             })
         case let .file(file):
-            actions += FileActions.actions(for: file.url, host: actionHost)
+            actions += FileActions.actions(for: file.url, isFolder: file.isFolder, host: actionHost)
         case let .clipboardEntry(entry):
             if entry.hasFormatting {
                 actions.append(ItemAction(title: ClipboardEntry.pastePlainTitle, symbol: "textformat", id: .pastePlain) { [weak self] in

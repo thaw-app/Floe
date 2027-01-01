@@ -81,7 +81,7 @@ final class ReceiptRows {
         case .event: return String(localized: "Delete Event", bundle: .floe)
         case .checkpoint: return String(localized: "Delete Checkpoint", bundle: .floe)
         case .timer: return String(localized: "Stop Timer", bundle: .floe)
-        case .note: return String(localized: "Move to Trash", bundle: .floe)
+        case .note, .fileEdit: return String(localized: "Move to Trash", bundle: .floe)
         default: return String(localized: "Put Back", bundle: .floe, comment: "A verb on a button: take a file out of the Trash and put it where it was.")
         }
     }

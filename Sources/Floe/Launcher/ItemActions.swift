@@ -71,6 +71,14 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static let saveAsSnippet = ActionID(floe: "saveAsSnippet")
     static let moveFavoriteUp = ActionID(floe: "moveFavoriteUp")
     static let moveFavoriteDown = ActionID(floe: "moveFavoriteDown")
+    /// The quick edits of a file. One name covers every kind of file the edit is made of.
+    static let makeSmaller = ActionID(floe: "edit/makeSmaller")
+    static let convert = ActionID(floe: "edit/convert")
+    static let resize = ActionID(floe: "edit/resize")
+    static let removeBackground = ActionID(floe: "edit/removeBackground")
+    static let copyText = ActionID(floe: "edit/copyText")
+    static let extractSound = ActionID(floe: "edit/extractSound")
+    static let makeGIF = ActionID(floe: "edit/makeGIF")
     /// The Open With submenu itself.
     static let openWith = ActionID(floe: "openWith")
 
@@ -89,26 +97,6 @@ struct ActionID: RawRepresentable, Hashable, Codable, Sendable {
     static func openIn(_ role: AppRole) -> ActionID {
         ActionID(floe: "openIn/" + role.rawValue)
     }
-}
-
-/// What an action needs from the launcher around it.
-struct ActionHost {
-    let showHUD: (String) -> Void
-    /// Hides the panel and returns it to the root, as opening a result does.
-    let dismiss: () -> Void
-    /// The roles a file can be opened in, each with its app: "Open in Ghostty".
-    var preferredApps: [RoleApp] = []
-    /// Keeps a receipt of something that changed the Mac.
-    var record: (Receipt) -> Void = { _ in
-        // A host that keeps none.
-    }
-
-    /// Types a search into the launcher and shows what it finds. Nil where there is no search to type into.
-    var search: ((String) -> Void)?
-    var quickLook: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
-    /// Runs a script that asks Finder for something. A test answers in its place.
-    var runScript: AppleScriptRunner = AppleScript.run
-    var askForAutomation: (_ app: String) -> Void = { SystemCommand.askForAutomation(toControl: $0) }
 }
 
 /// Registers a view's Actions rows while the view is on screen: the model's `showActions`, run by ⌘K and the
@@ -205,7 +193,8 @@ nonisolated enum HUDText {
 
 /// What Floe can do with a file on disk, an application's bundle included.
 enum FileActions {
-    static func actions(for url: URL, host: ActionHost) -> [ItemAction?] {
+    /// `isFolder` is for a folder named like a file, which has none of a file's edits.
+    static func actions(for url: URL, isFolder: Bool = false, host: ActionHost) -> [ItemAction?] {
         var actions: [ItemAction?] = []
         if let openWith = openWith(url, host: host) {
             actions.append(openWith)
@@ -221,6 +210,10 @@ enum FileActions {
         ]
         if let search = host.search {
             actions.append(ItemAction(title: showUsersTitle, symbol: "questionmark.folder", id: .showUsers) { search(OpenFiles.query(for: url)) })
+        }
+        let edits = isFolder ? [] : FileEditActions.actions(for: url, host: host)
+        if !edits.isEmpty {
+            actions += [nil] + edits
         }
         actions.append(nil)
         actions += copies(of: url, host: host)

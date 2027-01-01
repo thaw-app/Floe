@@ -26,7 +26,8 @@ private enum Fake {
 struct ActionOptionsTests {
     /// A model on a Mac whose terminal and editor resolve and that has two browsers, so every row is on offer.
     private func makeModel() -> LauncherModel {
-        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
+        // A store of its own: the edit this Mac used last would come first in a picture's menu.
+        let model = LauncherModel(settings: AppSettings(defaults: MemoryDefaults()), usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: []))
         model.resolvedApps.lookup = AppLookup(
             url: { $0 == AppRole.systemTerminal ? Fake.terminal : nil },
             plainTextApp: { Fake.editor },
@@ -159,6 +160,16 @@ struct ActionOptionsTests {
         #expect(differences(menu, kind: kind, roleApps: model.resolvedApps.apps) == [])
     }
 
+    @Test(arguments: ["png", "pdf", "mov"])
+    func everyRowOfAFileWithEditsIsListed(ending: String) {
+        let model = makeModel()
+        let url = URL(fileURLWithPath: "/tmp/floe-options-no-such-file.\(ending)")
+        let item = RootItem.file(FileResult(url: url, name: url.lastPathComponent, displayPath: "/tmp", contentType: nil, lastUsed: nil, subjectKind: .file))
+        let menu = model.floeActions(for: item)
+        #expect(menu.contains { $0?.id == .makeSmaller })
+        #expect(differences(menu, kind: .file, roleApps: model.resolvedApps.apps) == [])
+    }
+
     @Test func everyRowOfALinksMenuIsListed() throws {
         let model = makeModel()
         let address = try RootItem.webAddress(#require(WebAddress(typed: "github.com/thaw-app")))
@@ -207,12 +218,16 @@ struct ActionOptionsTests {
             .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
-        #expect(file.map(\.id) == [.openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .showUsers, .copyPath, .copyName, .copyFile, .moveToTrash])
+        #expect(file.map(\.id) == [
+            .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .showUsers, .makeSmaller, .convert, .resize, .removeBackground, .copyText,
+            .extractSound, .makeGIF, .copyPath, .copyName, .copyFile, .moveToTrash,
+        ])
         #expect(file.prefix(3).map(\.title) == ["Open With", "Open in Ghostty", "Open in Zed"], "a role's row is named after its app now")
-        #expect(ActionOption.rows(for: .folder, roleApps: Fake.roleApps) == file)
+        let edits: Set<ActionID> = [.makeSmaller, .convert, .resize, .removeBackground, .copyText, .extractSound, .makeGIF]
+        #expect(ActionOption.rows(for: .folder, roleApps: Fake.roleApps) == file.filter { !edits.contains($0.id) }, "a folder has a file's rows but the edits")
         #expect(ActionOption.rows(for: .url, roleApps: Fake.roleApps).map(\.id) == [.openWith, .copyAddress])
         let submenus = SubjectKind.allCases.flatMap { ActionOption.rows(for: $0, roleApps: Fake.roleApps) }.filter(\.isSubmenu)
-        #expect(Set(submenus.map(\.id)) == [.openWith], "Open With is the one submenu")
+        #expect(Set(submenus.map(\.id)) == [.openWith, .convert, .resize], "what a submenu lists depends on the result")
         #expect(!ActionOption.rows(for: .file, roleApps: []).contains { $0.id == .openIn(.editor) }, "a role without an app has no row, as in the menu")
         #expect(ActionOption.rows(for: .text, roleApps: Fake.roleApps).map(\.id) == [.pastePlain, .copy, .saveAsSnippet, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking])
         #expect(SubjectKind.allCases.map(\.title) == ["Apps", "Files", "Folders", "Links", "Text"])

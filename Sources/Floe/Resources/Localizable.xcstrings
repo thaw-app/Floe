@@ -91,14 +91,26 @@
     "%@ has no Command key. An action's keys need it, so they never take what you type in the search." : {
       "comment" : "The placeholder is a key combination, such as ⌥ K."
     },
+    "%@ has no sound" : {
+      "comment" : "Shown when the sound of a video was to be saved and the video is silent. The placeholder is a file name."
+    },
     "%@ health" : {
       "comment" : "About the battery: how much of its first capacity it still holds. The placeholder is a percentage, such as 91%."
+    },
+    "%@ holds more than one picture, and Floe edits only single ones" : {
+      "comment" : "Shown for a picture file with several pictures in it, such as an animated GIF. The placeholder is a file name."
     },
     "%@ is a launcher for your apps and commands. It runs Raycast extensions and searches your menu bar." : {
       "comment" : "The placeholder is the name of this app."
     },
     "%@ is a sibling of Thaw, built by the same people in the same organization. It shares Thaw’s design system and much of its design." : {
       "comment" : "The placeholder is the name of this app."
+    },
+    "%@ is already as small as Floe can make it" : {
+      "comment" : "The placeholder is a file name."
+    },
+    "%@ is already that small" : {
+      "comment" : "Shown when a picture was to be resized to a size it is already under. The placeholder is a file name."
     },
     "%@ is already the keys for %@." : {
       "comment" : "The first placeholder is a key combination, such as ⌃ J; the second is the name of a launcher command, such as Select Next.\nThe first placeholder is a key combination, such as ⌘ 1; the second is the name of a launcher command, such as Run Result 1.\nThe first placeholder is a key combination, such as ⌘ K; the second is the name of an action, such as Copy Path.",
@@ -114,6 +126,17 @@
     "%@ is chosen, which is not on this Mac. While the switch below is on, Floe refuses to ask it, so no question is sent." : {
       "comment" : "The placeholder is the address of a server."
     },
+    "%@ is longer than %lld seconds, too long for a GIF" : {
+      "comment" : "The first placeholder is a file name, the second a number of seconds, such as 30.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is longer than %2$lld seconds, too long for a GIF"
+          }
+        }
+      }
+    },
     "%@ is no longer in the Trash" : {
       "comment" : "The placeholder is a file name."
     },
@@ -128,6 +151,9 @@
     },
     "%@ is one of Floe's hotkeys, so it can't also work in the launcher." : {
       "comment" : "The placeholder is a key combination, such as ⌥ ⇧ Space, that opens Floe or runs a command from anywhere."
+    },
+    "%@ is protected, and Floe leaves protected PDFs as they are" : {
+      "comment" : "Shown for a PDF that has a password or limits on copying and printing. The placeholder is a file name."
     },
     "%@ is ready" : {
       "comment" : "The placeholder is the name of this app."
@@ -161,11 +187,17 @@
     "%@ needs these before it can run. Change them later in Floe Settings." : {
       "comment" : "The placeholder is the name of an extension or one of its commands."
     },
+    "%@ no background" : {
+      "comment" : "The name of a file Floe wrote: the picture the placeholder names, with its background removed."
+    },
     "%@ no longer quits by itself" : {
       "comment" : "The placeholder is an app's name."
     },
     "%@ opens in your default app: its app isn't on this Mac." : {
       "comment" : "The placeholder is the name of a quicklink."
+    },
+    "%@ px" : {
+      "comment" : "A size to make a picture: the placeholder is how many pixels its longer side gets, such as 1920."
     },
     "%@ quits after %@ in the background" : {
       "comment" : "The first placeholder is an app's name, the second a length of time such as 3 minutes.",
@@ -186,6 +218,9 @@
     },
     "%@ sign-in" : {
       "comment" : "The placeholder is a service, such as GitHub."
+    },
+    "%@ smaller" : {
+      "comment" : "The name of a file Floe wrote: a smaller copy of the file the placeholder names."
     },
     "%@ stopped" : {
       "comment" : "The placeholder is the name of a command."
@@ -1539,6 +1574,9 @@
     "Conversion" : {
       "comment" : "A label on the calculator result that says what kind of calculation it is."
     },
+    "Convert To" : {
+      "comment" : "The title of a submenu that lists file formats, such as PNG and JPEG."
+    },
     "Copied" : {
       "comment" : "Said after something was copied.\nShown briefly after something was put on the clipboard."
     },
@@ -1746,6 +1784,9 @@
     },
     "Couldn't read the Finder selection" : {
 
+    },
+    "Couldn't save a new file beside %@" : {
+      "comment" : "The placeholder is a file name."
     },
     "Couldn't save the note in Notes" : {
       "comment" : "Notes is Apple's notes app."
@@ -2128,6 +2169,9 @@
     "Extra folders searched for apps alongside the standard Applications folders." : {
 
     },
+    "Extract Sound" : {
+      "comment" : "An action on a video: writes its sound as a file of its own."
+    },
     "Fallbacks" : {
       "comment" : "A section title above the searches offered when nothing else matches.\nThe name of a settings page: the rows offered under the results of every search."
     },
@@ -2275,6 +2319,12 @@
     },
     "Floe collects no analytics or usage data. What you open, and how often, stays in a file on this Mac. The network calls it makes are listed under Network." : {
 
+    },
+    "Floe couldn't edit %@" : {
+      "comment" : "Shown when an edit of a file stopped and Floe has no better reason to give. The placeholder is a file name."
+    },
+    "Floe couldn't read %@" : {
+      "comment" : "The placeholder is a file name."
     },
     "Floe fills in one search term, and this link asks for several." : {
       "comment" : "Why a quicklink was left out of an import."
@@ -2460,6 +2510,17 @@
     },
     "Frequency" : {
       "comment" : "A kind of unit, named in a calculator error."
+    },
+    "From %@, %@" : {
+      "comment" : "A line of a receipt for a file Floe wrote by editing another. The first placeholder is the name of the file that was edited, the second the sizes before and after, such as 4.2 MB → 1.1 MB.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@, %2$@"
+          }
+        }
+      }
     },
     "From Base64" : {
       "comment" : "The kind of a result, shown beside its title. Base64 is a way of writing data as text."
@@ -3079,6 +3140,20 @@
     "Lowercase" : {
       "comment" : "The kind of a result, shown beside its title."
     },
+    "Made %@" : {
+      "comment" : "A receipt. The placeholder is the name of a file Floe wrote by editing another."
+    },
+    "Made %@, %@" : {
+      "comment" : "Shown after Floe wrote an edited copy of a file. The first placeholder is the new file's name, the second the sizes before and after, such as 4.2 MB → 1.1 MB.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Made %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Mail" : {
       "comment" : "The kind of a result, shown beside its title. Here a row that opens an email draft."
     },
@@ -3087,6 +3162,12 @@
     },
     "Mail: %@" : {
       "comment" : "The title of the row that opens an email draft. The placeholder is the first line of what was typed."
+    },
+    "Make GIF" : {
+      "comment" : "An action on a video: writes it as an animated GIF."
+    },
+    "Make Smaller" : {
+      "comment" : "An action on a file: writes a copy that takes less space."
     },
     "Make a QR code to copy or save" : {
 
@@ -3597,6 +3678,9 @@
     },
     "Nothing has been recorded for this extension yet." : {
 
+    },
+    "Nothing in %@ stands out from its background" : {
+      "comment" : "Shown when the background of a picture was to be removed and no subject was found in it. The placeholder is a file name."
     },
     "Nothing is listening on a port" : {
 
@@ -4192,6 +4276,9 @@
     "Remove" : {
       "comment" : "A button that uninstalls an extension."
     },
+    "Remove Background" : {
+      "comment" : "An action on a picture: writes a copy with only its subject."
+    },
     "Remove Everywhere" : {
 
     },
@@ -4266,6 +4353,9 @@
     },
     "Resistance" : {
       "comment" : "A kind of unit, named in a calculator error."
+    },
+    "Resize" : {
+      "comment" : "The title of a submenu that lists sizes to make a picture."
     },
     "Restart" : {
       "comment" : "A verb on a button: start the extension again.\nAn action that quits a running app and opens it again."
@@ -5976,6 +6066,9 @@
     },
     "Without Accents" : {
       "comment" : "The kind of a result, shown beside its title. Here a text with é written as e."
+    },
+    "Working on %@…" : {
+      "comment" : "Shown when an edit of a video starts, which can take a minute. The placeholder is a file name."
     },
     "Write" : {
       "comment" : "A verb on a button: start changing the note on screen."

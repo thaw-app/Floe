@@ -145,7 +145,8 @@ struct TranslateTests {
 
     @MainActor @Test func aSearchThatMovesOnIsNotTranslated() async throws {
         let asked = CallLog()
-        let scope = TranslateSearchScope(engine: engine(asked: asked), clipboard: { nil }, pause: .seconds(30))
+        // Long enough that the pause is not over while this test waits its turn behind the others.
+        let scope = TranslateSearchScope(engine: engine(asked: asked), clipboard: { nil }, pause: .seconds(3600))
         let stream = try #require(scope.updates(for: "hola", context: SearchContext(query: "translate hola")))
         let reading = Task {
             for await _ in stream {

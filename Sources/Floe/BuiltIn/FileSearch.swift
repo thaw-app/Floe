@@ -8,6 +8,7 @@
 import AppKit
 import AsyncAlgorithms
 import Combine
+import UniformTypeIdentifiers
 
 nonisolated struct FileResult: Identifiable, Equatable, Sendable {
     let url: URL
@@ -26,6 +27,12 @@ nonisolated struct FileResult: Identifiable, Equatable, Sendable {
     var subjectKind: SubjectKind?
     var id: String {
         url.path
+    }
+
+    /// Whether it is a folder, as the search that found it says: nothing is read from the disk. A folder can be
+    /// named like a file, so its name does not say.
+    var isFolder: Bool {
+        url.hasDirectoryPath || contentType == UTType.folder.identifier
     }
 
     /// Whether a search leaves a path out for being in a Library. iCloud Drive's folder is in one, but holds the person's files.

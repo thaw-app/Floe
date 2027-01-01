@@ -41,6 +41,9 @@ these four.
 - **Import snippets from Alfred and from the text replacements in System Settings** on the Snippets page in Settings.
 - **Paste Sequentially** pastes your newest copy, then the next older one each time you run it, from the search or with a hotkey.
 - **Back up automatically on the Sync page in Settings** saves your settings to a file every day, week or month and keeps the newest five.
+- **Edit a picture from its Actions menu (⌘K):** make it smaller, convert it, resize it or remove its background, each as a new file beside the original, or copy the text in it.
+- **Make a PDF smaller or copy its text from its Actions menu (⌘K).** The smaller PDF is a new file beside the original.
+- **Make a video smaller, save its sound or turn it into a GIF from its Actions menu (⌘K)**, each as a new file beside the original.
 - **Auto Quit on the Applications page in Settings** quits the apps you choose once they have been in the background for 1 to 15 minutes, and waits while they play sound or the microphone or camera is in use.
 
 ### Changed
@@ -51,6 +54,7 @@ these four.
 
 ### Fixed
 
+- **A file you move to the Trash from Search Files or the screenshot search has a receipt**, so Floe can put it back.
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
 - **An app you quit from `kill` or `port` leaves the list once it has closed**, without changing the search.
 - **The Extension Store opens even when GitHub does not answer**, with the list it had last time, and says when to try again if there is none yet ([#177](https://github.com/thaw-app/Floe/issues/177)).
