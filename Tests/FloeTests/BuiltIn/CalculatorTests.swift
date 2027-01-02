@@ -296,9 +296,13 @@ struct CalculatorTests {
         #expect(CalculatorUnitKind(ofUnitIn: text) == kind)
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func aLongWordThatEndsInNoUnitIsReadOnce() {
-        #expect(CalculatorUnitKind(ofUnitIn: String(repeating: "a", count: 100_000) + "!") == nil)
+    /// The reading is timed by itself: a time limit on the test also counts its wait for the main thread.
+    @Test func aLongWordThatEndsInNoUnitIsReadOnce() {
+        let word = String(repeating: "a", count: 100_000) + "!"
+        var kind: CalculatorUnitKind?
+        let taken = ContinuousClock().measure { kind = CalculatorUnitKind(ofUnitIn: word) }
+        #expect(kind == nil)
+        #expect(taken < .seconds(10), "scanned again from each letter, a fifth of this word takes over a minute")
     }
 
     @Test(arguments: ["how to code in rust", "how to", "sign in to github", "log in", "a to z", "2 ways to code in rust", "10 foo to bar", "all in one", "all in"])

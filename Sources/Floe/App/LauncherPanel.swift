@@ -24,10 +24,15 @@ final class LauncherPanel: NSPanel {
     }
 }
 
-/// How far the launcher was dragged from where it opens by itself, kept for the next time it opens and across
-/// restarts. It goes with this Mac's screens, so it is kept beside the settings and is not one of them.
+/// Where the launcher goes: the screens it is placed on, and how far it was dragged from where it opens by itself,
+/// kept for the next time it opens and across restarts. That goes with this Mac's screens, so it is kept beside the
+/// settings and is not one of them.
 struct LauncherPlace {
     var defaults: UserDefaults = .standard
+    /// The part of the chosen screen the launcher may open on.
+    var opening: @MainActor (String) -> NSRect? = { LauncherScreen.screen(chosen: $0)?.visibleFrame }
+    /// The same part of the screen a panel is on now.
+    var holding: @MainActor (NSWindow) -> NSRect? = { $0.screen?.visibleFrame }
 
     private static let key = "launcherMoved"
 

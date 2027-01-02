@@ -192,7 +192,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         }
         guard let panel, !panel.isVisible || !panel.isKeyWindow else { return }
         keepPlace()
-        let screen = LauncherScreen.screen(chosen: settings.launcherScreen)?.visibleFrame
+        let screen = place.opening(settings.launcherScreen)
         if let screen {
             panel.setFrameOrigin(model.panelState.origin(in: screen, panelSize: panel.frame.size, moved: place.moved))
         }
@@ -366,7 +366,7 @@ extension LauncherWindow {
         let top = panel.topMiddle
         // Growing and shrinking keep the top where it is, so only a drag moves it.
         guard abs(top.x - shown.top.x) >= 1 || abs(top.y - shown.top.y) >= 1 else { return }
-        place.moved = model.panelState.moved(toTop: top, in: panel.screen?.visibleFrame ?? shown.screen)
+        place.moved = model.panelState.moved(toTop: top, in: place.holding(panel) ?? shown.screen)
     }
 
     /// macOS moves the panel itself when the screens change. That is no drag, so nothing is kept from that showing.
@@ -378,7 +378,7 @@ extension LauncherWindow {
     func resize(to size: NSSize) {
         guard let panel else { return }
         panel.resizeKeepingTop(to: size)
-        guard panel.isVisible, let screen = panel.screen?.visibleFrame else { return }
+        guard panel.isVisible, let screen = place.holding(panel) else { return }
         let lift = LauncherPanelState.lift(for: panel.frame, in: screen)
         if lift > 0 {
             panel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: panel.frame.minY + lift))
