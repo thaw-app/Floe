@@ -23,6 +23,10 @@ these four.
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+**macOS 26 and later · Build 18**
+
 ### New
 
 - **Script commands with arguments can ask for them in a form**: press Tab on a selected script, type its alias followed by a space, or run it with a hotkey. Required arguments are checked before the script runs, and skipped optional arguments keep later arguments in their positions ([#168](https://github.com/thaw-app/Floe/issues/168)).
