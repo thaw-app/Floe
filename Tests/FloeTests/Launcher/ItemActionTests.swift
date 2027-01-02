@@ -348,7 +348,7 @@ struct ItemActionTests {
         let event: (URL?) -> RootItem = {
             .event(CalendarEvent(identifier: "1", title: "Review", startDate: .now, endDate: .now, isAllDay: false, calendarTitle: "Work", meetingURL: $0))
         }
-        let actions = try #require(try rows.actions(for: event(#require(URL(string: "https://meet.example.com/abc")))))
+        let actions = try #require(rows.actions(for: event(URL(string: "https://meet.example.com/abc"))))
         #expect(actions.map { $0?.id } == [.copyAddress])
         #expect(titles(actions) == ["Copy Address"])
         #expect(rows.actions(for: event(nil))?.isEmpty == true, "an event with no meeting has no link")

@@ -317,7 +317,7 @@ struct ScriptActionsTests {
             with: .keyDown, location: .zero, modifierFlags: [.command, .option], timestamp: 0, windowNumber: 0, context: nil,
             characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 31
         ))
-        #expect(try model.handlePanelKey(event, layout: .extended))
+        #expect(model.handlePanelKey(event, layout: .extended))
         #expect(ran == ["Upload"])
         #expect(model.rootActions(for: .app(app)).last??.shortcut == KeyCombination(key: .o, modifiers: [.command, .option]), "the menu shows its keys")
     }

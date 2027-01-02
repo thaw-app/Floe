@@ -30,7 +30,8 @@ enum RaycastImportFlow {
             // Leaving the page cancels the import: a slow read then ends without a prompt or a change.
             guard !Task.isCancelled else { return }
             switch reading {
-            case .needsPassphrase, .wrongPassphrase where passphrase == nil:
+            case .needsPassphrase,
+                 .wrongPassphrase where passphrase == nil:
                 guard let typed = environment.askPassphrase(false) else { return }
                 passphrase = typed
             case .wrongPassphrase:

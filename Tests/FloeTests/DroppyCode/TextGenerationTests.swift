@@ -23,7 +23,6 @@ struct TextGenerationTests {
     }
 
     @Test func claudeRunsWithoutToolsOnTheModelAsked() {
-        let output = URL(fileURLWithPath: "/tmp/out.txt")
         let fast = ClaudeTextStream.oneShotArguments(model: nil)
         #expect(Array(fast.prefix(7)) == ["-p", "--output-format", "text", "--model", "haiku", "--tools", ""])
         #expect(fast.contains("--no-session-persistence"))

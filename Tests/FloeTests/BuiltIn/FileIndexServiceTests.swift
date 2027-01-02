@@ -329,7 +329,7 @@ struct FileIndexServiceTests {
         let service = FileIndexService(environment: environment)
         service.set(on: true)
         await service.settled()
-        weak var index = service.currentIndex
+        weak let index = service.currentIndex
         #expect(index != nil)
 
         service.set(on: false)
