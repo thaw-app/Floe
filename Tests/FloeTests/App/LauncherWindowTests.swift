@@ -105,14 +105,16 @@ import Testing
         #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))
     }
 
+    /// A screen of the tests' own: the real one's Dock and menu bar come and go while they run.
+    private static let screen = NSRect(x: 0, y: 0, width: 1600, height: 1000)
+
     /// Shown where it is placed, and see-through so nothing is drawn on the screen the tests run on.
-    @Test(.enabled("a launcher is placed on a screen") { await MainActor.run { NSScreen.main != nil } })
-    func aDraggedLauncherOpensWhereItWasLeftUntilItIsDraggedBack() throws {
+    @Test func aDraggedLauncherOpensWhereItWasLeftUntilItIsDraggedBack() throws {
         final class Seen {
             var panel: NSPanel?
         }
         let seen = Seen()
-        let place = LauncherPlace(defaults: MemoryDefaults())
+        let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
         let (launcher, _) = launcher(place: place) { panel in
             panel.alphaValue = 0
             panel.orderFrontRegardless()
@@ -126,7 +128,6 @@ import Testing
         #expect(place.moved == .zero, "a launcher nobody dragged is not said to be moved")
 
         launcher.show()
-        // Short enough a way to fit on any screen a Mac has.
         panel.setFrameOrigin(NSPoint(x: usual.x + 20, y: usual.y - 40))
         launcher.hide()
         launcher.show()
@@ -140,13 +141,12 @@ import Testing
         launcher.hide()
     }
 
-    @Test(.enabled("a launcher is placed on a screen") { await MainActor.run { NSScreen.main != nil } })
-    func whatMovesTheLauncherIsKeptOnlyWhenItIsADrag() throws {
+    @Test func whatMovesTheLauncherIsKeptOnlyWhenItIsADrag() throws {
         final class Seen {
             var panel: NSPanel?
         }
         let seen = Seen()
-        let place = LauncherPlace(defaults: MemoryDefaults())
+        let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
         let (launcher, _) = launcher(place: place) { panel in
             panel.alphaValue = 0
             panel.orderFrontRegardless()
@@ -168,20 +168,20 @@ import Testing
         launcher.hide()
     }
 
-    @Test(.enabled("a launcher is placed on a screen") { await MainActor.run { NSScreen.main != nil } })
-    func aLauncherThatGrowsPastTheFootOfTheScreenMovesUp() throws {
+    @Test func aLauncherThatGrowsPastTheFootOfTheScreenMovesUp() throws {
         final class Seen {
             var panel: NSPanel?
         }
         let seen = Seen()
-        let (launcher, _) = launcher { panel in
+        let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
+        let (launcher, _) = launcher(place: place) { panel in
             panel.alphaValue = 0
             panel.orderFrontRegardless()
             seen.panel = panel
         }
         launcher.show()
         let panel = try #require(seen.panel)
-        let screen = try #require(panel.screen?.visibleFrame)
+        let screen = Self.screen
         let full = panel.frame.size
         launcher.resize(to: NSSize(width: full.width, height: 147))
         panel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: screen.minY))
