@@ -48,10 +48,11 @@ import Testing
 
     @Test func aSearchThatMovesOnAsksAppleNothing() async throws {
         let asked = CallLog()
+        // Long enough that the pause is not over while this test waits its turn behind the others.
         let scope = PlaceSearchScope(finder: Places.Finder { text in
             asked.note(text)
             return []
-        }, pause: .seconds(30))
+        }, pause: .seconds(3600))
         let stream = try #require(scope.updates(for: "cof", context: SearchContext(query: "maps cof")))
         let reading = Task {
             for await _ in stream {

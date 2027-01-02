@@ -86,11 +86,44 @@ struct LauncherPanelState: Equatable {
         return NSSize(width: size.width + LauncherView.margin * 2, height: size.height + LauncherView.margin * 2)
     }
 
+    /// Dragged back this near to where it opens by itself, a panel counts as there.
+    static let settleDistance: CGFloat = 16
+
     /// Where a panel goes when it is shown: as if it were at its full height, so the search bar is at the same spot
     /// whether or not the panel is collapsed. A panel grown for larger text stops at the top of a small screen.
-    func origin(in visibleFrame: NSRect, panelSize: NSSize) -> NSPoint {
-        let top = min(visibleFrame.minY + visibleFrame.height * 0.62 + windowSize(in: .extended).height / 2, visibleFrame.maxY + LauncherView.margin)
-        return NSPoint(x: visibleFrame.midX - panelSize.width / 2, y: top - panelSize.height)
+    func origin(in visibleFrame: NSRect, panelSize: NSSize, moved: CGSize = .zero) -> NSPoint {
+        let top = top(in: visibleFrame, moved: moved)
+        return NSPoint(x: top.x - panelSize.width / 2, y: top.y - panelSize.height)
+    }
+
+    /// The middle of the full panel's top edge. A panel that was dragged is that far from where it opens by itself,
+    /// and no further than the screen shows all of its glass: only the clear margin around it may hang off.
+    func top(in visibleFrame: NSRect, moved: CGSize = .zero) -> NSPoint {
+        let full = windowSize(in: .extended)
+        let highest = visibleFrame.maxY + LauncherView.margin
+        let usual = NSPoint(x: visibleFrame.midX, y: min(visibleFrame.minY + visibleFrame.height * 0.62 + full.height / 2, highest))
+        guard moved != .zero else { return usual }
+        let reach = max(0, (visibleFrame.width - full.width) / 2 + LauncherView.margin)
+        let lowest = min(visibleFrame.minY + full.height - LauncherView.margin, highest)
+        return NSPoint(
+            x: usual.x + min(max(moved.width, -reach), reach),
+            y: min(max(usual.y + moved.height, lowest), highest)
+        )
+    }
+
+    /// How far up a panel moves for all of its glass to show: nothing while it does, and never past the top of
+    /// the screen, where a panel too tall for it stops.
+    static func lift(for frame: NSRect, in visibleFrame: NSRect) -> CGFloat {
+        let hidden = visibleFrame.minY - LauncherView.margin - frame.minY
+        let room = visibleFrame.maxY + LauncherView.margin - frame.maxY
+        return max(0, min(hidden, room))
+    }
+
+    /// How far a panel with its top there is from where it opens by itself.
+    func moved(toTop top: NSPoint, in visibleFrame: NSRect) -> CGSize {
+        let usual = self.top(in: visibleFrame)
+        let moved = CGSize(width: top.x - usual.x, height: top.y - usual.y)
+        return hypot(moved.width, moved.height) < Self.settleDistance ? .zero : moved
     }
 
     /// Return, the keys that move the selection or pick a row, and Command-K act on the rows. The keys of the selected
@@ -231,6 +264,10 @@ extension LauncherPanelState {
 }
 
 extension NSWindow {
+    var topMiddle: NSPoint {
+        NSPoint(x: frame.midX, y: frame.maxY)
+    }
+
     /// Keeps the top edge and horizontal center where they are, so the search bar does not move.
     func resizeKeepingTop(to size: NSSize) {
         guard frame.size != size else { return }
