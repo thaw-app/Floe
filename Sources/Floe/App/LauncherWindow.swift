@@ -90,7 +90,10 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         // A shell suggestion's snapshot arrived: rows read again, so they are there without another key.
         ShellSnapshots.shared.whenChanged { [weak self] in self?.model.refresh() }
         model.panelWindowSizes(settings: settings)
-            .sink { [weak self] size in self?.panel?.resizeKeepingTop(to: size) }
+            .sink { [weak self] size in self?.resize(to: size) }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .sink { [weak self] _ in self?.screensChanged() }
             .store(in: &cancellables)
         followSearchSettings()
         model.features.paths.environment = .live(
@@ -309,11 +312,15 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         // The allocator keeps freed pages for later; this hands them back to macOS.
         malloc_zone_pressure_relief(nil, 0)
     }
+}
 
-    // MARK: Quitting
+// MARK: Quitting
 
+extension LauncherWindow {
     /// Saves what the notes views hold, then calls back: Floe waits for it before it quits.
     func finish(then done: @escaping () -> Void) {
+        // A launcher still open as Floe quits was never closed, so where it was dragged is kept here.
+        keepPlace()
         if settings.hasUnsavedChanges {
             settings.save()
         }
@@ -341,6 +348,24 @@ extension LauncherWindow {
         // Growing and shrinking keep the top where it is, so only a drag moves it.
         guard abs(top.x - shown.top.x) >= 1 || abs(top.y - shown.top.y) >= 1 else { return }
         place.moved = model.panelState.moved(toTop: top, in: panel.screen?.visibleFrame ?? shown.screen)
+    }
+
+    /// A screen that goes takes its windows to another, and macOS moves the panel itself. That is no drag, so
+    /// nothing is kept from a showing during which the screens changed.
+    func screensChanged() {
+        shown = nil
+    }
+
+    /// Dragged to the foot of the screen while it was only its search bar, the panel would grow past the edge:
+    /// it moves up until the rows fit.
+    func resize(to size: NSSize) {
+        guard let panel else { return }
+        panel.resizeKeepingTop(to: size)
+        guard panel.isVisible, let screen = panel.screen?.visibleFrame else { return }
+        let lift = LauncherPanelState.lift(for: panel.frame, in: screen)
+        if lift > 0 {
+            panel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: panel.frame.minY + lift))
+        }
     }
 
     /// Follows the text of the panel's fields, for the search to answer what an input method is composing.
