@@ -19,14 +19,15 @@ extension LauncherModel {
     func submitSetup() {
         guard let request = setup, let values = setupForm.validated(for: request) else { return }
         setup = nil
-        switch request.kind {
-        case .preferences:
-            let command = request.command
+        switch (request.target, request.kind) {
+        case let (.command(command), .preferences):
             PreferenceStore.save(values, fields: request.asked(of: command.extensionPreferences), extensionName: command.extensionName, command: nil)
             PreferenceStore.save(values, fields: request.asked(of: command.commandPreferences), extensionName: command.extensionName, command: command)
             runner.run(command, arguments: request.arguments)
-        case .arguments:
-            runner.run(request.command, arguments: values)
+        case let (.command(command), .arguments):
+            runner.run(command, arguments: values)
+        case let (.script(script), _):
+            features.scripts.run(script, argumentStrings: script.argv(from: values), asksForArguments: false)
         }
     }
 

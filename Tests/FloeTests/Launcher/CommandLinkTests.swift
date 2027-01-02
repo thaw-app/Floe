@@ -57,7 +57,7 @@ struct CommandLinkTests {
         let model = model ?? self.model
         model.linkOpener = opened.opener
         model.runner.handleBackgroundMessage(["type": "open", "target": target])
-        return model.setup?.command.id
+        return model.setup?.id
     }
 
     @Test func aLinkToAnInstalledCommandRunsItInFloe() {
@@ -174,7 +174,7 @@ struct CommandLinkTests {
             return agrees
         }
         try await model.runCommandLinkFromOutside(#require(URL(string: target)))
-        return (asked, model.setup?.command.id)
+        return (asked, model.setup?.id)
     }
 
     @Test func aLinkFromOutsideRunsItsCommandOnceTheUserAgrees() async throws {

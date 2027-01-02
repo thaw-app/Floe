@@ -17,6 +17,11 @@ final class ScriptRows {
         // Set by LauncherFeatures.
     }
 
+    /// Opens the setup form for a script's arguments before it runs.
+    var beginSetup: (SetupRequest) -> Void = { _ in
+        // Set by LauncherFeatures.
+    }
+
     /// Asks before a script that declares it needs confirming runs.
     var confirms: (ScriptCommand) -> Bool = { ScriptRows.confirmRun(of: $0) }
     var runScript: @Sendable (ScriptCommand, [String], [String: String]) async throws -> ShellResult = {
@@ -27,12 +32,34 @@ final class ScriptRows {
 
     /// Runs a script searched for, with the given argv. A script that acts on results runs only on one, from
     /// `run(_:on:)`: started without it, from a link or a Shortcut, it would be told nothing of what to act on.
-    func run(_ script: ScriptCommand, argumentStrings: [String] = []) {
+    func run(_ script: ScriptCommand, argumentStrings: [String] = [], asksForArguments: Bool = true) {
         guard script.subjects.isEmpty else {
             host.showHUD(String(localized: "\(script.title) runs on a result, from its Actions menu", bundle: .floe, comment: "Shown when a link asks for a script that acts on results. The placeholder is the name of the script."))
             return
         }
+        if asksForArguments, script.isMissingRequiredArguments(in: argumentStrings) {
+            promptForArguments(of: script, provided: argumentStrings)
+            return
+        }
         start(script, argumentStrings: argumentStrings) { [:] }
+    }
+
+    /// Starts a script from its hotkey, asking for its arguments in the setup form when it declares any.
+    func runFromHotkey(_ script: ScriptCommand) {
+        if script.subjects.isEmpty, !script.arguments.isEmpty {
+            promptForArguments(of: script)
+            return
+        }
+        run(script)
+    }
+
+    /// Opens the setup form for a script that declares arguments, pre-filling any already typed.
+    @discardableResult
+    func promptForArguments(of script: ScriptCommand, provided: [String] = []) -> Bool {
+        guard script.subjects.isEmpty, !script.arguments.isEmpty else { return false }
+        let initial = script.argumentValues(from: provided)
+        beginSetup(SetupRequest(script: script, arguments: initial.isEmpty ? nil : initial))
+        return true
     }
 
     /// Runs a script on the result it acts on. `environment` says what the result is; it is worked out once the
@@ -102,7 +129,16 @@ extension ScriptRows: RowOwner {
 
     func open(_ item: RootItem, flags _: NSEvent.ModifierFlags) -> Bool {
         guard case let .script(script) = item else { return false }
-        run(script, argumentStrings: ScriptRunner.splitArguments(script.argumentsText(in: typed()) ?? ""))
+        run(script, argumentStrings: typedArguments(for: script))
         return true
+    }
+
+    func handleKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags, on item: RootItem) -> Bool {
+        guard keyCode == 48, flags.isEmpty, case let .script(script) = item else { return false }
+        return promptForArguments(of: script, provided: typedArguments(for: script))
+    }
+
+    private func typedArguments(for script: ScriptCommand) -> [String] {
+        ScriptRunner.splitArguments(script.argumentsText(in: typed()) ?? "")
     }
 }

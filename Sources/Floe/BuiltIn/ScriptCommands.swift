@@ -202,6 +202,53 @@ nonisolated struct ScriptCommand: Identifiable, Sendable, Hashable {
     }
 }
 
+nonisolated extension ScriptCommand {
+    /// Declared arguments mapped to setup form fields (`argument1` … `argument3`).
+    var argumentFields: [FieldSpec] {
+        arguments.enumerated().map { index, argument in
+            FieldSpec(
+                name: Self.argumentFieldName(at: index),
+                title: argument.placeholder,
+                type: "text",
+                required: !argument.optional,
+                placeholder: argument.placeholder
+            )
+        }
+    }
+
+    /// Whether any declared required argument is missing or empty in `provided`.
+    func isMissingRequiredArguments(in provided: [String]) -> Bool {
+        arguments.enumerated().contains { index, argument in
+            !argument.optional && (index >= provided.count || provided[index].isEmpty)
+        }
+    }
+
+    /// Positional strings keyed by form field name (`argument1` …) for pre-filling the setup form.
+    func argumentValues(from provided: [String]) -> [String: Any] {
+        var values: [String: Any] = [:]
+        for index in arguments.indices where index < provided.count {
+            values[Self.argumentFieldName(at: index)] = provided[index]
+        }
+        return values
+    }
+
+    /// Positional `argv` from setup form values, keeping empty strings for skipped earlier optional
+    /// arguments so later values keep their declared positions, and dropping trailing empties.
+    func argv(from values: [String: Any]) -> [String] {
+        var positional = arguments.indices.map { index in
+            values[Self.argumentFieldName(at: index)] as? String ?? ""
+        }
+        while positional.last?.isEmpty == true {
+            positional.removeLast()
+        }
+        return positional
+    }
+
+    private static func argumentFieldName(at index: Int) -> String {
+        "argument\(index + 1)"
+    }
+}
+
 /// A file that failed to parse, with its typed failure.
 nonisolated struct ScriptFailure: Identifiable, Sendable, Equatable {
     let file: String

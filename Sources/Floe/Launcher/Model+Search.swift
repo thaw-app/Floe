@@ -43,6 +43,12 @@ extension LauncherModel {
     /// by returning to the empty launcher search. Text an input method is composing stays in its field until it ends.
     func openSearchAlias(in context: SearchContext) -> Bool {
         guard isPanelShown, onScreen.isRootSearch, heldWhileComposing == nil else { return false }
+        if let (script, text) = context.scriptArgumentAlias() {
+            clearRootSearch()
+            typing.flush()
+            features.scripts.promptForArguments(of: script, provided: ScriptRunner.splitArguments(text))
+            return true
+        }
         let notes = context.text(afterAliasOf: .noteDesk)
         guard let text = notes ?? context.text(afterAliasOf: .screenshotSearch),
               !context.isTypingQuicklinkOrScript else { return false }
