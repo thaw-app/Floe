@@ -105,10 +105,10 @@ import Testing
         #expect(model.heldModifiers == NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]))
     }
 
-    /// A screen of the tests' own: the real one's Dock and menu bar come and go while they run.
-    private static let screen = NSRect(x: 0, y: 0, width: 1600, height: 1000)
+    /// A screen of the tests' own, far from the real ones: macOS moves a window shown with its top over a real
+    /// screen's menu bar down under it, and nothing shows on the screen the tests run on.
+    private static let screen = NSRect(x: -10000, y: -10000, width: 1600, height: 1000)
 
-    /// Shown where it is placed, and see-through so nothing is drawn on the screen the tests run on.
     @Test func aDraggedLauncherOpensWhereItWasLeftUntilItIsDraggedBack() throws {
         final class Seen {
             var panel: NSPanel?
@@ -116,7 +116,6 @@ import Testing
         let seen = Seen()
         let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
         let (launcher, _) = launcher(place: place) { panel in
-            panel.alphaValue = 0
             panel.orderFrontRegardless()
             seen.panel = panel
         }
@@ -148,7 +147,6 @@ import Testing
         let seen = Seen()
         let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
         let (launcher, _) = launcher(place: place) { panel in
-            panel.alphaValue = 0
             panel.orderFrontRegardless()
             seen.panel = panel
         }
@@ -175,7 +173,6 @@ import Testing
         let seen = Seen()
         let place = LauncherPlace(defaults: MemoryDefaults(), opening: { _ in Self.screen }, holding: { _ in Self.screen })
         let (launcher, _) = launcher(place: place) { panel in
-            panel.alphaValue = 0
             panel.orderFrontRegardless()
             seen.panel = panel
         }
