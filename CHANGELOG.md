@@ -26,6 +26,7 @@ these four.
 ### New
 
 - **Script commands with arguments can ask for them in a form**: press Tab on a selected script, type its alias followed by a space, or run it with a hotkey. Required arguments are checked before the script runs, and skipped optional arguments keep later arguments in their positions ([#168](https://github.com/thaw-app/Floe/issues/168)).
+- **Script command arguments support `password`, `dropdown`, and `percentEncoded`**: password fields mask what you type, dropdowns pick from declared choices, and percent-encoded arguments are URL-encoded before they reach the script ([#169](https://github.com/thaw-app/Floe/issues/169)).
 - **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
 - **`port` on its own lists every TCP port your apps and servers listen on**, with the folder each one runs in.
 - **Toggle Microphone Mute** turns the microphone in use off and back on, from the search or with a hotkey.

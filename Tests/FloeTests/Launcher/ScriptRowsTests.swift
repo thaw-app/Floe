@@ -221,4 +221,56 @@ struct ScriptRowsTests {
         await settle { !asked.huds.isEmpty }
         #expect(asked.huds == ["args:"])
     }
+
+    @Test func percentEncodedArgumentsAreEncodedOnceOnRunAndKeptRawWhenPreFillingSetup() async {
+        let rows = rows(stdout: "args: ")
+        var requested: [SetupRequest] = []
+        rows.beginSetup = { requested.append($0) }
+        let search = script(.fullOutput, arguments: [
+            ScriptArgument(placeholder: "Query", optional: false, type: .text, percentEncoded: true),
+            ScriptArgument(placeholder: "Filter", optional: false, type: .text, percentEncoded: false),
+        ])
+
+        rows.typed = { "Deploy \"hello world\"" }
+        #expect(rows.open(.script(search), flags: []))
+        #expect(requested.count == 1)
+        #expect(requested.last?.arguments?["argument1"] as? String == "hello world", "setup prefill stays raw so submitting does not encode twice")
+        #expect(asked.windows.isEmpty)
+
+        rows.typed = { "Deploy \"hello world\" \"a&b\"" }
+        #expect(rows.open(.script(search), flags: []))
+        await settle { !asked.windows.isEmpty }
+        #expect(asked.windows == ["Deploy: args: hello%20world,a&b"])
+    }
+
+    @Test func directExecutionResolvesDropdownTitlesAndOpensSetupForUnmatchedChoices() async {
+        let rows = rows(stdout: "args: ")
+        var requested: [SetupRequest] = []
+        rows.beginSetup = { requested.append($0) }
+        let deploy = script(.fullOutput, arguments: [
+            ScriptArgument(
+                placeholder: "Environment",
+                optional: false,
+                type: .dropdown,
+                data: [
+                    ScriptArgumentOption(title: "Staging", value: "stg"),
+                    ScriptArgumentOption(title: "Production", value: "prod"),
+                ]
+            ),
+            ScriptArgument(placeholder: "Target", optional: false),
+        ])
+
+        rows.typed = { "Deploy bogus api" }
+        #expect(rows.open(.script(deploy), flags: []))
+        #expect(requested.count == 1)
+        #expect(requested.last?.arguments?["argument1"] == nil)
+        #expect(requested.last?.arguments?["argument2"] as? String == "api")
+        #expect(asked.windows.isEmpty)
+
+        rows.typed = { "Deploy Production api" }
+        #expect(rows.open(.script(deploy), flags: []))
+        await settle { !asked.windows.isEmpty }
+        #expect(asked.windows == ["Deploy: args: prod,api"])
+        #expect(requested.count == 1)
+    }
 }

@@ -522,6 +522,7 @@
 		EF336ED0ABEE5F7045163631 /* FloeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE33B90505045A8A2B0BEA4 /* FloeIntents.swift */; };
 		EFFFF0BD249A3A82BC1E2783 /* ModeHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBAB21F1158EF43FF4513FAB /* ModeHost.swift */; };
 		F0743DF4202A9011B50551A0 /* ScreenshotFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD7BE43CD5CE246DEFEB9C7 /* ScreenshotFeature.swift */; };
+		F1A8ED7727DDD328AD0FB074 /* ScriptArguments.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E0DEFABD7BED876E028333 /* ScriptArguments.swift */; };
 		F39EB0C5A695BFEB559AD15F /* VideoEdits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EE93C1AF48393388215D798 /* VideoEdits.swift */; };
 		F3D47F054DB42BC7A6DB4E3F /* SettingsSearchContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44B60602E2E024D1E6485FA /* SettingsSearchContent.swift */; };
 		F3DCEED1F57888D0F1396AA1 /* CalculatorHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A437A96C66B467447D94D18 /* CalculatorHistory.swift */; };
@@ -1100,6 +1101,7 @@
 		F4257EAD07B3E6055799A088 /* MarkdownParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownParser.swift; sourceTree = "<group>"; };
 		F50E9D3C5E5A2B3411933263 /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
 		F620CB08D86E04F0386FD245 /* CatalogLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogLoader.swift; sourceTree = "<group>"; };
+		F6E0DEFABD7BED876E028333 /* ScriptArguments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptArguments.swift; sourceTree = "<group>"; };
 		F718DA8C0171FDA923F28CB8 /* Model+Composing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Model+Composing.swift"; sourceTree = "<group>"; };
 		F74EB72FFA02A1DE5E406A34 /* CalculatorFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorFormatter.swift; sourceTree = "<group>"; };
 		F77C745DA743B0614BA37A16 /* FloatingNoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingNoteStore.swift; sourceTree = "<group>"; };
@@ -1373,6 +1375,7 @@
 				0DC7C2E14561FDB786902788 /* ScreenshotText.swift */,
 				35FC0A5609E6B963B508DF96 /* ScreenshotUpkeep.swift */,
 				C328265568FF1ADA014F00C2 /* ScreenTools.swift */,
+				F6E0DEFABD7BED876E028333 /* ScriptArguments.swift */,
 				E68175260331547C85A71EBA /* ScriptCommands.swift */,
 				2586ADD4A7E5A2899FE239C7 /* Selection.swift */,
 				59C57AC0E927EED62D758528 /* SessionApps.swift */,
@@ -2023,7 +2026,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					539679EB5671D62DACA5AD0A = {
 						DevelopmentTeam = "";
@@ -2529,6 +2532,7 @@
 				8C80EC86DA48EB600636BC1B /* Screenshots.swift in Sources */,
 				E700B7808C591450E21D77E5 /* ScreenshotsSettingsSection.swift in Sources */,
 				1625ED78378AD17218DA120F /* ScriptActions.swift in Sources */,
+				F1A8ED7727DDD328AD0FB074 /* ScriptArguments.swift in Sources */,
 				132B83E8D45E3CE01CD04852 /* ScriptCommands.swift in Sources */,
 				086B6949B11CB58A65E4BFDC /* ScriptRows.swift in Sources */,
 				5368DF040E53E0B0FB990B48 /* Scrypt.swift in Sources */,

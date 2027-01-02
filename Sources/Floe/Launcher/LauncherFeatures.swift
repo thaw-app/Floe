@@ -274,7 +274,9 @@ final class LauncherFeatures {
                 paths.opened(item)
                 guard !item.isScopeResult else { return }
                 model?.usage.recordUse(of: item.id)
-                model?.rememberQuery(opening: item.id)
+                if model?.hidesSearchQuery(opening: item) != true {
+                    model?.rememberQuery(opening: item.id)
+                }
             },
             // Hide is on offer only while an app runs and is in sight, and Quit, Restart and Force Quit while it runs.
             // The Favorites row is named after what it will do, and an Open in row after the app chosen for its role.
