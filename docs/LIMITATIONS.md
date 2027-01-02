@@ -26,6 +26,7 @@ The gaps as they stand. The [roadmap](https://www.getthaw.app/floe/roadmap) says
 - Copy Text finds nothing in a PDF of scanned pages that has no text of its own: such pages hold pictures of text.
 - A GIF is made only of a video of 30 seconds or less. An edit of a video cannot be stopped once it has started, and shows no progress.
 - Move to Folder moves a file within one disk. A folder on another disk is refused, since the move would be a copy.
+- Old screenshots are moved to the Trash only from the folder macOS saves them to and from the other screenshot folders in Settings, not from folders inside those. The receipt of a pass lists them, and they are put back from the Trash by hand.
 
 ## Sync
 

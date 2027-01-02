@@ -140,3 +140,5 @@ Floe runs `bun`, `git`, `ssh`, `shortcuts` and `screencapture`. If you use them,
 Floe opens `thaw://` links to ask Thaw for its look, only while Thaw is running and you have the option on.
 
 When you choose where screenshots are saved in Settings › Commands, Floe writes the folder to macOS's own screen capture setting (`location` in `com.apple.screencapture`), the one the Screenshot app's Options menu sets.
+
+Pinning a screenshot in Search Screenshots sets the extended attribute `org.thaw.floe.pinned#S` on its file, and unpinning removes it. With a time chosen under Move old screenshots to the Trash, Floe moves screenshots past it to the Trash once a day, from the folder macOS saves them to and from the other screenshot folders in Settings.

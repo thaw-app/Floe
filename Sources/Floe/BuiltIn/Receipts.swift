@@ -19,6 +19,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case fileEdit
         /// A file moved into another folder. `original` is where it was and `trashed` where it is.
         case fileMove
+        /// Old screenshots moved to the Trash by upkeep. Its detail lists them, and they are put back from the Trash by hand.
+        case upkeep
 
         /// How a receipt of this kind is taken back.
         var undo: Undo {
@@ -26,7 +28,7 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
             case .trash, .extensionRemoved, .fileMove: .putBack
             case .reminder, .event, .checkpoint, .timer: .delete
             case .note, .fileEdit: .discard
-            case .command, .process, .noteLine: .none
+            case .command, .process, .noteLine, .upkeep: .none
             }
         }
     }
@@ -92,6 +94,7 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case .checkpoint: String(localized: "Saved the checkpoint \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name the user gave a checkpoint.")
         case .timer: String(localized: "Started the timer \(subject)", bundle: .floe, comment: "A receipt. The placeholder is a timer's label, or how long it runs, such as 10 min.")
         case .fileEdit: String(localized: "Made \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name of a file Floe wrote by editing another.")
+        case .upkeep: String(localized: "Moved old screenshots to the Trash", bundle: .floe, comment: "A receipt of screenshots Floe moved to the Trash because they were older than the user allows.")
         case .fileMove: String(localized: "Moved \(subject) to \(movedInto)", bundle: .floe, comment: "A receipt. The first placeholder is a file name, the second the name of the folder it went into.")
         }
     }
@@ -138,6 +141,9 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
             lines.append(undoneLine(undone.formatted(date: .abbreviated, time: .standard)))
         } else if kind == .noteLine {
             lines.append(String(localized: "This cannot be undone: the note may have been edited since Floe added the line.", bundle: .floe))
+        } else if kind == .upkeep {
+            // How to get one back, which stays true once some have been: where they are now is not known.
+            lines.append(String(localized: "To get one back, take it out of the Trash.", bundle: .floe, comment: "The last line of a receipt for old screenshots Floe moved to the Trash, which Floe cannot put back itself."))
         } else if !canUndo {
             lines.append(String(localized: "This cannot be undone.", bundle: .floe))
         }

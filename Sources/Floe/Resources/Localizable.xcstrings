@@ -913,6 +913,9 @@
     "Adds up to three files found by name, searched on this Mac. Type “files” and a name to see every match." : {
       "comment" : "“files” is a word the user types. It is a command and stays in English."
     },
+    "After %lld days" : {
+      "comment" : "A choice for when old screenshots are moved to the Trash. The placeholder is 7, 30 or 90."
+    },
     "After 30 seconds" : {
 
     },
@@ -1831,6 +1834,9 @@
     },
     "Couldn't turn Wi-Fi on" : {
 
+    },
+    "Couldn’t change the pin of %@" : {
+      "comment" : "The placeholder is a screenshot's name."
     },
     "Couldn’t open the notes: %@" : {
       "comment" : "The placeholder is the reason the system gave."
@@ -3379,6 +3385,9 @@
     "Move and resize the window in front when you tile it." : {
 
     },
+    "Move old screenshots to the Trash" : {
+
+    },
     "Move to Folder" : {
       "comment" : "The title of a list of folders a file can be moved into."
     },
@@ -3418,6 +3427,9 @@
     },
     "Moved %@ to the Trash" : {
       "comment" : "A receipt. The placeholder is a file name."
+    },
+    "Moved old screenshots to the Trash" : {
+      "comment" : "A receipt of screenshots Floe moved to the Trash because they were older than the user allows."
     },
     "Moved to Trash" : {
 
@@ -3471,7 +3483,7 @@
 
     },
     "Never" : {
-      "comment" : "When the quick-pick keys are shown beside the results."
+      "comment" : "A choice for when old screenshots are moved to the Trash.\nWhen the quick-pick keys are shown beside the results."
     },
     "New" : {
       "comment" : "A label before the button that creates a new extension."
@@ -3847,6 +3859,9 @@
     "Older" : {
       "comment" : "A button that shows older release notes."
     },
+    "Older than %lld days:" : {
+      "comment" : "Over a list of screenshots moved to the Trash. The placeholder is 7, 30 or 90."
+    },
     "Ollama, on this Mac" : {
       "comment" : "Ollama is the name of an app."
     },
@@ -3858,6 +3873,9 @@
     },
     "On the power adapter" : {
       "comment" : "About the battery: plugged in and not charging."
+    },
+    "Once a day, Floe moves screenshots older than this to the Trash: those macOS took in the folder it saves them to, and every picture in the other screenshot folders. One you pin in Search Screenshots stays." : {
+
     },
     "One message ran past %lld MB." : {
       "comment" : "The placeholder is a number of megabytes."
@@ -4065,8 +4083,11 @@
     "Pin" : {
       "comment" : "A button that keeps a copy at the top of the list."
     },
+    "Pin Screenshot" : {
+      "comment" : "An action that keeps a screenshot from being moved to the Trash once it is old."
+    },
     "Pinned" : {
-      "comment" : "The heading over the copies the user pinned."
+      "comment" : "Said after a screenshot was pinned.\nThe heading over the copies the user pinned."
     },
     "Place" : {
       "comment" : "The kind of a result, shown beside its title. Here a place on the map."
@@ -5725,6 +5746,9 @@
     "To convert money, switch on exchange rates in Settings, Privacy." : {
       "comment" : "A calculator error."
     },
+    "To get one back, take it out of the Trash." : {
+      "comment" : "The last line of a receipt for old screenshots Floe moved to the Trash, which Floe cannot put back itself."
+    },
     "To read and write notes here, choose Apple Notes or a folder of notes, such as an Obsidian vault, as the notes app in Settings." : {
 
     },
@@ -5952,6 +5976,12 @@
     },
     "Unpin" : {
       "comment" : "A button that takes a copy off the pinned list."
+    },
+    "Unpin Screenshot" : {
+      "comment" : "An action that lets a screenshot be moved to the Trash again once it is old."
+    },
+    "Unpinned" : {
+      "comment" : "Said after a screenshot's pin was taken off."
     },
     "Unsupported @raycast.schemaVersion %@. Floe reads version 1." : {
       "comment" : "The word that starts with @raycast is typed into a script as it is, and the placeholder is the version the script names."
@@ -6262,6 +6292,9 @@
     },
     "already in Floe." : {
       "comment" : "Why a quicklink was left out of an import."
+    },
+    "and %lld more" : {
+      "comment" : "Ends a list of file names that was cut short. The placeholder is how many were left out."
     },
     "appearance, glass, tint, colour, color, gradient, border, shadow, theme, style" : {
       "comment" : "Words that find the Appearance page in the settings search, separated by commas."
@@ -6718,6 +6751,9 @@
     },
     "screenshot, ocr, text recognition, read text, search screenshots" : {
       "comment" : "Words that find the Search the text in screenshots setting in the settings search, separated by commas."
+    },
+    "screenshot, old, clean up, delete, trash, pin, keep, 7 days, 30 days, 90 days" : {
+      "comment" : "Words that find the Move old screenshots to the Trash setting in the settings search, separated by commas."
     },
     "screenshot, screen shot, capture, save location, folder, desktop" : {
       "comment" : "Words that find the Save screenshots to setting in the settings search, separated by commas."

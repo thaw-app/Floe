@@ -9,18 +9,22 @@ import AppKit
 import Combine
 import Foundation
 
-/// What Search Screenshots keeps between showings, the text read in screenshots, and Paste Latest Screenshot. Floe's
-/// own process is the only one that writes the text: Settings only switches reading off, and this deletes it.
+/// What Search Screenshots keeps between showings, the text read in screenshots, Paste Latest Screenshot, and the
+/// upkeep that moves old screenshots to the Trash. Floe's own process is the only one that writes the text and runs
+/// the upkeep: Settings only switches reading off, and this deletes what was read.
 final class ScreenshotFeature {
     struct Environment {
         var latest: @concurrent @Sendable ([URL]) async -> Screenshot? = { await ScreenshotLibrary.latest(in: $0) }
         var pasting = ScreenshotPasting()
         /// What each search made by newSearch asks of the system.
         var search = ScreenshotSearchModel.Environment()
+        var sweeper = ScreenshotSweeper.Environment()
     }
 
     /// For Paste Latest Screenshot, which pastes without showing the panel.
     var host = ModeHost()
+    /// Moves old screenshots to the Trash while the user has a time chosen for it.
+    let sweeper: ScreenshotSweeper
     /// Nil while the user has reading off. A new store each time it is turned on, so one still reading when it was
     /// turned off cannot write again.
     private(set) var store: ScreenshotTextStore?
@@ -31,6 +35,7 @@ final class ScreenshotFeature {
     private let file: URL
     var environment: Environment
     private var observer: AnyCancellable?
+    private var upkeep: AnyCancellable?
     /// The search on screen, told when reading is turned off so it stops and lets go of what it read.
     private weak var current: ScreenshotSearchModel?
 
@@ -38,6 +43,11 @@ final class ScreenshotFeature {
         self.settings = settings
         self.file = file
         self.environment = environment
+        sweeper = ScreenshotSweeper(environment: environment.sweeper)
+        sweeper.record = { [weak self] in self?.host.record($0) }
+        upkeep = settings.$screenshotRetention.combineLatest(settings.$screenshotFolders)
+            .removeDuplicates { $0 == $1 }
+            .sink { [sweeper] retention, folders in sweeper.use(retention, folders: Screenshots.folders(folders)) }
         // Also at launch, which deletes what was read if reading was turned off while Floe was not running.
         observer = settings.$readsScreenshotText.removeDuplicates().sink { [weak self] reads in
             self?.setReading(reads)

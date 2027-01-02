@@ -167,6 +167,8 @@ final class AppSettings: ObservableObject {
     @Published var screenshotFolders: [String] = []
     /// Whether Search Screenshots reads the text in screenshots and keeps it in Floe's caches to search by.
     @Published var readsScreenshotText = true
+    /// How long a screenshot stays before upkeep moves it to the Trash. Forever until the user chooses a time.
+    @Published var screenshotRetention = ScreenshotRetention.forever
     /// Extensions pinned to a source other than the one above, by extension name.
     @Published var aiSourceByExtension: [String: AISource] = [:]
     /// Whether the settings in `SettingsSync.synced` are kept in step with iCloud. Off until the user says so.
@@ -304,9 +306,6 @@ final class AppSettings: ObservableObject {
         shell = stored.shell ?? ShellSettings()
         fetchesExchangeRates = stored.fetchesExchangeRates ?? false
         applyCommandOptions(stored)
-        pathSort = stored.pathSort ?? .used
-        screenshotFolders = stored.screenshotFolders ?? []
-        readsScreenshotText = stored.readsScreenshotText ?? true
         aiSourceByExtension = stored.aiSourceByExtension ?? aiSourceByExtension
         syncsWithICloud = stored.syncsWithICloud ?? false
         syncsExtensionSettings = stored.syncsExtensionSettings ?? true

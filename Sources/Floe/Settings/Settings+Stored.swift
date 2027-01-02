@@ -91,6 +91,7 @@ extension AppSettings {
         var pathSort: PathSort?
         var screenshotFolders: [String]?
         var readsScreenshotText: Bool?
+        var screenshotRetention: ScreenshotRetention?
         var aiSourceByExtension: [String: AISource]?
         var syncsWithICloud: Bool?
         var syncsExtensionSettings: Bool?
@@ -152,6 +153,10 @@ extension AppSettings {
         focusShortcut = stored.focusShortcut ?? ""
         definitionKeyword = stored.definitionKeyword ?? WordDefinition.keyword
         awakeLetsDisplaySleep = stored.awakeLetsDisplaySleep ?? false
+        pathSort = stored.pathSort ?? .used
+        screenshotFolders = stored.screenshotFolders ?? []
+        readsScreenshotText = stored.readsScreenshotText ?? true
+        screenshotRetention = stored.screenshotRetention ?? .forever
     }
 
     func makeStored() -> Stored {
@@ -247,6 +252,7 @@ extension AppSettings {
         stored.pathSort = pathSort
         stored.screenshotFolders = screenshotFolders
         stored.readsScreenshotText = readsScreenshotText
+        stored.screenshotRetention = screenshotRetention
         stored.aiSourceByExtension = aiSourceByExtension
         stored.syncsWithICloud = syncsWithICloud
         stored.syncsExtensionSettings = syncsExtensionSettings

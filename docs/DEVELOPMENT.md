@@ -118,6 +118,7 @@ addresses to Raycast's service for GitHub, Linear or Notion then go to it. It mu
 | ⌘S | clipboard history | save the selected text as a snippet named after its first line |
 | ⌘P | clipboard history | show only the next kind of copy: text, links, images, files, then every kind again |
 | ⌘+, ⌘−, ⌘0 | Search Screenshots, grid | larger or smaller thumbnails, kept for the next showing, or the size they start at |
+| ⇧⌘P | Search Screenshots | pin the selected screenshot, which keeps it out of the Trash when old ones are moved there, or unpin it |
 | ↵ / ⌘↵ / ⌘R | Ask AI | ask what is typed, or copy the answer when the field is empty / paste the answer / ask again |
 | Esc, ⌘[ | commands | back |
 | ⌘, | anywhere | settings |

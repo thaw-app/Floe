@@ -65,6 +65,8 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     names (`FileIndexService.swift`; the index itself is Rust, in `Vendor/FloeRust/rust/src/index.rs`, and is saved
     to `~/Library/Caches/Floe` so a later launch reads it back and asks FSEvents only for what changed since; iCloud
     Drive sits inside `~/Library`, which the walk of the home folder skips, so it has a second index of its own), browser tabs,
+    the screenshots search and its upkeep (`ScreenshotUpkeep.swift`: once a day, in Floe's own process, screenshots past
+    the time chosen in Settings go to the Trash, except those with a pin, which is an extended attribute on the file),
     menu bar items, script commands and Thaw's actions, with the AppleScript runner and the selection and pasteboard
     helpers.
   - `FileEdits`: the quick edits of a file, which are rows of its Actions menu. An edit (`FileEdit.swift`) writes a

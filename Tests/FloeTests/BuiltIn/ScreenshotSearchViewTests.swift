@@ -55,6 +55,17 @@ struct ScreenshotSearchViewTests {
         withExtendedLifetime((narrowView, wideView)) {}
     }
 
+    @Test func aPinnedScreenshotIsDrawnWithItsMarkInTheGridAndInTheList() async {
+        let launcher = launcher()
+        for layout in ScreenshotLayout.allCases {
+            let search = await search(shots, layout: layout)
+            search.pinned = [shots[0].id, shots[3].id]
+            let view = await drawn(ScreenshotSearchView(search: search, launcher: launcher, focusToken: 0), width: 760)
+            #expect(search.isPinned(shots[3]) && !search.isPinned(shots[1]))
+            #expect(view.fittingSize.width > 0)
+        }
+    }
+
     @Test func theListShowsTheSelectedScreenshotBesideIt() async {
         let search = await search(shots, layout: .list)
         search.selection = 3

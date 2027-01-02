@@ -90,11 +90,20 @@ enum SettingsTransfer {
         for (key, local) in SettingsSync.thisMacOnly {
             theirs[key] = local.onImport.value(mine: mine[key], theirs: theirs[key])
         }
+        // The time after which screenshots go to the Trash was chosen for the folders named here. A file that names
+        // another folder does not put its pictures under that choice: the time is chosen again.
+        if !screenshotFolders(in: theirs).isSubset(of: screenshotFolders(in: mine)) {
+            theirs["screenshotRetention"] = ScreenshotRetention.forever.rawValue
+        }
         // Only the shell prefix is the file's, as with sync. The rest is this Mac's, written out in full: a file without
         // it, or with a value that does not read, would get defaults that run commands.
         let prefix = ((theirs["shell"] as? [String: Any])?["prefix"] as? String).flatMap(CommandPrefix.init) ?? here.shell.prefix
         theirs["shell"] = ["runs": here.shell.runs, "prefix": prefix.rawValue, "recognizes": here.shell.recognizes, "suggests": here.shell.suggests]
         return (try? JSONSerialization.data(withJSONObject: theirs)) ?? file
+    }
+
+    private static func screenshotFolders(in settings: [String: Any]) -> Set<URL> {
+        Set(Screenshots.folders(settings["screenshotFolders"] as? [String] ?? []))
     }
 
     /// What an import brought in, for the message shown afterwards.

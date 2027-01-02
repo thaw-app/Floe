@@ -79,6 +79,7 @@ struct StoredSettingsTests {
         stored.fetchesExchangeRates = true
         stored.screenshotFolders = ["/tmp/Screenshots"]
         stored.readsScreenshotText = false
+        stored.screenshotRetention = .month
         stored.aiSource = .api
         stored.aiBaseURL = "http://localhost:11434/v1"
         stored.aiModel = "small"

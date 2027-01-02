@@ -84,7 +84,7 @@ struct ScreenshotSearchView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(search.results.enumerated()), id: \.element.id) { index, shot in
-                            ScreenshotRow(shot: shot, excerpt: search.excerpt(of: shot), selected: index == search.selection)
+                            ScreenshotRow(shot: shot, excerpt: search.excerpt(of: shot), pinned: search.isPinned(shot), selected: index == search.selection)
                                 .id(shot.id)
                                 .onTapGesture(count: 2) { search.paste(shot) }
                                 .onTapGesture { search.selection = index }
@@ -161,7 +161,7 @@ private struct ScreenshotGrid: View {
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(tile), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
                     ForEach(Array(search.results.enumerated()), id: \.element.id) { index, shot in
-                        ScreenshotTile(shot: shot, side: tile, selected: index == search.selection)
+                        ScreenshotTile(shot: shot, side: tile, pinned: search.isPinned(shot), selected: index == search.selection)
                             .id(shot.id)
                             .onTapGesture(count: 2) { search.paste(shot) }
                             .onTapGesture { search.selection = index }
@@ -185,26 +185,41 @@ private struct ScreenshotGrid: View {
     }
 }
 
-/// One screenshot in the grid: its thumbnail and its name.
+/// The mark on a pinned screenshot, which upkeep leaves where it is.
+private struct PinMark: View {
+    var body: some View {
+        Image(systemName: "pin.fill").font(ThawType.caption).foregroundStyle(.secondary)
+            .accessibilityLabel("Pinned")
+    }
+}
+
+/// One screenshot in the grid: its thumbnail and its name, with a mark when it is pinned.
 private struct ScreenshotTile: View {
     let shot: Screenshot
     let side: CGFloat
+    let pinned: Bool
     let selected: Bool
 
     var body: some View {
         VStack(spacing: ThawSpacing.compact) {
             ScreenshotThumbnail(url: shot.url, side: side)
                 .frame(width: side - 2 * ThawSpacing.compact, height: (side - 2 * ThawSpacing.compact) * 0.62)
-            Text(shot.name)
-                .font(ThawType.caption)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .foregroundStyle(selected ? .primary : .secondary)
+            HStack(spacing: ThawSpacing.compact) {
+                if pinned {
+                    PinMark()
+                }
+                Text(shot.name)
+                    .font(ThawType.caption)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(selected ? .primary : .secondary)
+            }
         }
         .padding(ThawSpacing.compact)
         .modifier(SearchRowBackground(selected: selected))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(shot.name), \(shot.taken.formatted(date: .abbreviated, time: .shortened))")
+        .accessibilityValue(pinned ? Text("Pinned") : Text(verbatim: ""))
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }
 }
@@ -241,6 +256,7 @@ private struct ScreenshotThumbnail: View {
 private struct ScreenshotRow: View {
     let shot: Screenshot
     let excerpt: String?
+    let pinned: Bool
     let selected: Bool
 
     var body: some View {
@@ -248,6 +264,9 @@ private struct ScreenshotRow: View {
             ScreenshotThumbnail(url: shot.url, side: 32)
                 .frame(width: 32, height: 24)
         } trailing: {
+            if pinned {
+                PinMark()
+            }
             Text(shot.taken.formatted(date: .abbreviated, time: .omitted))
                 .font(ThawType.caption)
                 .foregroundStyle(.secondary)
