@@ -143,8 +143,8 @@ nonisolated extension ScriptCommand {
 
     private static func dropdownOptions(for argument: ScriptArgument) -> [(title: String, value: String)] {
         guard argument.type == .dropdown else { return [] }
-        var options = argument.data.map { ($0.title, $0.value) }
-        if argument.optional, !options.contains(where: { $0.value.isEmpty }) {
+        var options: [(title: String, value: String)] = argument.data.map { ($0.title, $0.value) }
+        if argument.optional, !argument.data.contains(where: \.value.isEmpty) {
             options.insert((String(localized: "None", bundle: .floe), ""), at: 0)
         }
         return options
