@@ -21,6 +21,8 @@ struct ActionHost {
 
     /// Types a search into the launcher and shows what it finds. Nil where there is no search to type into.
     var search: ((String) -> Void)?
+    /// Lists the folders a file can be moved into. Nil where there is no search to list them in.
+    var moveToFolder: ((URL) -> Void)?
     var quickLook: (URL) -> Void = { QuickLookPresenter.shared.show($0) }
     /// Runs a script that asks Finder for something. A test answers in its place.
     var runScript: AppleScriptRunner = AppleScript.run

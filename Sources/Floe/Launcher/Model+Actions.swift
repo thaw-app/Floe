@@ -16,6 +16,7 @@ extension LauncherModel {
             preferredApps: resolvedApps.apps,
             record: { [weak self] in self?.record($0) },
             search: { [weak self] in self?.search(for: $0) },
+            moveToFolder: { [weak self] in self?.features.moves.begin($0) },
             used: { [weak self] in self?.usage.recordUse(of: $0.rawValue) },
             lastUsed: { [weak self] in self?.usage.records[$0.rawValue]?.lastUsed }
         )
@@ -213,7 +214,7 @@ extension LauncherModel {
         case .file, .clipboardEntry, .menuBarItem, .menuBarAccess, .pathAccess: false
         case .browserTab: false
         case let .focus(request, _): request == .toggle
-        case .askAI, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .qrCode, .place: false
+        case .askAI, .webAddress, .shell, .process, .receipt, .checkpointDraft, .reminderDraft, .eventDraft, .timer, .awake, .contact, .outgoing, .keyword, .definition, .answer, .menuItem, .window, .bookmark, .brew, .soundDevice, .moveTarget, .qrCode, .place: false
         default: true
         }
     }

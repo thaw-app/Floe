@@ -17,11 +17,13 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case timer
         /// A file written by a quick edit of another, which is left as it was.
         case fileEdit
+        /// A file moved into another folder. `original` is where it was and `trashed` where it is.
+        case fileMove
 
         /// How a receipt of this kind is taken back.
         var undo: Undo {
             switch self {
-            case .trash, .extensionRemoved: .putBack
+            case .trash, .extensionRemoved, .fileMove: .putBack
             case .reminder, .event, .checkpoint, .timer: .delete
             case .note, .fileEdit: .discard
             case .command, .process, .noteLine: .none
@@ -29,7 +31,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Put back out of the Trash, deleted by its identifier, moved to the Trash while unchanged, or not at all.
+    /// Put back out of the Trash or out of the folder it was moved to, deleted by its identifier, moved to the
+    /// Trash while unchanged, or not at all.
     enum Undo {
         case putBack, delete, discard, none
     }
@@ -41,7 +44,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
     var subject: String
     /// What came of it: a command's first line of output, the path a file was at.
     var detail: String
-    /// For what went to the Trash: where it was, and where in the Trash it is. For a note Floe wrote, `original` is where it is.
+    /// For what went to the Trash or into another folder: where it was, and where it is now. For a note Floe
+    /// wrote, `original` is where it is.
     var original: String?
     var trashed: String?
     /// For what Floe added and can delete again: what Reminders or Calendar knows it by, or a checkpoint's id.
@@ -50,8 +54,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
     var size: Int?
     var modified: Date?
     var undone: Date?
-    /// For what went to the Trash: the folder it was in with every link resolved, so putting it back goes there and
-    /// through no link. Receipts written before this have none.
+    /// For what went to the Trash or into another folder: the folder it was in with every link resolved, so
+    /// putting it back goes there and through no link. Receipts written before this have none.
     var folder: String?
 
     /// Receipts written before events have the identifier under the name it had then.
@@ -60,7 +64,8 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case identifier = "reminder"
     }
 
-    /// What went to the Trash can be put back, what Floe added deleted, and a note it wrote moved to the Trash.
+    /// What went to the Trash or into another folder can be put back, what Floe added deleted, and a file it wrote
+    /// moved to the Trash.
     /// A command that ran, a process that quit and a line added to a note cannot be taken back. The receipts' file
     /// can be edited, so a receipt holding what another kind would, such as a Trash receipt naming a reminder,
     /// cannot be undone either.
@@ -87,7 +92,13 @@ nonisolated struct Receipt: Codable, Identifiable, Hashable, Sendable {
         case .checkpoint: String(localized: "Saved the checkpoint \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name the user gave a checkpoint.")
         case .timer: String(localized: "Started the timer \(subject)", bundle: .floe, comment: "A receipt. The placeholder is a timer's label, or how long it runs, such as 10 min.")
         case .fileEdit: String(localized: "Made \(subject)", bundle: .floe, comment: "A receipt. The placeholder is the name of a file Floe wrote by editing another.")
+        case .fileMove: String(localized: "Moved \(subject) to \(movedInto)", bundle: .floe, comment: "A receipt. The first placeholder is a file name, the second the name of the folder it went into.")
         }
+    }
+
+    /// The name of the folder a moved file went into.
+    private var movedInto: String {
+        trashed.map { URL(fileURLWithPath: $0).deletingLastPathComponent().lastPathComponent } ?? ""
     }
 
     /// Beside the title: when, and whether it can be taken back or was.
@@ -226,7 +237,9 @@ nonisolated enum ReceiptUndo {
     /// above it cannot send the item elsewhere, not even between the check and the move. A receipt from before the
     /// resolved folder was kept goes by the path it has, so it is put back only when no folder on that path is a link.
     private static func putBack(_ trashed: String, to original: String, folder: String?, fileManager: FileManager) -> Outcome {
-        guard fileManager.fileExists(atPath: trashed) else { return .gone }
+        // Asked of the item itself: a link is there whether or not what it leads to is.
+        var item = stat()
+        guard lstat(trashed, &item) == 0 else { return .gone }
         let target = URL(fileURLWithPath: original)
         let name = target.lastPathComponent
         let folder = folder ?? target.deletingLastPathComponent().path
@@ -282,46 +295,6 @@ nonisolated enum ReceiptUndo {
             return try .trashed(trash(URL(fileURLWithPath: path)))
         } catch {
             return .failed(error.localizedDescription)
-        }
-    }
-
-    static func message(for outcome: Outcome, subject: String, kind: Receipt.Kind = .trash) -> String {
-        switch outcome {
-        case .putBack, .inTheWay, .gone, .folderChanged: putBackMessage(for: outcome, subject: subject)
-        case .deleted: deleted(subject, kind: kind)
-        case .alreadyDeleted: alreadyDeleted(subject, kind: kind)
-        case .trashed: String(localized: "Moved \(subject) to the Trash", bundle: .floe, comment: "A receipt. The placeholder is a file name.")
-        case .changed: String(localized: "\(subject) was changed after Floe wrote it, so it stays where it is", bundle: .floe, comment: "The placeholder is the name of a note's file.")
-        case .missing: String(localized: "\(subject) is no longer where Floe wrote it", bundle: .floe, comment: "The placeholder is the name of a note's file.")
-        case let .failed(reason): reason
-        case .notUndoable: String(localized: "This cannot be undone.", bundle: .floe)
-        }
-    }
-
-    private static func putBackMessage(for outcome: Outcome, subject: String) -> String {
-        switch outcome {
-        case .inTheWay: String(localized: "Something else is where \(subject) was, so it stays in the Trash", bundle: .floe, comment: "The placeholder is a file name.")
-        case .gone: String(localized: "\(subject) is no longer in the Trash", bundle: .floe, comment: "The placeholder is a file name.")
-        case .folderChanged: String(localized: "The folder \(subject) was in is not as it was, so it stays in the Trash", bundle: .floe, comment: "The placeholder is a file name.")
-        default: String(localized: "Put \(subject) back", bundle: .floe, comment: "The placeholder is a file name.")
-        }
-    }
-
-    private static func deleted(_ subject: String, kind: Receipt.Kind) -> String {
-        switch kind {
-        case .event: String(localized: "Deleted the event \(subject)", bundle: .floe, comment: "The placeholder is what the event is called, such as lunch with Ana.")
-        case .checkpoint: String(localized: "Deleted the checkpoint \(subject)", bundle: .floe, comment: "The placeholder is the name the user gave a checkpoint.")
-        case .timer: String(localized: "Stopped the timer \(subject)", bundle: .floe, comment: "The placeholder is a timer's label, or how long it runs, such as 10 min.")
-        default: String(localized: "Deleted the reminder \(subject)", bundle: .floe, comment: "The placeholder is what the reminder is about, such as call mom.")
-        }
-    }
-
-    private static func alreadyDeleted(_ subject: String, kind: Receipt.Kind) -> String {
-        switch kind {
-        case .event: String(localized: "The event \(subject) was already deleted", bundle: .floe, comment: "The placeholder is what the event is called, such as lunch with Ana.")
-        case .checkpoint: String(localized: "The checkpoint \(subject) was already deleted", bundle: .floe, comment: "The placeholder is the name the user gave a checkpoint.")
-        case .timer: String(localized: "The timer \(subject) is no longer running", bundle: .floe, comment: "The placeholder is a timer's label, or how long it ran, such as 10 min.")
-        default: String(localized: "The reminder \(subject) was already deleted", bundle: .floe, comment: "The placeholder is what the reminder is about, such as call mom.")
         }
     }
 }

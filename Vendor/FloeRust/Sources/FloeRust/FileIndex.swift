@@ -66,9 +66,10 @@ public final class FileIndex: @unchecked Sendable {
     }
 
     /// The best matches for a query, best first. The file name is matched; a query with a slash matches the path.
-    public func search(_ query: String, limit: Int) -> [Hit] {
+    /// With `foldersOnly` the limit counts folders alone, so files that match better do not crowd them out.
+    public func search(_ query: String, limit: Int, foldersOnly: Bool = false) -> [Hit] {
         var length = 0
-        guard limit > 0, let block = floe_index_search(pointer, query, limit, &length) else { return [] }
+        guard limit > 0, let block = floe_index_search(pointer, query, limit, foldersOnly, &length) else { return [] }
         defer { floe_index_block_free(block, length) }
         return Self.hits(in: UnsafeRawBufferPointer(start: block, count: length))
     }

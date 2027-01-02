@@ -25,6 +25,7 @@ The gaps as they stand. The [roadmap](https://www.getthaw.app/floe/roadmap) says
 - A PDF made smaller does not keep its outline. A PDF with a password, or with limits on copying or printing, is not edited.
 - Copy Text finds nothing in a PDF of scanned pages that has no text of its own: such pages hold pictures of text.
 - A GIF is made only of a video of 30 seconds or less. An edit of a video cannot be stopped once it has started, and shows no progress.
+- Move to Folder moves a file within one disk. A folder on another disk is refused, since the move would be a copy.
 
 ## Sync
 

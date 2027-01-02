@@ -73,6 +73,10 @@ can sync through iCloud; see [Settings sync](DEVELOPMENT.md#settings-sync).
     (`ImageEdits.swift`), a PDF's are PDFKit's (`PDFEdits.swift`) and a video's are AVFoundation's
     (`VideoEdits.swift`). The rows, the one used last first, and the receipt that takes an edit back are in
     `FileEditActions.swift`.
+  - `FileMoves`: Move to Folder. The move (`FileMove.swift`) is a rename that never replaces what is there, and its
+    receipt puts the file back. The folders files went to are remembered by kind of file (`MoveDestinations.swift`).
+    The folders offered are a scope of the root search (`Search/SearchProviders/MoveToFolderScope.swift`) that
+    answers only while a file waits for one, and Return on a folder is `Launcher/MoveRows.swift`.
   - `AI`: Ask AI and the sources that answer a prompt. An answer can be followed up: `AskAIModel` keeps the turns of
     one conversation in memory while the answer view is open and drops them when it closes; none of it is saved or logged.
     A question travels with its earlier turns as an `AIConversation`, and each source is given them its own way

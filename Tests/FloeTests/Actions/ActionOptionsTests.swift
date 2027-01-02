@@ -215,12 +215,12 @@ struct ActionOptionsTests {
     @Test func eachKindListsItsRowsInTheMenusOrder() {
         #expect(ActionOption.rows(for: .app, roleApps: Fake.roleApps).map(\.id) == [
             .hide, .quit, .restart, .forceQuit, .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .showPackageContents, .quickLook, .getInfo, .showUsers, .copyPath,
-            .copyName, .copyFile, .copyBundleIdentifier, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
+            .copyName, .copyFile, .copyBundleIdentifier, .moveToFolder, .moveToTrash, .setAlias, .toggleFavorite, .moveFavoriteUp, .moveFavoriteDown, .hideFromSearch, .resetRanking,
         ])
         let file = ActionOption.rows(for: .file, roleApps: Fake.roleApps)
         #expect(file.map(\.id) == [
             .openWith, .openIn(.terminal), .openIn(.editor), .showInFinder, .quickLook, .getInfo, .showUsers, .makeSmaller, .convert, .resize, .removeBackground, .copyText,
-            .extractSound, .makeGIF, .copyPath, .copyName, .copyFile, .moveToTrash,
+            .extractSound, .makeGIF, .copyPath, .copyName, .copyFile, .moveToFolder, .moveToTrash,
         ])
         #expect(file.prefix(3).map(\.title) == ["Open With", "Open in Ghostty", "Open in Zed"], "a role's row is named after its app now")
         let edits: Set<ActionID> = [.makeSmaller, .convert, .resize, .removeBackground, .copyText, .extractSound, .makeGIF]

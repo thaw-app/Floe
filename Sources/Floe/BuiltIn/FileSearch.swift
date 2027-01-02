@@ -93,8 +93,12 @@ final class FileSearch: ObservableObject {
     private let index: FileIndexService
     private var answering: Task<Void, Never>?
 
-    init(publishesProgress: Bool = false, index: FileIndexService = .shared) {
+    /// Whether only folders are found, for a file to be moved into one.
+    private let foldersOnly: Bool
+
+    init(publishesProgress: Bool = false, foldersOnly: Bool = false, index: FileIndexService = .shared) {
         self.publishesProgress = publishesProgress
+        self.foldersOnly = foldersOnly
         self.index = index
         let stream = queries.stream
         settling = Task { @MainActor [weak self] in
@@ -115,8 +119,8 @@ final class FileSearch: ObservableObject {
             return
         }
         let asked = round
-        answering = Task { [weak self, index] in
-            let files = await Self.files(matching: query, in: index)
+        answering = Task { [weak self, index, foldersOnly] in
+            let files = await Self.files(matching: query, in: index, foldersOnly: foldersOnly)
             guard let self, asked == round else { return }
             guard let files else {
                 // Not built yet, or switched off since: Spotlight answers as before.
@@ -136,8 +140,8 @@ final class FileSearch: ObservableObject {
     }
 
     @concurrent
-    private static nonisolated func files(matching query: String, in index: FileIndexService) async -> [FileResult]? {
-        index.files(matching: query)
+    private static nonisolated func files(matching query: String, in index: FileIndexService, foldersOnly: Bool) async -> [FileResult]? {
+        index.files(matching: query, foldersOnly: foldersOnly)
     }
 
     func cancel() {
@@ -157,12 +161,16 @@ final class FileSearch: ObservableObject {
         isSearching = true
         let metadata = NSMetadataQuery()
         metadata.searchScopes = [NSMetadataQueryUserHomeScope]
+        let named: NSPredicate
         if query.isEmpty {
             let weekAgo = Date().addingTimeInterval(-7 * 24 * 60 * 60)
-            metadata.predicate = NSPredicate(format: "%K >= %@", "kMDItemLastUsedDate", weekAgo as NSDate)
+            named = NSPredicate(format: "%K >= %@", "kMDItemLastUsedDate", weekAgo as NSDate)
         } else {
-            metadata.predicate = NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, "*\(query)*")
+            named = NSPredicate(format: "%K LIKE[cd] %@", NSMetadataItemFSNameKey, "*\(query)*")
         }
+        // A plain folder: a package, such as an app or a library of photos, is a folder on disk and a file to its owner.
+        let isFolder = NSPredicate(format: "%K == %@", "kMDItemContentType", UTType.folder.identifier)
+        metadata.predicate = foldersOnly ? NSCompoundPredicate(andPredicateWithSubpredicates: [named, isFolder]) : named
         metadata.sortDescriptors = [NSSortDescriptor(key: "kMDItemLastUsedDate", ascending: false)]
         let center = NotificationCenter.default
         observers = [
