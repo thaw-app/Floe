@@ -7,6 +7,7 @@
 
 import AppKit
 @testable import Floe
+import Synchronization
 import Testing
 
 /// Argument forms only: a preferences form reads what is stored for the extension.
@@ -154,8 +155,122 @@ struct SetupFormModelTests {
 
         #expect(try launcher.handleKey(key(36)), "Return with the token still empty")
         #expect(launcher.setupForm.error == "Fill in token.")
+        #expect(launcher.setupForm.missingField == "token")
+        #expect(launcher.setupForm.validationFailure == 1)
         #expect(launcher.setup != nil, "the form stays")
         #expect(try launcher.handleKey(key(53)))
         #expect(launcher.setup == nil)
+    }
+
+    private func script(_ arguments: [ScriptArgument], title: String = "Deploy", file: String = "deploy.sh") -> ScriptCommand {
+        ScriptCommand(
+            file: URL(fileURLWithPath: "/tmp/\(file)"), title: title, packageName: "Ops", mode: .compact,
+            needsConfirmation: false, icon: "🚀", arguments: arguments
+        )
+    }
+
+    @Test func aScriptSetupFormValidatesRequiredArgumentsAndPreservesPositionalIndices() async throws {
+        let deploy = script([
+            ScriptArgument(placeholder: "Tag", optional: true),
+            ScriptArgument(placeholder: "Environment", optional: false),
+            ScriptArgument(placeholder: "Note", optional: true),
+        ])
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let launcher = LauncherModel(settings: settings, usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: [], scripts: [deploy]), scopes: [], sources: [])
+        let received = Mutex<[[String]]>([])
+        launcher.features.scripts.runScript = { _, arguments, _ in
+            received.withLock { $0.append(arguments) }
+            return ShellResult(status: 0, stdout: Data("ok".utf8), stderr: Data(), timedOut: false)
+        }
+
+        launcher.query = "dep"
+        #expect(try launcher.handleKey(key(48)), "Tab opens the arguments form for the selected script")
+        let setup = try #require(launcher.setup)
+        #expect(setup.id == deploy.id)
+        #expect(setup.kind == .arguments)
+        #expect(setup.title == "Deploy")
+        #expect(setup.icon == "🚀")
+        #expect(setup.assetsPath.isEmpty)
+        #expect(setup.fields.map(\.name) == ["argument1", "argument2", "argument3"])
+
+        #expect(try launcher.handleKey(key(36)), "Return with the required argument empty stays in the form")
+        #expect(launcher.setupForm.error == "Fill in Environment.")
+        #expect(launcher.setupForm.missingField == "argument2")
+        #expect(launcher.setupForm.validationFailure == 1)
+        #expect(launcher.setup != nil)
+        #expect(received.withLock { $0 }.isEmpty)
+
+        launcher.setupForm.values["argument2"] = "prod"
+        #expect(try launcher.handleKey(key(36)))
+        #expect(launcher.setup == nil)
+        #expect(launcher.setupForm.missingField == nil)
+        for _ in 0 ..< 200 {
+            if !received.withLock({ $0.isEmpty }) {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(received.withLock { $0 } == [["", "prod"]])
+    }
+
+    @Test func aScriptAliasFollowedByASpaceOpensItsArgumentsFormUnlessShadowed() throws {
+        let deploy = script([ScriptArgument(placeholder: "Environment", optional: true)])
+        let other = script([], title: "dep check", file: "dep-check.sh")
+        let settings = AppSettings(defaults: MemoryDefaults())
+        settings.aliases[deploy.id] = "dep"
+        let launcher = LauncherModel(settings: settings, snapshot: CatalogSnapshot(apps: [], commands: [], scripts: [deploy]), scopes: [], sources: [])
+        launcher.panelWillShow()
+
+        launcher.query = "dep"
+        #expect(launcher.setup == nil, "the alias alone stays in root search")
+
+        launcher.query = "dep staging"
+        let setup = try #require(launcher.setup)
+        #expect(setup.title == "Deploy")
+        #expect(launcher.setupForm.values["argument1"] == "staging")
+        #expect(launcher.query.isEmpty, "clearing the root search lets Escape return cleanly")
+        launcher.cancelSetup()
+
+        launcher.query = "dep "
+        let previousSession = launcher.setupForm.session
+        #expect(launcher.setup?.title == "Deploy")
+        #expect(launcher.setupForm.values["argument1"] == "")
+        launcher.features.scripts.runFromHotkey(deploy)
+        #expect(launcher.setupForm.session == previousSession + 1, "starting another form bumps the session so focus resets")
+        launcher.cancelSetup()
+
+        var shadowedByPrefix = SearchContext(query: "dep ")
+        shadowedByPrefix.aliases[deploy.id] = "dep"
+        shadowedByPrefix.scripts = [deploy, other]
+        #expect(shadowedByPrefix.scriptArgumentAlias() == nil, "another script whose title starts with the alias keeps the query")
+
+        let exactOther = script([], title: "dep", file: "dep.sh")
+        var shadowedByTitle = SearchContext(query: "dep ")
+        shadowedByTitle.aliases[deploy.id] = "dep"
+        shadowedByTitle.scripts = [deploy, exactOther]
+        #expect(shadowedByTitle.scriptArgumentAlias() == nil, "another script with the alias as its exact title keeps the query")
+
+        let selfPrefixed = script([ScriptArgument(placeholder: "Mode", optional: true)], title: "Run Build", file: "run-build.sh")
+        var ownPrefix = SearchContext(query: "run ")
+        ownPrefix.aliases[selfPrefixed.id] = "run"
+        ownPrefix.scripts = [selfPrefixed]
+        #expect(ownPrefix.scriptArgumentAlias()?.script.id == selfPrefixed.id, "a script's own title does not shadow its alias")
+
+        var ownFullTitle = SearchContext(query: "Run Build release")
+        ownFullTitle.aliases[selfPrefixed.id] = "run"
+        ownFullTitle.scripts = [selfPrefixed]
+        #expect(ownFullTitle.scriptArgumentAlias() == nil, "a full title followed by arguments keeps title-based execution")
+
+        var hidden = SearchContext(query: "dep ")
+        hidden.aliases[deploy.id] = "dep"
+        hidden.scripts = [deploy]
+        hidden.hidden = [RootItem.script(deploy).id]
+        #expect(hidden.scriptArgumentAlias() == nil)
+
+        var quicklinked = SearchContext(query: "dep ")
+        quicklinked.aliases[deploy.id] = "dep"
+        quicklinked.scripts = [deploy]
+        quicklinked.quicklinks = [Quicklink(name: "Deploy", keyword: "dep", url: "https://example.com/?q={query}")]
+        #expect(quicklinked.scriptArgumentAlias() == nil, "a quicklink keyword followed by a space keeps the query")
     }
 }

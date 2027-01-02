@@ -167,7 +167,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             Task { [model] in
                 await model.catalog.waitForScripts()
                 if let script = model.catalog.allScripts.first(where: { $0.id == id }) {
-                    model.features.scripts.run(script)
+                    model.features.scripts.runFromHotkey(script)
                 }
             }
         default: break

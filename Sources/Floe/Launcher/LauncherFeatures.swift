@@ -54,6 +54,7 @@ final class LauncherFeatures {
         connectReaching(links)
         connectKeywords(links)
         connectSearched(links)
+        connectScripts(links)
         connectClipboard(links)
         connectActions(links)
     }
@@ -200,9 +201,6 @@ final class LauncherFeatures {
             guard let model, !model.query.isEmpty else { return }
             model.refresh()
         }
-        scripts.host = host
-        scripts.typed = { model?.query ?? "" }
-        scripts.recordUse = { model?.usage.recordUse(of: $0) }
         system.host = host
         system.awake.observe { model?.awakeChanged() }
         system.controlMusic = { [music] in _ = music.controlMusic($0) }
@@ -243,6 +241,15 @@ final class LauncherFeatures {
             model?.pathListing.forget()
             model?.refresh()
         }
+    }
+
+    /// Script commands and their argument form.
+    private func connectScripts(_ links: Links) {
+        weak let model = links.model
+        scripts.host = links.row
+        scripts.typed = { model?.query ?? "" }
+        scripts.recordUse = { model?.usage.recordUse(of: $0) }
+        scripts.beginSetup = { model?.beginSetup($0) }
     }
 
     /// Paste Sequentially, which walks the clipboard history.

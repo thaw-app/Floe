@@ -29,10 +29,10 @@ struct ScriptRowsTests {
 
     private let asked = Asked()
 
-    private func script(_ mode: ScriptMode, confirming: Bool = false) -> ScriptCommand {
+    private func script(_ mode: ScriptMode, confirming: Bool = false, arguments: [ScriptArgument] = []) -> ScriptCommand {
         ScriptCommand(
             file: URL(fileURLWithPath: "/tmp/deploy.sh"), title: "Deploy", packageName: nil, mode: mode,
-            needsConfirmation: confirming, icon: nil, arguments: []
+            needsConfirmation: confirming, icon: nil, arguments: arguments
         )
     }
 
@@ -163,5 +163,62 @@ struct ScriptRowsTests {
         await settle { !asked.huds.isEmpty }
         #expect(asked.huds == ["ran"], "it was confirmed before anything was read")
         #expect(reads.withLock { $0 } == 1)
+    }
+
+    @Test func aScriptWithRequiredArgumentsOpensSetupUnlessAllRequiredAreTyped() async throws {
+        let rows = rows(stdout: "args: ")
+        var requested: [SetupRequest] = []
+        rows.beginSetup = { requested.append($0) }
+        let deploy = script(.fullOutput, arguments: [
+            ScriptArgument(placeholder: "Environment", optional: false),
+            ScriptArgument(placeholder: "Region", optional: false),
+        ])
+
+        rows.typed = { "Deploy" }
+        #expect(rows.open(.script(deploy), flags: []))
+        #expect(requested.count == 1)
+        #expect(requested.last?.arguments == nil)
+        #expect(asked.windows.isEmpty)
+
+        rows.typed = { "Deploy staging" }
+        #expect(rows.open(.script(deploy), flags: []))
+        #expect(requested.count == 2)
+        #expect(requested.last?.arguments?["argument1"] as? String == "staging")
+        #expect(asked.windows.isEmpty)
+
+        rows.typed = { "Deploy staging us-east" }
+        #expect(rows.open(.script(deploy), flags: []))
+        await settle { !asked.windows.isEmpty }
+        #expect(asked.windows == ["Deploy: args: staging,us-east"])
+        #expect(requested.count == 2)
+    }
+
+    @Test func aScriptWithOnlyOptionalArgumentsRunsOnReturnAndOpensSetupOnTabOrHotkey() async throws {
+        let rows = rows(stdout: "args: ")
+        var requested: [SetupRequest] = []
+        rows.beginSetup = { requested.append($0) }
+        let optionalScript = script(.fullOutput, arguments: [
+            ScriptArgument(placeholder: "Mode", optional: true),
+        ])
+        let plainScript = script(.compact)
+
+        rows.typed = { "Deploy" }
+        #expect(rows.open(.script(optionalScript), flags: []))
+        await settle { !asked.windows.isEmpty }
+        #expect(asked.windows == ["Deploy: args:"])
+        #expect(requested.isEmpty)
+
+        #expect(rows.handleKey(48, flags: [], on: .script(optionalScript)))
+        #expect(requested.count == 1)
+        #expect(!rows.handleKey(48, flags: [.shift], on: .script(optionalScript)))
+        #expect(!rows.handleKey(48, flags: [], on: .script(plainScript)))
+        #expect(!rows.handleKey(48, flags: [], on: .emojiSearch))
+
+        rows.runFromHotkey(optionalScript)
+        #expect(requested.count == 2)
+
+        rows.runFromHotkey(plainScript)
+        await settle { !asked.huds.isEmpty }
+        #expect(asked.huds == ["args:"])
     }
 }

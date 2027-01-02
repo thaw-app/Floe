@@ -83,30 +83,33 @@ struct SetupView: View {
     @FocusState private var focusedField: String?
 
     private var title: String {
-        let command = request.command
         if let provider = request.provider {
             return String(localized: "Sign In to \(provider)", bundle: .floe, comment: "A heading. The placeholder is the name of a service, such as Notion.")
         }
-        return request.kind == .preferences ? String(localized: "Set Up \(command.extensionTitle)", bundle: .floe, comment: "A heading. The placeholder is an extension's name.") : command.title
+        if case let .command(command) = request.target, request.kind == .preferences {
+            return String(localized: "Set Up \(command.extensionTitle)", bundle: .floe, comment: "A heading. The placeholder is an extension's name.")
+        }
+        return request.title
     }
 
     private var note: String {
-        let command = request.command
-        if let provider = request.provider {
-            return String(localized: "Floe can't sign in to \(provider) in the browser yet. \(command.extensionTitle) works with this instead. Change it later in Floe Settings.", bundle: .floe, comment: "Under a field that takes a token. The first placeholder is a service, the second an extension's name.")
+        if case let .command(command) = request.target {
+            if let provider = request.provider {
+                return String(localized: "Floe can't sign in to \(provider) in the browser yet. \(command.extensionTitle) works with this instead. Change it later in Floe Settings.", bundle: .floe, comment: "Under a field that takes a token. The first placeholder is a service, the second an extension's name.")
+            }
+            if request.kind == .preferences {
+                return String(localized: "\(command.extensionTitle) needs these before it can run. Change them later in Floe Settings.", bundle: .floe)
+            }
         }
-        return request.kind == .preferences
-            ? String(localized: "\(command.extensionTitle) needs these before it can run. Change them later in Floe Settings.", bundle: .floe)
-            : String(localized: "Arguments for \(command.title).", bundle: .floe)
+        return String(localized: "Arguments for \(request.title).", bundle: .floe)
     }
 
     var body: some View {
-        let command = request.command
         VStack(spacing: 0) {
             PanelHeader(
                 title: title,
-                icon: command.icon,
-                assetsPath: command.assetsPath
+                icon: request.icon,
+                assetsPath: request.assetsPath
             )
             Form {
                 Section {
@@ -135,7 +138,17 @@ struct SetupView: View {
                 }
             }
         }
-        .onAppear { focusedField = request.fields.first { $0.type != "checkbox" }?.name }
+        .onAppear { focusFirstField() }
+        .onChange(of: form.session) { focusFirstField() }
+        .onChange(of: form.validationFailure) {
+            if let name = form.missingField {
+                focusedField = name
+            }
+        }
+    }
+
+    private func focusFirstField() {
+        focusedField = request.fields.first { $0.type != "checkbox" }?.name
     }
 }
 

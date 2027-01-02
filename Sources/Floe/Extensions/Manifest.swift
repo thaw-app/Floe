@@ -63,6 +63,27 @@ nonisolated struct FieldSpec: Identifiable, Decodable, Sendable {
         let value: String
     }
 
+    init(
+        name: String,
+        title: String,
+        detail: String? = nil,
+        type: String = "text",
+        required: Bool = false,
+        placeholder: String? = nil,
+        label: String? = nil,
+        options: [(title: String, value: String)] = []
+    ) {
+        self.name = name
+        self.title = title
+        self.detail = detail
+        self.type = type
+        self.required = required
+        self.placeholder = placeholder
+        self.label = label
+        self.options = options
+        storedDefault = nil
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.name = try container.decode(String.self, forKey: .name)

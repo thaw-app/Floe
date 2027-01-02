@@ -131,6 +131,46 @@ extension SearchContext {
         return quicklinks.contains { $0.keyword.lowercased().hasPrefix(prefix) } || scripts.contains { $0.title.lowercased().hasPrefix(prefix) }
     }
 
+    /// A script with declared arguments whose alias was typed followed by a space (and optional text).
+    func scriptArgumentAlias() -> (script: ScriptCommand, text: String)? {
+        guard !aliases.isEmpty else { return nil }
+        let leading = query.drop(while: \.isWhitespace)
+        let typed = leading.lowercased()
+        guard !typed.isEmpty else { return nil }
+        for script in scripts where !script.arguments.isEmpty && !hidden.contains(RootItem.script(script).id) {
+            if let text = text(afterAliasOf: script, leading: leading, typed: typed) {
+                return (script, text)
+            }
+        }
+        return nil
+    }
+
+    private func text(afterAliasOf script: ScriptCommand, leading: Substring, typed: String) -> String? {
+        guard let alias = RootSearch.alias(for: .script(script), aliases: aliases), !isReservedAlias(alias) else { return nil }
+        guard leading.count > alias.count, leading.prefix(alias.count).lowercased() == alias.lowercased() else { return nil }
+        let after = leading.dropFirst(alias.count)
+        guard after.first?.isWhitespace == true else { return nil }
+        guard !isShadowed(script: script, typed: typed) else { return nil }
+        return String(after).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func isShadowed(script: ScriptCommand, typed: String) -> Bool {
+        quicklinks.contains { link in
+            let keyword = link.keyword.lowercased()
+            return !keyword.isEmpty && (keyword.hasPrefix(typed) || Self.hasWordPrefix(typed, keyword))
+        } || scripts.contains { other in
+            if other.id == script.id {
+                return other.argumentsText(in: query) != nil
+            }
+            let title = other.title.lowercased()
+            return title.hasPrefix(typed) || Self.hasWordPrefix(typed, title)
+        }
+    }
+
+    private static func hasWordPrefix(_ text: String, _ prefix: String) -> Bool {
+        text.count > prefix.count && text.hasPrefix(prefix) && text.dropFirst(prefix.count).first?.isWhitespace == true
+    }
+
     /// The dictionary reserves every possible shell prefix. A search alias only yields to the one in use.
     private func isReservedAlias(_ alias: String) -> Bool {
         if let prefix = CommandPrefix(rawValue: alias) {

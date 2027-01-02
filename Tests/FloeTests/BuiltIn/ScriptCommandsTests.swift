@@ -241,4 +241,40 @@ struct ScriptCommandsTests {
         )
         #expect(command.argumentsText(in: query) == expected)
     }
+
+    @Test func declaredArgumentsMapToFieldsCheckRequiredAndPreservePositionalIndices() {
+        let deploy = ScriptCommand(
+            file: URL(fileURLWithPath: "/scripts/deploy.sh"),
+            title: "Deploy",
+            packageName: nil,
+            mode: .compact,
+            needsConfirmation: false,
+            icon: "🚀",
+            arguments: [
+                ScriptArgument(placeholder: "Tag", optional: true),
+                ScriptArgument(placeholder: "Environment", optional: false),
+                ScriptArgument(placeholder: "Note", optional: true),
+            ]
+        )
+        #expect(deploy.argumentFields.map(\.name) == ["argument1", "argument2", "argument3"])
+        #expect(deploy.argumentFields.map(\.title) == ["Tag", "Environment", "Note"])
+        #expect(deploy.argumentFields.map(\.required) == [false, true, false])
+        #expect(deploy.argumentFields.map(\.type) == ["text", "text", "text"])
+
+        #expect(deploy.isMissingRequiredArguments(in: []))
+        #expect(deploy.isMissingRequiredArguments(in: ["v1"]))
+        #expect(deploy.isMissingRequiredArguments(in: ["v1", ""]))
+        #expect(!deploy.isMissingRequiredArguments(in: ["", "prod"]))
+        #expect(!deploy.isMissingRequiredArguments(in: ["v1", "prod", "hotfix"]))
+
+        let prefill = deploy.argumentValues(from: ["v1", "prod", "note", "extra"])
+        #expect(prefill["argument1"] as? String == "v1")
+        #expect(prefill["argument2"] as? String == "prod")
+        #expect(prefill["argument3"] as? String == "note")
+        #expect(prefill["argument4"] == nil)
+
+        #expect(deploy.argv(from: ["argument1": "", "argument2": "prod", "argument3": ""]) == ["", "prod"])
+        #expect(deploy.argv(from: ["argument1": "v1", "argument2": "", "argument3": "note"]) == ["v1", "", "note"])
+        #expect(deploy.argv(from: ["argument1": "", "argument2": "", "argument3": ""]) == [])
+    }
 }
