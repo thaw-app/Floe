@@ -95,6 +95,28 @@ struct MoveToFolderScopeTests {
         #expect(try #require(index.files(matching: "notes")).contains { $0.name == "Notes.bundle" }, "a search for files still finds it")
     }
 
+    @Test func aFolderInsideAPackageIsNotOneToMoveIntoEither() async throws {
+        // The index enters a package whose ending it was not given, such as a text with pictures.
+        let fixture = try IndexFixture(files: ["Work/Media/a.mov", "Letters/March.rtfd/Media/b.png"])
+        let index = FileIndexService(environment: fixture.environment)
+        index.set(on: true)
+        await index.settled()
+
+        let found = try #require(index.files(matching: "media", foldersOnly: true))
+        #expect(found.map(\.url.path) == [fixture.root.appendingPathComponent("Work/Media").path])
+    }
+
+    @Test func aFolderIsFoundBehindAnyNumberOfPackagesThatMatchBetter() async throws {
+        let packages = (0 ..< 12).map { "note-\($0).bundle/inside.txt" }
+        let fixture = try IndexFixture(files: packages + ["Deep/Er/Notes/inside.txt"])
+        let index = FileIndexService(environment: fixture.environment)
+        index.set(on: true)
+        await index.settled()
+
+        #expect(try #require(index.files(matching: "note", limit: 2)).allSatisfy { $0.name.hasSuffix(".bundle") }, "the packages are nearer the top")
+        #expect(try #require(index.files(matching: "note", limit: 2, foldersOnly: true)).map(\.name) == ["Notes"], "asked again for more hits than the packages take")
+    }
+
     @Test func aSearchFindsFoldersOnlyByName() async throws {
         let fixture = try IndexFixture(files: ["Work/Invoices/march.pdf", "Old/invoices.txt", "Taxes/Invoices 2025/a.pdf"])
         let index = FileIndexService(environment: fixture.environment)

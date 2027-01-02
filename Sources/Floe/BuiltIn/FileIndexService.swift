@@ -319,13 +319,26 @@ final nonisolated class FileIndexService: Sendable {
             work.async { continuation.resume() }
         }
     }
+}
 
+nonisolated extension FileIndexService {
     /// The files whose names match, best first; nil while either index is not ready to ask, so Spotlight answers
     /// rather than one index alone leaving the other folder's files out.
     func files(matching query: String, limit: Int = 50, foldersOnly: Bool = false) -> [FileResult]? {
-        // Asked for more than is shown, since the apps among the hits are dropped. The index itself leaves the
-        // files out when only folders are wanted, so none of the hits asked for is spent on a file.
-        let asked = limit * 2
+        // Asked for more than is shown, since the apps and the packages among the hits are dropped, and for more
+        // again while what is left is short and an index has more. For folders only, the index leaves the files out.
+        var asked = limit * 2
+        var found = shown(matching: query, of: asked, limit: limit, foldersOnly: foldersOnly)
+        while let short = found, short.files.count < limit, short.hasMore {
+            asked *= 4
+            found = shown(matching: query, of: asked, limit: limit, foldersOnly: foldersOnly)
+        }
+        return found?.files
+    }
+
+    /// The best of so many hits of each index as they are shown, and whether an index had more hits than were
+    /// asked of it; nil while either index is not ready.
+    private func shown(matching query: String, of asked: Int, limit: Int, foldersOnly: Bool) -> (files: [FileResult], hasMore: Bool)? {
         guard let hits = hits(matching: query, limit: asked, foldersOnly: foldersOnly) else { return nil }
         var others: [FileIndex.Hit] = []
         if let alongside {
@@ -335,7 +348,8 @@ final nonisolated class FileIndexService: Sendable {
         let home = NSHomeDirectory()
         let ranked = Self.ranked(hits + others, lastUsed: environment.lastUsed)
         let results = ranked.lazy.compactMap { Self.result(for: $0.hit, home: home, lastUsed: $0.lastUsed) }
-        return Array(results.filter { !foldersOnly || !Self.isPackage($0) }.prefix(limit))
+        let files = Array(results.filter { !foldersOnly || !Self.isInPackage($0.url) }.prefix(limit))
+        return (files, hits.count == asked || others.count == asked)
     }
 
     /// What this index alone finds; nil until it is ready.
@@ -357,14 +371,16 @@ nonisolated extension FileIndexService {
         return scored.sorted { ($0.score, $1.place) > ($1.score, $0.place) }.map { ($0.hit, $0.lastUsed) }
     }
 
-    /// A hit as the row the file search shows, or nil for what that search leaves out: apps and anything in a Library other than iCloud Drive.
-    /// A package, such as a library of photos, is a folder on disk and a file to its owner. Going by its name's
-    /// ending, as the index keeps no types.
-    static func isPackage(_ result: FileResult) -> Bool {
-        let ending = result.url.pathExtension
-        return !ending.isEmpty && UTType(filenameExtension: ending, conformingTo: .directory)?.conforms(to: .package) == true
+    /// Whether a folder is a package, such as a library of photos, or inside one: a folder on disk and a file to
+    /// its owner. Going by the endings of the names, as the index keeps no types and enters some packages.
+    static func isInPackage(_ folder: URL) -> Bool {
+        folder.pathComponents.contains { name in
+            let ending = (name as NSString).pathExtension
+            return !ending.isEmpty && UTType(filenameExtension: ending, conformingTo: .directory)?.conforms(to: .package) == true
+        }
     }
 
+    /// A hit as the row the file search shows, or nil for what that search leaves out: apps and anything in a Library other than iCloud Drive.
     static func result(for hit: FileIndex.Hit, home: String, lastUsed: Date? = nil) -> FileResult? {
         let url = URL(fileURLWithPath: hit.path, isDirectory: hit.isFolder)
         let name = url.lastPathComponent
