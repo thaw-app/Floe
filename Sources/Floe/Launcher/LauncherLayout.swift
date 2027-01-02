@@ -111,6 +111,14 @@ struct LauncherPanelState: Equatable {
         )
     }
 
+    /// How far up a panel moves for all of its glass to show: nothing while it does, and never past the top of
+    /// the screen, where a panel too tall for it stops.
+    static func lift(for frame: NSRect, in visibleFrame: NSRect) -> CGFloat {
+        let hidden = visibleFrame.minY - LauncherView.margin - frame.minY
+        let room = visibleFrame.maxY + LauncherView.margin - frame.maxY
+        return max(0, min(hidden, room))
+    }
+
     /// How far a panel with its top there is from where it opens by itself.
     func moved(toTop top: NSPoint, in visibleFrame: NSRect) -> CGSize {
         let usual = self.top(in: visibleFrame)

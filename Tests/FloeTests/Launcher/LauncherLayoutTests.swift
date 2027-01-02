@@ -106,6 +106,14 @@ struct LauncherLayoutTests {
         #expect(state.moved(toTop: NSPoint(x: usual.x + 10, y: usual.y - 20), in: screen) == CGSize(width: 10, height: -20))
     }
 
+    @Test func aPanelMovesUpOnlyAsFarAsItsGlassIsCutOff() {
+        let screen = NSRect(x: 0, y: 50, width: 1600, height: 1000)
+        #expect(LauncherPanelState.lift(for: NSRect(x: 400, y: 10, width: 830, height: 554), in: screen) == 0, "only the clear margin hangs off")
+        #expect(LauncherPanelState.lift(for: NSRect(x: 400, y: -290, width: 830, height: 554), in: screen) == 300)
+        #expect(LauncherPanelState.lift(for: NSRect(x: 400, y: -100, width: 830, height: 1150), in: screen) == 40, "a panel taller than the screen stops at its top")
+        #expect(LauncherPanelState.lift(for: NSRect(x: 400, y: -200, width: 830, height: 1400), in: screen) == 0)
+    }
+
     @Test func whereTheLauncherWasDraggedIsKeptUntilItIsBack() {
         let defaults = MemoryDefaults()
         #expect(LauncherPlace(defaults: defaults).moved == .zero)
