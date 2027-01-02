@@ -118,4 +118,41 @@ import Testing
         launcher.hide()
         #expect(sources.current == "kana")
     }
+
+    private func launchEvent(_ id: AEEventID, property: OSType? = nil) -> NSAppleEventDescriptor {
+        let event = NSAppleEventDescriptor.appleEvent(
+            withEventClass: AEEventClass(kCoreEventClass),
+            eventID: id,
+            targetDescriptor: nil,
+            returnID: AEReturnID(kAutoGenerateReturnID),
+            transactionID: AETransactionID(kAnyTransactionID)
+        )
+        if let property {
+            event.setParam(NSAppleEventDescriptor(enumCode: property), forKeyword: AEKeyword(keyAEPropData))
+        }
+        return event
+    }
+
+    @Test func aLoginItemLaunchEventIsDetected() {
+        #expect(!LauncherWindow.wasLaunchedAsLoginItem(event: nil))
+        #expect(!LauncherWindow.wasLaunchedAsLoginItem(event: launchEvent(AEEventID(kAEOpenApplication))))
+        #expect(!LauncherWindow.wasLaunchedAsLoginItem(event: launchEvent(AEEventID(kAEOpenApplication), property: OSType(keyAELaunchedAsServiceItem))))
+        #expect(!LauncherWindow.wasLaunchedAsLoginItem(event: launchEvent(AEEventID(kAEGetURL), property: OSType(keyAELaunchedAsLogInItem))))
+        #expect(LauncherWindow.wasLaunchedAsLoginItem(event: launchEvent(AEEventID(kAEOpenApplication), property: OSType(keyAELaunchedAsLogInItem))))
+    }
+
+    @Test func launchingAsALoginItemKeepsTheLauncherHidden() async {
+        let (loginLauncher, _) = launcher()
+        await loginLauncher.completeLaunch(asLoginItem: true) { false }
+        #expect(!loginLauncher.isVisible, "opening at login keeps the search panel hidden")
+
+        let (onboardingLauncher, _) = launcher()
+        await onboardingLauncher.completeLaunch(asLoginItem: false) { true }
+        #expect(!onboardingLauncher.isVisible, "showing onboarding leaves the search panel hidden")
+
+        let (manualLauncher, _) = launcher()
+        await manualLauncher.completeLaunch(asLoginItem: false) { false }
+        #expect(manualLauncher.isVisible, "opening the app directly still shows the search panel")
+        manualLauncher.hide()
+    }
 }

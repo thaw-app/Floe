@@ -89,7 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsLink.start()
 
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] == nil {
-            launcher.perform(.onboarding)
+            launcher.finishLaunching(asLoginItem: LauncherWindow.wasLaunchedAsLoginItem())
         }
         ResidentBench.start(launcher: launcher)
         model.autorun()

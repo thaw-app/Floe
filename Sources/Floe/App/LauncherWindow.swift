@@ -136,17 +136,36 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         case .show: show()
         case .toggle: toggle()
         case .hide: hide()
-        case .onboarding:
-            Task {
-                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
-                await TimerAlerts.readStatus()
-                if !onboarding.showIfNeeded() {
-                    show()
-                }
-            }
+        case .onboarding: finishLaunching()
         case let .hud(text): ThawHUD.show(text: text)
         case let .url(url): IncomingURLRouter.shared.route(url)
         case .builtIn, .command, .script: run(request)
+        }
+    }
+
+    /// Whether macOS opened the app as a login item (`kAEOpenApplication` with `keyAELaunchedAsLogInItem`).
+    /// Must be read synchronously during `applicationDidFinishLaunching`, while the launch Apple Event is current.
+    static func wasLaunchedAsLoginItem(event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent) -> Bool {
+        guard let event, event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    /// Runs onboarding if needed, then shows the launcher unless the app opened at login.
+    func finishLaunching(asLoginItem: Bool = false) {
+        Task {
+            await completeLaunch(asLoginItem: asLoginItem) {
+                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
+                await TimerAlerts.readStatus()
+                return onboarding.showIfNeeded()
+            }
+        }
+    }
+
+    /// Shows the launcher after launch checks finish, unless onboarding opened or macOS opened the app at login.
+    func completeLaunch(asLoginItem: Bool, showOnboarding: () async -> Bool) async {
+        let showedOnboarding = await showOnboarding()
+        if !showedOnboarding, !asLoginItem {
+            show()
         }
     }
 
