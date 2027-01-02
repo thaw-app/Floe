@@ -29,8 +29,8 @@ these four.
 
 ### New
 
-- **Script commands with arguments can ask for them in a form**: press Tab on a selected script, type its alias followed by a space, or run it with a hotkey. Required arguments are checked before the script runs, and skipped optional arguments keep later arguments in their positions ([#168](https://github.com/thaw-app/Floe/issues/168)).
-- **Script command arguments support `password`, `dropdown`, and `percentEncoded`**: password fields mask what you type, dropdowns pick from declared choices, and percent-encoded arguments are URL-encoded before they reach the script ([#169](https://github.com/thaw-app/Floe/issues/169)).
+- **Script commands with arguments can ask for them in a form**: press Tab on a selected script, type its alias followed by a space, or run it with a hotkey. Required arguments are checked before the script runs, and skipped optional arguments keep later arguments in their positions ([#168](https://github.com/thaw-app/Floe/issues/168)). By @poife in [#189](https://github.com/thaw-app/Floe/pull/189).
+- **Script command arguments support `password`, `dropdown`, and `percentEncoded`**: password fields mask what you type, dropdowns pick from declared choices, and percent-encoded arguments are URL-encoded before they reach the script ([#169](https://github.com/thaw-app/Floe/issues/169)). By @poife in [#190](https://github.com/thaw-app/Floe/pull/190).
 - **Switch to Previous Sound Output** goes back to the speakers or headphones you used before, and back again, from the search or with a hotkey.
 - **`port` on its own lists every TCP port your apps and servers listen on**, with the folder each one runs in.
 - **Toggle Microphone Mute** turns the microphone in use off and back on, from the search or with a hotkey.
@@ -63,12 +63,12 @@ these four.
 
 ### Fixed
 
-- **Floe stays hidden when launched at login**, instead of opening the search bar on startup.
+- **Floe stays hidden when launched at login**, instead of opening the search bar on startup. By @poife in [#193](https://github.com/thaw-app/Floe/pull/193).
 - **A file you move to the Trash from Search Files or the screenshot search has a receipt**, so Floe can put it back.
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
 - **An app you quit from `kill` or `port` leaves the list once it has closed**, without changing the search.
 - **The Extension Store opens even when GitHub does not answer**, with the list it had last time, and says when to try again if there is none yet ([#177](https://github.com/thaw-app/Floe/issues/177)).
-- **Return on a `define` result shows the definition.** Its window, which a script's output and a checkpoint's details use too, stayed hidden while another app was active.
+- **Return on a `define` result shows the definition.** Its window, which a script's output and a checkpoint's details use too, stayed hidden while another app was active. By @sienkus in [#185](https://github.com/thaw-app/Floe/pull/185).
 - **A search for windows or menu items shows them as soon as you allow access**, without typing it again.
 - **Snippets, quicklinks, checkpoints and other saved lists are no longer overwritten when Floe can't read their file.** The file is kept next to the new one, with `unreadable` in its name.
 - **Snippets and quicklinks stay on your other Macs when one Mac can't read its file**, and come back on that Mac once you add or change one there.
@@ -76,6 +76,13 @@ these four.
 - **A command line that uses a program you just installed is recognized within a minute**, without restarting Floe.
 - **A program you just installed is suggested as you type a command within a minute**, without restarting Floe.
 - **An extension is no longer offered an update when GitHub didn't say there is one.**
+
+### Contributors
+
+- @poife asked for and added the form for script command arguments and their `password`, `dropdown` and `percentEncoded` kinds ([#168](https://github.com/thaw-app/Floe/issues/168), [#189](https://github.com/thaw-app/Floe/pull/189), [#169](https://github.com/thaw-app/Floe/issues/169), [#190](https://github.com/thaw-app/Floe/pull/190)), and fixed the launcher opening at login ([#193](https://github.com/thaw-app/Floe/pull/193)).
+- @sienkus reported and fixed Return on a `define` result showing nothing ([#184](https://github.com/thaw-app/Floe/issues/184), [#185](https://github.com/thaw-app/Floe/pull/185)).
+- @halidaee asked for dragging the launcher ([#178](https://github.com/thaw-app/Floe/issues/178)).
+- @z76k reported that the Extension Store did not load ([#177](https://github.com/thaw-app/Floe/issues/177)).
 
 ## [0.8.0] - 2026-12-26
 
