@@ -176,8 +176,8 @@ targets:
           cldr: https://cldr.unicode.org
         # Filled in from git by the Embed Runtime step.
         GitCommitSHA: unknown
-        CFBundleShortVersionString: "0.8.0"
-        CFBundleVersion: "17"
+        CFBundleShortVersionString: "0.9.0"
+        CFBundleVersion: "18"
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSUIElement: true
         # Thaw answers Floe's appearance request by opening floe://thaw-appearance. IncomingURLRouter takes every floe:// link.
