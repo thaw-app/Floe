@@ -41,7 +41,7 @@ final class ScriptRows {
             promptForArguments(of: script, provided: argumentStrings)
             return
         }
-        start(script, argumentStrings: argumentStrings) { [:] }
+        start(script, argumentStrings: script.encodedArguments(argumentStrings)) { [:] }
     }
 
     /// Starts a script from its hotkey, asking for its arguments in the setup form when it declares any.

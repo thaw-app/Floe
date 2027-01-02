@@ -16,12 +16,6 @@ nonisolated enum ScriptMode: String, Sendable {
     case inline
 }
 
-/// One declared argument (`@raycast.argument1` … `@raycast.argument3`), as JSON.
-nonisolated struct ScriptArgument: Sendable, Hashable {
-    let placeholder: String
-    let optional: Bool
-}
-
 /// Why a file in the Scripts folder is not a runnable command. A dedicated error type so the
 /// settings pane can list failures without passing message strings around.
 nonisolated enum ScriptParseError: Error, LocalizedError, Sendable, Hashable {
@@ -131,15 +125,11 @@ nonisolated struct ScriptCommand: Identifiable, Sendable, Hashable {
         var firstRequired: Int?
         for index in 1 ... 3 {
             guard let raw = values["argument\(index)"], !raw.isEmpty else { continue }
-            guard let data = raw.data(using: .utf8),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let placeholder = json["placeholder"] as? String, !placeholder.isEmpty
-            else {
+            guard let argument = parseArgument(raw) else {
                 return .failure(.invalidArgument(index))
             }
-            let optional = (json["optional"] as? Bool) ?? false
-            firstRequired = firstRequired ?? (optional ? nil : index)
-            arguments.append(ScriptArgument(placeholder: placeholder, optional: optional))
+            firstRequired = firstRequired ?? (argument.optional ? nil : index)
+            arguments.append(argument)
         }
         let confirmation = values["needsconfirmation"]?.lowercased()
         return actionSubjects(floeValues["subjects"], firstRequired: firstRequired).map { subjects in
@@ -199,53 +189,6 @@ nonisolated struct ScriptCommand: Identifiable, Sendable, Hashable {
         let after = trimmed.dropFirst(title.count)
         guard after.first?.isWhitespace == true else { return nil }
         return String(after).trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-}
-
-nonisolated extension ScriptCommand {
-    /// Declared arguments mapped to setup form fields (`argument1` … `argument3`).
-    var argumentFields: [FieldSpec] {
-        arguments.enumerated().map { index, argument in
-            FieldSpec(
-                name: Self.argumentFieldName(at: index),
-                title: argument.placeholder,
-                type: "text",
-                required: !argument.optional,
-                placeholder: argument.placeholder
-            )
-        }
-    }
-
-    /// Whether any declared required argument is missing or empty in `provided`.
-    func isMissingRequiredArguments(in provided: [String]) -> Bool {
-        arguments.enumerated().contains { index, argument in
-            !argument.optional && (index >= provided.count || provided[index].isEmpty)
-        }
-    }
-
-    /// Positional strings keyed by form field name (`argument1` …) for pre-filling the setup form.
-    func argumentValues(from provided: [String]) -> [String: Any] {
-        var values: [String: Any] = [:]
-        for index in arguments.indices where index < provided.count {
-            values[Self.argumentFieldName(at: index)] = provided[index]
-        }
-        return values
-    }
-
-    /// Positional `argv` from setup form values, keeping empty strings for skipped earlier optional
-    /// arguments so later values keep their declared positions, and dropping trailing empties.
-    func argv(from values: [String: Any]) -> [String] {
-        var positional = arguments.indices.map { index in
-            values[Self.argumentFieldName(at: index)] as? String ?? ""
-        }
-        while positional.last?.isEmpty == true {
-            positional.removeLast()
-        }
-        return positional
-    }
-
-    private static func argumentFieldName(at index: Int) -> String {
-        "argument\(index + 1)"
     }
 }
 

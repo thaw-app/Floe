@@ -273,4 +273,66 @@ struct SetupFormModelTests {
         quicklinked.quicklinks = [Quicklink(name: "Deploy", keyword: "dep", url: "https://example.com/?q={query}")]
         #expect(quicklinked.scriptArgumentAlias() == nil, "a quicklink keyword followed by a space keeps the query")
     }
+
+    @Test func aScriptFormSupportsDropdownPasswordAndPercentEncodedArguments() async throws {
+        let deploy = script([
+            ScriptArgument(
+                placeholder: "Environment",
+                optional: false,
+                type: .dropdown,
+                data: [
+                    ScriptArgumentOption(title: "Staging", value: "stg"),
+                    ScriptArgumentOption(title: "Production", value: "prod"),
+                ]
+            ),
+            ScriptArgument(placeholder: "Token", optional: false, type: .password),
+            ScriptArgument(placeholder: "Query", optional: true, type: .text, percentEncoded: true),
+        ])
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let launcher = LauncherModel(settings: settings, usage: UsageStore(defaults: MemoryDefaults()), snapshot: CatalogSnapshot(apps: [], commands: [], scripts: [deploy]), scopes: [], sources: [])
+        let received = Mutex<[[String]]>([])
+        launcher.features.scripts.runScript = { _, arguments, _ in
+            received.withLock { $0.append(arguments) }
+            return ShellResult(status: 0, stdout: Data("ok".utf8), stderr: Data(), timedOut: false)
+        }
+
+        launcher.features.scripts.runFromHotkey(deploy)
+        let setup = try #require(launcher.setup)
+        #expect(setup.fields.map(\.type) == ["dropdown", "password", "text"])
+        #expect(launcher.setupForm.values["argument1"] == "stg", "a required dropdown starts on its first option")
+
+        launcher.setupForm.values["argument1"] = "prod"
+        launcher.setupForm.values["argument2"] = "s3cr3t!"
+        launcher.setupForm.values["argument3"] = "hello world"
+        #expect(try launcher.handleKey(key(36)))
+        #expect(launcher.setup == nil)
+        for _ in 0 ..< 200 {
+            if !received.withLock({ $0.isEmpty }) {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(received.withLock { $0 } == [["prod", "s3cr3t!", "hello%20world"]])
+
+        let optionalDropdown = script([
+            ScriptArgument(
+                placeholder: "Region",
+                optional: true,
+                type: .dropdown,
+                data: [ScriptArgumentOption(title: "US", value: "us")]
+            ),
+            ScriptArgument(placeholder: "Target", optional: false),
+        ])
+        launcher.features.scripts.runFromHotkey(optionalDropdown)
+        #expect(launcher.setupForm.values["argument1"] == "", "an optional dropdown starts unset")
+        launcher.setupForm.values["argument2"] = "api"
+        #expect(try launcher.handleKey(key(36)))
+        for _ in 0 ..< 200 {
+            if received.withLock({ $0.count }) >= 2 {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(received.withLock { $0.last } == ["", "api"])
+    }
 }

@@ -277,4 +277,61 @@ struct ScriptCommandsTests {
         #expect(deploy.argv(from: ["argument1": "v1", "argument2": "", "argument3": "note"]) == ["v1", "", "note"])
         #expect(deploy.argv(from: ["argument1": "", "argument2": "", "argument3": ""]) == [])
     }
+
+    @Test func passwordDropdownAndPercentEncodedArgumentsAreParsedAndMapped() throws {
+        let command = try parse(Self.required + """
+        # @raycast.argument1 {"type": "dropdown", "placeholder": "Environment", "data": [{"title": "Staging", "value": "stg"}, {"title": "Production", "value": "prod"}, {"title": "Duplicate", "value": "prod"}]}
+        # @raycast.argument2 {"type": "password", "placeholder": "API Token"}
+        # @raycast.argument3 {"type": "text", "placeholder": "Query", "optional": true, "percentEncoded": true}
+        """).get()
+        #expect(command.arguments == [
+            ScriptArgument(
+                placeholder: "Environment",
+                optional: false,
+                type: .dropdown,
+                data: [
+                    ScriptArgumentOption(title: "Staging", value: "stg"),
+                    ScriptArgumentOption(title: "Production", value: "prod"),
+                ]
+            ),
+            ScriptArgument(placeholder: "API Token", optional: false, type: .password),
+            ScriptArgument(placeholder: "Query", optional: true, type: .text, percentEncoded: true),
+        ])
+
+        let fields = command.argumentFields
+        #expect(fields.map(\.type) == ["dropdown", "password", "text"])
+        #expect(fields[0].options.map(\.title) == ["Staging", "Production"])
+        #expect(fields[0].options.map(\.value) == ["stg", "prod"])
+        #expect(fields[1].options.isEmpty)
+
+        #expect(command.argumentValues(from: ["prod"])["argument1"] as? String == "prod")
+        #expect(command.argumentValues(from: ["staging"])["argument1"] as? String == "stg")
+        #expect(command.argumentValues(from: ["unknown"])["argument1"] == nil)
+
+        #expect(command.encodedArguments(["prod", "a&b", "hello & 東京", "extra"]) == ["prod", "a&b", "hello%20%26%20%E6%9D%B1%E4%BA%AC", "extra"])
+        #expect(command.encodedArguments(["prod", "tok", ""]) == ["prod", "tok", ""])
+    }
+
+    @Test func deprecatedSecureFlagMapsToPasswordAndOptionalDropdownAddsNoneUnlessPresent() throws {
+        let legacy = try parse(Self.required + """
+        # @raycast.argument1 {"placeholder": "Secret", "secure": true}
+        # @raycast.argument2 {"type": "dropdown", "placeholder": "Format", "optional": true, "data": [{"title": "JSON", "value": "json"}]}
+        # @raycast.argument3 {"type": "dropdown", "placeholder": "Scope", "optional": true, "data": [{"title": "Default", "value": ""}, {"title": "All", "value": "all"}]}
+        """).get()
+        #expect(legacy.arguments[0].type == .password)
+        #expect(legacy.argumentFields[1].options.map(\.value) == ["", "json"])
+        #expect(legacy.argumentFields[2].options.map(\.value) == ["", "all"])
+    }
+
+    @Test(arguments: [
+        (1, #"{"type": "date", "placeholder": "When"}"#),
+        (2, #"{"type": 123, "placeholder": "Bad"}"#),
+        (1, #"{"type": "dropdown", "placeholder": "Env"}"#),
+        (2, #"{"type": "dropdown", "placeholder": "Env", "data": []}"#),
+        (3, #"{"type": "dropdown", "placeholder": "Env", "data": [{"title": "Only"}]}"#),
+        (1, #"{"type": "dropdown", "placeholder": "Env", "data": [{"title": "", "value": "x"}]}"#),
+    ])
+    func invalidArgumentTypesOrDropdownDataFailWithTheirNumber(index: Int, value: String) throws {
+        #expect(try parse(Self.required + "# @raycast.argument\(index) \(value)\n") == .failure(.invalidArgument(index)))
+    }
 }
