@@ -16,8 +16,8 @@ struct GridLayoutTests {
     ///     3 4        7
     private func layout() -> GridLayout {
         let root = Fixture.root(Fixture.node("Grid", props: ["columns": 3], children: [
-            Fixture.node("Grid.Section", id: 10, props: ["title": "Recent"], children: (1 ... 5).map { Fixture.item("A\($0)", id: $0) }),
-            Fixture.node("Grid.Section", id: 20, props: ["title": "Wallpapers", "subtitle": "3", "columns": 2, "aspectRatio": "16/9", "fit": "fill", "inset": "medium"], children: (6 ... 8).map { Fixture.item("B\($0)", id: $0) }),
+            Fixture.node("Grid.Section", id: 10, props: ["title": "Recent"], children: (1 ... 5).map { (id: Int) in Fixture.item("A\(id)", id: id) }),
+            Fixture.node("Grid.Section", id: 20, props: ["title": "Wallpapers", "subtitle": "3", "columns": 2, "aspectRatio": "16/9", "fit": "fill", "inset": "medium"], children: (6 ... 8).map { (id: Int) in Fixture.item("B\(id)", id: id) }),
         ]))
         let view = ViewState.view(in: root)!
         return GridLayout(view: view, rows: ViewState.rows(of: view, searchText: ""))

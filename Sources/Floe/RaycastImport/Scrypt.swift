@@ -60,7 +60,7 @@ nonisolated enum Scrypt {
             }
         }
         for row in 0 ..< cost {
-            UnsafeMutableBufferPointer(rebasing: table[row * words ..< (row + 1) * words]).update(fromContentsOf: x)
+            _ = UnsafeMutableBufferPointer(rebasing: table[row * words ..< (row + 1) * words]).update(fromContentsOf: x)
             blockMix(x, scratch: scratch, blockSize: blockSize)
         }
         for _ in 0 ..< cost {

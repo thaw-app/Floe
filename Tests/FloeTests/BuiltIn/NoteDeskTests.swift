@@ -160,12 +160,12 @@ import ThawUI
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(try text(of: "Plan.md") == "# Plan\n\n- [x] ship it\n")
-        await desk.close().value
+        _ = await desk.close().value
     }
 
     @Test func whatIsTypedIsWrittenToTheFileAndNothingElseIs() async throws {
         let desk = await makeDesk()
-        await desk.flush().value
+        _ = await desk.flush().value
         #expect(try text(of: "Plan.md") == "# Plan\n\n- [ ] ship\n", "a note that was only read is not written")
         desk.toggleEditing()
         desk.text = "# Plan\n\n- [x] ship\n"
@@ -180,14 +180,14 @@ import ThawUI
         desk.toggleEditing()
         desk.text = "mine\n"
         try write("theirs\n", to: "Plan.md", changed: 900)
-        await desk.flush().value
+        _ = await desk.flush().value
         #expect(try text(of: "Plan.md") == "theirs\n")
         let copies = try FileManager.default.contentsOfDirectory(atPath: vault.path).filter { $0.hasPrefix("Plan (Floe ") }
         #expect(copies.count == 1)
         #expect(try text(of: #require(copies.first)) == "mine\n")
         #expect(said.count == 1)
         desk.text = "mine, and more\n"
-        await desk.flush().value
+        _ = await desk.flush().value
         #expect(try text(of: #require(copies.first)) == "mine, and more\n", "the editor goes on in its own copy")
         #expect(try text(of: "Plan.md") == "theirs\n")
     }
@@ -305,7 +305,7 @@ import ThawUI
         desk.text = "# Plan\n\n- [x] ship\n"
         desk.editorFocusChanged(false)
         #expect(!desk.isEditing)
-        await desk.flush().value
+        _ = await desk.flush().value
         #expect(try text(of: "Plan.md") == "# Plan\n\n- [x] ship\n")
     }
 
