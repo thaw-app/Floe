@@ -164,6 +164,15 @@ extension LauncherModel {
         }
     }
 
+    /// Whether the search query holds inline arguments for a script with a password field, so the query stays
+    /// out of search history.
+    func hidesSearchQuery(opening item: RootItem) -> Bool {
+        if case let .script(script) = item {
+            return script.hasPasswordArgument && script.argumentsText(in: query) != nil
+        }
+        return false
+    }
+
     /// Counts a result opened from the search: its use, the search, and the row as picked from it.
     func rememberOpening(_ item: RootItem) {
         if case .searchFiles = item {
@@ -171,7 +180,9 @@ extension LauncherModel {
             rememberQuery()
         } else {
             usage.recordUse(of: item.id)
-            rememberQuery(opening: item.id)
+            if !hidesSearchQuery(opening: item) {
+                rememberQuery(opening: item.id)
+            }
         }
     }
 

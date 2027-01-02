@@ -242,4 +242,35 @@ struct ScriptRowsTests {
         await settle { !asked.windows.isEmpty }
         #expect(asked.windows == ["Deploy: args: hello%20world,a&b"])
     }
+
+    @Test func directExecutionResolvesDropdownTitlesAndOpensSetupForUnmatchedChoices() async {
+        let rows = rows(stdout: "args: ")
+        var requested: [SetupRequest] = []
+        rows.beginSetup = { requested.append($0) }
+        let deploy = script(.fullOutput, arguments: [
+            ScriptArgument(
+                placeholder: "Environment",
+                optional: false,
+                type: .dropdown,
+                data: [
+                    ScriptArgumentOption(title: "Staging", value: "stg"),
+                    ScriptArgumentOption(title: "Production", value: "prod"),
+                ]
+            ),
+            ScriptArgument(placeholder: "Target", optional: false),
+        ])
+
+        rows.typed = { "Deploy bogus api" }
+        #expect(rows.open(.script(deploy), flags: []))
+        #expect(requested.count == 1)
+        #expect(requested.last?.arguments?["argument1"] == nil)
+        #expect(requested.last?.arguments?["argument2"] as? String == "api")
+        #expect(asked.windows.isEmpty)
+
+        rows.typed = { "Deploy Production api" }
+        #expect(rows.open(.script(deploy), flags: []))
+        await settle { !asked.windows.isEmpty }
+        #expect(asked.windows == ["Deploy: args: prod,api"])
+        #expect(requested.count == 1)
+    }
 }

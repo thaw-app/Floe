@@ -319,12 +319,15 @@ struct SetupFormModelTests {
                 placeholder: "Region",
                 optional: true,
                 type: .dropdown,
-                data: [ScriptArgumentOption(title: "US", value: "us")]
+                data: [
+                    ScriptArgumentOption(title: "US", value: "us"),
+                    ScriptArgumentOption(title: "Default", value: ""),
+                ]
             ),
             ScriptArgument(placeholder: "Target", optional: false),
         ])
         launcher.features.scripts.runFromHotkey(optionalDropdown)
-        #expect(launcher.setupForm.values["argument1"] == "", "an optional dropdown starts unset")
+        #expect(launcher.setupForm.values["argument1"] == "", "an optional dropdown starts unset even when the empty choice is last")
         launcher.setupForm.values["argument2"] = "api"
         #expect(try launcher.handleKey(key(36)))
         for _ in 0 ..< 200 {
@@ -334,5 +337,30 @@ struct SetupFormModelTests {
             try? await Task.sleep(for: .milliseconds(5))
         }
         #expect(received.withLock { $0.last } == ["", "api"])
+    }
+
+    @Test func inlinePasswordArgumentsStayOutOfSearchHistory() async throws {
+        let login = script([ScriptArgument(placeholder: "Token", optional: false, type: .password)], title: "Login", file: "login.sh")
+        let settings = AppSettings(defaults: MemoryDefaults())
+        let usage = UsageStore(defaults: MemoryDefaults())
+        let launcher = LauncherModel(settings: settings, usage: usage, snapshot: CatalogSnapshot(apps: [], commands: [], scripts: [login]), scopes: [], sources: [])
+        let received = Mutex<[[String]]>([])
+        launcher.features.scripts.runScript = { _, arguments, _ in
+            received.withLock { $0.append(arguments) }
+            return ShellResult(status: 0, stdout: Data("ok".utf8), stderr: Data(), timedOut: false)
+        }
+
+        launcher.query = "Login secret123"
+        #expect(try launcher.handleKey(key(36)))
+        for _ in 0 ..< 200 {
+            if !received.withLock({ $0.isEmpty }) {
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(received.withLock { $0 } == [["secret123"]])
+        #expect(usage.records[RootItem.script(login).id] != nil, "the run still counts as a use")
+        #expect(usage.queries.isEmpty, "the inline password query is not kept in search history")
+        #expect(usage.picks(for: "Login secret123").isEmpty)
     }
 }

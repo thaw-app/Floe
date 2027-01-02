@@ -307,6 +307,10 @@ struct ScriptCommandsTests {
         #expect(command.argumentValues(from: ["prod"])["argument1"] as? String == "prod")
         #expect(command.argumentValues(from: ["staging"])["argument1"] as? String == "stg")
         #expect(command.argumentValues(from: ["unknown"])["argument1"] == nil)
+        #expect(command.resolvedArguments(["Production", "tok"]) == ["prod", "tok"])
+        #expect(command.resolvedArguments(["stg", "tok"]) == ["stg", "tok"])
+        #expect(command.resolvedArguments(["unknown", "tok"]) == nil)
+        #expect(command.hasPasswordArgument)
 
         #expect(command.encodedArguments(["prod", "a&b", "hello & 東京", "extra"]) == ["prod", "a&b", "hello%20%26%20%E6%9D%B1%E4%BA%AC", "extra"])
         #expect(command.encodedArguments(["prod", "tok", ""]) == ["prod", "tok", ""])
@@ -316,11 +320,13 @@ struct ScriptCommandsTests {
         let legacy = try parse(Self.required + """
         # @raycast.argument1 {"placeholder": "Secret", "secure": true}
         # @raycast.argument2 {"type": "dropdown", "placeholder": "Format", "optional": true, "data": [{"title": "JSON", "value": "json"}]}
-        # @raycast.argument3 {"type": "dropdown", "placeholder": "Scope", "optional": true, "data": [{"title": "Default", "value": ""}, {"title": "All", "value": "all"}]}
+        # @raycast.argument3 {"type": "dropdown", "placeholder": "Scope", "optional": true, "data": [{"title": "All", "value": "all"}, {"title": "Default", "value": ""}]}
         """).get()
         #expect(legacy.arguments[0].type == .password)
+        #expect(legacy.hasPasswordArgument)
         #expect(legacy.argumentFields[1].options.map(\.value) == ["", "json"])
         #expect(legacy.argumentFields[2].options.map(\.value) == ["", "all"])
+        #expect(legacy.argumentFields[2].options.map(\.title) == ["Default", "All"])
     }
 
     @Test(arguments: [

@@ -37,11 +37,19 @@ final class ScriptRows {
             host.showHUD(String(localized: "\(script.title) runs on a result, from its Actions menu", bundle: .floe, comment: "Shown when a link asks for a script that acts on results. The placeholder is the name of the script."))
             return
         }
-        if asksForArguments, script.isMissingRequiredArguments(in: argumentStrings) {
-            promptForArguments(of: script, provided: argumentStrings)
-            return
+        let resolved: [String]
+        if asksForArguments {
+            guard !script.isMissingRequiredArguments(in: argumentStrings),
+                  let matched = script.resolvedArguments(argumentStrings)
+            else {
+                promptForArguments(of: script, provided: argumentStrings)
+                return
+            }
+            resolved = matched
+        } else {
+            resolved = argumentStrings
         }
-        start(script, argumentStrings: script.encodedArguments(argumentStrings)) { [:] }
+        start(script, argumentStrings: script.encodedArguments(resolved)) { [:] }
     }
 
     /// Starts a script from its hotkey, asking for its arguments in the setup form when it declares any.

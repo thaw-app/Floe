@@ -30,6 +30,11 @@ nonisolated struct ScriptArgument: Sendable, Hashable {
 }
 
 nonisolated extension ScriptCommand {
+    /// Whether any declared argument is a password field.
+    var hasPasswordArgument: Bool {
+        arguments.contains { $0.type == .password }
+    }
+
     /// Declared arguments mapped to setup form fields (`argument1` … `argument3`).
     var argumentFields: [FieldSpec] {
         arguments.enumerated().map { index, argument in
@@ -72,6 +77,19 @@ nonisolated extension ScriptCommand {
             positional.removeLast()
         }
         return positional
+    }
+
+    /// Resolves typed dropdown values (matching by `value` or case-insensitive `title`). Returns `nil` when any
+    /// non-empty dropdown argument matches no declared option, so the launcher opens the setup form instead.
+    func resolvedArguments(_ provided: [String]) -> [String]? {
+        var resolved = provided
+        for index in arguments.indices where index < provided.count {
+            let argument = arguments[index]
+            guard argument.type == .dropdown, !provided[index].isEmpty else { continue }
+            guard let matched = Self.initialValue(provided[index], for: argument) else { return nil }
+            resolved[index] = matched
+        }
+        return resolved
     }
 
     /// Percent-encodes each argument whose declaration sets `percentEncoded: true`.
@@ -144,7 +162,11 @@ nonisolated extension ScriptCommand {
     private static func dropdownOptions(for argument: ScriptArgument) -> [(title: String, value: String)] {
         guard argument.type == .dropdown else { return [] }
         var options: [(title: String, value: String)] = argument.data.map { ($0.title, $0.value) }
-        if argument.optional, !argument.data.contains(where: \.value.isEmpty) {
+        guard argument.optional else { return options }
+        if let emptyIndex = argument.data.firstIndex(where: \.value.isEmpty) {
+            let empty = options.remove(at: emptyIndex)
+            options.insert(empty, at: 0)
+        } else {
             options.insert((String(localized: "None", bundle: .floe), ""), at: 0)
         }
         return options
