@@ -340,26 +340,27 @@ final nonisolated class DiagnosticLogger: Sendable {
 /// in a normal session, so debug call sites inside per-item loops cost one
 /// flag check and build no string.
 nonisolated struct DiagLog: Sendable {
+    /// Asked whether a level is kept. Logger's own isEnabled(type:) is missing before macOS 26.4, and an app
+    /// that calls it does not start there.
+    private let osLog: OSLog
     private let osLogger: Logger
     private let category: String
 
     init(category: String) {
-        self.osLogger = Logger(
-            subsystem: Bundle.main.bundleIdentifier ?? "org.thaw.floe",
-            category: category
-        )
+        self.osLog = OSLog(subsystem: Bundle.main.bundleIdentifier ?? "org.thaw.floe", category: category)
+        self.osLogger = Logger(osLog)
         self.category = category
     }
 
     func debug(_ message: @autoclosure () -> String) {
-        guard DiagnosticLogger.shared.isEnabled || osLogger.isEnabled(type: .debug) else { return }
+        guard DiagnosticLogger.shared.isEnabled || osLog.isEnabled(type: .debug) else { return }
         let msg = message()
         osLogger.debug("\(msg, privacy: .public)")
         DiagnosticLogger.shared.log(level: .debug, category: category, message: msg)
     }
 
     func info(_ message: @autoclosure () -> String) {
-        guard DiagnosticLogger.shared.isEnabled || osLogger.isEnabled(type: .info) else { return }
+        guard DiagnosticLogger.shared.isEnabled || osLog.isEnabled(type: .info) else { return }
         let msg = message()
         osLogger.info("\(msg, privacy: .public)")
         DiagnosticLogger.shared.log(level: .info, category: category, message: msg)
@@ -368,7 +369,7 @@ nonisolated struct DiagLog: Sendable {
     func notice(_ message: @autoclosure () -> String) {
         // OSLogType has no notice level; .default is the nearest gate and is
         // always persisted, so the file flag is the meaningful one here.
-        guard DiagnosticLogger.shared.isEnabled || osLogger.isEnabled(type: .default) else { return }
+        guard DiagnosticLogger.shared.isEnabled || osLog.isEnabled(type: .default) else { return }
         let msg = message()
         osLogger.notice("\(msg, privacy: .public)")
         DiagnosticLogger.shared.log(level: .notice, category: category, message: msg)
@@ -377,14 +378,14 @@ nonisolated struct DiagLog: Sendable {
     func warning(_ message: @autoclosure () -> String) {
         // OSLogType has no warning level; os.Logger's warning maps onto the
         // error level.
-        guard DiagnosticLogger.shared.isEnabled || osLogger.isEnabled(type: .error) else { return }
+        guard DiagnosticLogger.shared.isEnabled || osLog.isEnabled(type: .error) else { return }
         let msg = message()
         osLogger.warning("\(msg, privacy: .public)")
         DiagnosticLogger.shared.log(level: .warning, category: category, message: msg)
     }
 
     func error(_ message: @autoclosure () -> String) {
-        guard DiagnosticLogger.shared.isEnabled || osLogger.isEnabled(type: .error) else { return }
+        guard DiagnosticLogger.shared.isEnabled || osLog.isEnabled(type: .error) else { return }
         let msg = message()
         osLogger.error("\(msg, privacy: .public)")
         DiagnosticLogger.shared.log(level: .error, category: category, message: msg)

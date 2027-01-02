@@ -23,7 +23,7 @@ these four.
 
 ## [Unreleased]
 
-## [0.9.0] - 2027-01-01
+## [0.9.0] - 2027-01-02
 
 **macOS 26 and later · Build 18**
 
@@ -63,6 +63,7 @@ these four.
 
 ### Fixed
 
+- **Floe opens on macOS 26.0 to 26.3.** It used a logging call those versions lack, which stops an app as it starts.
 - **Floe stays hidden when launched at login**, instead of opening the search bar on startup. By @poife in [#193](https://github.com/thaw-app/Floe/pull/193).
 - **A file you move to the Trash from Search Files or the screenshot search has a receipt**, so Floe can put it back.
 - **From macOS 27.3, Floe asks for System & App Protection Override instead of Accessibility** and says how to add it in System Settings.
