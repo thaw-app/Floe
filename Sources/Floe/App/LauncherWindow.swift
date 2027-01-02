@@ -144,14 +144,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         case .show: show()
         case .toggle: toggle()
         case .hide: hide()
-        case .onboarding:
-            Task {
-                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
-                await TimerAlerts.readStatus()
-                if !onboarding.showIfNeeded() {
-                    show()
-                }
-            }
+        case .onboarding: finishLaunching()
         case let .hud(text): ThawHUD.show(text: text)
         case let .url(url): IncomingURLRouter.shared.route(url)
         case .builtIn, .command, .script: run(request)
@@ -332,6 +325,32 @@ extension LauncherWindow {
 }
 
 extension LauncherWindow {
+    /// Whether macOS opened the app as a login item (`kAEOpenApplication` with `keyAELaunchedAsLogInItem`).
+    /// Must be read synchronously during `applicationDidFinishLaunching`, while the launch Apple Event is current.
+    static func wasLaunchedAsLoginItem(event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent) -> Bool {
+        guard let event, event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    /// Runs onboarding if needed, then shows the launcher unless the app opened at login.
+    func finishLaunching(asLoginItem: Bool = false) {
+        Task {
+            await completeLaunch(asLoginItem: asLoginItem) {
+                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
+                await TimerAlerts.readStatus()
+                return onboarding.showIfNeeded()
+            }
+        }
+    }
+
+    /// Shows the launcher after launch checks finish, unless onboarding opened or macOS opened the app at login.
+    func completeLaunch(asLoginItem: Bool, showOnboarding: () async -> Bool) async {
+        let showedOnboarding = await showOnboarding()
+        if !showedOnboarding, !asLoginItem {
+            show()
+        }
+    }
+
     private func makePanel() -> LauncherPanel {
         let panel = LauncherPanel(size: model.panelState.windowSize(in: settings.launcherLayout))
         panel.delegate = self
@@ -350,14 +369,12 @@ extension LauncherWindow {
         place.moved = model.panelState.moved(toTop: top, in: panel.screen?.visibleFrame ?? shown.screen)
     }
 
-    /// A screen that goes takes its windows to another, and macOS moves the panel itself. That is no drag, so
-    /// nothing is kept from a showing during which the screens changed.
+    /// macOS moves the panel itself when the screens change. That is no drag, so nothing is kept from that showing.
     func screensChanged() {
         shown = nil
     }
 
-    /// Dragged to the foot of the screen while it was only its search bar, the panel would grow past the edge:
-    /// it moves up until the rows fit.
+    /// Grown past the foot of the screen after a drag as a search bar alone, the panel moves up until the rows fit.
     func resize(to size: NSSize) {
         guard let panel else { return }
         panel.resizeKeepingTop(to: size)
