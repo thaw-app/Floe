@@ -143,32 +143,6 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Whether macOS opened the app as a login item (`kAEOpenApplication` with `keyAELaunchedAsLogInItem`).
-    /// Must be read synchronously during `applicationDidFinishLaunching`, while the launch Apple Event is current.
-    static func wasLaunchedAsLoginItem(event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent) -> Bool {
-        guard let event, event.eventID == AEEventID(kAEOpenApplication) else { return false }
-        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
-    }
-
-    /// Runs onboarding if needed, then shows the launcher unless the app opened at login.
-    func finishLaunching(asLoginItem: Bool = false) {
-        Task {
-            await completeLaunch(asLoginItem: asLoginItem) {
-                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
-                await TimerAlerts.readStatus()
-                return onboarding.showIfNeeded()
-            }
-        }
-    }
-
-    /// Shows the launcher after launch checks finish, unless onboarding opened or macOS opened the app at login.
-    func completeLaunch(asLoginItem: Bool, showOnboarding: () async -> Bool) async {
-        let showedOnboarding = await showOnboarding()
-        if !showedOnboarding, !asLoginItem {
-            show()
-        }
-    }
-
     /// A built-in, a command or a script, once the catalog that has it is loaded.
     private func run(_ request: PanelRequest) {
         switch request {
@@ -339,6 +313,32 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
 }
 
 extension LauncherWindow {
+    /// Whether macOS opened the app as a login item (`kAEOpenApplication` with `keyAELaunchedAsLogInItem`).
+    /// Must be read synchronously during `applicationDidFinishLaunching`, while the launch Apple Event is current.
+    static func wasLaunchedAsLoginItem(event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent) -> Bool {
+        guard let event, event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    /// Runs onboarding if needed, then shows the launcher unless the app opened at login.
+    func finishLaunching(asLoginItem: Bool = false) {
+        Task {
+            await completeLaunch(asLoginItem: asLoginItem) {
+                // Until macOS answers, granted notifications read as unanswered and would bring the access step back.
+                await TimerAlerts.readStatus()
+                return onboarding.showIfNeeded()
+            }
+        }
+    }
+
+    /// Shows the launcher after launch checks finish, unless onboarding opened or macOS opened the app at login.
+    func completeLaunch(asLoginItem: Bool, showOnboarding: () async -> Bool) async {
+        let showedOnboarding = await showOnboarding()
+        if !showedOnboarding, !asLoginItem {
+            show()
+        }
+    }
+
     /// Follows the text of the panel's fields, for the search to answer what an input method is composing.
     private func fieldTextObserver() -> NSObjectProtocol {
         NotificationCenter.default.addMainObserver(forName: NSControl.textDidChangeNotification, object: nil) { [weak self] in
