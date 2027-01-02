@@ -23,3 +23,24 @@ final class LauncherPanel: NSPanel {
         true
     }
 }
+
+/// How far the launcher was dragged from where it opens by itself, kept for the next time it opens and across
+/// restarts. It goes with this Mac's screens, so it is kept beside the settings and is not one of them.
+struct LauncherPlace {
+    var defaults: UserDefaults = .standard
+
+    private static let key = "launcherMoved"
+
+    var moved: CGSize {
+        get {
+            (defaults.object(forKey: Self.key) as? String).map(NSSizeFromString) ?? .zero
+        }
+        nonmutating set {
+            if newValue == .zero {
+                defaults.removeObject(forKey: Self.key)
+            } else {
+                defaults.set(NSStringFromSize(newValue), forKey: Self.key)
+            }
+        }
+    }
+}

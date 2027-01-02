@@ -45,6 +45,9 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
     /// How long the launcher stays closed before it lets go of what it can draw again.
     private let idleTrimDelay: Duration
     private var idleTrim: Task<Void, Never>?
+    private let place: LauncherPlace
+    /// Where the panel's top was when it was last shown, and the screen it was shown on.
+    private var shown: (top: NSPoint, screen: NSRect)?
     private var cancellables = Set<AnyCancellable>()
 
     var isVisible: Bool {
@@ -58,10 +61,12 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         outsideClicks: OutsideClickWatch = OutsideClickWatch(),
         present: @escaping @MainActor (NSPanel) -> Void = LauncherWindow.present,
         inputSource: InputSourceSwitch = InputSourceSwitch(),
+        place: LauncherPlace = LauncherPlace(),
         openSettings: @escaping (SettingsPage?) -> Void
     ) {
         self.model = model
         self.settings = settings
+        self.place = place
         self.idleTrimDelay = idleTrimDelay
         self.outsideClicks = outsideClicks
         self.present = present
@@ -187,15 +192,13 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         idleTrim?.cancel()
         idleTrim = nil
         if panel == nil {
-            let created = LauncherPanel(size: model.panelState.windowSize(in: settings.launcherLayout))
-            created.delegate = self
-            created.contentView = NSHostingView(rootView: LauncherView(model: model).openingLinksInTheChosenBrowser().heldToTextSize().thawTheme(.floe))
-            panel = created
+            panel = makePanel()
         }
         guard let panel, !panel.isVisible || !panel.isKeyWindow else { return }
-        let screen = LauncherScreen.screen(chosen: settings.launcherScreen)
-        if let frame = screen?.visibleFrame {
-            panel.setFrameOrigin(model.panelState.origin(in: frame, panelSize: panel.frame.size))
+        keepPlace()
+        let screen = LauncherScreen.screen(chosen: settings.launcherScreen)?.visibleFrame
+        if let screen {
+            panel.setFrameOrigin(model.panelState.origin(in: screen, panelSize: panel.frame.size, moved: place.moved))
         }
         model.panelWillShow(held: NSEvent.modifierFlags)
         if ProcessInfo.processInfo.environment["FLOE_RESIDENT_BENCH"] != nil {
@@ -210,6 +213,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
             }
             outsideClicks.start { [weak self] in self?.clickedOutside() }
         }
+        shown = screen.map { (panel.topMiddle, $0) }
         model.focusToken += 1
         model.panelDidShow()
     }
@@ -226,6 +230,7 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
         guard let panel, panel.isVisible else { return }
         // Before the panel goes, while the keyboard is still Floe's to change.
         inputSource.restore()
+        keepPlace()
         panel.orderOut(nil)
         model.panelDidHide()
         if trimsWhenHidden {
@@ -320,6 +325,24 @@ final class LauncherWindow: NSObject, NSWindowDelegate {
 }
 
 extension LauncherWindow {
+    private func makePanel() -> LauncherPanel {
+        let panel = LauncherPanel(size: model.panelState.windowSize(in: settings.launcherLayout))
+        panel.delegate = self
+        // Dragged by any part of it that takes no click of its own.
+        panel.isMovableByWindowBackground = true
+        panel.contentView = NSHostingView(rootView: LauncherView(model: model).openingLinksInTheChosenBrowser().heldToTextSize().thawTheme(.floe))
+        return panel
+    }
+
+    /// A launcher dragged since it was shown opens that far from its usual place from now on, on any screen.
+    private func keepPlace() {
+        guard let panel, panel.isVisible, let shown else { return }
+        let top = panel.topMiddle
+        // Growing and shrinking keep the top where it is, so only a drag moves it.
+        guard abs(top.x - shown.top.x) >= 1 || abs(top.y - shown.top.y) >= 1 else { return }
+        place.moved = model.panelState.moved(toTop: top, in: panel.screen?.visibleFrame ?? shown.screen)
+    }
+
     /// Follows the text of the panel's fields, for the search to answer what an input method is composing.
     private func fieldTextObserver() -> NSObjectProtocol {
         NotificationCenter.default.addMainObserver(forName: NSControl.textDidChangeNotification, object: nil) { [weak self] in

@@ -74,6 +74,47 @@ struct LauncherLayoutTests {
         #expect(collapsedOrigin.x == fullOrigin.x)
     }
 
+    @Test func aDraggedPanelOpensThatFarFromItsUsualPlace() {
+        let screen = NSRect(x: 100, y: 50, width: 1600, height: 1000)
+        let state = LauncherPanelState()
+        let size = state.windowSize(in: .compact)
+        let usual = state.origin(in: screen, panelSize: size)
+        let moved = state.origin(in: screen, panelSize: size, moved: CGSize(width: 200, height: -100))
+        #expect(moved == NSPoint(x: usual.x + 200, y: usual.y - 100))
+        #expect(state.moved(toTop: state.top(in: screen, moved: CGSize(width: 200, height: -100)), in: screen) == CGSize(width: 200, height: -100))
+    }
+
+    @Test func aPanelDraggedPastTheScreensEdgeOpensWithItsGlassOnTheScreen() {
+        let screen = NSRect(x: 100, y: 50, width: 1600, height: 1000)
+        let state = LauncherPanelState()
+        let size = state.windowSize(in: .extended)
+        let far = CGSize(width: 5000, height: 5000)
+        #expect(state.origin(in: screen, panelSize: size, moved: far) == NSPoint(x: 1700 - size.width + 40, y: 1050 + 40 - size.height))
+        #expect(state.origin(in: screen, panelSize: size, moved: CGSize(width: -far.width, height: -far.height)) == NSPoint(x: 100 - 40, y: 50 - 40))
+        let collapsed = state.windowSize(in: .compact)
+        #expect(
+            state.origin(in: screen, panelSize: collapsed, moved: CGSize(width: 0, height: -far.height)).y + collapsed.height == 50 - 40 + size.height,
+            "a collapsed panel stops where the full one fits under it"
+        )
+    }
+
+    @Test func aPanelDraggedBackNearItsUsualPlaceCountsAsThere() {
+        let screen = NSRect(x: 0, y: 0, width: 1600, height: 1000)
+        let state = LauncherPanelState()
+        let usual = state.top(in: screen)
+        #expect(state.moved(toTop: NSPoint(x: usual.x + 10, y: usual.y - 8), in: screen) == .zero)
+        #expect(state.moved(toTop: NSPoint(x: usual.x + 10, y: usual.y - 20), in: screen) == CGSize(width: 10, height: -20))
+    }
+
+    @Test func whereTheLauncherWasDraggedIsKeptUntilItIsBack() {
+        let defaults = MemoryDefaults()
+        #expect(LauncherPlace(defaults: defaults).moved == .zero)
+        LauncherPlace(defaults: defaults).moved = CGSize(width: 120.5, height: -80)
+        #expect(LauncherPlace(defaults: defaults).moved == CGSize(width: 120.5, height: -80), "read again by a Floe started later")
+        LauncherPlace(defaults: defaults).moved = .zero
+        #expect(defaults.dictionaryRepresentation().isEmpty)
+    }
+
     @Test func theMenuBarSearchOpensWhereTheRootSearchIs() {
         let screen = NSRect(x: 0, y: 0, width: 1600, height: 1000)
         let state = LauncherPanelState(menuBarSearch: true, isRootSearch: false)
